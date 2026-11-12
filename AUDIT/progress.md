@@ -9,17 +9,18 @@ Branch: `audit/overnight-20261112` (the mission text's `YYYYMMDD` placeholder re
 
 Report-only run. No application code was changed. Nothing was run against any database or external service.
 
+- [2026-11-12 07:45 PST] Phase 3, STATIC CHECKS: `AUDIT/03-static.md`. tsc clean, build passes, eslint 193 errors (logged), 5 critical advisories on `next`. Fixed: eslint ignores (bare `eslint` no longer crashes), one prefer-const.
+- [2026-11-12 07:50 PST] Phase 2, DEAD CODE: `AUDIT/02-dead-code.md`. Six files deleted, one commit each, typecheck and tests green after each. The orphaned marketing home cluster (22 files) is verified DELETE-SAFE but NOT deleted: the removal command was stopped by a tool safety check, so it is left for the owner.
+- [2026-11-12 07:55 PST] Phase 5, SECURITY: `AUDIT/05-security.md`. 3 P0 (emailed sign-in links built on a caller-supplied origin; flow confirmed by hand in `login/actions.ts` and `join/[slug]/actions.ts`), 9 P1, 17 P2. Report only.
+- [2026-11-12 08:05 PST] Phase 4, RLS harness: `tests/rls/`, `AUDIT/04-rls.md`. Runs on a local scratch Postgres database `lxp_audit_rls` with an inferred baseline for the four tables missing from migrations.
+
 ## In progress
 
-Nothing.
+- Phase 4, unit tests on critical paths (`AUDIT/04-unit-tests.md`) and local Playwright e2e with axe and Lighthouse (`AUDIT/04-e2e.md`).
 
-## Next (in value order)
+## Next
 
-1. Phase 2, dead code report (knip, depcheck, route reachability). Start from the leads in ARCHITECTURE.md section 11.
-2. Phase 4, tests on critical paths. Blocked in part: there is no reproducible schema or seed, so RLS tests need a schema baseline first.
-3. Phase 3, static checks (tsc, eslint on `src` only, next build, audit, circular deps, bundle).
-4. Phase 5, security and data. Start from ARCHITECTURE.md section 7.
-5. Phase 6, REPORT.md and a single draft PR.
+1. Phase 6, `AUDIT/REPORT.md` and a single draft PR.
 
 ## Assumptions logged
 
@@ -31,3 +32,6 @@ Nothing.
 ## Findings worth acting on before the audit finishes
 
 - `/api/fde/voice` is an unauthenticated proxy to ElevenLabs (`src/app/api/fde/voice/route.ts:63`).
+- Local side effects of the RLS harness: database `lxp_audit_rls` and NOLOGIN roles `anon`, `authenticated`, `service_role`, `authenticator`, `supabase_admin` on the local Homebrew Postgres. Nothing else in that cluster was touched.
+- The existing Playwright suites (`tests/smoke`, `tests/qa`) default to the production URL, so they were not run. Local e2e lives in `tests/e2e` with its own config.
+- Security findings were not fixed. Auth changes need review and a live check, so they are reported with suggested fixes.
