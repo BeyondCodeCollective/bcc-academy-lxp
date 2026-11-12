@@ -56,6 +56,7 @@ vi.mock("./actions-shared", () => ({
   },
   assertTrackInActorProgram: async () => {},
   resolveProgramForActor: async () => "progA",
+  allowedProgramIdsForActor: () => ["progA"],
   logAdminAccess: () => {},
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -78,7 +79,7 @@ vi.mock("@/lib/programs/server", () => ({
 }));
 
 import { updateStudentAction } from "./actions-students";
-import { addFeedback } from "./actions-misc";
+import { addFeedback, deleteAnnouncement } from "./actions-misc";
 import { getAllSessionContent, getSessionContent } from "./actions-tracks";
 
 const lastWrite = (table: string) => st.writes.filter((w) => w.table === table).at(-1);
@@ -110,6 +111,15 @@ describe("updateStudentAction", () => {
 });
 
 describe("announcement and feedback scoping", () => {
+  it("deleteAnnouncement only deletes within the actor's programs", async () => {
+    st.rows.announcements = { program_id: "progB" };
+    await expect(deleteAnnouncement("a1")).rejects.toThrow("Not authorized");
+    expect(lastWrite("announcements")).toBeUndefined();
+    st.rows.announcements = { program_id: "progA" };
+    await deleteAnnouncement("a1");
+    expect(lastWrite("announcements")?.op).toBe("delete");
+  });
+
   it("addFeedback requires a submission or reflection id", async () => {
     await expect(addFeedback({ comment: "x" })).rejects.toThrow("Must provide");
   });

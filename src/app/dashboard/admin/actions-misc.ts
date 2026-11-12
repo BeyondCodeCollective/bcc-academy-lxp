@@ -3,7 +3,7 @@
 import { after } from "next/server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin, requireCapability, logAdminAccess, resolveProgramForActor } from "./actions-shared";
+import { requireAdmin, requireCapability, logAdminAccess, resolveProgramForActor, allowedProgramIdsForActor } from "./actions-shared";
 import { logActivityEvent } from "@/lib/analytics/log-event";
 import { notifyAnnouncement, notifyFeedback } from "@/lib/notifications";
 import { sendCertificateEmail } from "@/lib/email";
@@ -192,7 +192,19 @@ export async function createAnnouncement(data: {
 }
 
 export async function deleteAnnouncement(announcementId: string) {
-  const { svc } = await requireAdmin();
+  const actor = await requireAdmin();
+  const { svc } = actor;
+  // A role alone does not tie the actor to this announcement's program.
+  const { data: row } = await svc
+    .from("announcements")
+    .select("program_id")
+    .eq("id", announcementId)
+    .maybeSingle<{ program_id: string }>();
+  if (!row) return { success: true };
+  const allowed = allowedProgramIdsForActor(actor);
+  if (allowed && !allowed.includes(row.program_id)) {
+    throw new Error("Not authorized for this announcement");
+  }
   const { error } = await svc.from("announcements").delete().eq("id", announcementId);
   if (error) throw new Error(error.message);
   revalidatePath("/dashboard");
