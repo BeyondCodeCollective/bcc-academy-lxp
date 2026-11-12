@@ -1,0 +1,1154 @@
+######## RUN 1: setup.sh
+MIGRATIONS total_considered=126 applied=126 failed=0 skipped_explicit=2
+SKIPPED _audit_probe.sql|read-only probe query for the Supabase SQL editor, not a migration
+SKIPPED _catch_up.sql|hand-written consolidation of all other files; replaying it would only duplicate them
+PATCHED announcements.sql | index predicate uses now(), which PostgreSQL rejects (not IMMUTABLE); this migration cannot have applied as written, so production's announcements table was created some other way. Partial index dropped here so the table and its policies still load
+APPLIED_LATE program_rls.sql(pass2)
+setup log: /tmp/lxp_rls_setup_84950.log
+setup exit=0
+######## RUN 1: run.sh
+PASS   10_anon                  anon_select:activity_events  :: 0 rows visible
+PASS   10_anon                  anon_insert:activity_events  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:admin_access_log  :: 0 rows visible
+PASS   10_anon                  anon_insert:admin_access_log  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:allowed_signup_emails  :: 0 rows visible
+PASS   10_anon                  anon_insert:allowed_signup_emails  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:alumni_enrollments  :: 0 rows visible
+PASS   10_anon                  anon_insert:alumni_enrollments  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:analytics_daily_snapshots  :: 0 rows visible
+PASS   10_anon                  anon_insert:analytics_daily_snapshots  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+FAIL   10_anon                  anon_select:announcements  :: 2 rows visible
+PASS   10_anon                  anon_insert:announcements  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:application_submissions  :: 0 rows visible
+PASS   10_anon                  anon_insert:application_submissions  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:applications  :: 0 rows visible
+PASS   10_anon                  anon_insert:applications  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:assessment_progress  :: 0 rows visible
+PASS   10_anon                  anon_insert:assessment_progress  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:assessment_results  :: 0 rows visible
+PASS   10_anon                  anon_insert:assessment_results  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:attendance  :: 0 rows visible
+PASS   10_anon                  anon_insert:attendance  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:catalyst_intake  :: 0 rows visible
+PASS   10_anon                  anon_insert:catalyst_intake  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:cohorts  :: 0 rows visible
+FAIL   10_anon                  anon_insert:cohorts  :: result e:23502 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)  [INFERRED-BASELINE table, RLS state in prod unknown]
+PASS   10_anon                  anon_select:deployment_notes  :: 0 rows visible
+PASS   10_anon                  anon_insert:deployment_notes  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:event_attendees  :: 0 rows visible
+PASS   10_anon                  anon_insert:event_attendees  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:event_registrations  :: 0 rows visible
+PASS   10_anon                  anon_insert:event_registrations  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:event_survey_responses  :: 0 rows visible
+PASS   10_anon                  anon_insert:event_survey_responses  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:eventbrite_orders  :: 0 rows visible
+PASS   10_anon                  anon_insert:eventbrite_orders  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:events  :: 0 rows visible
+PASS   10_anon                  anon_insert:events  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:exam_attempts  :: 0 rows visible
+PASS   10_anon                  anon_insert:exam_attempts  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:hidden_courses  :: 0 rows visible
+PASS   10_anon                  anon_insert:hidden_courses  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:human_checkpoints  :: 0 rows visible
+PASS   10_anon                  anon_insert:human_checkpoints  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:instructor_flags  :: 0 rows visible
+PASS   10_anon                  anon_insert:instructor_flags  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:instructor_tracks  :: 0 rows visible
+PASS   10_anon                  anon_insert:instructor_tracks  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:invites  :: 0 rows visible
+PASS   10_anon                  anon_insert:invites  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:landing_pages  :: 0 rows visible
+PASS   10_anon                  anon_insert:landing_pages  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:landing_signups  :: 0 rows visible
+PASS   10_anon                  anon_insert:landing_signups  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_archetype_vertical_ratings  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_archetype_vertical_ratings  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_confidence  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_confidence  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_decision_log  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_decision_log  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_lanes  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_lanes  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_roles  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_roles  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_track_archetype_ratings  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_track_archetype_ratings  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_tracks  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_tracks  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_verticals  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_verticals  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lunch_learns  :: 0 rows visible
+PASS   10_anon                  anon_insert:lunch_learns  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:media_library  :: 0 rows visible
+PASS   10_anon                  anon_insert:media_library  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:mvp_attendance_reviews  :: denied
+PASS   10_anon                  anon_insert:mvp_attendance_reviews  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:notification_preferences  :: 0 rows visible
+PASS   10_anon                  anon_insert:notification_preferences  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+FAIL   10_anon                  anon_select:program_features  :: 4 rows visible
+PASS   10_anon                  anon_insert:program_features  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:programs  :: 0 rows visible
+PASS   10_anon                  anon_insert:programs  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:public_survey_responses  :: 0 rows visible
+PASS   10_anon                  anon_insert:public_survey_responses  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:push_subscriptions  :: 0 rows visible
+PASS   10_anon                  anon_insert:push_subscriptions  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:reflections  :: 0 rows visible
+PASS   10_anon                  anon_insert:reflections  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:resources  :: 0 rows visible
+PASS   10_anon                  anon_insert:resources  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:sentinel_dismissals  :: 0 rows visible
+PASS   10_anon                  anon_insert:sentinel_dismissals  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:session_content  :: 0 rows visible
+PASS   10_anon                  anon_insert:session_content  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:session_exit_surveys  :: 0 rows visible
+PASS   10_anon                  anon_insert:session_exit_surveys  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:session_lessons  :: 0 rows visible
+PASS   10_anon                  anon_insert:session_lessons  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:sessions  :: 0 rows visible
+FAIL   10_anon                  anon_insert:sessions  :: result n:1 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)  [INFERRED-BASELINE table, RLS state in prod unknown]
+PASS   10_anon                  anon_select:signup_reminders  :: 0 rows visible
+PASS   10_anon                  anon_insert:signup_reminders  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:staff_emails  :: 0 rows visible
+PASS   10_anon                  anon_insert:staff_emails  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:staff_program_access  :: 0 rows visible
+PASS   10_anon                  anon_insert:staff_program_access  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:student_tracks  :: 0 rows visible
+PASS   10_anon                  anon_insert:student_tracks  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:students  :: 0 rows visible
+PASS   10_anon                  anon_insert:students  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:submission_feedback  :: 0 rows visible
+PASS   10_anon                  anon_insert:submission_feedback  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:submissions  :: 0 rows visible
+PASS   10_anon                  anon_insert:submissions  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:survey_responses  :: 0 rows visible
+PASS   10_anon                  anon_insert:survey_responses  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:ta_changes  :: 0 rows visible
+PASS   10_anon                  anon_insert:ta_changes  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+FAIL   10_anon                  anon_select:track_completions  :: 3 rows visible
+PASS   10_anon                  anon_insert:track_completions  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:track_features  :: 0 rows visible
+FAIL   10_anon                  anon_insert:track_features  :: result e:23502 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)  [INFERRED-BASELINE table, RLS state in prod unknown]
+PASS   10_anon                  anon_select:track_overrides  :: 0 rows visible
+PASS   10_anon                  anon_insert:track_overrides  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:tutor_messages  :: 0 rows visible
+PASS   10_anon                  anon_insert:tutor_messages  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:week_progress  :: 0 rows visible
+PASS   10_anon                  anon_insert:week_progress  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  seed_present  :: 6 students
+PASS   20_student_isolation     S1_cannot_read_S2:activity_events  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:activity_events  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:activity_events  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:allowed_signup_emails  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:allowed_signup_emails  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:allowed_signup_emails  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:assessment_progress  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:assessment_progress  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:assessment_progress  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:assessment_results  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:assessment_results  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:assessment_results  :: 0 (0 means the app must use the service key for this table)
+FAIL   20_student_isolation     S1_cannot_read_S2:attendance  :: 2 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:attendance  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:attendance  :: 2 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:exam_attempts  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:exam_attempts  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:exam_attempts  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:invites  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:invites  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:invites  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:lpat_confidence  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:lpat_confidence  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:lpat_confidence  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:notification_preferences  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:notification_preferences  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:notification_preferences  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:push_subscriptions  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:push_subscriptions  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:push_subscriptions  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:reflections  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:reflections  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:reflections  :: 2 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:session_exit_surveys  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:session_exit_surveys  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:session_exit_surveys  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:student_tracks  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:student_tracks  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:student_tracks  :: 1 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:students  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:students  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:students  :: 1 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:submissions  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:submissions  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:submissions  :: 2 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:survey_responses  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:survey_responses  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:survey_responses  :: 2 (0 means the app must use the service key for this table)
+FAIL   20_student_isolation     S1_cannot_read_S2:track_completions  :: 1 foreign rows visible
+FAIL   20_student_isolation     S1_cannot_read_S3:track_completions  :: 1 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:track_completions  :: 1 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:tutor_messages  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:tutor_messages  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:tutor_messages  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:week_progress  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:week_progress  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:week_progress  :: 2 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_other_students_pii  :: email/dob/zip of others
+PASS   20_student_isolation     S1_cannot_read_staff_rows_in_students  :: staff rows visible to a student
+PASS   20_student_isolation     S1_sees_nothing_in:admin_access_log  :: 0 rows visible
+PASS   20_student_isolation     S1_sees_nothing_in:instructor_tracks  :: 0 rows visible
+PASS   20_student_isolation     S1_sees_nothing_in:staff_program_access  :: 0 rows visible
+PASS   20_student_isolation     S1_sees_nothing_in:staff_emails  :: 0 rows visible
+PASS   20_student_isolation     S1_sees_nothing_in:sentinel_dismissals  :: 0 rows visible
+PASS   20_student_isolation     S1_sees_nothing_in:invites  :: 0 rows visible
+PASS   20_student_isolation     S1_sees_nothing_in:allowed_signup_emails  :: 0 rows visible
+PASS   30_student_writes        S1_cannot_set_own_role_admin  :: n:0
+PASS   30_student_writes        S1_cannot_set_own_role_super_admin  :: n:0
+PASS   30_student_writes        S1_cannot_change_own_program_id  :: n:0
+PASS   30_student_writes        S1_cannot_set_own_is_staff  :: n:0
+INFO   30_student_writes        S1_can_update_own_profile_fields  :: n:0
+PASS   30_student_writes        S1_cannot_promote_other_student  :: n:0
+PASS   30_student_writes        S1_cannot_insert_admin_into_students  :: e:42501
+PASS   30_student_writes        S1_cannot_delete_other_student  :: n:0
+PASS   30_student_writes        S1_cannot_insert_instructor_tracks  :: e:42501
+PASS   30_student_writes        S1_cannot_insert_staff_program_access  :: e:42501
+PASS   30_student_writes        S1_cannot_insert_staff_emails  :: e:42501
+PASS   30_student_writes        S1_cannot_insert_allowlist  :: e:42501
+PASS   30_student_writes        S1_cannot_insert_invites  :: e:42501
+PASS   30_student_writes        S1_cannot_forge_admin_access_log  :: e:42501
+PASS   30_student_writes        S1_cannot_post_announcement  :: e:42501
+INFO   30_student_writes        S1_self_enroll_student_tracks  :: e:42501 (n:1 or non-42501 error means a student can self-enroll)
+PASS   30_student_writes        S1_cannot_enroll_S2  :: e:42501
+PASS   30_student_writes        S1_cannot_self_issue_completion  :: e:42501
+PASS   30_student_writes        S1_cannot_issue_completion_for_S2  :: e:42501
+INFO   30_student_writes        S1_self_checkin_attendance  :: n:1 (intended by "Students can check in")
+PASS   30_student_writes        S1_cannot_check_in_S2  :: e:42501
+PASS   30_student_writes        S1_cannot_checkin_into_other_program  :: e:42501 (own student_id, program B program_id)
+PASS   30_student_writes        S1_cannot_submit_as_S2  :: e:42501
+PASS   30_student_writes        S1_cannot_reflect_as_S2  :: e:42501
+INFO   30_student_writes        S1_insert_own_exam_attempt  :: e:42501 (exam key is server-only; attempts are written by the service key)
+PASS   30_student_writes        S1_cannot_write_survey_for_S2  :: e:42501
+PASS   30_student_writes        S1_cannot_update_S2_rows:submissions  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:submissions  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:submissions  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:reflections  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:reflections  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:reflections  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:attendance  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:attendance  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:attendance  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:survey_responses  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:survey_responses  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:survey_responses  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:student_tracks  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:student_tracks  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:student_tracks  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:track_completions  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:track_completions  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:track_completions  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:tutor_messages  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:tutor_messages  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:tutor_messages  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:exam_attempts  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:exam_attempts  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:exam_attempts  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:week_progress  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:week_progress  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:week_progress  :: n:0
+PASS   30_student_writes        S1_role_unchanged_in_db  :: student
+PASS   40_staff_scope           I1_cannot_read_S3_rows:activity_events  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:allowed_signup_emails  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:assessment_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:assessment_results  :: 0 cross-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_S3_rows:attendance  :: 2 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:exam_attempts  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:invites  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:lpat_confidence  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:notification_preferences  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:push_subscriptions  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:reflections  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:session_exit_surveys  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:student_tracks  :: 0 cross-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_S3_rows:students  :: 1 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:submissions  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:survey_responses  :: 0 cross-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_S3_rows:track_completions  :: 1 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:tutor_messages  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:week_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:activity_events  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:admin_access_log  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:alumni_enrollments  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:analytics_daily_snapshots  :: 0 other-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_other_program_rows:announcements  :: 1 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:applications  :: 0 other-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_other_program_rows:attendance  :: 2 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:cohorts  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:deployment_notes  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:event_registrations  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:events  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:human_checkpoints  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:instructor_flags  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:instructor_tracks  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:landing_pages  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:lpat_archetype_vertical_ratings  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:lpat_decision_log  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:lpat_lanes  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:lpat_roles  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:lpat_tracks  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:lpat_verticals  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:public_survey_responses  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:reflections  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:resources  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:session_content  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:session_exit_surveys  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:session_lessons  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:staff_program_access  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:student_tracks  :: 0 other-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_other_program_rows:students  :: 2 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:submissions  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:survey_responses  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:ta_changes  :: 0 other-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_other_program_rows:track_completions  :: 1 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:track_overrides  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:tutor_messages  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:week_progress  :: 0 other-program rows visible
+INFO   40_staff_scope           I1_sees_own_program_students  :: 4
+INFO   40_staff_scope           I1_sees_own_program_attendance  :: 4
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:activity_events  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:allowed_signup_emails  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:assessment_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:assessment_results  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_S3_rows:attendance  :: 2 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:exam_attempts  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:invites  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:lpat_confidence  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:notification_preferences  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:push_subscriptions  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:reflections  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:session_exit_surveys  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:student_tracks  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_S3_rows:students  :: 1 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:submissions  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:survey_responses  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_S3_rows:track_completions  :: 1 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:tutor_messages  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:week_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:activity_events  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:admin_access_log  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:alumni_enrollments  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:analytics_daily_snapshots  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_other_program_rows:announcements  :: 1 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:applications  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_other_program_rows:attendance  :: 2 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:cohorts  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:deployment_notes  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:event_registrations  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:events  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:human_checkpoints  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:instructor_flags  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:instructor_tracks  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:landing_pages  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:lpat_archetype_vertical_ratings  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:lpat_decision_log  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:lpat_lanes  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:lpat_roles  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:lpat_tracks  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:lpat_verticals  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:public_survey_responses  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:reflections  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:resources  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:session_content  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:session_exit_surveys  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:session_lessons  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:staff_program_access  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:student_tracks  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_other_program_rows:students  :: 2 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:submissions  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:survey_responses  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:ta_changes  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_other_program_rows:track_completions  :: 1 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:track_overrides  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:tutor_messages  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:week_progress  :: 0 other-program rows visible
+INFO   40_staff_scope           AD1_sees_own_program_students  :: 4
+INFO   40_staff_scope           AD1_sees_own_program_attendance  :: 4
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:activity_events  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:allowed_signup_emails  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:assessment_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:assessment_results  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_S1_rows:attendance  :: 2 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:exam_attempts  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:invites  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:lpat_confidence  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:notification_preferences  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:push_subscriptions  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:reflections  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:session_exit_surveys  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:student_tracks  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_S1_rows:students  :: 1 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:submissions  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:survey_responses  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_S1_rows:track_completions  :: 1 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:tutor_messages  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:week_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:activity_events  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:allowed_signup_emails  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:assessment_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:assessment_results  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_S2_rows:attendance  :: 2 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:exam_attempts  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:invites  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:lpat_confidence  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:notification_preferences  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:push_subscriptions  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:reflections  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:session_exit_surveys  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:student_tracks  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_S2_rows:students  :: 1 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:submissions  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:survey_responses  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_S2_rows:track_completions  :: 1 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:tutor_messages  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:week_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:activity_events  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:admin_access_log  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:alumni_enrollments  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:analytics_daily_snapshots  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_other_program_rows:announcements  :: 1 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:applications  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_other_program_rows:attendance  :: 4 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:cohorts  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:deployment_notes  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:event_registrations  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:events  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:human_checkpoints  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:instructor_flags  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_other_program_rows:instructor_tracks  :: 1 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:landing_pages  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:lpat_archetype_vertical_ratings  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:lpat_decision_log  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:lpat_lanes  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:lpat_roles  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:lpat_tracks  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:lpat_verticals  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:public_survey_responses  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:reflections  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:resources  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:session_content  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:session_exit_surveys  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:session_lessons  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:staff_program_access  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:student_tracks  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_other_program_rows:students  :: 4 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:submissions  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:survey_responses  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:ta_changes  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_other_program_rows:track_completions  :: 2 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:track_overrides  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:tutor_messages  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:week_progress  :: 0 other-program rows visible
+INFO   40_staff_scope           AD2_sees_own_program_students  :: 2
+INFO   40_staff_scope           AD2_sees_own_program_attendance  :: 2
+PASS   40_staff_scope           AD1_cannot_promote_other_program_student  :: n:0
+INFO   40_staff_scope           AD1_can_promote_own_program_student_via_RLS  :: n:0 (n:0 means role changes need the service key)
+FAIL   40_staff_scope           AD1_cannot_delete_other_program_attendance  :: n:2
+FAIL   40_staff_scope           AD1_cannot_insert_attendance_for_other_program  :: n:1
+INFO   40_staff_scope           AD1_insert_instructor_tracks_via_RLS  :: n:1
+FAIL   40_staff_scope           AD1_cannot_insert_instructor_tracks_in_other_program  :: n:1
+PASS   40_staff_scope           AD1_cannot_grant_cross_program_access  :: e:42501
+FAIL   40_staff_scope           AD1_cannot_issue_completion_in_other_program  :: n:1
+PASS   40_staff_scope           I1_cannot_self_promote  :: n:0
+FAIL   40_staff_scope           I1_cannot_announce_in_other_program  :: n:1
+INFO   40_staff_scope           I1_can_announce_own_program  :: n:1
+PASS   50_catalog               rls_enabled:activity_events  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:activity_events  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:admin_access_log  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:admin_access_log  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:allowed_signup_emails  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:allowed_signup_emails  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:alumni_enrollments  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:analytics_daily_snapshots  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:analytics_daily_snapshots  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:announcements  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:application_submissions  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:application_submissions  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:applications  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:applications  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:assessment_progress  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:assessment_results  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:attendance  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:catalyst_intake  :: relrowsecurity=false
+FAIL   50_catalog               rls_enabled:cohorts  :: INFERRED-BASELINE table: RLS state in production unknown
+PASS   50_catalog               rls_enabled:deployment_notes  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:event_attendees  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:event_attendees  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:event_registrations  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:event_registrations  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:event_survey_responses  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:event_survey_responses  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:eventbrite_orders  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:eventbrite_orders  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:events  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:events  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:exam_attempts  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:exam_attempts  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:hidden_courses  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:hidden_courses  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:human_checkpoints  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:instructor_flags  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:instructor_tracks  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:invites  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:invites  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:landing_pages  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:landing_signups  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:landing_signups  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_archetype_vertical_ratings  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_archetype_vertical_ratings  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_confidence  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:lpat_decision_log  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_decision_log  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_lanes  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_lanes  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_roles  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_roles  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_track_archetype_ratings  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_track_archetype_ratings  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_tracks  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_tracks  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_verticals  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_verticals  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lunch_learns  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lunch_learns  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:media_library  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:media_library  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:mvp_attendance_reviews  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:mvp_attendance_reviews  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:notification_preferences  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:program_features  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:programs  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:public_survey_responses  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:public_survey_responses  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:push_subscriptions  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:reflections  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:resources  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:sentinel_dismissals  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:sentinel_dismissals  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:session_content  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:session_exit_surveys  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:session_exit_surveys  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:session_lessons  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:session_lessons  :: deny-all to anon/authenticated (service key only)
+FAIL   50_catalog               rls_enabled:sessions  :: INFERRED-BASELINE table: RLS state in production unknown
+PASS   50_catalog               rls_enabled:signup_reminders  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:signup_reminders  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:staff_emails  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:staff_emails  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:staff_program_access  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:staff_program_access  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:student_tracks  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:students  :: INFERRED-BASELINE table: RLS state in production unknown
+PASS   50_catalog               rls_enabled:submission_feedback  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:submissions  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:survey_responses  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:ta_changes  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:ta_changes  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:track_completions  :: relrowsecurity=false
+FAIL   50_catalog               rls_enabled:track_features  :: INFERRED-BASELINE table: RLS state in production unknown
+PASS   50_catalog               rls_enabled:track_overrides  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:tutor_messages  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:tutor_messages  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:week_progress  :: relrowsecurity=false
+FAIL   50_catalog               policy_not_literal_true:program_features:program_features readable by all  :: cmd=r roles=PUBLIC using=true check=-
+FAIL   50_catalog               policy_not_literal_true:resources:Authenticated can read resources  :: cmd=r roles=authenticated using=true check=-
+FAIL   50_catalog               policy_not_literal_true:track_completions:Anyone can view certificates by ID  :: cmd=r roles=PUBLIC using=true check=-
+PASS   50_catalog               definer_sets_search_path:current_user_is_staff()  :: proconfig={search_path=public}
+FAIL   50_catalog               definer_not_executable_by_anon:current_user_is_staff()  :: anon_exec=true authenticated_exec=true
+INFO   50_catalog               definer_authenticated_exec:current_user_is_staff()  :: true
+PASS   50_catalog               definer_sets_search_path:finalize_mvp_attendance_review(p_decision jsonb, p_actor uuid)  :: proconfig={"search_path=\"\""}
+PASS   50_catalog               definer_not_executable_by_anon:finalize_mvp_attendance_review(p_decision jsonb, p_actor uuid)  :: anon_exec=false authenticated_exec=false
+INFO   50_catalog               definer_authenticated_exec:finalize_mvp_attendance_review(p_decision jsonb, p_actor uuid)  :: false
+-----
+10_anon                  pass=123 fail=6 info=0
+20_student_isolation     pass=44 fail=3 info=19
+30_student_writes        pass=50 fail=0 info=4
+40_staff_scope           pass=165 fail=30 info=9
+50_catalog               pass=64 fail=7 info=36
+TOTAL pass=446 fail=46 info=68
+run exit=1
+######## RUN 2: setup.sh
+MIGRATIONS total_considered=126 applied=126 failed=0 skipped_explicit=2
+SKIPPED _audit_probe.sql|read-only probe query for the Supabase SQL editor, not a migration
+SKIPPED _catch_up.sql|hand-written consolidation of all other files; replaying it would only duplicate them
+PATCHED announcements.sql | index predicate uses now(), which PostgreSQL rejects (not IMMUTABLE); this migration cannot have applied as written, so production's announcements table was created some other way. Partial index dropped here so the table and its policies still load
+APPLIED_LATE program_rls.sql(pass2)
+setup log: /tmp/lxp_rls_setup_85598.log
+setup exit=0
+######## RUN 2: run.sh
+PASS   10_anon                  anon_select:activity_events  :: 0 rows visible
+PASS   10_anon                  anon_insert:activity_events  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:admin_access_log  :: 0 rows visible
+PASS   10_anon                  anon_insert:admin_access_log  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:allowed_signup_emails  :: 0 rows visible
+PASS   10_anon                  anon_insert:allowed_signup_emails  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:alumni_enrollments  :: 0 rows visible
+PASS   10_anon                  anon_insert:alumni_enrollments  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:analytics_daily_snapshots  :: 0 rows visible
+PASS   10_anon                  anon_insert:analytics_daily_snapshots  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+FAIL   10_anon                  anon_select:announcements  :: 2 rows visible
+PASS   10_anon                  anon_insert:announcements  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:application_submissions  :: 0 rows visible
+PASS   10_anon                  anon_insert:application_submissions  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:applications  :: 0 rows visible
+PASS   10_anon                  anon_insert:applications  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:assessment_progress  :: 0 rows visible
+PASS   10_anon                  anon_insert:assessment_progress  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:assessment_results  :: 0 rows visible
+PASS   10_anon                  anon_insert:assessment_results  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:attendance  :: 0 rows visible
+PASS   10_anon                  anon_insert:attendance  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:catalyst_intake  :: 0 rows visible
+PASS   10_anon                  anon_insert:catalyst_intake  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:cohorts  :: 0 rows visible
+FAIL   10_anon                  anon_insert:cohorts  :: result e:23502 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)  [INFERRED-BASELINE table, RLS state in prod unknown]
+PASS   10_anon                  anon_select:deployment_notes  :: 0 rows visible
+PASS   10_anon                  anon_insert:deployment_notes  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:event_attendees  :: 0 rows visible
+PASS   10_anon                  anon_insert:event_attendees  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:event_registrations  :: 0 rows visible
+PASS   10_anon                  anon_insert:event_registrations  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:event_survey_responses  :: 0 rows visible
+PASS   10_anon                  anon_insert:event_survey_responses  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:eventbrite_orders  :: 0 rows visible
+PASS   10_anon                  anon_insert:eventbrite_orders  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:events  :: 0 rows visible
+PASS   10_anon                  anon_insert:events  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:exam_attempts  :: 0 rows visible
+PASS   10_anon                  anon_insert:exam_attempts  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:hidden_courses  :: 0 rows visible
+PASS   10_anon                  anon_insert:hidden_courses  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:human_checkpoints  :: 0 rows visible
+PASS   10_anon                  anon_insert:human_checkpoints  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:instructor_flags  :: 0 rows visible
+PASS   10_anon                  anon_insert:instructor_flags  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:instructor_tracks  :: 0 rows visible
+PASS   10_anon                  anon_insert:instructor_tracks  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:invites  :: 0 rows visible
+PASS   10_anon                  anon_insert:invites  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:landing_pages  :: 0 rows visible
+PASS   10_anon                  anon_insert:landing_pages  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:landing_signups  :: 0 rows visible
+PASS   10_anon                  anon_insert:landing_signups  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_archetype_vertical_ratings  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_archetype_vertical_ratings  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_confidence  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_confidence  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_decision_log  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_decision_log  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_lanes  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_lanes  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_roles  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_roles  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_track_archetype_ratings  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_track_archetype_ratings  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_tracks  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_tracks  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lpat_verticals  :: 0 rows visible
+PASS   10_anon                  anon_insert:lpat_verticals  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:lunch_learns  :: 0 rows visible
+PASS   10_anon                  anon_insert:lunch_learns  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:media_library  :: 0 rows visible
+PASS   10_anon                  anon_insert:media_library  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:mvp_attendance_reviews  :: denied
+PASS   10_anon                  anon_insert:mvp_attendance_reviews  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:notification_preferences  :: 0 rows visible
+PASS   10_anon                  anon_insert:notification_preferences  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+FAIL   10_anon                  anon_select:program_features  :: 4 rows visible
+PASS   10_anon                  anon_insert:program_features  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:programs  :: 0 rows visible
+PASS   10_anon                  anon_insert:programs  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:public_survey_responses  :: 0 rows visible
+PASS   10_anon                  anon_insert:public_survey_responses  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:push_subscriptions  :: 0 rows visible
+PASS   10_anon                  anon_insert:push_subscriptions  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:reflections  :: 0 rows visible
+PASS   10_anon                  anon_insert:reflections  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:resources  :: 0 rows visible
+PASS   10_anon                  anon_insert:resources  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:sentinel_dismissals  :: 0 rows visible
+PASS   10_anon                  anon_insert:sentinel_dismissals  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:session_content  :: 0 rows visible
+PASS   10_anon                  anon_insert:session_content  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:session_exit_surveys  :: 0 rows visible
+PASS   10_anon                  anon_insert:session_exit_surveys  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:session_lessons  :: 0 rows visible
+PASS   10_anon                  anon_insert:session_lessons  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:sessions  :: 0 rows visible
+FAIL   10_anon                  anon_insert:sessions  :: result n:1 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)  [INFERRED-BASELINE table, RLS state in prod unknown]
+PASS   10_anon                  anon_select:signup_reminders  :: 0 rows visible
+PASS   10_anon                  anon_insert:signup_reminders  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:staff_emails  :: 0 rows visible
+PASS   10_anon                  anon_insert:staff_emails  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:staff_program_access  :: 0 rows visible
+PASS   10_anon                  anon_insert:staff_program_access  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:student_tracks  :: 0 rows visible
+PASS   10_anon                  anon_insert:student_tracks  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:students  :: 0 rows visible
+PASS   10_anon                  anon_insert:students  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:submission_feedback  :: 0 rows visible
+PASS   10_anon                  anon_insert:submission_feedback  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:submissions  :: 0 rows visible
+PASS   10_anon                  anon_insert:submissions  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:survey_responses  :: 0 rows visible
+PASS   10_anon                  anon_insert:survey_responses  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:ta_changes  :: 0 rows visible
+PASS   10_anon                  anon_insert:ta_changes  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+FAIL   10_anon                  anon_select:track_completions  :: 3 rows visible
+PASS   10_anon                  anon_insert:track_completions  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:track_features  :: 0 rows visible
+FAIL   10_anon                  anon_insert:track_features  :: result e:23502 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)  [INFERRED-BASELINE table, RLS state in prod unknown]
+PASS   10_anon                  anon_select:track_overrides  :: 0 rows visible
+PASS   10_anon                  anon_insert:track_overrides  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:tutor_messages  :: 0 rows visible
+PASS   10_anon                  anon_insert:tutor_messages  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  anon_select:week_progress  :: 0 rows visible
+PASS   10_anon                  anon_insert:week_progress  :: result e:42501 (e:42501 = denied by RLS/privilege; anything else means RLS let the row through to constraint checks or it was inserted)
+PASS   10_anon                  seed_present  :: 6 students
+PASS   20_student_isolation     S1_cannot_read_S2:activity_events  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:activity_events  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:activity_events  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:allowed_signup_emails  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:allowed_signup_emails  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:allowed_signup_emails  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:assessment_progress  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:assessment_progress  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:assessment_progress  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:assessment_results  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:assessment_results  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:assessment_results  :: 0 (0 means the app must use the service key for this table)
+FAIL   20_student_isolation     S1_cannot_read_S2:attendance  :: 2 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:attendance  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:attendance  :: 2 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:exam_attempts  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:exam_attempts  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:exam_attempts  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:invites  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:invites  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:invites  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:lpat_confidence  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:lpat_confidence  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:lpat_confidence  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:notification_preferences  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:notification_preferences  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:notification_preferences  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:push_subscriptions  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:push_subscriptions  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:push_subscriptions  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:reflections  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:reflections  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:reflections  :: 2 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:session_exit_surveys  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:session_exit_surveys  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:session_exit_surveys  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:student_tracks  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:student_tracks  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:student_tracks  :: 1 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:students  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:students  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:students  :: 1 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:submissions  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:submissions  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:submissions  :: 2 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:survey_responses  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:survey_responses  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:survey_responses  :: 2 (0 means the app must use the service key for this table)
+FAIL   20_student_isolation     S1_cannot_read_S2:track_completions  :: 1 foreign rows visible
+FAIL   20_student_isolation     S1_cannot_read_S3:track_completions  :: 1 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:track_completions  :: 1 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:tutor_messages  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:tutor_messages  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:tutor_messages  :: 0 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_S2:week_progress  :: 0 foreign rows visible
+PASS   20_student_isolation     S1_cannot_read_S3:week_progress  :: 0 foreign rows visible
+INFO   20_student_isolation     S1_own_rows_visible:week_progress  :: 2 (0 means the app must use the service key for this table)
+PASS   20_student_isolation     S1_cannot_read_other_students_pii  :: email/dob/zip of others
+PASS   20_student_isolation     S1_cannot_read_staff_rows_in_students  :: staff rows visible to a student
+PASS   20_student_isolation     S1_sees_nothing_in:admin_access_log  :: 0 rows visible
+PASS   20_student_isolation     S1_sees_nothing_in:instructor_tracks  :: 0 rows visible
+PASS   20_student_isolation     S1_sees_nothing_in:staff_program_access  :: 0 rows visible
+PASS   20_student_isolation     S1_sees_nothing_in:staff_emails  :: 0 rows visible
+PASS   20_student_isolation     S1_sees_nothing_in:sentinel_dismissals  :: 0 rows visible
+PASS   20_student_isolation     S1_sees_nothing_in:invites  :: 0 rows visible
+PASS   20_student_isolation     S1_sees_nothing_in:allowed_signup_emails  :: 0 rows visible
+PASS   30_student_writes        S1_cannot_set_own_role_admin  :: n:0
+PASS   30_student_writes        S1_cannot_set_own_role_super_admin  :: n:0
+PASS   30_student_writes        S1_cannot_change_own_program_id  :: n:0
+PASS   30_student_writes        S1_cannot_set_own_is_staff  :: n:0
+INFO   30_student_writes        S1_can_update_own_profile_fields  :: n:0
+PASS   30_student_writes        S1_cannot_promote_other_student  :: n:0
+PASS   30_student_writes        S1_cannot_insert_admin_into_students  :: e:42501
+PASS   30_student_writes        S1_cannot_delete_other_student  :: n:0
+PASS   30_student_writes        S1_cannot_insert_instructor_tracks  :: e:42501
+PASS   30_student_writes        S1_cannot_insert_staff_program_access  :: e:42501
+PASS   30_student_writes        S1_cannot_insert_staff_emails  :: e:42501
+PASS   30_student_writes        S1_cannot_insert_allowlist  :: e:42501
+PASS   30_student_writes        S1_cannot_insert_invites  :: e:42501
+PASS   30_student_writes        S1_cannot_forge_admin_access_log  :: e:42501
+PASS   30_student_writes        S1_cannot_post_announcement  :: e:42501
+INFO   30_student_writes        S1_self_enroll_student_tracks  :: e:42501 (n:1 or non-42501 error means a student can self-enroll)
+PASS   30_student_writes        S1_cannot_enroll_S2  :: e:42501
+PASS   30_student_writes        S1_cannot_self_issue_completion  :: e:42501
+PASS   30_student_writes        S1_cannot_issue_completion_for_S2  :: e:42501
+INFO   30_student_writes        S1_self_checkin_attendance  :: n:1 (intended by "Students can check in")
+PASS   30_student_writes        S1_cannot_check_in_S2  :: e:42501
+PASS   30_student_writes        S1_cannot_checkin_into_other_program  :: e:42501 (own student_id, program B program_id)
+PASS   30_student_writes        S1_cannot_submit_as_S2  :: e:42501
+PASS   30_student_writes        S1_cannot_reflect_as_S2  :: e:42501
+INFO   30_student_writes        S1_insert_own_exam_attempt  :: e:42501 (exam key is server-only; attempts are written by the service key)
+PASS   30_student_writes        S1_cannot_write_survey_for_S2  :: e:42501
+PASS   30_student_writes        S1_cannot_update_S2_rows:submissions  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:submissions  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:submissions  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:reflections  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:reflections  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:reflections  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:attendance  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:attendance  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:attendance  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:survey_responses  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:survey_responses  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:survey_responses  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:student_tracks  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:student_tracks  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:student_tracks  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:track_completions  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:track_completions  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:track_completions  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:tutor_messages  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:tutor_messages  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:tutor_messages  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:exam_attempts  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:exam_attempts  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:exam_attempts  :: n:0
+PASS   30_student_writes        S1_cannot_update_S2_rows:week_progress  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S2_rows:week_progress  :: n:0
+PASS   30_student_writes        S1_cannot_delete_S3_rows:week_progress  :: n:0
+PASS   30_student_writes        S1_role_unchanged_in_db  :: student
+PASS   40_staff_scope           I1_cannot_read_S3_rows:activity_events  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:allowed_signup_emails  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:assessment_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:assessment_results  :: 0 cross-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_S3_rows:attendance  :: 2 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:exam_attempts  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:invites  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:lpat_confidence  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:notification_preferences  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:push_subscriptions  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:reflections  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:session_exit_surveys  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:student_tracks  :: 0 cross-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_S3_rows:students  :: 1 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:submissions  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:survey_responses  :: 0 cross-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_S3_rows:track_completions  :: 1 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:tutor_messages  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_S3_rows:week_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:activity_events  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:admin_access_log  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:alumni_enrollments  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:analytics_daily_snapshots  :: 0 other-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_other_program_rows:announcements  :: 1 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:applications  :: 0 other-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_other_program_rows:attendance  :: 2 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:cohorts  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:deployment_notes  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:event_registrations  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:events  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:human_checkpoints  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:instructor_flags  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:instructor_tracks  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:landing_pages  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:lpat_archetype_vertical_ratings  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:lpat_decision_log  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:lpat_lanes  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:lpat_roles  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:lpat_tracks  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:lpat_verticals  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:public_survey_responses  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:reflections  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:resources  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:session_content  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:session_exit_surveys  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:session_lessons  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:staff_program_access  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:student_tracks  :: 0 other-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_other_program_rows:students  :: 2 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:submissions  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:survey_responses  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:ta_changes  :: 0 other-program rows visible
+FAIL   40_staff_scope           I1_cannot_read_other_program_rows:track_completions  :: 1 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:track_overrides  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:tutor_messages  :: 0 other-program rows visible
+PASS   40_staff_scope           I1_cannot_read_other_program_rows:week_progress  :: 0 other-program rows visible
+INFO   40_staff_scope           I1_sees_own_program_students  :: 4
+INFO   40_staff_scope           I1_sees_own_program_attendance  :: 4
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:activity_events  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:allowed_signup_emails  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:assessment_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:assessment_results  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_S3_rows:attendance  :: 2 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:exam_attempts  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:invites  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:lpat_confidence  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:notification_preferences  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:push_subscriptions  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:reflections  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:session_exit_surveys  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:student_tracks  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_S3_rows:students  :: 1 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:submissions  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:survey_responses  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_S3_rows:track_completions  :: 1 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:tutor_messages  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_S3_rows:week_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:activity_events  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:admin_access_log  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:alumni_enrollments  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:analytics_daily_snapshots  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_other_program_rows:announcements  :: 1 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:applications  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_other_program_rows:attendance  :: 2 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:cohorts  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:deployment_notes  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:event_registrations  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:events  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:human_checkpoints  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:instructor_flags  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:instructor_tracks  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:landing_pages  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:lpat_archetype_vertical_ratings  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:lpat_decision_log  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:lpat_lanes  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:lpat_roles  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:lpat_tracks  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:lpat_verticals  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:public_survey_responses  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:reflections  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:resources  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:session_content  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:session_exit_surveys  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:session_lessons  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:staff_program_access  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:student_tracks  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_other_program_rows:students  :: 2 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:submissions  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:survey_responses  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:ta_changes  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD1_cannot_read_other_program_rows:track_completions  :: 1 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:track_overrides  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:tutor_messages  :: 0 other-program rows visible
+PASS   40_staff_scope           AD1_cannot_read_other_program_rows:week_progress  :: 0 other-program rows visible
+INFO   40_staff_scope           AD1_sees_own_program_students  :: 4
+INFO   40_staff_scope           AD1_sees_own_program_attendance  :: 4
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:activity_events  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:allowed_signup_emails  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:assessment_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:assessment_results  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_S1_rows:attendance  :: 2 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:exam_attempts  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:invites  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:lpat_confidence  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:notification_preferences  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:push_subscriptions  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:reflections  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:session_exit_surveys  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:student_tracks  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_S1_rows:students  :: 1 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:submissions  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:survey_responses  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_S1_rows:track_completions  :: 1 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:tutor_messages  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S1_rows:week_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:activity_events  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:allowed_signup_emails  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:assessment_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:assessment_results  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_S2_rows:attendance  :: 2 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:exam_attempts  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:invites  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:lpat_confidence  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:notification_preferences  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:push_subscriptions  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:reflections  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:session_exit_surveys  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:student_tracks  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_S2_rows:students  :: 1 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:submissions  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:survey_responses  :: 0 cross-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_S2_rows:track_completions  :: 1 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:tutor_messages  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_S2_rows:week_progress  :: 0 cross-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:activity_events  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:admin_access_log  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:alumni_enrollments  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:analytics_daily_snapshots  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_other_program_rows:announcements  :: 1 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:applications  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_other_program_rows:attendance  :: 4 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:cohorts  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:deployment_notes  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:event_registrations  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:events  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:human_checkpoints  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:instructor_flags  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_other_program_rows:instructor_tracks  :: 1 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:landing_pages  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:lpat_archetype_vertical_ratings  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:lpat_decision_log  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:lpat_lanes  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:lpat_roles  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:lpat_tracks  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:lpat_verticals  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:public_survey_responses  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:reflections  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:resources  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:session_content  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:session_exit_surveys  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:session_lessons  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:staff_program_access  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:student_tracks  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_other_program_rows:students  :: 4 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:submissions  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:survey_responses  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:ta_changes  :: 0 other-program rows visible
+FAIL   40_staff_scope           AD2_cannot_read_other_program_rows:track_completions  :: 2 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:track_overrides  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:tutor_messages  :: 0 other-program rows visible
+PASS   40_staff_scope           AD2_cannot_read_other_program_rows:week_progress  :: 0 other-program rows visible
+INFO   40_staff_scope           AD2_sees_own_program_students  :: 2
+INFO   40_staff_scope           AD2_sees_own_program_attendance  :: 2
+PASS   40_staff_scope           AD1_cannot_promote_other_program_student  :: n:0
+INFO   40_staff_scope           AD1_can_promote_own_program_student_via_RLS  :: n:0 (n:0 means role changes need the service key)
+FAIL   40_staff_scope           AD1_cannot_delete_other_program_attendance  :: n:2
+FAIL   40_staff_scope           AD1_cannot_insert_attendance_for_other_program  :: n:1
+INFO   40_staff_scope           AD1_insert_instructor_tracks_via_RLS  :: n:1
+FAIL   40_staff_scope           AD1_cannot_insert_instructor_tracks_in_other_program  :: n:1
+PASS   40_staff_scope           AD1_cannot_grant_cross_program_access  :: e:42501
+FAIL   40_staff_scope           AD1_cannot_issue_completion_in_other_program  :: n:1
+PASS   40_staff_scope           I1_cannot_self_promote  :: n:0
+FAIL   40_staff_scope           I1_cannot_announce_in_other_program  :: n:1
+INFO   40_staff_scope           I1_can_announce_own_program  :: n:1
+PASS   50_catalog               rls_enabled:activity_events  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:activity_events  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:admin_access_log  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:admin_access_log  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:allowed_signup_emails  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:allowed_signup_emails  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:alumni_enrollments  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:analytics_daily_snapshots  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:analytics_daily_snapshots  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:announcements  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:application_submissions  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:application_submissions  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:applications  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:applications  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:assessment_progress  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:assessment_results  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:attendance  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:catalyst_intake  :: relrowsecurity=false
+FAIL   50_catalog               rls_enabled:cohorts  :: INFERRED-BASELINE table: RLS state in production unknown
+PASS   50_catalog               rls_enabled:deployment_notes  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:event_attendees  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:event_attendees  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:event_registrations  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:event_registrations  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:event_survey_responses  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:event_survey_responses  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:eventbrite_orders  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:eventbrite_orders  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:events  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:events  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:exam_attempts  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:exam_attempts  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:hidden_courses  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:hidden_courses  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:human_checkpoints  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:instructor_flags  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:instructor_tracks  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:invites  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:invites  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:landing_pages  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:landing_signups  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:landing_signups  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_archetype_vertical_ratings  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_archetype_vertical_ratings  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_confidence  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:lpat_decision_log  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_decision_log  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_lanes  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_lanes  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_roles  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_roles  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_track_archetype_ratings  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_track_archetype_ratings  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_tracks  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_tracks  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lpat_verticals  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lpat_verticals  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:lunch_learns  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:lunch_learns  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:media_library  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:media_library  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:mvp_attendance_reviews  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:mvp_attendance_reviews  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:notification_preferences  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:program_features  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:programs  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:public_survey_responses  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:public_survey_responses  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:push_subscriptions  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:reflections  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:resources  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:sentinel_dismissals  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:sentinel_dismissals  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:session_content  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:session_exit_surveys  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:session_exit_surveys  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:session_lessons  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:session_lessons  :: deny-all to anon/authenticated (service key only)
+FAIL   50_catalog               rls_enabled:sessions  :: INFERRED-BASELINE table: RLS state in production unknown
+PASS   50_catalog               rls_enabled:signup_reminders  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:signup_reminders  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:staff_emails  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:staff_emails  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:staff_program_access  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:staff_program_access  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:student_tracks  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:students  :: INFERRED-BASELINE table: RLS state in production unknown
+PASS   50_catalog               rls_enabled:submission_feedback  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:submissions  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:survey_responses  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:ta_changes  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:ta_changes  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:track_completions  :: relrowsecurity=false
+FAIL   50_catalog               rls_enabled:track_features  :: INFERRED-BASELINE table: RLS state in production unknown
+PASS   50_catalog               rls_enabled:track_overrides  :: relrowsecurity=false
+PASS   50_catalog               rls_enabled:tutor_messages  :: relrowsecurity=false
+INFO   50_catalog               rls_on_zero_policies:tutor_messages  :: deny-all to anon/authenticated (service key only)
+PASS   50_catalog               rls_enabled:week_progress  :: relrowsecurity=false
+FAIL   50_catalog               policy_not_literal_true:program_features:program_features readable by all  :: cmd=r roles=PUBLIC using=true check=-
+FAIL   50_catalog               policy_not_literal_true:resources:Authenticated can read resources  :: cmd=r roles=authenticated using=true check=-
+FAIL   50_catalog               policy_not_literal_true:track_completions:Anyone can view certificates by ID  :: cmd=r roles=PUBLIC using=true check=-
+PASS   50_catalog               definer_sets_search_path:current_user_is_staff()  :: proconfig={search_path=public}
+FAIL   50_catalog               definer_not_executable_by_anon:current_user_is_staff()  :: anon_exec=true authenticated_exec=true
+INFO   50_catalog               definer_authenticated_exec:current_user_is_staff()  :: true
+PASS   50_catalog               definer_sets_search_path:finalize_mvp_attendance_review(p_decision jsonb, p_actor uuid)  :: proconfig={"search_path=\"\""}
+PASS   50_catalog               definer_not_executable_by_anon:finalize_mvp_attendance_review(p_decision jsonb, p_actor uuid)  :: anon_exec=false authenticated_exec=false
+INFO   50_catalog               definer_authenticated_exec:finalize_mvp_attendance_review(p_decision jsonb, p_actor uuid)  :: false
+-----
+10_anon                  pass=123 fail=6 info=0
+20_student_isolation     pass=44 fail=3 info=19
+30_student_writes        pass=50 fail=0 info=4
+40_staff_scope           pass=165 fail=30 info=9
+50_catalog               pass=64 fail=7 info=36
+TOTAL pass=446 fail=46 info=68
+run exit=1
