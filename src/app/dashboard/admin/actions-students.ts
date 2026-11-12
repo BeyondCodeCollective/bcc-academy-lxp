@@ -3,7 +3,7 @@
 import { after } from "next/server";
 
 import { revalidatePath } from "next/cache";
-import { requireManager, assertStudentInActorProgram, resolveProgramForActor } from "./actions-shared";
+import { requireManager, assertStudentInActorProgram, resolveProgramForActor, allowedProgramIdsForActor } from "./actions-shared";
 import { allowedProgramIds } from "@/lib/auth/program-access";
 import { getHomeProgramForTrack } from "@/lib/programs";
 import { assignableRoles, canAssignRole, canSwitchPrograms } from "@/lib/roles";
@@ -234,8 +234,24 @@ export async function updateCohortAction(
   cohortId: string,
   data: { display_name?: string; start_date?: string; total_weeks?: number }
 ) {
-  const { svc } = await requireManager();
-  const { error } = await svc.from("cohorts").update(data).eq("id", cohortId);
+  const actor = await requireManager();
+  const { svc } = actor;
+  // A role alone does not tie the actor to this cohort's program.
+  const allowed = allowedProgramIdsForActor(actor);
+  const { data: cohort } = await svc
+    .from("cohorts")
+    .select("program_id")
+    .eq("id", cohortId)
+    .maybeSingle<{ program_id: string }>();
+  if (!cohort || (allowed && !allowed.includes(cohort.program_id))) {
+    throw new Error("Not authorized for this cohort");
+  }
+  // Copy the editable columns by name; the argument is client-supplied.
+  const patch: typeof data = {};
+  if (data.display_name !== undefined) patch.display_name = data.display_name;
+  if (data.start_date !== undefined) patch.start_date = data.start_date;
+  if (data.total_weeks !== undefined) patch.total_weeks = data.total_weeks;
+  const { error } = await svc.from("cohorts").update(patch).eq("id", cohortId);
   if (error) throw new Error(error.message);
   return { success: true };
 }

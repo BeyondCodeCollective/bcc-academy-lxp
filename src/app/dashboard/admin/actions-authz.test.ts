@@ -56,6 +56,7 @@ vi.mock("./actions-shared", () => ({
   },
   assertTrackInActorProgram: async () => {},
   resolveProgramForActor: async () => "progA",
+  allowedProgramIdsForActor: () => ["progA"],
   logAdminAccess: () => {},
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -77,7 +78,7 @@ vi.mock("@/lib/programs/server", () => ({
   getProgram: async () => ({ slug: "catalyst" }),
 }));
 
-import { updateStudentAction } from "./actions-students";
+import { updateCohortAction, updateStudentAction } from "./actions-students";
 import { addFeedback } from "./actions-misc";
 import { getAllSessionContent, getSessionContent } from "./actions-tracks";
 
@@ -106,6 +107,20 @@ describe("updateStudentAction", () => {
     st.rows.students = { role: "student" };
     await expect(updateStudentAction("s1", "role", "super_admin")).rejects.toThrow("permission");
     await expect(updateStudentAction("admin-1", "role", "student")).rejects.toThrow("own role");
+  });
+});
+
+describe("updateCohortAction", () => {
+  it("refuses a cohort that belongs to another program", async () => {
+    st.rows.cohorts = { program_id: "progB" };
+    await expect(updateCohortAction("c1", { display_name: "x" })).rejects.toThrow("Not authorized");
+    expect(lastWrite("cohorts")).toBeUndefined();
+  });
+
+  it("writes only display_name, start_date and total_weeks", async () => {
+    st.rows.cohorts = { program_id: "progA" };
+    await updateCohortAction("c1", { display_name: "ok", program_id: "progB", track_slug: "x" } as never);
+    expect(lastWrite("cohorts")?.payload).toEqual({ display_name: "ok" });
   });
 });
 
