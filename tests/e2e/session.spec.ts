@@ -1,6 +1,5 @@
 import { test, expect } from "./support/test";
 import { loginAs, watch } from "./support/helpers";
-// @ts-expect-error plain ESM helper without types
 import { fakeJwt } from "./support/fixtures.mjs";
 
 test("expired session: clearing cookies mid-journey lands on /login without an error page", async ({ page, context }) => {

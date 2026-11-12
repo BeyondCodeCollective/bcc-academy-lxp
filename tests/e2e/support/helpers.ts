@@ -1,10 +1,9 @@
 import { expect, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-// @ts-expect-error plain ESM module without types
 import { USERS, sessionCookie } from "./fixtures.mjs";
 
-export type UserKey = "student" | "empty" | "instructor" | "admin" | "super";
+export type UserKey = "student" | "future" | "empty" | "instructor" | "admin" | "super";
 const BASE = process.env.E2E_BASE_URL || `http://localhost:${process.env.E2E_PORT || 3100}`;
 
 /** Put a fake Supabase session cookie (honoured by the local stub) on the context. */
