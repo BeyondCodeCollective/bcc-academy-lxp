@@ -13,6 +13,7 @@ import { getSubmission, getReflection, getFeedback, getWeekProgress, getTrackPro
 import { isSequentialGated, isDateGated, highestUnlockedWeek } from "@/lib/track-gating";
 import { getEnforcedOnboardingChecklist, getOnboardingStatus } from "@/lib/onboarding/checklists";
 import { canAccessAdminPanel } from "@/lib/roles";
+import { sanitizeRichText } from "@/lib/sanitize-rich-text";
 import { SubmissionForm } from "@/components/submission-form";
 import { PageHeader } from "@/components/page-header";
 import { RecordingCard } from "@/components/recording-card";
@@ -965,7 +966,7 @@ export default async function TrackWeekPage({
                   {briefHtml ? (
                     <div
                       className="prose prose-sm max-w-[640px] leading-relaxed text-ink-soft prose-headings:text-ink prose-a:text-accent prose-strong:text-ink"
-                      dangerouslySetInnerHTML={{ __html: briefHtml }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeRichText(briefHtml) }}
                     />
                   ) : (
                     <div />

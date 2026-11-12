@@ -22,6 +22,7 @@ import { hasCompletedTrack } from "@/lib/tracks/completion";
 import { LockedByPrerequisite } from "@/components/locked-by-prerequisite";
 import { getSessionContext } from "@/lib/auth/session";
 import { canAccessAdminPanel } from "@/lib/roles";
+import { sanitizeRichText } from "@/lib/sanitize-rich-text";
 import { getPreviewTrackSlugs } from "@/lib/auth/preview-mode";
 import { createServiceClient } from "@/lib/supabase/server";
 import { isExitConfidencePending } from "@/lib/assessment/exit-confidence";
@@ -690,7 +691,7 @@ export default async function TrackOverviewPage({
       {overviewCopy && (
         <div
           className="border-t border-rule pt-4 prose prose-sm max-w-none text-ink-faint leading-relaxed prose-headings:text-ink prose-a:text-accent"
-          dangerouslySetInnerHTML={{ __html: overviewCopy }}
+          dangerouslySetInnerHTML={{ __html: sanitizeRichText(overviewCopy) }}
         />
       )}
     </div>
