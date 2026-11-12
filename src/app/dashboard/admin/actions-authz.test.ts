@@ -56,6 +56,7 @@ vi.mock("./actions-shared", () => ({
   },
   assertTrackInActorProgram: async () => {},
   resolveProgramForActor: async () => "progA",
+  allowedProgramIdsForActor: () => ["progA"],
   logAdminAccess: () => {},
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -106,6 +107,20 @@ describe("updateStudentAction", () => {
     st.rows.students = { role: "student" };
     await expect(updateStudentAction("s1", "role", "super_admin")).rejects.toThrow("permission");
     await expect(updateStudentAction("admin-1", "role", "student")).rejects.toThrow("own role");
+  });
+
+  it.each(["program_id", "is_staff", "email"])("rejects %s as a field", async (field) => {
+    await expect(updateStudentAction("s1", field as never, "x")).rejects.toThrow();
+    expect(lastWrite("students")).toBeUndefined();
+  });
+
+  it("only assigns a cohort from the actor's own program", async () => {
+    st.rows.cohorts = { program_id: "progB" };
+    await expect(updateStudentAction("s1", "cohort_id", "c1")).rejects.toThrow("Not authorized");
+    expect(lastWrite("students")).toBeUndefined();
+    st.rows.cohorts = { program_id: "progA" };
+    await updateStudentAction("s1", "cohort_id", "c1");
+    expect(lastWrite("students")?.payload).toEqual({ cohort_id: "c1" });
   });
 });
 

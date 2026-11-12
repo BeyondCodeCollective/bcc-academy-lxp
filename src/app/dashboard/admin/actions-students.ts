@@ -3,7 +3,7 @@
 import { after } from "next/server";
 
 import { revalidatePath } from "next/cache";
-import { requireManager, assertStudentInActorProgram, resolveProgramForActor } from "./actions-shared";
+import { requireManager, assertStudentInActorProgram, resolveProgramForActor, allowedProgramIdsForActor } from "./actions-shared";
 import { allowedProgramIds } from "@/lib/auth/program-access";
 import { getHomeProgramForTrack } from "@/lib/programs";
 import { assignableRoles, canAssignRole, canSwitchPrograms } from "@/lib/roles";
@@ -54,15 +54,33 @@ export async function deleteStudentAction(studentId: string) {
   return { success: true };
 }
 
+const EDITABLE_STUDENT_FIELDS: readonly string[] = ["role", "cohort_id", "first_name", "last_name"];
+
 export async function updateStudentAction(
   studentId: string,
   field: "role" | "cohort_id" | "first_name" | "last_name",
   value: string
 ) {
+  // The signature is only a compile-time promise; a server action receives
+  // whatever the client sends, so the editable columns are checked here.
+  if (!EDITABLE_STUDENT_FIELDS.includes(field)) throw new Error("That field can't be edited.");
   const actor = await requireManager();
   const { svc, userId, role: actorRole } = actor;
   // Stay within the actor's program before any role/cohort/name mutation.
   await assertStudentInActorProgram(actor, svc, studentId);
+
+  // A cohort must come from a program the actor may act in, same as the student.
+  if (field === "cohort_id") {
+    const allowed = allowedProgramIdsForActor(actor);
+    const { data: cohort } = await svc
+      .from("cohorts")
+      .select("program_id")
+      .eq("id", value)
+      .maybeSingle<{ program_id: string }>();
+    if (!cohort || (allowed && !allowed.includes(cohort.program_id))) {
+      throw new Error("Not authorized for this cohort");
+    }
+  }
 
   // Names print on certificates and the Zoom join — keep them trimmed and
   // bounded, and never blank a name that's already set (clearing would
