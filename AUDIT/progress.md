@@ -14,13 +14,16 @@ Report-only run. No application code was changed. Nothing was run against any da
 - [2026-11-12 07:55 PST] Phase 5, SECURITY: `AUDIT/05-security.md`. 3 P0 (emailed sign-in links built on a caller-supplied origin; flow confirmed by hand in `login/actions.ts` and `join/[slug]/actions.ts`), 9 P1, 17 P2. Report only.
 - [2026-11-12 08:05 PST] Phase 4, RLS harness: `tests/rls/`, `AUDIT/04-rls.md`. Runs on a local scratch Postgres database `lxp_audit_rls` with an inferred baseline for the four tables missing from migrations.
 
+- [2026-11-12 08:50 PST] Phase 4, unit tests (`AUDIT/04-unit-tests.md`) and local e2e, axe, Lighthouse (`AUDIT/04-e2e.md`, `04-a11y.md`, `04-lighthouse.md`).
+- [2026-11-12 09:00 PST] Phase 6, `AUDIT/REPORT.md` and the draft PR.
+
 ## In progress
 
-- Phase 4, unit tests on critical paths (`AUDIT/04-unit-tests.md`) and local Playwright e2e with axe and Lighthouse (`AUDIT/04-e2e.md`).
+Nothing. All phases done.
 
 ## Next
 
-1. Phase 6, `AUDIT/REPORT.md` and a single draft PR.
+Owner decisions in REPORT.md section 4, then the PRs in section 7.
 
 ## Assumptions logged
 
