@@ -3,7 +3,7 @@
 import { after } from "next/server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin, requireCapability, logAdminAccess, resolveProgramForActor } from "./actions-shared";
+import { requireAdmin, requireCapability, logAdminAccess, resolveProgramForActor, assertTrackInActorProgram } from "./actions-shared";
 import { logActivityEvent } from "@/lib/analytics/log-event";
 import { notifyAnnouncement, notifyFeedback } from "@/lib/notifications";
 import { sendCertificateEmail } from "@/lib/email";
@@ -585,10 +585,24 @@ export async function addFeedback(data: {
   reflectionId?: string;
   comment: string;
 }) {
-  const { svc, userId } = await requireAdmin();
+  const actor = await requireAdmin();
+  const { svc, userId } = actor;
 
   if (!data.submissionId && !data.reflectionId) {
     throw new Error("Must provide submissionId or reflectionId");
+  }
+
+  // The work being commented on must sit in a course the actor may act in.
+  // Keyed on the row's track, which is what the reviewer screens list by.
+  for (const [table, id] of [["submissions", data.submissionId], ["reflections", data.reflectionId]] as const) {
+    if (!id) continue;
+    const { data: row } = await svc
+      .from(table)
+      .select("track_slug")
+      .eq("id", id)
+      .maybeSingle<{ track_slug: string }>();
+    if (!row) throw new Error("Not authorized for this work");
+    await assertTrackInActorProgram(actor, svc, row.track_slug);
   }
 
   const { error } = await svc.from("submission_feedback").insert({

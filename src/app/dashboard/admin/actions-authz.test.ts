@@ -54,7 +54,9 @@ vi.mock("./actions-shared", () => ({
   assertStudentInActorProgram: async () => {
     if (st.studentGuard === "deny") throw new Error("Not authorized for this student");
   },
-  assertTrackInActorProgram: async () => {},
+  assertTrackInActorProgram: async (_a: unknown, _s: unknown, slug: string) => {
+    if (slug === "b-track") throw new Error("Not authorized for this track");
+  },
   resolveProgramForActor: async () => "progA",
   logAdminAccess: () => {},
 }));
@@ -110,6 +112,17 @@ describe("updateStudentAction", () => {
 });
 
 describe("announcement and feedback scoping", () => {
+  it("addFeedback only comments on work in the actor's courses", async () => {
+    st.rows.submissions = { track_slug: "b-track" };
+    await expect(addFeedback({ submissionId: "sub1", comment: "hi" })).rejects.toThrow("Not authorized");
+    st.rows.reflections = null;
+    await expect(addFeedback({ reflectionId: "r1", comment: "hi" })).rejects.toThrow("Not authorized");
+    expect(lastWrite("submission_feedback")).toBeUndefined();
+    st.rows.submissions = { track_slug: "a-track" };
+    await addFeedback({ submissionId: "sub1", comment: "hi" });
+    expect(lastWrite("submission_feedback")?.op).toBe("insert");
+  });
+
   it("addFeedback requires a submission or reflection id", async () => {
     await expect(addFeedback({ comment: "x" })).rejects.toThrow("Must provide");
   });
