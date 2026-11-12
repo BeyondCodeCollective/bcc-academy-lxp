@@ -6,8 +6,7 @@ Branch `audit/overnight-20261112`, 2026-11-12. Nothing ran against production, a
 
 | | Count |
 |---|---|
-| Deleted | 6 files and 1 devDependency, 7 commits |
-| Verified dead, not deleted | 22 files (old marketing home), left for you, see section 4 |
+| Deleted | 28 files and 1 devDependency, 8 commits |
 | Flagged dead, needs a decision | about 22 items |
 | Bugs | 3 P0, 14 P1, about 25 P2 |
 | Unit tests added | 22 files, 166 tests. Suite: 121 files, 1081 pass, 22 pinned expected-fail, 0 fail |
@@ -84,12 +83,11 @@ Each is its own commit. Typecheck and unit tests were green after each, and the 
 | `eb248421` | `src/app/dashboard/admin/invites/invites-panel.tsx` |
 | `bf83948c` | `src/app/dashboard/admin/surveys/unified-surveys-dashboard.tsx` |
 | `90ea417d` | devDependency `@anthropic-ai/sdk` |
+| `6ec4ac8c` | Old marketing home: `MarketingHome.tsx`, 17 section components, `src/lib/marketing-motion.ts`, `src/data/marketing/{facilitators,hubs,sessions}.ts` (22 files, owner approved) |
 
 Other changes: `d2739e79` adds ESLint ignores so bare `eslint` finishes in 11 seconds and no longer crashes the heap, plus one `prefer-const`. `.gitignore` gained `tests/e2e/test-results/`.
 
 ## 4. NEEDS MY DECISION
-
-**Verified dead, not deleted.** The old marketing home: `src/components/marketing/MarketingHome.tsx` and 17 section components (everything in that folder except `BrandWordmark.tsx`), `src/lib/marketing-motion.ts`, `src/data/marketing/{facilitators,hubs,sessions}.ts`. Nothing outside the set imports them; the apex page uses `ApexEntry` and `HeroVideo`. I did not delete them because the removal command was stopped by a tool safety check and I did not work around it. Safe to remove in one commit.
 
 Also verified unused, left in place as low value: `.scrollbar-hide` in `globals.css`, six color tokens, 31 exported symbols and 6 types (lists in `02-dead-code.md`).
 
@@ -145,7 +143,7 @@ Section 2 holds the P0 and P1 list. Summary of the rest from `05-security.md`:
 7. Commit a production schema dump as the migration baseline; enable RLS on `students` in a migration; rerun `tests/rls`.
 8. Program-scope the staff RLS policies and replace the open `track_completions` policy.
 9. `safeNextPath` in `/api/switch-program`; the small P2 fixes in the calendar route, auth callback, and proxy.
-10. Delete the marketing home cluster; move root clutter and `archive/` out of the repo; fix `AGENTS.md` and `.env.local.example`.
+10. Move root clutter and `archive/` out of the repo; fix `AGENTS.md` and `.env.local.example`.
 11. Lint cleanup: `help-center.tsx` entities, `<Link>` in `admin-tabs.tsx`; then make `pnpm lint` a required check.
 12. Wire `pnpm test` plus the local Playwright suite into CI; load the tiptap editor with `dynamic()`.
 
