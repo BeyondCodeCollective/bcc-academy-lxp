@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { assertTrackInActorProgram, requireAdmin, requireManager, resolveProgramForActor } from "./actions-shared";
 import { getSessionContext } from "@/lib/auth/session";
+import { canAccessAdminPanel } from "@/lib/roles";
 import type { OfficeHour } from "@/lib/programs/types";
 import {
   changedFields,
@@ -307,6 +308,22 @@ export async function saveSessionContent(
   return { success: true };
 }
 
+// Same rule the track pages enforce before rendering: staff may read any
+// course's sessions, a learner only a course they are enrolled in. Repeated
+// here because these are exported actions and can be called without the page.
+async function canReadTrackSessions(track: string): Promise<boolean> {
+  const ctx = await getSessionContext();
+  if (!ctx) return false;
+  if (canAccessAdminPanel(ctx.student?.role ?? "")) return true;
+  const { data } = await createServiceClient()
+    .from("student_tracks")
+    .select("track_slug")
+    .eq("student_id", ctx.userId)
+    .eq("track_slug", track)
+    .maybeSingle();
+  return !!data;
+}
+
 /**
  * Read session content for a single week. Uses service client so it works in
  * server components regardless of the viewer's auth state.
@@ -320,7 +337,7 @@ export async function getSessionContent(
   // an unauthenticated caller could harvest every meeting/recording link for
   // the program. getSessionContext() is the React-cached session — no extra
   // round-trip for the legit callers, who are already authenticated.
-  if (!(await getSessionContext())) return null;
+  if (!(await canReadTrackSessions(track))) return null;
   const { getProgramId, resolveTrackProgram } = await import("@/lib/programs/server");
   const svc = createServiceClient();
   // Read from the program that OWNS the course, not the one being browsed:
@@ -365,7 +382,7 @@ export async function getAllSessionContent(
   // Auth gate — see getSessionContent above. Both legit callers (the admin
   // panel and /api/session-content) already authenticate; this stops direct
   // unauthenticated invocation of the action from harvesting links.
-  if (!(await getSessionContext())) return [];
+  if (!(await canReadTrackSessions(track))) return [];
   const { getProgramId } = await import("@/lib/programs/server");
   const programId = await getProgramId();
   const svc = createServiceClient();

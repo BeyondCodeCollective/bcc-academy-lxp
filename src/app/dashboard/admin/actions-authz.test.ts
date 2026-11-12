@@ -8,7 +8,7 @@ type Write = { table: string; op: string; payload: unknown; filters: Record<stri
 const st = vi.hoisted(() => ({
   writes: [] as Write[],
   rows: {} as Record<string, Record<string, unknown> | null>,
-  session: null as null | { userId: string; role: string; programId: string | null },
+  session: null as null | { userId: string; student: { role: string } },
   studentGuard: "ok" as "ok" | "deny",
   trackEnrolled: [] as string[],
 }));
@@ -122,5 +122,23 @@ describe("session content read gates", () => {
     st.rows.session_content = row;
     expect(await getSessionContent("secret-track", 1)).toBeNull();
     expect(await getAllSessionContent("secret-track")).toEqual([]);
+  });
+
+  it("returns nothing to a learner who is not enrolled in the track", async () => {
+    st.session = { userId: "stu", student: { role: "student" } };
+    st.rows.session_content = row;
+    st.rows.student_tracks = null;
+    expect(await getSessionContent("secret-track", 1)).toBeNull();
+    expect(await getAllSessionContent("secret-track")).toEqual([]);
+  });
+
+  it("serves an enrolled learner and staff", async () => {
+    st.rows.session_content = row;
+    st.session = { userId: "stu", student: { role: "student" } };
+    st.rows.student_tracks = { track_slug: "secret-track" };
+    expect(await getSessionContent("secret-track", 1)).toEqual(row);
+    st.session = { userId: "t1", student: { role: "instructor" } };
+    st.rows.student_tracks = null;
+    expect(await getSessionContent("secret-track", 1)).toEqual(row);
   });
 });
