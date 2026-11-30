@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { readMvpAttendanceReviewWorkflowAction, submitMvpAttendanceReviewAction, saveMvpAttendanceReviewAction } from "../mvp/attendance-actions";
+import type { readMvpAttendanceReviewWorkflowAction } from "../mvp/attendance-actions";
 import type { MvpReviewScope, MvpReviewDecision } from "@/lib/mvp/attendance-finalization";
 
 type Workflow = Awaited<ReturnType<typeof readMvpAttendanceReviewWorkflowAction>>;
@@ -27,6 +27,7 @@ export function AttendanceReviewForm({ initialScope, options }: { initialScope?:
     finally { setBusy(false); }
   }
   async function reload(target: MvpReviewScope) {
+    const { readMvpAttendanceReviewWorkflowAction } = await import("../mvp/attendance-actions");
     const data = await readMvpAttendanceReviewWorkflowAction(target);
     setLoaded({ scope: target, data });
   }
@@ -55,6 +56,7 @@ export function AttendanceReviewForm({ initialScope, options }: { initialScope?:
     {loaded && <>
       <p>Current finalized revision: {loaded.data.revision}. Pending submissions do not change attendance totals.</p>
       <form onSubmit={event => { event.preventDefault(); void run(async () => {
+        const { submitMvpAttendanceReviewAction } = await import("../mvp/attendance-actions");
         await submitMvpAttendanceReviewAction({ ...loaded.scope, expectedRevision: loaded.data.revision,
           eligibility, eligibilityBasis: basis || null, outcome, reason });
         setMessage("Evidence submitted for program-owner sign-off.");
@@ -81,6 +83,7 @@ export function AttendanceReviewForm({ initialScope, options }: { initialScope?:
           <p>Eligibility: {item.decision.eligibility} · Outcome: {item.decision.outcome}</p>
           <p>{item.decision.eligibilityBasis}</p><p>{item.decision.reason}</p>
           {item.canFinalize && item.decision.expectedRevision === loaded.data.revision && <button disabled={busy} className="rounded border px-4 py-2" onClick={() => void run(async () => {
+            const { saveMvpAttendanceReviewAction } = await import("../mvp/attendance-actions");
             await saveMvpAttendanceReviewAction({ ...loaded.scope, submissionId: item.id });
             setMessage("Program-owner sign-off saved. Refresh the dashboard to load updated results.");
             await reload(loaded.scope);

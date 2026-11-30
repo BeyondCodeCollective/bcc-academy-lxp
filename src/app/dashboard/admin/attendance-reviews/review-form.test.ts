@@ -20,7 +20,7 @@ function nodes(node: ReactNode): ReactElement<Record<string, unknown>>[] {
   return [element, ...nodes(element.props.children as ReactNode)];
 }
 function render() { h.index = 0; return nodes(AttendanceReviewForm({ initialScope: scope })); }
-async function flush() { for (let n = 0; n < 12; n++) await Promise.resolve(); }
+async function flush() { await vi.dynamicImportSettled(); for (let n = 0; n < 12; n++) await Promise.resolve(); }
 async function load() {
   (render().find(n => n.type === "form")!.props.onSubmit as (e: unknown) => void)({ preventDefault() {} });
   await flush();
