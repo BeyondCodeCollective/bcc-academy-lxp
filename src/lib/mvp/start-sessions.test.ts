@@ -58,7 +58,7 @@ describe("shared recorded-start mapping", () => {
     ] }], context, date);
     const performance = calculateMvpCoursePerformance(track, ["a", "a"], [...records, ...records], [], date);
     expect(learners[0].enrollments[0].hasStartEvidence).toBe(expected);
-    expect(learners[0].enrollments[1].hasStartEvidence).toBe(false);
+    expect(learners[0].enrollments[1].hasStartEvidence).toBe(schedule.startSessions?.length ? null : false);
     expect(performance.started).toBe(expected ? 1 : 0);
     expect(learners[0].enrollments[0].attendance).toBeNull();
   });

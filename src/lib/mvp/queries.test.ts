@@ -619,12 +619,17 @@ describe("learner status query integration", () => {
     expect(result.programs[0]).toMatchObject({ totalParticipants: 0, active: null });
     expect(result.metricDefinitions.find((metric) => metric.key === "learnerStatus")?.unavailableReason).toContain("2 learner/offering");
   });
-  it("excludes mismatched program stamps, other courses and outside learners", async () => {
+  it("flags mismatched historical stamps and clears the flag after ownership is corrected", async () => {
     db.tables.attendance[0].program_id = "stale";
     db.tables.session_content[0].program_id = "stale";
     db.tables.attendance.push(attendance("outside", "u2", "beta"), attendance("foreign", "outsider"));
     const result = await getMvpDashboardData({ programId: "p1", learnerStatus: "started" });
-    expect(result.programs[0]).toMatchObject({ totalParticipants: 0, started: 0, attendanceRate: null });
+    expect(result.programs[0]).toMatchObject({ totalParticipants: null, started: null, completed: null, attendanceRate: null });
+    expect(result.kpiDataReview?.courses[0].reasons.some(reason => reason.metric === "attendance")).toBe(true);
+    db.tables.attendance[0].program_id = "p1";
+    const refreshed = await getMvpDashboardData({ programId: "p1", learnerStatus: "started" });
+    expect(refreshed.programs[0]).toMatchObject({ totalParticipants: 1, started: 1, attendanceRate: 100 });
+    expect(refreshed.kpiDataReview?.courses.flatMap(course => course.reasons).some(reason => reason.metric === "attendance")).toBe(false);
     expect(db.requests.filter((request) => request.table === "student_tracks").every((request) =>
       request.filters.some(([op, key, value]) => op === "eq" && key === "program_id" && value === "p1"))).toBe(true);
   });
@@ -915,11 +920,11 @@ describe("MVP query totals and filters", () => {
       { id: "d6", track: "twin", program_id: "p2", week_number: 1, status: "upcoming", status_2: "upcoming", status_3: "upcoming" },
     );
     const p1 = await getMvpDashboardData({ programId: "p1", courseSlug: "twin" });
-    expect(p1.programs[0]).toMatchObject({ programId: "p1", courseSlug: "twin", totalParticipants: 1, attendanceRate: 100 });
+    expect(p1.programs[0]).toMatchObject({ programId: "p1", courseSlug: "twin", totalParticipants: 1, attendanceRate: null });
     const scoped = (table: string) => db.requests.filter((r) => r.table === table);
     for (const table of ["attendance", "session_content"]) {
       expect(scoped(table).length).toBeGreaterThan(0);
-      expect(scoped(table).every((r) => r.filters.some(([, key]) => key === "program_id") === (table === "attendance"))).toBe(true);
+      expect(scoped(table).every((r) => !r.filters.some(([, key]) => key === "program_id"))).toBe(true);
       expect(scoped(table).every((r) => r.filters.some(([op, key, value]) => op === "eq" && key === "track" && value === "twin"))).toBe(true);
     }
     // Shared slugs identify the same course activity, not a separate cohort.

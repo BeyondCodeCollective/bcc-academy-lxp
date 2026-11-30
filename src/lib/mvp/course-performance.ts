@@ -5,7 +5,7 @@ import { calculateMvpPercentage } from "./metrics";
 import { evaluateMvpCourseCheckIns } from "./check-ins";
 import { verifyMvpMissedSessions, type MvpAttendanceReview } from "./attendance-verification";
 import type { MvpAdditionalSignals } from "./check-in-signals";
-import { evaluateMvpActiveLearner, countMvpActiveLearners, type MvpActiveRule } from "./active-learners";
+import { MVP_MISSING_ACTIVE_POLICY_REASON, evaluateMvpActiveLearner, countMvpActiveLearners, type MvpActiveRule } from "./active-learners";
 
 // Status is entered through the existing course session editor. Attendance
 // rates here cover explicitly completed sessions, not every elapsed date.
@@ -89,7 +89,7 @@ export function calculateMvpCoursePerformance(
     activeByLearner: new Map(distinctLearnerIds.map((id, index) => [id, activeEvaluations[index].active])),
     attendanceQualified,
     active: !activeRule || !schedule.heldRequiredSessions?.length ? null : countMvpActiveLearners(activeEvaluations),
-    activeUnavailableReason: !activeRule ? "Active requirements are not configured for this offering."
+    activeUnavailableReason: !activeRule ? MVP_MISSING_ACTIVE_POLICY_REASON
       : !schedule.heldRequiredSessions?.length ? "No verified required sessions have been held."
       : activeEvaluations.find((item) => item.unavailableReason)?.unavailableReason ?? null,
     checkIns: evaluateMvpCourseCheckIns(programRowId, track?.slug ?? "", distinctLearnerIds, attendance, ambiguousDelivery ? null : schedule.heldRequiredSessions, asOf, verification, additionalSignals),

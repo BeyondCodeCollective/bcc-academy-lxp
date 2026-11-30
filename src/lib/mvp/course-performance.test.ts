@@ -105,7 +105,7 @@ describe("course performance integration", () => {
     const result = calculateMvpCoursePerformance(track, ["a"], [], [], asOf);
     expect(result.attendanceQualified).toBeNull();
     expect(result.active).toBeNull();
-    expect(result.activeUnavailableReason).toContain("not configured");
+    expect(result.activeUnavailableReason).toContain("Missing approved assignment/attendance policy mapping");
   });
   it("maps kickoff and first teaching session but never the exam", () => {
     expect(getMvpStartSlots(track)?.map((slot) => slot.weekNumber)).toEqual([0, 1]);

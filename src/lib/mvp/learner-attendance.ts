@@ -1,8 +1,9 @@
 import "server-only";
+import { resolveAttendanceOwnership, type StampedAttendance } from "./attendance-ownership";
 import type { createServiceClient } from "@/lib/supabase/server";
 import { loadMvpAttendanceReviews } from "./attendance-review-queries";
 import { verifyMvpMissedSessions, type MvpAttendanceSessionState } from "./attendance-verification";
-import { calculateAttendanceMilestone, type MvpAttendanceRecord, type MvpSessionSlot } from "./milestones";
+import { calculateAttendanceMilestone, type MvpSessionSlot } from "./milestones";
 import { mapLimit, MVP_DB_CONCURRENCY } from "./concurrency";
 
 type Learner = { id: string; enrollments: { programId: string; courseSlug: string }[] };
@@ -36,26 +37,33 @@ export async function loadLearnerAttendance<T extends Learner>(
     for (let offset = 0; offset < selected.length; offset += 100) {
       const batch = selected.slice(offset, offset + 100);
       const [reviews, attendance] = await Promise.all([schedule?.slots?.length ? loadMvpAttendanceReviews(db, programId, courseSlug, batch) : Promise.resolve([]), (async () => {
-      const attendance: MvpAttendanceRecord[] = [];
+      const attendance: StampedAttendance[] = [];
       let cursor: string | null = null;
       while (true) {
-        // Check-ins are tenant-scoped even when learner/course IDs are shared.
-        let query = db.from("attendance").select("id,student_id,track,week_number,session_number,checked_in_at")
-          .eq("program_id", programId).eq("track", courseSlug).in("student_id", batch).order("id").limit(500);
+        // Authorized roster/course only; keep stored stamps for ownership review.
+        let query = db.from("attendance").select("id,program_id,student_id,track,week_number,session_number,checked_in_at")
+          .eq("track", courseSlug).in("student_id", batch).order("id").limit(500);
         if (cursor !== null) query = query.gt("id", cursor);
         const { data, error } = await query;
         if (error || !Array.isArray(data)) throw new Error("Unable to load complete learner attendance.");
         if (!data.length) break;
         const next: unknown = data[data.length - 1].id;
         if (typeof next !== "string" || !next || (cursor !== null && next <= cursor)) throw new Error("Learner attendance pagination did not advance.");
-        attendance.push(...data as MvpAttendanceRecord[]); cursor = next;
+        attendance.push(...data as StampedAttendance[]); cursor = next;
       }
       return attendance;
       })()]);
+      const ownership = resolveAttendanceOwnership({ programId, courseSlug, learnerIds: batch, records: attendance,
+        sessions: [...(schedule?.slots ?? []), ...(schedule?.startSlots ?? [])] });
       for (const learnerId of batch) {
-        const verified = verifyMvpMissedSessions({ programId, courseSlug, learnerId, heldRequiredSessions: schedule?.slots ?? null, reviews, attendance, asOf });
+        if (ownership.unavailableReason) {
+          byLearner.set(learnerId, { hasStartEvidence: null, attendance: null, attendanceSessions: null,
+            attendanceUnavailableReason: ownership.unavailableReason });
+          continue;
+        }
+        const verified = verifyMvpMissedSessions({ programId, courseSlug, learnerId, heldRequiredSessions: schedule?.slots ?? null, reviews, attendance: ownership.attendance, asOf });
         byLearner.set(learnerId, { hasStartEvidence: calculateAttendanceMilestone({
-          learnerId, courseSlug, records: attendance, startSessions: schedule?.startSlots ?? null,
+          learnerId, courseSlug, records: ownership.attendance, startSessions: schedule?.startSlots ?? null,
           heldRequiredSessions: schedule?.slots ?? null,
         }).hasStartEvidence, attendanceSessions: schedule?.slots?.length === 0 ? [] : verified.sessionStates, attendance: schedule?.slots?.length === 0 ? { present: 0, eligibleHeld: 0 } : verified.finalizedAttendance
           ? { present: verified.finalizedAttendance.attended, eligibleHeld: verified.finalizedAttendance.held } : null,

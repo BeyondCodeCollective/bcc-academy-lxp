@@ -239,7 +239,14 @@ export function ProgramTable({
                   <NumberCell value={program.totalParticipants} />
                   <NumberCell value={program.started} />
                   <NumberCell value={program.attendanceQualified ?? null} />
-                  <NumberCell value={program.active} />
+                  {program.active === null ? (
+                    <td className="px-4 py-4 text-ink-soft">
+                      <span>Not evaluated</span>
+                      <p className="mt-1 min-w-48 max-w-72 text-xs">
+                        {program.activeUnavailableReason ?? "Active-learner requirements or supporting evidence are unavailable."}
+                      </p>
+                    </td>
+                  ) : <NumberCell value={program.active} />}
                   <NumberCell value={program.completed} />
                   <NumberCell value={program.attendanceRate} percentage />
                   <NumberCell value={program.completionRate} percentage />

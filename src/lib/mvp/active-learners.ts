@@ -1,3 +1,5 @@
+export const MVP_MISSING_ACTIVE_POLICY_REASON = "Missing approved assignment/attendance policy mapping for this offering.";
+
 // Program-specific adapters supply verified evidence. Unknown is distinct
 // from inactive; no login activity or course-completion rule is substituted.
 export type MvpActiveRule =
@@ -27,7 +29,7 @@ export function evaluateMvpActiveLearner(
 ): MvpActiveResult {
   const unknown = (reason: string): MvpActiveResult => ({ active: null, unavailableReason: reason });
   const known = (active: boolean): MvpActiveResult => ({ active, unavailableReason: null });
-  if (!rule) return unknown("No active-learner rule is configured for this offering.");
+  if (!rule) return unknown(MVP_MISSING_ACTIVE_POLICY_REASON);
   if (rule.kind === "single_event") {
     return evidence.eventAttended === null
       ? unknown("Event attendance has not been verified.") : known(evidence.eventAttended);

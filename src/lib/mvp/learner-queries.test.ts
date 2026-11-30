@@ -579,12 +579,13 @@ describe("Learners loader access boundary", () => {
     requests = [];
     expect((await getMvpLearnersData({ search: "No match" })).summary.needsCheckIn).toBe(0);
   });
-  it("does not let another program's check-in invalidate a verified absence", async () => {
+  it("keeps mismatched ownership unresolved without counting foreign evidence as presence", async () => {
     seedAttendance();
     tables.attendance = [{ id: "foreign", program_id: "p2", student_id: "s00", track: "a", week_number: 2, session_number: 1, checked_in_at: null }];
     const result = await getMvpLearnersData({ search: "Learner00" });
-    expect(result.directory[0].enrollments[0].attendance).toEqual({ present: 1, eligibleHeld: 2 });
-    expect(result.directory[0].enrollments[0].attendanceSessions?.[1].state).toBe("verified_absent");
+    expect(result.directory[0].enrollments[0].attendance).toBeNull();
+    expect(result.directory[0].enrollments[0].attendanceUnavailableReason).toContain("Historical attendance");
+    expect(result.directory[0].enrollments[0].attendanceSessions).toBeNull();
   });
   it("keeps delivery caches separate for the same course in two programs", async () => {
     seedSummary();

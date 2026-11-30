@@ -1,4 +1,5 @@
 import "server-only";
+import { resolveAttendanceOwnership, type StampedAttendance } from "./attendance-ownership";
 import { buildKpiDataReview } from "./kpi-data-review";
 import { buildKpiCoverage } from "./kpi-coverage";
 import { protectMvpGeography, isSmallMvpCount, MVP_SUPPRESSION_REASON } from "./privacy";
@@ -33,7 +34,6 @@ import { getEveryProgramConfig, getHomeProgramForTrack } from "@/lib/programs";
 import { resolveScopeTrackSlugs } from "@/lib/programs/scope";
 import { parseMvpLearnerFilter, selectMvpLearners } from "./learner-filter";
 import type { MvpDashboardData, MvpProgramRow } from "./types";
-import type { MvpAttendanceRecord } from "./milestones";
 import type { MvpScheduleInput } from "./schedule";
 import { calculateMvpCoursePerformance, type MvpSessionDelivery } from "./course-performance";
 import { calculateMvpStartSummary, type MvpOfferingStarts } from "./start-summary";
@@ -81,7 +81,7 @@ type MvpDatabase = ReturnType<typeof createServiceClient>;
 
 type MvpCourseRecords = {
   learnerIds: string[];
-  attendance: MvpAttendanceRecord[];
+  attendance: StampedAttendance[];
 };
 
 // Read every eligible enrollment using a stable ID cursor.
@@ -154,17 +154,16 @@ async function loadMvpLearnerIds(
   return [...learnerIds];
 }
 
-// Match the authorized program/course/learner population on every page.
-// Historical program mismatches require reconciliation, not silent attribution.
+// Read stamps for the authorized course/roster so historical mismatches are
+// visible to the server-side resolver instead of silently becoming zero.
 // Small ID batches avoid oversized request URLs.
 // Database failures throw instead of being presented as zero attendance.
 async function loadMvpAttendance(
   db: MvpDatabase,
-  programId: string,
   courseSlug: string,
   learnerIds: string[],
-): Promise<MvpAttendanceRecord[]> {
-  const records: MvpAttendanceRecord[] = [];
+): Promise<StampedAttendance[]> {
+  const records: StampedAttendance[] = [];
 
   for (let offset = 0; offset < learnerIds.length; offset += 100) {
     const batch = learnerIds.slice(offset, offset + 100);
@@ -174,9 +173,8 @@ async function loadMvpAttendance(
       let query = db
         .from("attendance")
         .select(
-          "id, student_id, track, week_number, session_number, checked_in_at",
+          "id, program_id, student_id, track, week_number, session_number, checked_in_at",
         )
-        .eq("program_id", programId)
         .eq("track", courseSlug)
         .in("student_id", batch)
         .order("id", { ascending: true })
@@ -187,7 +185,7 @@ async function loadMvpAttendance(
       }
 
       const { data, error } =
-        await query.returns<MvpAttendanceRecord[]>();
+        await query.returns<StampedAttendance[]>();
 
       if (error || !Array.isArray(data)) {
         throw new Error("Unable to load complete attendance records.");
@@ -218,7 +216,7 @@ async function loadMvpCourseRecords(
   courseProgramId: string,
 ): Promise<MvpCourseRecords> {
   const learnerIds = await loadMvpLearnerIds(db, courseSlug, courseProgramId);
-  const attendance = await loadMvpAttendance(db, courseProgramId, courseSlug, learnerIds);
+  const attendance = await loadMvpAttendance(db, courseSlug, learnerIds);
 
   return { learnerIds, attendance };
 }
@@ -413,15 +411,45 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     throw new Error("Participant roster access is required.");
   }
   const recordsKey = `${row.programId}:${row.courseSlug}`;
-  const [linkedCohorts, activitySlugs, loadedRecords] = await Promise.all([
+  const activitySlugs = await (activityScopes.get(program.id) ?? resolveScopeTrackSlugs({ ids: [program.id], slugs: [program.slug] }));
+  if (!activitySlugs.includes(row.courseSlug)) throw new Error("Unable to establish the course activity scope.");
+  const [linkedCohorts, loadedRecords] = await Promise.all([
     includeCohorts ? loadMvpLinkedCohorts(db, row.programId, row.courseSlug) : undefined,
-    activityScopes.get(program.id) ?? resolveScopeTrackSlugs({ ids: [program.id], slugs: [program.slug] }),
     courseRecords.get(recordsKey) ?? loadMvpCourseRecords(db, row.courseSlug, row.programId),
   ]);
   if (includeCohorts) row.linkedCohorts = linkedCohorts!;
   activityScopes.set(program.id, activitySlugs);
   if (!activitySlugs.includes(row.courseSlug)) throw new Error("Unable to establish the course activity scope.");
-  let records = loadedRecords;
+  const ownership = resolveAttendanceOwnership({ programId: row.programId, courseSlug: row.courseSlug,
+    learnerIds: loadedRecords.learnerIds, records: loadedRecords.attendance,
+    sessions: (track?.weekSummaries ?? []).flatMap(unit => {
+      if (!unit.date || !Number.isFinite(Date.parse(unit.date))) return [];
+      const count = track?.unitLabel === "Session" || unit.label ? 1 : track?.sessionsPerWeek ?? 0;
+      return Array.from({ length: count }, (_, index) => ({ weekNumber: unit.week, sessionNumber: index + 1, label: unit.label ?? "Session" }));
+    }),
+  });
+  row.attendanceOwnershipReason = ownership.unavailableReason;
+  let records = { ...loadedRecords, attendance: ownership.attendance };
+  if (ownership.unavailableReason) {
+    // Preserve the authorized offering and its review reason even under a status
+    // filter; unknown attendance must not turn into a known empty population.
+    courseRecords.set(recordsKey, records);
+    row.totalParticipants = learnerStatus === "all" ? records.learnerIds.length : null;
+    row.started = row.completed = row.active = row.attendanceQualified = row.attendanceRate = row.completionRate = row.learnersNeedingCheckIn = null;
+    row.activeUnavailableReason = ownership.unavailableReason;
+    const lifecycle = resolveMvpLifecycle(track, asOf, false);
+    row.status = lifecycle.status; row.startDate = lifecycle.startDate; row.endDate = lifecycle.endDate;
+    row.enrolledBeforeStart = null;
+    if (learnerStatus !== "all") statusUnknownExcluded += records.learnerIds.length;
+    activeReasons.add(ownership.unavailableReason);
+    completionReasons.add(ownership.unavailableReason);
+    kpiCompletionReasons.set(row.id, ownership.unavailableReason);
+    offeringStarts.push({ programId: row.programId, startedLearnerIds: null });
+    offeringCompletions.push({ programId: row.programId, completedLearnerIds: null });
+    programSummaryInputs.push({ programId: row.programId, programName: row.programName, offeringId: row.id,
+      enrolledLearnerIds: learnerStatus === "all" ? records.learnerIds : [], startedLearnerIds: null, completedLearnerIds: null });
+    continue;
+  }
   courseRecords.set(recordsKey, records);
   row.totalParticipants = records.learnerIds.length;
 
@@ -490,7 +518,10 @@ for (const [rowIndex, row] of candidateRows.entries()) {
   row.sessionsRemainingReason = remaining.unavailableReason;
   row.attendanceQualified = performance.attendanceQualified;
   row.active = performance.active;
-  if (performance.activeUnavailableReason) activeReasons.add(performance.activeUnavailableReason);
+  row.activeUnavailableReason = activeConfig?.kind === "cohort" && activeConfig.requiredAssignments === null
+    ? "Missing approved assignment/checkpoint requirements and deadline rules (including time zone) for this offering."
+    : performance.activeUnavailableReason;
+  if (row.activeUnavailableReason) activeReasons.add(row.activeUnavailableReason);
   checkInEvaluations.push(...performance.checkIns.evaluations);
   row.learnersNeedingCheckIn = performance.checkIns.learnersNeedingCheckIn;
   row.started = performance.started;
