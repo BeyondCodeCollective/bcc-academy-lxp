@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { loadCertificate } from "@/lib/certificates/data";
+import { BCC_ORG } from "@/lib/certificates/org";
 import { PrintButton } from "./print-button";
 
 export const dynamic = "force-dynamic";
@@ -127,7 +128,18 @@ export default async function CertificatePage({
           </div>
 
           <div className="pt-2">
-            <p className="text-xs text-neutral-400">{orgName}</p>
+            {orgName === BCC_ORG ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src="/images/bcc/logos/bcc-horizontal-official-ink.svg"
+                alt="Beyond Code Collective"
+                width={157}
+                height={13}
+                className="mx-auto mb-2 h-auto w-[157px]"
+              />
+            ) : (
+              <p className="text-xs text-neutral-400">{orgName}</p>
+            )}
             <p className="mt-1 text-[10px] text-neutral-300 font-mono">
               Verify at bccacademy.io/certificate/{id}
             </p>
