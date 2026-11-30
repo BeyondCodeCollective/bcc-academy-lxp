@@ -31,6 +31,12 @@ const s = StyleSheet.create({
   name: { marginTop: 6, fontSize: 24, color: "#171717", fontFamily: "Helvetica-Bold" },
   track: { marginTop: 6, fontSize: 15, color: "#262626", fontFamily: "Helvetica-Bold", textAlign: "center" },
   line: { marginTop: 4, fontSize: 10, color: "#737373" },
+  skills: { marginTop: 20, width: "100%", paddingVertical: 12, paddingHorizontal: 16, backgroundColor: "#fafafa", borderRadius: 8 },
+  skillsLabel: { fontSize: 7, letterSpacing: 1.5, color: "#a3a3a3", fontFamily: "Helvetica-Bold", textAlign: "center" },
+  skillsGrid: { marginTop: 8, flexDirection: "row", flexWrap: "wrap" },
+  skill: { width: "50%", flexDirection: "row", paddingVertical: 2.5, paddingRight: 8 },
+  bullet: { width: 4, height: 4, borderRadius: 2, marginTop: 3, marginRight: 6 },
+  skillText: { flex: 1, fontSize: 8.5, color: "#404040", lineHeight: 1.3 },
   rule: { marginTop: 20, paddingTop: 14, borderTopWidth: 1, borderTopColor: "#f5f5f5", width: "100%", alignItems: "center" },
   date: { fontSize: 10, color: "#525252" },
   logo: { marginTop: 18, marginBottom: 2 },
@@ -65,6 +71,19 @@ function CertificateDoc({ c }: { c: CertificateData }) {
             <Text style={[s.muted, { marginTop: 18 }]}>has successfully completed</Text>
             <Text style={s.track}>{c.trackName}</Text>
             {c.programLine && <Text style={s.line}>{c.programLine}</Text>}
+            {c.skills.length > 0 && (
+              <View style={s.skills}>
+                <Text style={s.skillsLabel}>SKILLS GAINED</Text>
+                <View style={s.skillsGrid}>
+                  {c.skills.map((skill) => (
+                    <View key={skill} style={s.skill}>
+                      <View style={[s.bullet, { backgroundColor: c.primaryColor }]} />
+                      <Text style={s.skillText}>{skill}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
             <View style={s.rule}>
               <Text style={s.date}>{c.completedDate}</Text>
             </View>

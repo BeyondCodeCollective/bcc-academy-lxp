@@ -20,6 +20,51 @@ const DB_TRACK_CREDENTIAL_NAMES: Record<string, string> = {
   "mass-sept-2026": "MASS Wraparound",
 };
 
+// What the learner can now do, printed on the certificate so it carries real
+// value to an employer. Curated per course; a course missing here falls back
+// to its session topics (see certificateSkills below).
+const CERTIFICATE_SKILLS: Record<string, string[]> = {
+  "ai-literacy": [
+    "How AI works and where it falls short",
+    "Recognizing bias in AI systems",
+    "Prompt design",
+    "Digital identity and online safety",
+    "AI for productivity, learning and research",
+    "Innovation and entrepreneurship",
+  ],
+  techplus: [
+    "IT concepts and careers",
+    "Hardware setup and troubleshooting",
+    "Operating systems",
+    "Networking basics",
+    "Cybersecurity fundamentals",
+    "Data and databases",
+  ],
+  "roblox-virtual-bootcamp": [
+    "3D world building in Roblox Studio",
+    "Game scripting with Lua",
+    "Publishing and presenting a game",
+  ],
+  "home-for-summer": [
+    "Navigating the modern workplace",
+    "Professional tools and workflows",
+    "Using AI at work",
+    "Professional presence",
+    "Interviewing",
+  ],
+};
+const MASS_SKILLS = [
+  "Professional storytelling",
+  "Networking",
+  "Self-advocacy",
+  "Career planning",
+  "Financial literacy",
+];
+for (const slug of ["mass", "mass-secplus", "mass-fall-2026", "mass-sept-2026"]) {
+  CERTIFICATE_SKILLS[slug] = MASS_SKILLS;
+}
+const MAX_SKILLS = 6;
+
 export type CertificateData = {
   id: string;
   studentName: string;
@@ -27,6 +72,8 @@ export type CertificateData = {
   /** "10-week program · Ashley Morgan"; either half drops out when unknown. */
   programLine: string | null;
   programName: string;
+  /** What the learner learned; empty when the course has no curriculum. */
+  skills: string[];
   orgName: string;
   primaryColor: string;
   completedDate: string;
@@ -112,11 +159,27 @@ export async function loadCertificate(id: string): Promise<CertificateData | nul
     trackName,
     programLine,
     programName: program?.name ?? programRow?.name ?? "BCC Academy",
+    skills: certificateSkills(completion.track_slug, trackConfig?.weekSummaries),
     orgName: program?.organization ?? BCC_ORG,
     primaryColor: program?.colors.primary ?? "#1a1a1a",
     completedDate,
     completedYear,
   };
+}
+
+/** Curated skills, else the course's numbered session topics (extras like a
+ *  kickoff carry a `label` and are skipped), deduped and capped. */
+function certificateSkills(
+  trackSlug: string,
+  weekSummaries: { topic: string; label?: string }[] | undefined,
+): string[] {
+  const curated = CERTIFICATE_SKILLS[trackSlug];
+  if (curated) return curated.slice(0, MAX_SKILLS);
+  const topics = (weekSummaries ?? [])
+    .filter((w) => !w.label)
+    .map((w) => w.topic.trim())
+    .filter(Boolean);
+  return [...new Set(topics)].slice(0, MAX_SKILLS);
 }
 
 async function leadInstructorNames(

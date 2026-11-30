@@ -7,7 +7,7 @@ vi.mock("@/lib/google-drive", () => ({ uploadPdfToDrive: mocks.upload, listDrive
 vi.mock("./data", () => ({
   loadCertificate: async (id: string) => ({
     id, studentName: "Ada Lovelace", trackName: "Foundations of AI & Digital Skills",
-    programLine: "10-week program · Ashley Morgan", programName: "Upskill Bahamas",
+    programLine: "10-week program · Ashley Morgan", programName: "Upskill Bahamas", skills: [],
     orgName: "Beyond Code Collective", primaryColor: "#1a1a1a",
     completedDate: "October 7, 2026", completedYear: "2026",
   }),
@@ -130,7 +130,7 @@ describe("certificate PDF", () => {
   it("renders a PDF and names the file with the certificate id", async () => {
     const c = {
       id: "da90f975-7257", studentName: "Travis Kemp", trackName: "Foundations of AI & Digital Skills",
-      programLine: "10-week program · Ashley Morgan", programName: "Upskill Bahamas",
+      programLine: "10-week program · Ashley Morgan", programName: "Upskill Bahamas", skills: [],
       orgName: "Beyond Code Collective", primaryColor: "#1a1a1a", completedDate: "October 7, 2026", completedYear: "2026",
     };
     const pdf = await renderCertificatePdf(c);

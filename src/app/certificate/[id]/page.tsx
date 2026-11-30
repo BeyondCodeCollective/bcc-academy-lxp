@@ -14,7 +14,7 @@ export default async function CertificatePage({
   const cert = await loadCertificate(id);
   if (!cert) notFound();
   const {
-    studentName, trackName, programLine, programName, orgName, primaryColor, completedDate, completedYear,
+    studentName, trackName, programLine, programName, skills, orgName, primaryColor, completedDate, completedYear,
   } = cert;
 
   return (
@@ -122,6 +122,26 @@ export default async function CertificatePage({
               <p className="mt-1 text-sm text-neutral-500">{programLine}</p>
             )}
           </div>
+
+          {skills.length > 0 && (
+            <div className="rounded-xl bg-neutral-50 px-5 py-4 print:bg-neutral-50">
+              <p className="text-micro font-semibold tracking-widest uppercase text-neutral-400">
+                Skills gained
+              </p>
+              <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-left">
+                {skills.map((skill) => (
+                  <li key={skill} className="flex gap-2 text-sm text-neutral-700">
+                    <span
+                      aria-hidden
+                      className="mt-[7px] size-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: primaryColor }}
+                    />
+                    {skill}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="pt-4 border-t border-neutral-100">
             <p className="text-sm text-neutral-600">{completedDate}</p>
