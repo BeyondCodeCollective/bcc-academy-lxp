@@ -85,7 +85,7 @@ export function MvpReportDocument({ report, view = "overview" }: { report: MvpRe
       {chunks(summary, 3).map((group, i) => <View key={i} style={s.cards} wrap={false}>{group.map(item => <View key={item.label} style={s.card}>
         <Text style={item.count == null ? s.unavailable : s.bigNumber}>{value(item.count)}</Text><Text style={s.label}>{item.label}</Text>
       </View>)}</View>)}
-      {!!summary.length && <Text style={s.note}>Counts overlap. Course completions are not program graduation or certificates. These are current-roster results, not historical all-time totals.</Text>}
+      {!!summary.length && <Text style={s.note}>Counts overlap. Course completions are not program graduation or certificates. These are current-roster results, not historical all-time totals. Export summary values remain Unavailable when the complete total is unknown. Dashboard partial totals include only evaluable courses, show evaluation coverage, and are lower bounds rather than complete totals.</Text>}
       <Text style={s.section} minPresenceAhead={95}>Program performance</Text>
       {!report.rows.length && <Text style={s.muted}>No offerings match the applied filters.</Text>}
       {!!report.rows.length && report.rows.every(row => !row.metrics.length) && <Text style={s.muted}>No course-performance metrics selected.</Text>}
