@@ -88,6 +88,8 @@ export function verifyMvpMissedSessions(input: {
   return { value: evidence.length >= 2 || unknownSessions === 0 ? evidence.length : null,
     finalizedAttendance: unknownSessions === 0 && required.size > excludedSessions ? { attended: presentSessions, held: required.size - excludedSessions } : null,
     evidence, unknownSessions, sessionStates: sessionStates.sort((a, b) => a.weekNumber - b.weekNumber || a.sessionNumber - b.sessionNumber),
-    unavailableReason: unknownSessions ? "Some required sessions have missing, unresolved, or conflicting staff review evidence."
+    unavailableReason: unknownSessions ? (scoped.length === 0
+      ? "No reviews recorded yet for this learner and course. Verified attendance is not yet available."
+      : "Some required sessions have missing, unresolved, or conflicting staff review evidence.")
       : required.size === excludedSessions ? "No eligible required sessions remain after attendance exclusions." : null };
 }

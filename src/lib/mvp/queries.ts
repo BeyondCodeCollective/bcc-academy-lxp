@@ -499,6 +499,8 @@ for (const [rowIndex, row] of candidateRows.entries()) {
   records = { ...records, learnerIds: membership.ids };
   courseRecords.set(recordsKey, records);
   row.totalParticipants = records.learnerIds.length;
+  row.attendanceReviewNote = records.learnerIds.length > 0 && reviews.length === 0
+    ? "No reviews recorded yet for this course. Recorded attendance is separate from staff-verified attendance." : null;
   const courseSurveys = await loadMvpSurveyOutcomes(db, {
     programRowId: row.id, programId: row.programId, programSlug: program.slug,
     courseSlug: row.courseSlug, learnerIds: records.learnerIds,

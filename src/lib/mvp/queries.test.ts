@@ -162,6 +162,17 @@ it("refreshes coverage and review together after a missing mapping is corrected"
   expect(reasons).toEqual(expect.arrayContaining([expect.objectContaining({ metric: "active" })]));
 });
 
+it("shows empty review history only after a successful load and clears it when reviews exist", async () => {
+  const empty = await getMvpDashboardData({ programId: "p1" });
+  expect(empty.programs[0].attendanceReviewNote).toContain("No reviews recorded yet");
+  db.tables.mvp_attendance_reviews = [{ id: "review", program_id: "p1", track_slug: "alpha", student_id: "u1",
+    week_number: 1, session_number: 1, revision: 1, recorded_by: "staff", session_held_at: "2026-09-01T18:00:00Z", eligibility_basis: null, recorded_at: "2026-09-02T00:00:00Z", outcome: "unknown", eligibility: "unknown" }];
+  const refreshed = await getMvpDashboardData({ programId: "p1" });
+  expect(refreshed.programs[0].attendanceReviewNote).toBeNull();
+  db.fail = request => request.table === "mvp_attendance_reviews";
+  await expect(getMvpDashboardData({ programId: "p1" })).rejects.toThrow("complete attendance review evidence");
+});
+
 // Detail selectors cannot broaden the same authenticated dashboard boundary.
 describe("opt-in participant details", () => {
   function seedParticipants() {

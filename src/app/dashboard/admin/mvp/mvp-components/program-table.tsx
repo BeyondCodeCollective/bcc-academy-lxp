@@ -248,7 +248,7 @@ export function ProgramTable({
                     </td>
                   ) : <NumberCell value={program.active} />}
                   <NumberCell value={program.completed} />
-                  <NumberCell value={program.attendanceRate} percentage />
+                  <NumberCell value={program.attendanceRate} percentage note={program.attendanceReviewNote} />
                   <NumberCell value={program.completionRate} percentage />
                   <NumberCell value={program.learnersNeedingCheckIn} />
 
@@ -304,9 +304,11 @@ function getSortValue(
 function NumberCell({
   value,
   percentage = false,
+  note,
 }: {
   value: number | null;
   percentage?: boolean;
+  note?: string | null;
 }) {
   return (
     <td className="px-4 py-4 text-right tabular-nums text-ink">
@@ -320,6 +322,7 @@ function NumberCell({
           {percentage ? "%" : ""}
         </>
       )}
+      {note && <span className="mt-1 block text-xs font-normal text-ink-soft">{note}</span>}
     </td>
   );
 }

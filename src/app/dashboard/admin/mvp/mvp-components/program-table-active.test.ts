@@ -22,3 +22,11 @@ it("keeps known zero active learners numeric and hides stale explanations", () =
   expect(html).not.toContain("Not evaluated");
   expect(html).not.toContain(MVP_MISSING_ACTIVE_POLICY_REASON);
 });
+
+it("shows an empty-review note without hiding recorded attendance", () => {
+  const html = renderToStaticMarkup(createElement(ProgramTable, { programs: [{ ...row,
+    attendanceReviewNote: "No reviews recorded yet for this course. Recorded attendance is separate from staff-verified attendance." }] }));
+  expect(html).toContain("No reviews recorded yet");
+  expect(html).toContain("100%");
+  expect(renderToStaticMarkup(createElement(ProgramTable, { programs: [row] }))).not.toContain("No reviews recorded yet");
+});

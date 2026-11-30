@@ -127,3 +127,14 @@ describe("staff-verified absence evidence", () => {
     expect(() => verifyMvpMissedSessions({ ...base, asOf: new Date("invalid"), reviews: [] })).toThrow();
   });
 });
+
+it("distinguishes no reviews from incomplete reviews while retaining unavailable results", () => {
+  const empty = verifyMvpMissedSessions({ ...base, reviews: [] });
+  expect(empty.unavailableReason).toContain("No reviews recorded yet");
+  expect(empty.finalizedAttendance).toBeNull();
+  expect(empty.value).toBeNull();
+  const partial = verifyMvpMissedSessions({ ...base, reviews: [review(1)] });
+  expect(partial.unavailableReason).toContain("missing, unresolved, or conflicting");
+  expect(partial.unavailableReason).not.toContain("No reviews recorded yet");
+  expect(verifyMvpMissedSessions({ ...base, reviews: [review(1), review(2)] }).unavailableReason).toBeNull();
+});
