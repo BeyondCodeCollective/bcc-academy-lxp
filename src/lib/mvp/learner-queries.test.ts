@@ -657,6 +657,27 @@ describe("Learners loader access boundary", () => {
     const page = await getMvpLearnersData({ page: "3", pageSize: "10" });
     expect(page.directory.every(learner => learner.enrollments.every(row => row.attendance === null))).toBe(true);
   });
+  it("preserves the delivery reason and start evidence until held sessions can be evaluated", async () => {
+    seedAttendance();
+    tables.attendance = [{ id: "start", program_id: "p1", student_id: "s00", track: "a", week_number: 1, session_number: 1, checked_in_at: null }];
+    const delivery = tables.session_content.find(row => row.id === "a2")!;
+    delivery.status = null;
+    const reason = "Past required sessions have missing or conflicting delivery status.";
+    const result = await getMvpLearnersData({ search: "Learner00" });
+    expect(result.directory[0].enrollments[0]).toMatchObject({
+      hasStartEvidence: true, attendance: null, attendanceSessions: null, attendanceUnavailableReason: reason,
+    });
+    expect(result.directory[0].enrollments[1].attendance).toEqual({ present: 1, eligibleHeld: 1 });
+    requests = [];
+    const evidence = await getMvpLearnerEvidence("s00", { programId: "p1", courseSlug: "a" });
+    expect(evidence?.enrollments[0]).toMatchObject({ hasStartEvidence: true, attendanceUnavailableReason: reason });
+    delivery.status = "completed";
+    requests = [];
+    const refreshed = await getMvpLearnersData({ search: "Learner00" });
+    expect(refreshed.directory[0].enrollments[0]).toMatchObject({
+      hasStartEvidence: true, attendance: { present: 1, eligibleHeld: 2 }, attendanceUnavailableReason: null,
+    });
+  });
   it("returns known zero held sessions while still checking recorded start evidence", async () => {
     seedAttendance();
     tables.session_content.forEach(row => { row.status = "upcoming"; });

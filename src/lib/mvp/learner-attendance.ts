@@ -67,7 +67,8 @@ export async function loadLearnerAttendance<T extends Learner>(
           heldRequiredSessions: schedule?.slots ?? null,
         }).hasStartEvidence, attendanceSessions: schedule?.slots?.length === 0 ? [] : verified.sessionStates, attendance: schedule?.slots?.length === 0 ? { present: 0, eligibleHeld: 0 } : verified.finalizedAttendance
           ? { present: verified.finalizedAttendance.attended, eligibleHeld: verified.finalizedAttendance.held } : null,
-        attendanceUnavailableReason: schedule?.slots?.length === 0 || verified.finalizedAttendance ? null : verified.unavailableReason ?? "Verified attendance is unavailable." });
+        attendanceUnavailableReason: schedule?.slots?.length === 0 || verified.finalizedAttendance ? null
+          : (schedule?.slots == null ? schedule?.reason : null) ?? verified.unavailableReason ?? "Verified attendance is unavailable." });
       }
     }
   });
