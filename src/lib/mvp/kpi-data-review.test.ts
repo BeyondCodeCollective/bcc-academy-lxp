@@ -32,3 +32,15 @@ it("clears resolved reasons individually and keeps shared courses distinct by pr
   expect(buildKpiDataReview([row, other]).courses.map(course => course.id)).toEqual(["other:c"]);
   expect(buildKpiDataReview([row, { ...other, started: 0 }]).courseCount).toBe(0);
 });
+
+it("explains missing course mappings instead of schedule gaps and clears the reason after mapping", () => {
+  const missing = { ...row, courseSlug: null, started: null, active: null, completed: null, status: "unknown" as const };
+  const result = buildKpiDataReview([missing, missing]);
+  expect(result.courseCount).toBe(1);
+  expect(result.courses[0].reasons.map(reason => reason.metric)).toEqual(["started", "active", "completed", "upcoming"]);
+  expect(result.courses[0].reasons.every(reason => reason.message.startsWith("Missing course mapping."))).toBe(true);
+  const mapped = buildKpiDataReview([{ ...missing, courseSlug: "c" }]);
+  expect(mapped.courses[0].reasons.some(reason => reason.message.includes("Missing course mapping"))).toBe(false);
+  expect(mapped.courses[0].reasons.find(reason => reason.metric === "started")?.message).toContain("kickoff");
+  expect(buildKpiDataReview([{ ...row, active: 0 }]).courseCount).toBe(0);
+});

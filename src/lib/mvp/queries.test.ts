@@ -117,6 +117,24 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
+it("includes unmapped coverage offerings in data review within the selected program", async () => {
+  db.tables.track_overrides.push({ id: "unmapped", program_id: "p1", track_slug: null, name: "Unmapped offering" });
+  const result = await getMvpDashboardData({ programId: "p1" });
+  expect(result.summary.coverage?.uniqueLearnersStarted).toMatchObject({ evaluated: 1, total: 2 });
+  expect(result.summary.coverage?.uniqueLearnersCompleted).toMatchObject({ evaluated: 1, total: 2 });
+  const unmapped = result.kpiDataReview?.courses.filter(row => row.courseSlug === null);
+  expect(unmapped).toHaveLength(1);
+  expect(unmapped?.[0]).toMatchObject({ programId: "p1", courseName: "Unmapped offering" });
+  expect(unmapped?.[0].reasons.map(reason => reason.metric)).toEqual(expect.arrayContaining(["started", "completed"]));
+  db.requests = [];
+  const other = await getMvpDashboardData({ programId: "p2" });
+  expect(other.kpiDataReview?.courses.some(row => row.courseSlug === null)).toBe(false);
+  db.requests = [];
+  const mapped = await getMvpDashboardData({ programId: "p1", courseSlug: "alpha" });
+  expect(mapped.summary.coverage?.uniqueLearnersStarted.total).toBe(1);
+  expect(mapped.kpiDataReview?.courses.some(row => row.courseSlug === null)).toBe(false);
+});
+
 // Detail selectors cannot broaden the same authenticated dashboard boundary.
 describe("opt-in participant details", () => {
   function seedParticipants() {

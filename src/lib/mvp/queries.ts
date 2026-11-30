@@ -320,6 +320,7 @@ const activeReasons = new Set<string>();
 const checkInEvaluations: import("./check-ins").MvpCheckInEvaluation[] = [];
 const surveyOutcomes: MvpSurveyOutcomeGroup[] = [];
 const selectedRows: MvpProgramRow[] = [];
+const unmappedCoverageRows: MvpProgramRow[] = [];
 const kpiCompletionReasons = new Map<string, string>();
 let undatedExcluded = 0;
 let statusUnknownExcluded = 0;
@@ -392,6 +393,8 @@ const prefetched = await mapLimit(candidateRows, MVP_DB_CONCURRENCY, async (row)
 
 for (const [rowIndex, row] of candidateRows.entries()) {
   if (!row.courseSlug) {
+    // Keep every unevaluated coverage entry visible to staff without loading an unmapped roster.
+    unmappedCoverageRows.push(row);
     offeringStarts.push({ programId: row.programId, startedLearnerIds: null });
     offeringCompletions.push({ programId: row.programId, completedLearnerIds: null });
     continue;
@@ -604,7 +607,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     ...(includeParticipants && { participants }),
     overviewParticipation: buildMvpOverviewParticipation(selectedRows, surveyOutcomes),
     staffReview: buildMvpStaffReview(selectedRows, checkInEvaluations),
-    kpiDataReview: buildKpiDataReview(selectedRows, kpiCompletionReasons),
+    kpiDataReview: buildKpiDataReview([...selectedRows, ...unmappedCoverageRows], kpiCompletionReasons),
     ...(events && { events }),
     ...((includeDemographics || includeLocations) && { geography: calculateMvpGeography(geographyProfiles.filter(profile => selectedLearnerIds.has(profile.id))) }),
     programSummaries: calculateMvpProgramSummaries(programSummaryInputs),

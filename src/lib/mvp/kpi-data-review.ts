@@ -9,16 +9,18 @@ export function buildKpiDataReview(rows: readonly MvpProgramRow[], completionRea
   const courses = new Map<string, Course>();
   for (const row of rows) {
     const reasons: Reason[] = [];
+    const mappingReason = !row.courseSlug
+      ? "Missing course mapping. Map this offering to its course before evaluating this metric." : null;
     if (row.attendanceOwnershipReason) reasons.push({ metric: "attendance", message: row.attendanceOwnershipReason });
-    if (row.started === null && !row.attendanceOwnershipReason) reasons.push({ metric: "started", message:
+    if (row.started === null && !row.attendanceOwnershipReason) reasons.push({ metric: "started", message: mappingReason ??
       "Started count unavailable: a dated kickoff or first-session mapping is needed. Check the schedule and multi-session start mapping." });
-    if (row.active === null) reasons.push({ metric: "active", message:
+    if (row.active === null) reasons.push({ metric: "active", message: mappingReason ??
       `Active count unavailable: ${row.activeUnavailableReason ?? "Check active-learner policy configuration and attendance evidence."}` });
-    if (row.completed === null) reasons.push({ metric: "completed", message:
+    if (row.completed === null) reasons.push({ metric: "completed", message: mappingReason ??
       `Completion count unavailable: ${completionReasons.get(row.id) ?? "Check the full required schedule and session-delivery evidence."}` });
-    if (row.status === "unknown") reasons.push({ metric: "upcoming", message:
+    if (row.status === "unknown") reasons.push({ metric: "upcoming", message: mappingReason ??
       "Upcoming enrollment classification unavailable: check course dates, course format, and required-session delivery status." });
-    else if (row.status === "starting_soon" && (row.enrolledBeforeStart === null || !Number.isSafeInteger(row.enrolledBeforeStart) || row.enrolledBeforeStart < 0)) reasons.push({ metric: "upcoming", message:
+    else if (row.status === "starting_soon" && (row.enrolledBeforeStart === null || !Number.isSafeInteger(row.enrolledBeforeStart) || row.enrolledBeforeStart < 0)) reasons.push({ metric: "upcoming", message: mappingReason ??
       "Upcoming enrollment count unavailable: a complete eligible enrollment count is needed." });
     if (!reasons.length) continue;
     const previous = courses.get(row.id);
