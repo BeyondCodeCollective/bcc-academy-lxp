@@ -14,7 +14,7 @@ export async function refreshMvpOverview(filters?: MvpFilters) {
     getMvpDashboardData({}),
     filtered ? getMvpDashboardData(params) : Promise.resolve(null),
   ]);
-  const review = selected ?? overview;
-  return { ...buildMvpOverviewSnapshot(overview),
-    review: { staffReview: review.staffReview, kpiDataReview: review.kpiDataReview } };
+  const data = { ...(selected ?? overview), checkInEvaluations: undefined };
+  return { ...buildMvpOverviewSnapshot(overview), data,
+    review: { staffReview: data.staffReview, kpiDataReview: data.kpiDataReview } };
 }

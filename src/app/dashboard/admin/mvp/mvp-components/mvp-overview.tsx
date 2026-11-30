@@ -15,18 +15,19 @@ import { downloadMvpPageReport } from "@/lib/mvp/page-export";
 
 // Overview consumes authorized aggregates only. Unknown values are never zero
 // and course-level counts are never presented as distinct organization totals.
-export function MvpOverview({ data, initialSnapshot }: { data: MvpDashboardData; initialSnapshot: MvpOverviewSnapshot }) {
+export function MvpOverview({ data: sourceData, initialSnapshot }: { data: MvpDashboardData; initialSnapshot: MvpOverviewSnapshot }) {
   const router = useRouter();
+  const [refreshed, setRefreshed] = useState<{
+    source: MvpDashboardData; result: Awaited<ReturnType<typeof refreshMvpOverview>>;
+  } | null>(null);
+  const current = refreshed?.source === sourceData ? refreshed.result : null;
+  const data = current?.data ?? sourceData;
   const [filters, setFilters] = useState(data.appliedFilters);
   const appliedKey = JSON.stringify(data.appliedFilters);
   const [previousAppliedKey, setPreviousAppliedKey] = useState(appliedKey);
-  const [snapshot, setSnapshot] = useState(initialSnapshot);
+  const snapshot = current ?? initialSnapshot;
   const [refreshing, refreshTransition] = useTransition();
-  const [refreshedReview, setRefreshedReview] = useState<{
-    source: MvpDashboardData; review: Awaited<ReturnType<typeof refreshMvpOverview>>["review"];
-  } | null>(null);
-  // A new server response or navigation supersedes the previous review scope.
-  const review = refreshedReview?.source === data ? refreshedReview.review : data;
+  const review = current?.review ?? data;
   // Navigation resets draft controls but leaves the top-card snapshot intact.
   if (previousAppliedKey !== appliedKey) {
     setPreviousAppliedKey(appliedKey);
@@ -41,9 +42,7 @@ export function MvpOverview({ data, initialSnapshot }: { data: MvpDashboardData;
     refreshTransition(async () => {
       try {
         const result = await refreshMvpOverview(data.appliedFilters);
-        setSnapshot(result);
-        setRefreshedReview({ source: data, review: result.review });
-        router.refresh();
+        setRefreshed({ source: sourceData, result });
       } catch {
         setError("Could not refresh the overview. The previous totals and review flags are still displayed.");
       }

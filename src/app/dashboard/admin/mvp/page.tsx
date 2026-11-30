@@ -10,6 +10,7 @@ import { MvpHeader } from "./mvp-components/mvp-header";
 import { getMvpDashboardData } from "@/lib/mvp/queries";
 import { MvpOverview } from "./mvp-components/mvp-overview";
 import { refreshMvpOverview } from "./overview-actions";
+import { buildMvpOverviewSnapshot } from "@/lib/mvp/overview-snapshot";
 import { WorkspaceLayout } from "./mvp-components/workspace-layout";
 import { LearnerFilterBar } from "./mvp-components/learner-filters";
 import { getMvpLearnerFilterOptions } from "@/lib/mvp/learner-queries";
@@ -70,7 +71,9 @@ export default async function MvpDashboardPage({ searchParams }: {
     const isPrograms = params.view === "programs";
     // The unfiltered overview snapshot does not depend on the filtered load, so
     // start it now instead of after. A failure still surfaces where it is awaited.
-    const overviewPromise = isPrograms ? Promise.resolve(null) : refreshMvpOverview();
+    const hasOverviewFilters = ["programId", "courseSlug", "city", "startDate", "endDate"].some(key => Boolean(params[key]))
+        || Boolean(params.learnerStatus && params.learnerStatus !== "all");
+    const overviewPromise = isPrograms || !hasOverviewFilters ? Promise.resolve(null) : refreshMvpOverview();
     overviewPromise.catch(() => {});
     let loaded: Awaited<ReturnType<typeof getMvpDashboardData>>;
     try {
@@ -89,7 +92,7 @@ export default async function MvpDashboardPage({ searchParams }: {
     }
     // The workspace needs aggregates, not learner-level check-in evidence.
     const data = { ...loaded, checkInEvaluations: undefined };
-    const overviewSnapshot = await overviewPromise;
+    const overviewSnapshot = isPrograms ? null : (await overviewPromise) ?? buildMvpOverviewSnapshot(loaded);
     const navigation = new URLSearchParams();
     for (const [key, value] of Object.entries(data.appliedFilters)) {
         if (value && value !== "all") navigation.set(key, value);

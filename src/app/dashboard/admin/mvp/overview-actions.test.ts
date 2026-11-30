@@ -15,6 +15,7 @@ describe("overview snapshot refresh", () => {
     } as unknown as Awaited<ReturnType<typeof getMvpDashboardData>>);
     const result = await refreshMvpOverview();
     expect(getMvpDashboardData).toHaveBeenLastCalledWith({});
+    expect(getMvpDashboardData).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({ portfolio: 2, active: 1, unknown: 1, flaggedCourses: 1 });
     expect(result).not.toHaveProperty("checkInEvaluations");
     expect(result).not.toHaveProperty("programs");
@@ -31,19 +32,33 @@ it("replaces old data flags with freshly recalculated results", async () => {
     freshness: { fetchedAt: "2026-11-27T12:00:00Z" }, kpiDataReview: { courseCount: count, courses: [] },
   }) as unknown as Awaited<ReturnType<typeof getMvpDashboardData>>;
   vi.mocked(getMvpDashboardData).mockResolvedValueOnce(fixture(1)).mockResolvedValueOnce(fixture(0));
-  expect((await refreshMvpOverview()).review.kpiDataReview?.courseCount).toBe(1);
-  expect((await refreshMvpOverview()).review.kpiDataReview?.courseCount).toBe(0);
+  expect((await refreshMvpOverview()).review?.kpiDataReview?.courseCount).toBe(1);
+  expect((await refreshMvpOverview()).review?.kpiDataReview?.courseCount).toBe(0);
 });
-it("refreshes review using applied filters and rejects a failed scoped load", async () => {
+it("loads each scope once and refreshes resolved and unresolved flags together", async () => {
   vi.mocked(getMvpDashboardData).mockReset();
   const filters = { programId: "p", courseSlug: "c", city: null, learnerStatus: "all" as const, startDate: null, endDate: null };
-  const fixture = { scopeLabel: "Accessible programs", summary: {}, programs: [], freshness: { fetchedAt: "now" },
-    kpiDataReview: { courseCount: 4, courses: [] } } as unknown as Awaited<ReturnType<typeof getMvpDashboardData>>;
-  vi.mocked(getMvpDashboardData).mockResolvedValueOnce(fixture).mockResolvedValueOnce({ ...fixture, kpiDataReview: { courseCount: 0, courses: [] } });
-  const result = await refreshMvpOverview(filters);
+  const fixture = (ids: string[], value: number) => ({ scopeLabel: "Scope", appliedFilters: filters,
+    summary: { uniqueLearnersStarted: value }, programs: [], freshness: { fetchedAt: "now" },
+    kpiDataReview: { courseCount: ids.length, courses: ids.map(id => ({ id })) },
+    checkInEvaluations: [{ learnerId: "private" }],
+  }) as unknown as Awaited<ReturnType<typeof getMvpDashboardData>>;
+  vi.mocked(getMvpDashboardData).mockResolvedValueOnce(fixture([], 100)).mockResolvedValueOnce(fixture(["resolved", "unresolved"], 3));
+  const before = await refreshMvpOverview(filters);
+  vi.mocked(getMvpDashboardData).mockClear();
+  vi.mocked(getMvpDashboardData).mockResolvedValueOnce(fixture([], 101)).mockResolvedValueOnce(fixture(["unresolved"], 4));
+  const after = await refreshMvpOverview(filters);
+  expect(getMvpDashboardData).toHaveBeenCalledTimes(2);
   expect(getMvpDashboardData).toHaveBeenNthCalledWith(1, {});
   expect(getMvpDashboardData).toHaveBeenNthCalledWith(2, { programId: "p", courseSlug: "c", learnerStatus: "all" });
-  expect(result.review.kpiDataReview?.courseCount).toBe(0);
-  vi.mocked(getMvpDashboardData).mockResolvedValueOnce(fixture).mockRejectedValueOnce(new Error("Scope unavailable"));
+  expect(after.summary.uniqueLearnersStarted).toBe(101);
+  expect(after.data.summary.uniqueLearnersStarted).toBe(4);
+  expect(after.data.appliedFilters).toEqual(filters);
+  expect(after.review.kpiDataReview?.courses.map(row => row.id)).toEqual(["unresolved"]);
+  expect(JSON.stringify(after)).not.toContain("private");
+  expect(before.review.kpiDataReview?.courseCount).toBe(2);
+  vi.mocked(getMvpDashboardData).mockResolvedValueOnce(fixture([], 102)).mockRejectedValueOnce(new Error("Scope unavailable"));
   await expect(refreshMvpOverview(filters)).rejects.toThrow("Scope unavailable");
+  expect(after.summary.uniqueLearnersStarted).toBe(101);
+  expect(after.review.kpiDataReview?.courseCount).toBe(1);
 });
