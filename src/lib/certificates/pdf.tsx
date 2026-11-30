@@ -11,7 +11,9 @@ import {
   View,
   renderToBuffer,
 } from "@react-pdf/renderer";
+import { BccLogo } from "./bcc-logo";
 import type { CertificateData } from "./data";
+import { BCC_ORG } from "./org";
 
 // The public certificate page as a one-page PDF, for the copies filed to a
 // partner's Drive folder. Same text and order as /certificate/[id]; built-in
@@ -31,6 +33,7 @@ const s = StyleSheet.create({
   line: { marginTop: 4, fontSize: 10, color: "#737373" },
   rule: { marginTop: 20, paddingTop: 14, borderTopWidth: 1, borderTopColor: "#f5f5f5", width: "100%", alignItems: "center" },
   date: { fontSize: 10, color: "#525252" },
+  logo: { marginTop: 18, marginBottom: 2 },
   org: { marginTop: 14, fontSize: 8, color: "#a3a3a3" },
   verify: { marginTop: 3, fontSize: 6.5, color: "#d4d4d4", fontFamily: "Courier" },
 });
@@ -65,7 +68,13 @@ function CertificateDoc({ c }: { c: CertificateData }) {
             <View style={s.rule}>
               <Text style={s.date}>{c.completedDate}</Text>
             </View>
-            <Text style={s.org}>{c.orgName}</Text>
+            {c.orgName === BCC_ORG ? (
+              <View style={s.logo}>
+                <BccLogo width={118} />
+              </View>
+            ) : (
+              <Text style={s.org}>{c.orgName}</Text>
+            )}
             <Text style={s.verify}>Verify at bccacademy.io/certificate/{c.id}</Text>
           </View>
         </View>

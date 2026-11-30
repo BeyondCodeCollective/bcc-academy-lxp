@@ -4,6 +4,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { getProgramWithOverrides } from "@/lib/programs/server";
 import { numberedUnitCount } from "@/lib/programs/unit-display";
 import { COHORT_TIME_ZONE } from "@/lib/utils";
+import { BCC_ORG } from "./org";
 
 // Course-Builder tracks (e.g. comptia-security) live only in the DB, so they
 // have no static TrackConfig and thus no `certificateName`. Without this the
@@ -12,13 +13,18 @@ import { COHORT_TIME_ZONE } from "@/lib/utils";
 const DB_TRACK_CREDENTIAL_NAMES: Record<string, string> = {
   "comptia-security": "CompTIA Security+",
   "comptia-network": "CompTIA Network+",
+  // MASS cohorts are separate courses with cohort labels for names; the
+  // credential is the same program for all of them.
+  "mass-secplus": "MASS Wraparound",
+  "mass-fall-2026": "MASS Wraparound",
+  "mass-sept-2026": "MASS Wraparound",
 };
 
 export type CertificateData = {
   id: string;
   studentName: string;
   trackName: string;
-  /** "10-week program · Ashley Morgan"; null when the track has no config. */
+  /** "10-week program · Ashley Morgan"; either half drops out when unknown. */
   programLine: string | null;
   programName: string;
   orgName: string;
@@ -58,11 +64,13 @@ export async function loadCertificate(id: string): Promise<CertificateData | nul
   );
 
   // Certificates print the credential name, not the partnership-branded
-  // display name: the issuing org is already in the header.
+  // display name: the issuing org is already in the header. The slug map
+  // wins over the course name because DB courses always have a name, often
+  // a cohort label.
   const trackName =
     trackConfig?.certificateName ??
-    trackConfig?.name ??
     DB_TRACK_CREDENTIAL_NAMES[completion.track_slug] ??
+    trackConfig?.name ??
     completion.track_slug;
   // A name-less account (bulk invite before name capture) would print a lone
   // space, so fall back to "Student" whenever the trimmed name is empty.
@@ -86,15 +94,17 @@ export async function loadCertificate(id: string): Promise<CertificateData | nul
 
   // Program length in the track's own unit ("3-day program", "9-week program").
   const unitLower = (trackConfig?.unitLabel || "week").toLowerCase();
-  // A placeholder instructor has no place on a credential.
-  const instructor =
-    trackConfig && !["", "tbd", "tba"].includes(trackConfig.instructor.trim().toLowerCase())
-      ? trackConfig.instructor
-      : null;
-  const programLine = trackConfig
-    ? `${numberedUnitCount(trackConfig.weekSummaries, trackConfig.totalWeeks)}-${unitLower} program` +
-      (instructor ? ` · ${instructor}` : "")
+  // Every certificate names its instructor. The course's instructor field
+  // comes first; a placeholder ("TBD") or blank one falls back to the lead
+  // instructors assigned to the course.
+  const configured = trackConfig?.instructor?.trim() ?? "";
+  const instructor = ["", "tbd", "tba"].includes(configured.toLowerCase())
+    ? await leadInstructorNames(svc, completion.track_slug, completion.program_id)
+    : configured;
+  const length = trackConfig
+    ? `${numberedUnitCount(trackConfig.weekSummaries, trackConfig.totalWeeks)}-${unitLower} program`
     : null;
+  const programLine = [length, instructor].filter(Boolean).join(" · ") || null;
 
   return {
     id,
@@ -102,9 +112,31 @@ export async function loadCertificate(id: string): Promise<CertificateData | nul
     trackName,
     programLine,
     programName: program?.name ?? programRow?.name ?? "BCC Academy",
-    orgName: program?.organization ?? "Beyond Code Collective",
+    orgName: program?.organization ?? BCC_ORG,
     primaryColor: program?.colors.primary ?? "#1a1a1a",
     completedDate,
     completedYear,
   };
+}
+
+async function leadInstructorNames(
+  svc: ReturnType<typeof createServiceClient>,
+  trackSlug: string,
+  programId: string | null,
+): Promise<string | null> {
+  if (!programId) return null;
+  const { data } = await svc
+    .from("instructor_tracks")
+    .select("students(first_name, last_name)")
+    .eq("track_slug", trackSlug)
+    .eq("program_id", programId)
+    .eq("role", "lead");
+  const names = (data ?? [])
+    .map((r) => {
+      const st = r.students as unknown as { first_name: string | null; last_name: string | null } | null;
+      return `${st?.first_name ?? ""} ${st?.last_name ?? ""}`.trim();
+    })
+    .filter(Boolean)
+    .sort();
+  return names.length ? names.join(", ") : null;
 }
