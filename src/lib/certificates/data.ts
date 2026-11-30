@@ -24,46 +24,16 @@ const DB_TRACK_CREDENTIAL_NAMES: Record<string, string> = {
 // value to an employer. Curated per course; a course missing here falls back
 // to its session topics (see certificateSkills below).
 const CERTIFICATE_SKILLS: Record<string, string[]> = {
-  "ai-literacy": [
-    "How AI works and where it falls short",
-    "Recognizing bias in AI systems",
-    "Prompt design",
-    "Digital identity and online safety",
-    "AI for productivity, learning and research",
-    "Innovation and entrepreneurship",
-  ],
-  techplus: [
-    "IT concepts and careers",
-    "Hardware setup and troubleshooting",
-    "Operating systems",
-    "Networking basics",
-    "Cybersecurity fundamentals",
-    "Data and databases",
-  ],
-  "roblox-virtual-bootcamp": [
-    "3D world building in Roblox Studio",
-    "Game scripting with Lua",
-    "Publishing and presenting a game",
-  ],
-  "home-for-summer": [
-    "Navigating the modern workplace",
-    "Professional tools and workflows",
-    "Using AI at work",
-    "Professional presence",
-    "Interviewing",
-  ],
+  "ai-literacy": ["AI fundamentals", "Prompt design", "Digital safety"],
+  techplus: ["IT fundamentals", "Networking", "Cybersecurity"],
+  "roblox-virtual-bootcamp": ["3D world building", "Lua scripting", "Game publishing"],
+  "home-for-summer": ["Workplace readiness", "AI at work", "Interviewing"],
 };
-const MASS_SKILLS = [
-  "Professional storytelling",
-  "Networking",
-  "Self-advocacy",
-  "Career planning",
-  "Financial literacy",
-];
 for (const slug of ["mass", "mass-secplus", "mass-fall-2026", "mass-sept-2026"]) {
-  CERTIFICATE_SKILLS[slug] = MASS_SKILLS;
+  CERTIFICATE_SKILLS[slug] = ["Professional storytelling", "Networking", "Career planning"];
 }
-const MAX_SKILLS = 6;
+// One quiet line on the certificate, so keep it to three.
+const MAX_SKILLS = 3;
 
 export type CertificateData = {
   id: string;
