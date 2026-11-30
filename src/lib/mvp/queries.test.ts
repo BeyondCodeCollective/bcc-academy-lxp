@@ -135,6 +135,33 @@ it("includes unmapped coverage offerings in data review within the selected prog
   expect(mapped.kpiDataReview?.courses.some(row => row.courseSlug === null)).toBe(false);
 });
 
+it("refreshes coverage and review together after a missing mapping is corrected", async () => {
+  const offering = { id: "unmapped", program_id: "p1", track_slug: null as string | null, name: "Alpha offering" };
+  db.tables.track_overrides.push(offering);
+  const before = await getMvpDashboardData({ programId: "p1" });
+  const gaps = before.kpiDataReview!.courses.filter(course => course.courseSlug === null);
+  expect(gaps).toHaveLength(1);
+  expect(gaps[0].reasons.every(reason => reason.message.startsWith("Missing course mapping."))).toBe(true);
+  for (const key of ["uniqueLearnersStarted", "uniqueLearnersCompleted"] as const) {
+    const coverage = before.summary.coverage![key];
+    expect(coverage.total - coverage.evaluated).toBe(gaps.length);
+  }
+
+  // The corrected override maps to an existing configured course, so it must merge, not double-count.
+  offering.track_slug = "alpha";
+  db.requests = [];
+  const refreshed = await getMvpDashboardData({ programId: "p1" });
+  expect(refreshed.summary.coverage?.uniqueLearnersStarted).toEqual({ value: 1, evaluated: 1, total: 1 });
+  expect(refreshed.summary.coverage?.uniqueLearnersCompleted).toEqual({ value: 1, evaluated: 1, total: 1 });
+  expect(refreshed.programs).toHaveLength(1);
+  expect(refreshed.kpiDataReview?.courseCount).toBe(1);
+  expect(refreshed.kpiDataReview?.courses[0].courseSlug).toBe("alpha");
+  const reasons = refreshed.kpiDataReview!.courses[0].reasons;
+  expect(reasons.some(reason => reason.message.includes("Missing course mapping"))).toBe(false);
+  expect(reasons.some(reason => reason.metric === "started" || reason.metric === "completed")).toBe(false);
+  expect(reasons).toEqual(expect.arrayContaining([expect.objectContaining({ metric: "active" })]));
+});
+
 // Detail selectors cannot broaden the same authenticated dashboard boundary.
 describe("opt-in participant details", () => {
   function seedParticipants() {
