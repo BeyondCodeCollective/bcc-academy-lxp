@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
 import { hasCapability } from "@/lib/roles";
@@ -45,6 +46,7 @@ export default async function InstructorQueuePage() {
   if (tracks.length === 0) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 sm:px-5 py-8 space-y-6">
+        <Link href="/dashboard/admin/attendance-reviews" className="underline">Attendance reviews</Link>
         <PageHeader eyebrow="Instructor" title="AI tutor handoffs" subtitle="No course is in instructor mode yet." />
       </div>
     );
@@ -153,6 +155,7 @@ export default async function InstructorQueuePage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 sm:px-5 py-8 space-y-6">
+      <Link href="/dashboard/admin/attendance-reviews" className="underline">Attendance reviews</Link>
       <PageHeader
         eyebrow="Instructor"
         title="AI tutor handoffs"

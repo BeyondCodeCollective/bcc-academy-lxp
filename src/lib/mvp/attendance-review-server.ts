@@ -1,20 +1,21 @@
 import "server-only";
-import { requireManager } from "@/app/dashboard/admin/actions-shared";
+import { requireCapability } from "@/app/dashboard/admin/actions-shared";
 import { allowedProgramIds, allowedTrackSlugs } from "@/lib/auth/program-access";
 import { getHomeProgramForTrack } from "@/lib/programs";
 import { resolveScopeTrackSlugs } from "@/lib/programs/scope";
 import { buildMvpSchedule, type MvpScheduleInput } from "./schedule";
 import { parseMvpReviewDecision, parseMvpReviewScope, type MvpReviewDecision, type MvpReviewScope } from "./attendance-finalization";
+import { resolveAttendanceOwnership, type StampedAttendance } from "./attendance-ownership";
 import type { MvpAttendanceReview } from "./attendance-verification";
 
 export type MvpSavedReview = MvpAttendanceReview & { supersedes_id: string | null; review_reason: string | null };
 
 // Reauthorize each operation, including corrections and history reads. An
-// instructor grant cannot borrow a home-program admin's write permission.
+// grant remains bound to its program and course. Sign-off also needs an owner assignment.
 async function authorize(decision: MvpReviewScope) {
-  const actor = await requireManager();
-  if (!["admin", "super_admin"].includes(actor.role)) throw new Error("MVP review access is required.");
-  const grants = actor.grants.filter(grant => grant.role === "admin");
+  const actor = await requireCapability("facilitate_cohort");
+  if (!["instructor", "admin", "super_admin"].includes(actor.role)) throw new Error("MVP review access is required.");
+  const grants = actor.grants;
   if (actor.role !== "super_admin") {
     const tracks = allowedTrackSlugs(actor.programId, grants, decision.programId);
     if (!allowedProgramIds(actor.programId, grants).includes(decision.programId) ||
@@ -47,7 +48,13 @@ async function verifyHeldSession(actor: Awaited<ReturnType<typeof authorize>>, d
   const columns = "start_date, total_weeks, sessions_per_week, last_session_day_offset, unit_label, week_summaries, self_paced";
   const result = await actor.svc.from("track_overrides").select(columns).eq("program_id", ownerId).eq("track_slug", decision.courseSlug).maybeSingle();
   if (result.error) throw new Error("Unable to verify schedule.");
-  const o = result.data;
+  let o = result.data;
+  if (!o && ownerId !== decision.programId) {
+    const fallback = await actor.svc.from("track_overrides").select(columns)
+      .eq("program_id", decision.programId).eq("track_slug", decision.courseSlug).maybeSingle();
+    if (fallback.error) throw new Error("Unable to verify shared course schedule.");
+    o = fallback.data;
+  }
   const startDate = o?.start_date ?? base?.startDate;
   const totalWeeks = o?.total_weeks ?? base?.totalWeeks;
   const sessionsPerWeek = o?.sessions_per_week ?? base?.sessionsPerWeek;
@@ -71,27 +78,115 @@ async function verifyHeldSession(actor: Awaited<ReturnType<typeof authorize>>, d
   if (delivery.error || delivery.data?.length !== 1 || delivery.data[0][field] !== "completed") {
     throw new Error("Session delivery must be verified without conflicting records.");
   }
-  if (decision.outcome === "absent") {
-    const attendance = await actor.svc.from("attendance").select("id")
-      .eq("track", decision.courseSlug).eq("student_id", decision.learnerId)
-      .eq("week_number", decision.weekNumber).eq("session_number", decision.sessionNumber).limit(1);
-    if (attendance.error || attendance.data?.length) throw new Error("Resolve conflicting or unavailable check-in evidence before confirming absence.");
+  // Read the same learner/course evidence as the dashboard. Never infer historical
+  // ownership from current enrollment or silently drop a conflicting stamp.
+  const records: StampedAttendance[] = [];
+  let cursor: string | null = null;
+  while (true) {
+    let query = actor.svc.from("attendance")
+      .select("id, program_id, student_id, track, week_number, session_number, checked_in_at")
+      .eq("track", decision.courseSlug).eq("student_id", decision.learnerId).order("id").limit(500);
+    if (cursor) query = query.gt("id", cursor);
+    const page = await query;
+    if (page.error || !Array.isArray(page.data)) throw new Error("Unable to verify check-in ownership.");
+    if (!page.data.length) break;
+    const next: string = page.data[page.data.length - 1].id;
+    if (!next || (cursor !== null && next <= cursor)) throw new Error("Check-in pagination did not advance.");
+    records.push(...page.data as StampedAttendance[]);
+    cursor = next;
+  }
+  const ownership = resolveAttendanceOwnership({ programId: decision.programId, courseSlug: decision.courseSlug,
+    learnerIds: [decision.learnerId], records, sessions: schedule.scheduledRequiredSessions ?? [] });
+  if (ownership.unavailableReason) throw new Error(ownership.unavailableReason);
+  if (decision.outcome === "absent" && ownership.attendance.some(row =>
+    row.week_number === decision.weekNumber && row.session_number === decision.sessionNumber)) {
+    throw new Error("Resolve conflicting check-in evidence before confirming absence.");
   }
 }
 
-// One save finalizes one learner/session decision. Later saves append a linked
-// correction. Database time and authenticated actor identify every audit entry.
-export async function finalizeMvpAttendanceReview(input: unknown): Promise<MvpSavedReview> {
+type Submission = {
+  id: string; decision: MvpReviewDecision; submitted_by: string; submitted_at: string;
+  finalized_review_id: string | null;
+};
+
+async function isOwner(actor: Awaited<ReturnType<typeof authorize>>, programId: string) {
+  const result = await actor.svc.from("mvp_attendance_review_owners").select("student_id")
+    .eq("program_id", programId).eq("student_id", actor.userId).maybeSingle();
+  if (result.error) throw new Error("Unable to verify program-owner assignment.");
+  return !!result.data;
+}
+
+function rpcError(error: { code?: string } | null, data: unknown) {
+  if (error?.code === "40001") throw new Error("Attendance review changed. Reload before submitting or signing off.");
+  if (error || !data) throw new Error("Attendance review was not saved.");
+}
+
+// Pending evidence lives outside the finalized table used by KPI readers.
+export async function submitMvpAttendanceReview(input: unknown) {
   const decision = parseMvpReviewDecision(input);
   const actor = await authorize(decision);
   await verifyHeldSession(actor, decision, new Date());
-  // No exact delivery timestamp exists in session_content. Record when this
-  // server verified delivery, not a client-supplied historical session time.
-  const heldAt = new Date().toISOString();
-  const result = await actor.svc.rpc("finalize_mvp_attendance_review", { p_decision: { ...decision, heldAt }, p_actor: actor.userId });
-  if (result.error?.code === "40001") throw new Error("Attendance review changed. Reload before saving your correction.");
-  if (result.error || !result.data) throw new Error("Attendance review was not saved.");
+  const result = await actor.svc.rpc("submit_mvp_attendance_review", { p_decision: decision, p_actor: actor.userId });
+  rpcError(result.error, result.data);
+  return { id: (result.data as Submission).id };
+}
+
+// Approval selects immutable stored evidence; clients cannot replace its outcome.
+export async function finalizeMvpAttendanceReview(input: unknown): Promise<MvpSavedReview> {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid sign-off.");
+  const { submissionId, ...scopeInput } = input as Record<string, unknown>;
+  if (typeof submissionId !== "string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(submissionId)) throw new Error("Invalid submission.");
+  const scope = parseMvpReviewScope(scopeInput);
+  const actor = await authorize(scope);
+  if (!await isOwner(actor, scope.programId)) throw new Error("Assigned program-owner sign-off is required.");
+  const loaded = await submissionQuery(actor, scope).eq("id", submissionId).single();
+  if (loaded.error || !loaded.data) throw new Error("Unable to load submitted evidence.");
+  const submission = loaded.data as Submission;
+  if (submission.submitted_by === actor.userId) throw new Error("Another assigned program owner must sign off on your evidence.");
+  if (submission.finalized_review_id) throw new Error("This submission has already been finalized. Reload the review.");
+  const decision = parseMvpReviewDecision(submission.decision);
+  if (Object.entries(scope).some(([key, value]) => decision[key as keyof MvpReviewScope] !== value)) throw new Error("Submission scope does not match.");
+  await verifyHeldSession(actor, decision, new Date());
+  const result = await actor.svc.rpc("approve_mvp_attendance_review", {
+    p_submission: submissionId, p_actor: actor.userId, p_held_at: new Date().toISOString(),
+  });
+  rpcError(result.error, result.data);
   return result.data as MvpSavedReview;
+}
+
+function submissionQuery(actor: Awaited<ReturnType<typeof authorize>>, scope: MvpReviewScope) {
+  return actor.svc.from("mvp_attendance_review_submissions")
+    .select("id, decision, submitted_by, submitted_at, finalized_review_id")
+    .eq("program_id", scope.programId).eq("track_slug", scope.courseSlug).eq("student_id", scope.learnerId)
+    .eq("week_number", scope.weekNumber).eq("session_number", scope.sessionNumber);
+}
+
+export async function readMvpAttendanceReviewWorkflow(input: unknown) {
+  const scope = parseMvpReviewScope(input);
+  const actor = await authorize(scope);
+  const canFinalize = await isOwner(actor, scope.programId);
+  const history = await readMvpAttendanceReviewHistory(scope);
+  const submissions: Submission[] = [];
+  let cursor: string | null = null;
+  while (true) {
+    let query = submissionQuery(actor, scope).order("id").limit(500);
+    if (cursor) query = query.gt("id", cursor);
+    const result = await query;
+    if (result.error || !Array.isArray(result.data)) throw new Error("Unable to load submitted attendance evidence.");
+    if (!result.data.length) break;
+    const next: string = result.data[result.data.length - 1].id;
+    if (!next || (cursor !== null && next <= cursor)) throw new Error("Submission pagination did not advance.");
+    submissions.push(...result.data as Submission[]);
+    cursor = next;
+  }
+  return {
+    revision: history.at(-1)?.revision ?? 0,
+    submissions: submissions.map(row => ({ id: row.id, decision: parseMvpReviewDecision(row.decision),
+      submittedAt: row.submitted_at, submittedBy: row.submitted_by, finalized: !!row.finalized_review_id,
+      canFinalize: canFinalize && row.submitted_by !== actor.userId && !row.finalized_review_id })),
+    history: history.map(row => ({ revision: row.revision, outcome: row.outcome, reason: row.review_reason,
+      recordedBy: row.recorded_by, recordedAt: row.recorded_at })),
+  };
 }
 
 // Complete per-learner/session audit history; unknown/missing migration errors
