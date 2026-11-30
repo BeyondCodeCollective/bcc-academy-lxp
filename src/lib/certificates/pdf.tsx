@@ -21,15 +21,15 @@ import { BCC_ORG } from "./org";
 
 const s = StyleSheet.create({
   page: { fontFamily: "Helvetica", backgroundColor: "#ffffff", alignItems: "center", justifyContent: "center" },
-  card: { width: 432, borderWidth: 1, borderColor: "#e5e5e5", borderRadius: 14, overflow: "hidden" },
+  card: { width: 640, borderWidth: 1, borderColor: "#e5e5e5", borderRadius: 14, overflow: "hidden" },
   header: { paddingVertical: 22, paddingHorizontal: 30, alignItems: "center" },
   eyebrow: { fontSize: 8, letterSpacing: 2, color: "#ffffffb3", fontFamily: "Helvetica-Bold" },
-  program: { marginTop: 6, fontSize: 18, color: "#ffffff", fontFamily: "Helvetica-Bold" },
+  program: { marginTop: 6, fontSize: 21, color: "#ffffff", fontFamily: "Helvetica-Bold" },
   seal: { position: "absolute", right: 22, bottom: -36, width: 72, height: 72, transform: "rotate(-6deg)" },
-  body: { paddingTop: 40, paddingBottom: 30, paddingHorizontal: 30, alignItems: "center" },
+  body: { paddingTop: 44, paddingBottom: 30, paddingHorizontal: 30, alignItems: "center" },
   muted: { fontSize: 10, color: "#737373" },
-  name: { marginTop: 6, fontSize: 24, color: "#171717", fontFamily: "Helvetica-Bold" },
-  track: { marginTop: 6, fontSize: 15, color: "#262626", fontFamily: "Helvetica-Bold", textAlign: "center" },
+  name: { marginTop: 6, fontSize: 32, color: "#171717", fontFamily: "Helvetica-Bold" },
+  track: { marginTop: 6, fontSize: 18, color: "#262626", fontFamily: "Helvetica-Bold", textAlign: "center" },
   line: { marginTop: 4, fontSize: 10, color: "#737373" },
   skills: { marginTop: 10, fontSize: 9, color: "#525252", textAlign: "center" },
   rule: { marginTop: 20, paddingTop: 14, borderTopWidth: 1, borderTopColor: "#f5f5f5", width: "100%", alignItems: "center" },
@@ -42,7 +42,7 @@ const s = StyleSheet.create({
 function CertificateDoc({ c }: { c: CertificateData }) {
   return (
     <Document title={`${c.studentName}: ${c.trackName}`} author={c.orgName}>
-      <Page size="LETTER" style={s.page}>
+      <Page size="LETTER" orientation="landscape" style={s.page}>
         <View style={s.card}>
           <View style={[s.header, { backgroundColor: c.primaryColor }]}>
             <Text style={s.eyebrow}>CERTIFICATE OF COMPLETION</Text>
