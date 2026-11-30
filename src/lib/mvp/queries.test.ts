@@ -398,6 +398,15 @@ describe("additional check-in query integration", () => {
     expect(reads).toHaveLength(3);
     expect(reads[0].filters).toContainEqual(["in", "student_id", ["u1", "u2"]]);
   });
+  it("reports self-paced start limitations from resolved configuration without requesting kickoff mappings", async () => {
+    db.tables.track_overrides = [{ id: "o", program_id: "p1", track_slug: "alpha", self_paced: true }];
+    const result = await getMvpDashboardData({ programId: "p1" });
+    expect(result.programs[0].started).toBeNull();
+    const reasons = result.kpiDataReview!.courses.find(course => course.id === "p1:alpha")!.reasons;
+    expect(reasons.find(reason => reason.metric === "started")?.message).toContain("Content-start evidence is not yet connected");
+    expect(reasons.find(reason => reason.metric === "started")?.message).not.toContain("kickoff");
+    expect(result.summary.coverage?.uniqueLearnersStarted).toMatchObject({ value: null, evaluated: 0, total: 1 });
+  });
   it("loads video evidence only for explicitly self-paced courses", async () => {
     mocks.signalPolicy.mockReturnValue({ programSlug: "one", courseSlug: "alpha", progress: {
       source: "required_videos", dueAt: "2026-09-20T12:00:00Z", requiredWeeks: [1, 2], minimumPercent: 80 } });

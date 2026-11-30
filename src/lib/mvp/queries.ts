@@ -322,6 +322,7 @@ const surveyOutcomes: MvpSurveyOutcomeGroup[] = [];
 const selectedRows: MvpProgramRow[] = [];
 const unmappedCoverageRows: MvpProgramRow[] = [];
 const kpiCompletionReasons = new Map<string, string>();
+const selfPacedOfferingIds = new Set<string>();
 let undatedExcluded = 0;
 let statusUnknownExcluded = 0;
 const activityScopes = new Map<string, string[]>();
@@ -409,6 +410,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     continue;
   }
   selectedRows.push(row);
+  if (track?.selfPaced === true) selfPacedOfferingIds.add(row.id);
   const program = programs.find((item) => item.id === row.programId)!;
   if (includeParticipants && !canManageStudents(effectiveRoleInProgram(role, homeId, mvpGrants, program.id))) {
     throw new Error("Participant roster access is required.");
@@ -607,7 +609,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     ...(includeParticipants && { participants }),
     overviewParticipation: buildMvpOverviewParticipation(selectedRows, surveyOutcomes),
     staffReview: buildMvpStaffReview(selectedRows, checkInEvaluations),
-    kpiDataReview: buildKpiDataReview([...selectedRows, ...unmappedCoverageRows], kpiCompletionReasons),
+    kpiDataReview: buildKpiDataReview([...selectedRows, ...unmappedCoverageRows], kpiCompletionReasons, selfPacedOfferingIds),
     ...(events && { events }),
     ...((includeDemographics || includeLocations) && { geography: calculateMvpGeography(geographyProfiles.filter(profile => selectedLearnerIds.has(profile.id))) }),
     programSummaries: calculateMvpProgramSummaries(programSummaryInputs),

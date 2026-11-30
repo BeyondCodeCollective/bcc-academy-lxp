@@ -5,7 +5,8 @@ type Course = Pick<MvpProgramRow, "id" | "programId" | "programName" | "courseSl
 
 // Only authorized, filtered rows are accepted. Return explicit aggregate fields,
 // never spread a source row or expose learner identities in this review queue.
-export function buildKpiDataReview(rows: readonly MvpProgramRow[], completionReasons: ReadonlyMap<string, string> = new Map()) {
+export function buildKpiDataReview(rows: readonly MvpProgramRow[], completionReasons: ReadonlyMap<string, string> = new Map(),
+  selfPacedOfferingIds: ReadonlySet<string> = new Set()) {
   const courses = new Map<string, Course>();
   for (const row of rows) {
     const reasons: Reason[] = [];
@@ -13,7 +14,9 @@ export function buildKpiDataReview(rows: readonly MvpProgramRow[], completionRea
       ? "Missing course mapping. Map this offering to its course before evaluating this metric." : null;
     if (row.attendanceOwnershipReason) reasons.push({ metric: "attendance", message: row.attendanceOwnershipReason });
     if (row.started === null && !row.attendanceOwnershipReason) reasons.push({ metric: "started", message: mappingReason ??
-      "Started count unavailable: a dated kickoff or first-session mapping is needed. Check the schedule and multi-session start mapping." });
+      (selfPacedOfferingIds.has(row.id)
+        ? "Started count unavailable: attendance-based starts are not measured for self-paced courses. Content-start evidence is not yet connected to this metric."
+        : "Started count unavailable: a dated kickoff or first-session mapping is needed. Check the schedule and multi-session start mapping.") });
     if (row.active === null) reasons.push({ metric: "active", message: mappingReason ??
       `Active count unavailable: ${row.activeUnavailableReason ?? "Check active-learner policy configuration and attendance evidence."}` });
     if (row.completed === null) reasons.push({ metric: "completed", message: mappingReason ??

@@ -44,3 +44,13 @@ it("explains missing course mappings instead of schedule gaps and clears the rea
   expect(mapped.courses[0].reasons.find(reason => reason.metric === "started")?.message).toContain("kickoff");
   expect(buildKpiDataReview([{ ...row, active: 0 }]).courseCount).toBe(0);
 });
+
+it("uses self-paced start explanations only for the resolved offering and preserves mapping priority", () => {
+  const selfPaced = { ...row, started: null };
+  const scheduled = { ...selfPaced, id: "other:c", programId: "other" };
+  const result = buildKpiDataReview([selfPaced, scheduled], new Map(), new Set([row.id]));
+  expect(result.courses.find(course => course.id === row.id)?.reasons[0].message).toContain("attendance-based starts are not measured for self-paced courses");
+  expect(result.courses.find(course => course.id === row.id)?.reasons[0].message).not.toContain("kickoff");
+  expect(result.courses.find(course => course.id === scheduled.id)?.reasons[0].message).toContain("kickoff");
+  expect(buildKpiDataReview([{ ...selfPaced, courseSlug: null }], new Map(), new Set([row.id])).courses[0].reasons[0].message).toContain("Missing course mapping");
+});
