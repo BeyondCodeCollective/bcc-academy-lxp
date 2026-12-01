@@ -18,6 +18,11 @@ export function matchesMvpDateWindow(
   if (!window.start && !window.end) return true;
   if (window.end && offering.startDate && offering.startDate > window.end) return false;
   if (window.start && offering.endDate && offering.endDate < window.start) return false;
+  // Either known boundary inside the window proves overlap, even if the
+  // opposite boundary cannot yet be established from the schedule.
+  for (const date of [offering.startDate, offering.endDate]) {
+    if (date && (!window.start || date >= window.start) && (!window.end || date <= window.end)) return true;
+  }
   if ((window.end && !offering.startDate) || (window.start && !offering.endDate)) return null;
   return true;
 }

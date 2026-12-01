@@ -965,6 +965,7 @@ describe("MVP query totals and filters", () => {
     expect(result.summary.uniqueLearnersStarted).toBe(0);
   });
   it("discloses undated exclusions without reading their roster", async () => {
+    configs[0].tracks[0].startDate = "";
     configs[0].tracks[0].weekSummaries = [];
     const result = await getMvpDashboardData({ programId: "p1", startDate: "2026-09-01" });
     expect(result.programs).toEqual([]);
@@ -1156,5 +1157,70 @@ describe("MVP query pagination and failures", () => {
     db.serverCap = 1;
     db.fail = (r) => r.table === "student_tracks" && r.filters.some(([op]) => op === "gt");
     await expect(getMvpDashboardData({ programId: "p1" })).rejects.toThrow("complete learner roster");
+  });
+});
+
+// Synthetic reproduction, not a statement about production's stored settings.
+describe("November 19 Catalyst Lab date-filter investigation", () => {
+  it.each(["sessions_per_week", "total_weeks"])("retains the November Lab and review flags when %s is missing", async missing => {
+    vi.setSystemTime(new Date("2026-12-01T18:00:00Z"));
+    const slug = "catalyst-labs-nov19";
+    db.tables.programs = [{ id: "catalyst", slug: "catalyst", name: "Catalyst" }];
+    configs = [{ slug: "catalyst", tracks: [] }];
+    const offering: Row = { id: "lab", program_id: "catalyst", track_slug: slug,
+      name: "Catalyst Labs - AI Fundamentals (Nov 19)", start_date: "2026-11-19",
+      total_weeks: 1, sessions_per_week: 1, unit_label: "Session", last_session_day_offset: 0,
+      week_summaries: [{ week: 1, date: "2026-11-19" }], [missing]: null };
+    db.tables.track_overrides = [offering];
+    db.tables.student_tracks = [enrollment("lab-enrollment", "lab-learner", slug, "catalyst")];
+    db.tables.attendance = [];
+    db.tables.session_content = [{ id: "lab-session", track: slug, program_id: "catalyst",
+      week_number: 1, status: "completed", status_2: "upcoming", status_3: "upcoming" }];
+
+    const unfiltered = await getMvpDashboardData({ programId: "catalyst" });
+    expect(unfiltered.programs.map(row => row.courseSlug)).toEqual([slug]);
+    expect(unfiltered.programs[0].attendanceRate).toBeNull();
+
+    db.requests = [];
+    const params = { programId: "catalyst", startDate: "2026-11-01", endDate: "2026-11-30" };
+    const filtered = await getMvpDashboardData(params);
+    // Known dates select the offering without making its KPI schedule evaluable.
+    expect(filtered.filterOptions.courses.some(course => course.slug === slug)).toBe(true);
+    expect(filtered.programs.map(row => row.courseSlug)).toEqual([slug]);
+    expect(filtered.programs[0].attendanceRate).toBeNull();
+    expect(filtered.kpiDataReview?.courseCount).toBe(1);
+    expect(filtered.metricDefinitions.find(metric => metric.key === "dateWindow")?.unavailableReason)
+      .toBeNull();
+    expect(db.requests.some(request => request.table === "student_tracks")).toBe(true);
+
+    // Repairing metric settings must not change date-filter inclusion.
+    offering[missing] = 1;
+    const restored = await getMvpDashboardData(params);
+    expect(restored.programs.map(row => row.courseSlug)).toEqual([slug]);
+    expect(restored.metricDefinitions.find(metric => metric.key === "dateWindow")?.unavailableReason).toBeNull();
+  });
+});
+
+describe("Catalyst Lab discovery exclusions", () => {
+  it.each(["catalyst", "other", "missing"])("discovers a builder Lab only under its stored program: %s", async association => {
+    const slug = "catalyst-labs-nov19";
+    db.tables.programs = [
+      { id: "catalyst", slug: "catalyst", name: "Catalyst" },
+      { id: "other", slug: "other", name: "Other" },
+    ];
+    configs = [{ slug: "catalyst", tracks: [] }, { slug: "other", tracks: [] }];
+    db.tables.track_overrides = association === "missing" ? [] : [{
+      id: "lab", program_id: association, track_slug: slug,
+      name: "Catalyst Labs - AI Fundamentals (Nov 19)", start_date: "2026-11-19",
+    }];
+    // Enrollment alone cannot create a dashboard course definition.
+    db.tables.student_tracks = [enrollment("lab-enrollment", "lab-learner", slug, "catalyst")];
+    const selected = await getMvpDashboardData({ programId: "catalyst" });
+    expect(selected.programs.map(row => row.courseSlug)).toEqual(association === "catalyst" ? [slug] : []);
+    expect(db.requests.some(request => request.table === "student_tracks"))
+      .toBe(association === "catalyst");
+    const all = await getMvpDashboardData({});
+    expect(all.programs.map(row => ({ programId: row.programId, courseSlug: row.courseSlug })))
+      .toEqual(association === "missing" ? [] : [{ programId: association, courseSlug: slug }]);
   });
 });

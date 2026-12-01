@@ -39,7 +39,7 @@ import { calculateMvpCoursePerformance, type MvpSessionDelivery } from "./course
 import { calculateMvpStartSummary, type MvpOfferingStarts } from "./start-summary";
 import { calculateMvpCompletion } from "./completion";
 import { calculateMvpCompletionSummary, type MvpOfferingCompletions } from "./completion-summary";
-import { resolveMvpLifecycle, countMvpUpcomingEnrollments } from "./lifecycle";
+import { resolveMvpOfferingDates, resolveMvpLifecycle, countMvpUpcomingEnrollments } from "./lifecycle";
 import { loadMvpSurveyOutcomes, type MvpSurveyOutcomeGroup } from "./survey-queries";
 import { mapLimit, MVP_DB_CONCURRENCY } from "./concurrency";
 
@@ -368,7 +368,13 @@ const prefetched = await mapLimit(candidateRows, MVP_DB_CONCURRENCY, async (row)
       selfPaced: o?.self_paced ?? base?.selfPaced,
     } : null;
 
-  const overlap = matchesMvpDateWindow(resolveMvpLifecycle(track, asOf, false), dateWindow);
+  const offeringDates = resolveMvpOfferingDates({
+    startDate, totalWeeks: totalWeeks ?? undefined,
+    startDateTbd: o?.start_date ? false : base?.startDateTbd,
+    selfPaced: o?.self_paced ?? base?.selfPaced,
+    weekSummaries: o?.week_summaries ?? base?.weekSummaries ?? [],
+  });
+  const overlap = matchesMvpDateWindow(offeringDates, dateWindow);
   if (overlap !== true) return { track, overlap, delivery: [] as MvpSessionDelivery[] };
     // Session content is paginated as well as attendance. No delivery metadata
     // means no verified attendance denominator, rather than zero attendance.

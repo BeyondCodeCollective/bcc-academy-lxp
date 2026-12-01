@@ -21,3 +21,15 @@ describe("MVP offering date selection", () => {
       expect(() => parseMvpDateWindow(start, end)).toThrow();
     });
 });
+
+it.each(["2026-11-01", "2026-11-19", "2026-11-30"])("includes known start %s without inventing an end", startDate => {
+  const offering = { startDate, endDate: null };
+  expect(matchesMvpDateWindow(offering, parseMvpDateWindow("2026-11-01", "2026-11-30"))).toBe(true);
+  expect(matchesMvpDateWindow(offering, parseMvpDateWindow("2026-11-01", null))).toBe(true);
+});
+it("keeps ambiguous overlap unknown and rejects a known future start", () => {
+  const window = parseMvpDateWindow("2026-11-01", "2026-11-30");
+  expect(matchesMvpDateWindow({ startDate: "2026-10-01", endDate: null }, window)).toBeNull();
+  expect(matchesMvpDateWindow({ startDate: "2026-12-08", endDate: null }, window)).toBe(false);
+  expect(matchesMvpDateWindow({ startDate: null, endDate: "2026-11-19" }, window)).toBe(true);
+});
