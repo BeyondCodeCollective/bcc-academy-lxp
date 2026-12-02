@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { sendLoginLink } from "@/app/login/actions";
 import { createClient } from "@/lib/supabase/client";
+import { readableTextOn } from "@/lib/color";
 
 // DB-driven version of the camp signup form. Accent + linked track come from the
 // landing_pages row, so one component serves every camp/landing page.
@@ -79,7 +80,7 @@ export function CampEmailForm({
             style={{
               padding: "11px 20px",
               background: accent,
-              color: "#fff",
+              color: readableTextOn(accent),
               minHeight: "44px",
               display: "inline-flex",
               alignItems: "center",
@@ -153,7 +154,7 @@ export function CampEmailForm({
           style={{
             padding: "11px 20px",
             background: accent,
-            color: "#fff",
+            color: readableTextOn(accent),
             border: "none",
             cursor: status === "loading" ? "wait" : "pointer",
             minHeight: "44px",

@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { LandingSession, SignupQuestion } from "@/lib/landing-pages";
 import { enrollInCourse } from "@/app/bcc/[slug]/enroll-action";
 import { AGE_RANGES } from "@/lib/age-ranges";
+import { readableTextOn } from "@/lib/color";
 
 /** Kept in one place so the landing form, the action, and the admin column
  *  all speak the same vocabulary. Free text would make this unreportable. */
@@ -328,8 +329,8 @@ export function CampEnrollForm({
       <button
         type="submit"
         disabled={status === "loading"}
-        className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-opacity disabled:opacity-60"
-        style={{ background: accent }}
+        className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold transition-opacity disabled:opacity-60"
+        style={{ background: accent, color: readableTextOn(accent) }}
       >
         {status === "loading" ? (comingSoon ? "Sending…" : "Enrolling…") : (ctaLabel ?? "Enroll")}
       </button>

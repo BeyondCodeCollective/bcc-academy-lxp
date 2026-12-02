@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { readableTextOn } from "@/lib/color";
 
 /**
  * Keeps the event registration form out of sight until the visitor asks for
@@ -47,8 +48,8 @@ export function EventSignupReveal({
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className="inline-flex h-12 w-full items-center justify-center rounded-full px-7 text-[15px] font-semibold text-white md:w-auto"
-      style={{ background: accent }}
+      className="inline-flex h-12 w-full items-center justify-center rounded-full px-7 text-[15px] font-semibold md:w-auto"
+      style={{ background: accent, color: readableTextOn(accent) }}
     >
       {label}
     </button>
