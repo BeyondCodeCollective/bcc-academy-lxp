@@ -55,6 +55,15 @@ function FormSection({
   );
 }
 
+/** BCC brand colors offered as one-click accents. Electric green is left out:
+ *  the accent carries white button text and colored text on white, and green
+ *  fails contrast for both. Anything else goes through Custom. */
+const BRAND_ACCENTS = [
+  { name: "Cobalt", hex: "#1D59FF" },
+  { name: "Deep cobalt", hex: "#1448CC" },
+  { name: "Ink", hex: "#1A1A1A" },
+];
+
 export type LandingFormInitial = LandingPageInput;
 
 function toDrafts(partners: LandingPartner[]): PartnerDraft[] {
@@ -140,6 +149,10 @@ export function LandingForm({
 
   const previewSlug = toSlug(slug);
   const accentValid = /^#[0-9a-fA-F]{6}$/.test(accent.trim());
+  // A saved off-brand color opens straight into Custom so it isn't hidden.
+  const [customAccent, setCustomAccent] = useState(false);
+  const isBrandAccent = BRAND_ACCENTS.some((c) => c.hex.toLowerCase() === accent.trim().toLowerCase());
+  const showCustomAccent = customAccent || !isBrandAccent;
 
   function updateSchedule(i: number, patch: Partial<ScheduleDay>) {
     setSchedule((prev) => prev.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
@@ -437,22 +450,57 @@ export function LandingForm({
           />
         </Field>
 
-        <div className="grid grid-cols-[1fr_auto] items-end gap-3">
-          <Field label="Accent color" hint="6-digit hex">
+        <Field label="Accent color" hint="buttons, links and highlights on the page">
+          <div role="radiogroup" aria-label="Accent color" className="flex flex-wrap gap-2">
+            {BRAND_ACCENTS.map((c) => {
+              const selected = accent.trim().toLowerCase() === c.hex.toLowerCase();
+              return (
+                <button
+                  key={c.hex}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => {
+                    setAccent(c.hex);
+                    setCustomAccent(false);
+                  }}
+                  className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm text-ink transition-colors ${
+                    selected ? "border-ink bg-surface-soft" : "border-rule hover:border-ink-faint"
+                  }`}
+                >
+                  <span className="h-4 w-4 rounded-full" style={{ backgroundColor: c.hex }} aria-hidden />
+                  {c.name}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={showCustomAccent}
+              onClick={() => setCustomAccent(true)}
+              className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm text-ink transition-colors ${
+                showCustomAccent ? "border-ink bg-surface-soft" : "border-rule hover:border-ink-faint"
+              }`}
+            >
+              <span
+                className="h-4 w-4 rounded-full border border-rule"
+                style={{ backgroundColor: showCustomAccent && accentValid ? accent.trim() : undefined }}
+                aria-hidden
+              />
+              Custom
+            </button>
+          </div>
+          {showCustomAccent && (
             <input
               type="text"
+              aria-label="Custom accent hex"
               placeholder="#1D59FF"
               value={accent}
               onChange={(e) => setAccent(e.target.value)}
-              className={`${fieldInput} font-mono`}
+              className={`${fieldInput} mt-2 font-mono`}
             />
-          </Field>
-          <div
-            className="h-[42px] w-12 shrink-0 rounded-lg border border-rule"
-            style={{ backgroundColor: accentValid ? accent.trim() : "#f5f5f7" }}
-            aria-hidden
-          />
-        </div>
+          )}
+        </Field>
       </FormSection>
 
       {/* ── Sign-up form ── */}
