@@ -111,7 +111,11 @@ export async function LandingView({
   const programColors = page.programSlug
     ? getProgramBySlug(page.programSlug).colors
     : undefined;
-  const fieldBase = dark ? "#241645" : (programColors?.ground ?? accent);
+  // A pale accent (yellow, peach, teal) can't carry the cream text, so the
+  // band drops to ink rather than going unreadable.
+  const accentGround =
+    /^#[0-9a-fA-F]{6}$/.test(accent) && contrastRatio(accent, "#fffdf7") < 3 ? "#1a1a1a" : accent;
+  const fieldBase = dark ? "#241645" : (programColors?.ground ?? accentGround);
   const onGround = "#fffdf7";
   // Phone-only sticky bar that jumps to the signup form (or straight to an
   // external apply link). Nothing to offer when the event is full or closed.

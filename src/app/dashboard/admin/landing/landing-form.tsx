@@ -56,12 +56,15 @@ function FormSection({
 }
 
 /** BGC brand colors offered as one-click accents. The landing page flips
- *  button text to black on light accents, so the primary orange works. The
- *  pale tints (yellow, peach, teal, lilac, sky) wash out as text on white, so
- *  they stay out of the swatches; Custom still allows them. */
+ *  button text to black on light accents and drops accent-colored text to ink
+ *  where it would wash out, so the pale brand colors are safe to offer. The
+ *  lilac and sky tints are left to Custom. */
 const BRAND_ACCENTS = [
   { name: "Essential Orange", hex: "#FF9200" },
   { name: "Urgent Orange", hex: "#FF4B00" },
+  { name: "Variable Peach", hex: "#FFB668" },
+  { name: "Debug Yellow", hex: "#FFEF00" },
+  { name: "Cache Teal", hex: "#00F0A5" },
   { name: "Breakpoint Pink", hex: "#FF0041" },
   { name: "Wildcard Magenta", hex: "#FF009C" },
   { name: "Cursor Black", hex: "#000000" },
