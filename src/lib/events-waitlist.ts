@@ -39,7 +39,10 @@ export async function promoteWaitlist(eventId: string, origin: string): Promise<
     .select(`${EVENT_COLUMNS}, waitlist_enabled, offer_window_hours, programs(name)`)
     .eq("id", eventId)
     .maybeSingle<EventRow & { waitlist_enabled: boolean; offer_window_hours: number; programs: { name: string } | null }>();
-  if (!event || !event.waitlist_enabled || event.capacity == null) return 0;
+  if (!event) return 0;
+  // A capped event only promotes when its waitlist is on. An uncapped one
+  // (capacity switched to unlimited) offers every waitlisted attendee a seat.
+  if (event.capacity != null && !event.waitlist_enabled) return 0;
 
   // Expiring stale offers and claiming the open seats is one locked database
   // step, so overlapping runs (the cron and a cancel) can't offer the
