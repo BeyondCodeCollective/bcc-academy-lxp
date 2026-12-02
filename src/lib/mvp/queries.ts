@@ -1,4 +1,5 @@
 import "server-only";
+import { hasMissingEnrollmentAttendance } from "./missing-enrollment";
 import { resolveAttendanceOwnership, type StampedAttendance } from "./attendance-ownership";
 import { buildKpiDataReview } from "./kpi-data-review";
 import { buildKpiCoverage } from "./kpi-coverage";
@@ -431,6 +432,9 @@ for (const [rowIndex, row] of candidateRows.entries()) {
   if (includeCohorts) row.linkedCohorts = linkedCohorts!;
   activityScopes.set(program.id, activitySlugs);
   if (!activitySlugs.includes(row.courseSlug)) throw new Error("Unable to establish the course activity scope.");
+  row.missingEnrollmentReason = await hasMissingEnrollmentAttendance(db, row.programId, row.courseSlug, location)
+    ? "Attendance recorded without matching course enrollment. Historical eligibility needs review. These records are excluded from KPI totals and cannot be classified by learner status until resolved."
+    : null;
   const ownership = resolveAttendanceOwnership({ programId: row.programId, courseSlug: row.courseSlug,
     learnerIds: loadedRecords.learnerIds, records: loadedRecords.attendance,
     sessions: (track?.weekSummaries ?? []).flatMap(unit => {
