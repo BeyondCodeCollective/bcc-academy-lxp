@@ -2,9 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { requireManager, resolveProgramForActor, allowedProgramIdsForActor } from "@/app/dashboard/admin/actions-shared";
 import { getProgramId } from "@/lib/programs/server";
 import { EVENT_OPTIONAL_QUESTIONS, EVENT_TIMEZONES } from "@/lib/events";
+import { promoteWaitlist } from "@/lib/events-waitlist";
+import { getLinkOrigin } from "@/lib/link-origin";
 
 export type NewEventInput = {
   title: string;
@@ -134,6 +137,18 @@ export async function updateEvent(eventId: string, input: NewEventInput): Promis
     console.error("[updateEvent] update failed:", error);
     return { ok: false, error: "Could not save the event." };
   }
+
+  // Raising capacity (or turning the waitlist on) can open seats that no
+  // cancel will ever free, so offer them now. promoteWaitlist is a no-op when
+  // nothing is open and is safe against the hourly cron running at once.
+  const origin = await getLinkOrigin();
+  after(async () => {
+    try {
+      await promoteWaitlist(eventId, origin);
+    } catch (e) {
+      console.error("[updateEvent] waitlist promotion failed:", e);
+    }
+  });
 
   revalidatePath("/dashboard/admin/events");
   revalidatePath(`/dashboard/admin/events/${eventId}`);
