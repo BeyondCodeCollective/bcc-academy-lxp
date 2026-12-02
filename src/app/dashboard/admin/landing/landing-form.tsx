@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { saveLandingPageAction, uploadLandingImageAction, listLibraryPhotosAction } from "./actions";
 import type { LandingPageInput, LibraryPickerPhoto } from "./actions";
 import type { ScheduleDay, LandingPartner, LandingSession, LandingSection } from "@/lib/landing-pages";
-import { Field, fieldInput, buttonClass, Panel } from "@/components/ui";
+import { CaretDown } from "@phosphor-icons/react";
+import { Field, fieldInput, buttonClass } from "@/components/ui";
 import { toSlug } from "@/lib/programs/slug";
 import { compressImage } from "@/lib/compress-image";
 
@@ -20,6 +21,39 @@ type PartnerDraft = {
 };
 
 const emptyPartner = (): PartnerDraft => ({ kind: "wordmark", src: "", alt: "", label: "", height: "" });
+
+/** One collapsible block of the builder. Native details/summary keeps it
+ *  keyboard- and screen-reader-friendly with no state to manage. */
+function FormSection({
+  title,
+  count,
+  defaultOpen = false,
+  className = "",
+  children,
+}: {
+  title: string;
+  count?: number;
+  defaultOpen?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details open={defaultOpen} className="panel group/section">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 [&::-webkit-details-marker]:hidden">
+        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        {count !== undefined && count > 0 && (
+          <span className="text-micro font-semibold text-ink-faint">{count}</span>
+        )}
+        <CaretDown
+          size={16}
+          aria-hidden
+          className="ml-auto text-ink-faint transition-transform group-open/section:rotate-180"
+        />
+      </summary>
+      <div className={`flex flex-col px-5 pb-5 ${className}`}>{children}</div>
+    </details>
+  );
+}
 
 export type LandingFormInitial = LandingPageInput;
 
@@ -283,11 +317,18 @@ export function LandingForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form
+      onSubmit={handleSubmit}
+      // Sections start collapsed; a required field in a closed one can't take
+      // focus, so open its section when the browser flags it invalid.
+      onInvalidCapture={(e) => {
+        const section = (e.target as HTMLElement).closest("details");
+        if (section) section.open = true;
+      }}
+      className="space-y-3"
+    >
       {/* ── Basics ── */}
-      <Panel className="space-y-5 p-5">
-        <h2 className="text-sm font-semibold text-ink">Basics</h2>
-
+      <FormSection title="Basics" defaultOpen className="space-y-5">
         <Field
           label="Program"
           hint="whose campaign this is — it decides the URL"
@@ -359,12 +400,10 @@ export function LandingForm({
             className={fieldInput}
           />
         </Field>
-      </Panel>
+      </FormSection>
 
       {/* ── Hero copy ── */}
-      <Panel className="space-y-5 p-5">
-        <h2 className="text-sm font-semibold text-ink">Hero</h2>
-
+      <FormSection title="Hero" defaultOpen className="space-y-5">
         <Field label="Eyebrow" hint="optional small accent line above the headline">
           <input
             type="text"
@@ -414,12 +453,10 @@ export function LandingForm({
             aria-hidden
           />
         </div>
-      </Panel>
+      </FormSection>
 
       {/* ── Sign-up form ── */}
-      <Panel className="space-y-5 p-5">
-        <h2 className="text-sm font-semibold text-ink">Sign-up form</h2>
-
+      <FormSection title="Sign-up form" className="space-y-5">
         <Field label="Form label" hint="small label above the email field">
           <input
             type="text"
@@ -576,20 +613,10 @@ export function LandingForm({
             className={`${fieldInput} max-w-[140px] font-mono`}
           />
         </Field>
-      </Panel>
+      </FormSection>
 
       {/* ── Schedule ── */}
-      <Panel className="space-y-4 p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-ink">Schedule</h2>
-          <button
-            type="button"
-            onClick={() => setSchedule((p) => [...p, { label: "", title: "" }])}
-            className={buttonClass("secondary", "sm")}
-          >
-            + Add row
-          </button>
-        </div>
+      <FormSection title="Schedule" count={schedule.length} className="space-y-4">
 
         {schedule.length === 0 && (
           <p className="text-sm text-ink-faint">No schedule rows. Add one to show a schedule block.</p>
@@ -623,20 +650,18 @@ export function LandingForm({
             </div>
           ))}
         </div>
-      </Panel>
+
+        <button
+          type="button"
+          onClick={() => setSchedule((p) => [...p, { label: "", title: "" }])}
+          className={`${buttonClass("secondary", "sm")} self-start`}
+        >
+          + Add row
+        </button>
+      </FormSection>
 
       {/* ── Content sections ── */}
-      <Panel className="space-y-4 p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-ink">Content sections</h2>
-          <button
-            type="button"
-            onClick={() => setBodySections((p) => [...p, { heading: "", body: "" }])}
-            className={buttonClass("secondary", "sm")}
-          >
-            + Add section
-          </button>
-        </div>
+      <FormSection title="Content sections" count={bodySections.length} className="space-y-4">
         <p className="text-sm text-ink-faint">
           Short blocks under the form — an accent heading and a paragraph, like MASS&apos;s
           &ldquo;Why it matters&rdquo; and &ldquo;What you&apos;ll build&rdquo;.
@@ -706,11 +731,18 @@ export function LandingForm({
             </div>
           ))}
         </div>
-      </Panel>
+
+        <button
+          type="button"
+          onClick={() => setBodySections((p) => [...p, { heading: "", body: "" }])}
+          className={`${buttonClass("secondary", "sm")} self-start`}
+        >
+          + Add section
+        </button>
+      </FormSection>
 
       {/* ── Instructor ── */}
-      <Panel className="space-y-5 p-5">
-        <h2 className="text-sm font-semibold text-ink">Instructor</h2>
+      <FormSection title="Instructor" className="space-y-5">
         <p className="text-sm text-ink-faint">
           The headshot + bio card at the bottom. Leave the name blank to hide it.
         </p>
@@ -778,11 +810,10 @@ export function LandingForm({
           </div>
           {libraryPanel("instructor", (url) => setInstructor((p) => ({ ...p, photoUrl: url })))}
         </Field>
-      </Panel>
+      </FormSection>
 
       {/* ── Secondary CTA ── */}
-      <Panel className="space-y-5 p-5">
-        <h2 className="text-sm font-semibold text-ink">Secondary link</h2>
+      <FormSection title="Secondary link" className="space-y-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Link label">
             <input
@@ -803,20 +834,10 @@ export function LandingForm({
             />
           </Field>
         </div>
-      </Panel>
+      </FormSection>
 
       {/* ── Partners ── */}
-      <Panel className="space-y-4 p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-ink">Partner logos</h2>
-          <button
-            type="button"
-            onClick={() => setPartners((p) => [...p, emptyPartner()])}
-            className={buttonClass("secondary", "sm")}
-          >
-            + Add partner
-          </button>
-        </div>
+      <FormSection title="Partner logos" count={partners.length} className="space-y-4">
 
         {partners.length === 0 && (
           <p className="text-sm text-ink-faint">No partners. Add an image logo or a text wordmark.</p>
@@ -930,12 +951,18 @@ export function LandingForm({
             </div>
           ))}
         </div>
-      </Panel>
+
+        <button
+          type="button"
+          onClick={() => setPartners((p) => [...p, emptyPartner()])}
+          className={`${buttonClass("secondary", "sm")} self-start`}
+        >
+          + Add partner
+        </button>
+      </FormSection>
 
       {/* ── Media & footer ── */}
-      <Panel className="space-y-5 p-5">
-        <h2 className="text-sm font-semibold text-ink">Media & footer</h2>
-
+      <FormSection title="Media & footer" className="space-y-5">
         <Field label="Logo" hint="optional — the program's own lockup, above the headline">
           <div className="flex items-center gap-2">
             <input
@@ -1035,12 +1062,10 @@ export function LandingForm({
             className={fieldInput}
           />
         </Field>
-      </Panel>
+      </FormSection>
 
       {/* ── SEO ── */}
-      <Panel className="space-y-5 p-5">
-        <h2 className="text-sm font-semibold text-ink">SEO</h2>
-
+      <FormSection title="SEO" className="space-y-5">
         <Field label="Meta title" hint="falls back to the headline">
           <input
             type="text"
@@ -1058,12 +1083,10 @@ export function LandingForm({
             className={`${fieldInput} resize-y`}
           />
         </Field>
-      </Panel>
+      </FormSection>
 
       {/* ── Signup form ── */}
-      <Panel className="space-y-5 p-5">
-        <h2 className="text-sm font-semibold text-ink">Signup form</h2>
-
+      <FormSection title="Signup form" className="space-y-5">
         <label className="flex items-center gap-3">
           <input
             type="checkbox"
@@ -1096,7 +1119,7 @@ export function LandingForm({
             </span>
           </span>
         </label>
-      </Panel>
+      </FormSection>
 
       {error && (
         <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
