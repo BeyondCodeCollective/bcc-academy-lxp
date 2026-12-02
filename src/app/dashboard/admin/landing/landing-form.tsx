@@ -55,13 +55,15 @@ function FormSection({
   );
 }
 
-/** BCC brand colors offered as one-click accents. Electric green is left out:
- *  the accent carries white button text and colored text on white, and green
- *  fails contrast for both. Anything else goes through Custom. */
+/** BGC brand colors offered as one-click accents. The accent sits behind
+ *  white button text and is used as text on white, so only the brand colors
+ *  that hold 3:1 against white are here. Essential Orange and the light tints
+ *  (yellow, peach, teal, lilac, sky) wash out; Custom still allows them. */
 const BRAND_ACCENTS = [
-  { name: "Cobalt", hex: "#1D59FF" },
-  { name: "Deep cobalt", hex: "#1448CC" },
-  { name: "Ink", hex: "#1A1A1A" },
+  { name: "Breakpoint Pink", hex: "#FF0041" },
+  { name: "Wildcard Magenta", hex: "#FF009C" },
+  { name: "Urgent Orange", hex: "#FF4B00" },
+  { name: "Cursor Black", hex: "#000000" },
 ];
 
 export type LandingFormInitial = LandingPageInput;
