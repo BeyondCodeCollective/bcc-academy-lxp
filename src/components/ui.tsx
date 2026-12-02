@@ -67,7 +67,7 @@ type ButtonSize = "sm" | "md";
 const BUTTON_BASE =
   "inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]";
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-white hover:bg-primary/90",
+  primary: "bg-primary text-[var(--on-primary,#fff)] hover:bg-primary/90",
   dark: "bg-ink text-white hover:bg-ink/90",
   secondary:
     "border border-rule bg-surface-elevated text-ink-soft hover:border-ink-faint hover:text-ink",

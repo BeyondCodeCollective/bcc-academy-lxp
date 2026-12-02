@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { readableTextOn } from "@/lib/color";
 
 /**
  * Phone-only call to action pinned to the bottom of the screen. The landing
@@ -50,8 +51,8 @@ export function MobileRegisterBar({
       <a
         href={href}
         tabIndex={formOnScreen ? -1 : undefined}
-        className="flex h-12 items-center justify-center rounded-full text-[15px] font-semibold text-white"
-        style={{ background: accent }}
+        className="flex h-12 items-center justify-center rounded-full text-[15px] font-semibold"
+        style={{ background: accent, color: readableTextOn(accent) }}
       >
         {label}
       </a>

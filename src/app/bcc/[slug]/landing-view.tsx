@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getLandingPage, landingPath, landingPrefix, type LandingSection } from "@/lib/landing-pages";
 import { getProgramBySlug } from "@/lib/programs";
+import { contrastRatio, readableTextOn } from "@/lib/color";
 import { CampEmailForm } from "../_components/camp-email-form";
 import { CampEnrollForm } from "../_components/camp-enroll-form";
 import { CampEventbriteRegister } from "../_components/camp-eventbrite-register";
@@ -93,6 +94,11 @@ export async function LandingView({
   const dark = page.pageTheme === "dark";
   const INK = dark ? "#fffdf7" : "#1a1a1a";
   const BG = dark ? "#181818" : "#f5f5f7";
+  // A light accent (BGC's Essential Orange) can't carry white button text,
+  // and as text on a light page it washes out; flip each to what reads.
+  const onAccent = readableTextOn(accent);
+  const accentText =
+    /^#[0-9a-fA-F]{6}$/.test(accent) && contrastRatio(accent, BG) < 3 ? INK : accent;
 
   // Ground for the one emphasized section a page may carry — the field, the
   // same object as the session stage and the home band. It is the most
@@ -152,6 +158,7 @@ export async function LandingView({
             {
               color: onGround,
               "--primary": accent,
+              "--on-primary": onAccent,
               "--stage-base": fieldBase,
             } as CSSProperties
           }
@@ -241,7 +248,7 @@ export async function LandingView({
             {page.eyebrow && (
               <p
                 className="mb-5 text-[11px] font-semibold uppercase tracking-[0.2em]"
-                style={{ color: accent }}
+                style={{ color: accentText }}
               >
                 {page.eyebrow}
               </p>
@@ -304,8 +311,8 @@ export async function LandingView({
               // Hidden on a phone, where the sticky bar is the same button.
               <a
                 href="#signup"
-                className="mt-7 hidden h-12 items-center justify-center self-start rounded-full px-7 text-[15px] font-semibold text-white md:inline-flex"
-                style={{ background: accent }}
+                className="mt-7 hidden h-12 items-center justify-center self-start rounded-full px-7 text-[15px] font-semibold md:inline-flex"
+                style={{ background: accent, color: onAccent }}
               >
                 {stickyCta.label}
               </a>
@@ -378,8 +385,8 @@ export async function LandingView({
               ) : page.applyUrl ? (
                 <a
                   href={page.applyUrl}
-                  className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white"
-                  style={{ background: accent }}
+                  className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold"
+                  style={{ background: accent, color: onAccent }}
                 >
                   {page.applyCtaLabel ?? "Apply now"}
                   <span aria-hidden="true">→</span>
@@ -464,7 +471,7 @@ export async function LandingView({
                   {page.instructor.role && (
                     <p
                       className="text-[11px] font-semibold uppercase tracking-[0.14em]"
-                      style={{ color: accent }}
+                      style={{ color: accentText }}
                     >
                       {page.instructor.role}
                     </p>
@@ -487,7 +494,7 @@ export async function LandingView({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-semibold hover:underline underline-offset-2"
-                  style={{ color: accent }}
+                  style={{ color: accentText }}
                 >
                   {page.secondaryCtaLabel}
                 </a>
