@@ -1316,3 +1316,84 @@ describe("missing enrollment review safeguards", () => {
     await expect(getMvpDashboardData({ programId: "p1" })).rejects.toThrow("Unable to check attendance enrollment gaps");
   });
 });
+
+describe("missing enrollment exclusions, duplicates and authorization", () => {
+  function addCheckIn(id: string, course = "alpha", program = "p1", flags: Row = {}) {
+    db.tables.students.push({ id, role: "student", is_staff: false, is_test: false, ...flags });
+    db.tables.attendance.push(attendance(`check-${id}`, id, course, program));
+  }
+  const gapReasons = (result: Awaited<ReturnType<typeof getMvpDashboardData>>) =>
+    result.kpiDataReview?.courses.flatMap(course => course.reasons)
+      .filter(reason => reason.message.startsWith("Attendance recorded without"));
+  const audits = () => db.requests.filter(request => request.table === "attendance" && request.columns === "id, student_id");
+
+  it.each([{ is_staff: true }, { is_test: true }, { is_staff: true, is_test: true }])(
+    "does not promote excluded profiles in a staff cohort: %j", async flags => {
+      db.tables.track_overrides.push({ id: "staff-offering", program_id: "p1", track_slug: "alpha", staff_cohort: true });
+      const baseline = await getMvpDashboardData({ programId: "p1" });
+      addCheckIn("excluded", "alpha", "p1", flags);
+      const result = await getMvpDashboardData({ programId: "p1" });
+      expect(gapReasons(result)).toHaveLength(0);
+      expect(result.summary).toEqual(baseline.summary);
+    });
+  it("flags one course once for multiple learners and repeated check-ins, including after refresh", async () => {
+    const baseline = await getMvpDashboardData({ programId: "p1" });
+    addCheckIn("missing-one");
+    addCheckIn("missing-two");
+    addCheckIn("excluded-staff", "alpha", "p1", { is_staff: true });
+    addCheckIn("excluded-test", "alpha", "p1", { is_test: true });
+    db.tables.attendance.push(attendance("repeat-one", "missing-one"), attendance("repeat-two", "missing-one"));
+    db.serverCap = 1;
+    for (let refresh = 0; refresh < 2; refresh++) {
+      const result = await getMvpDashboardData({ programId: "p1" });
+      expect(gapReasons(result)).toHaveLength(1);
+      expect(result.kpiDataReview?.courses.filter(course => course.id === "p1:alpha")).toHaveLength(1);
+      expect(result.summary).toEqual(baseline.summary);
+      for (const id of ["missing-one", "missing-two", "excluded-staff", "excluded-test"]) {
+        expect(JSON.stringify(result)).not.toContain(id);
+      }
+    }
+  });
+  it("audits only the home program for a scoped admin", async () => {
+    mocks.session.mockResolvedValue({ userId: "actor", student: { role: "admin" } });
+    addCheckIn("allowed");
+    addCheckIn("private-other", "beta", "p2");
+    const result = await getMvpDashboardData({});
+    expect(gapReasons(result)).toHaveLength(1);
+    expect(result.programs.map(row => row.programId)).toEqual(["p1"]);
+    expect(audits().length).toBeGreaterThan(0);
+    expect(audits().every(request => request.filters.some(([, key, value]) => key === "program_id" && value === "p1"))).toBe(true);
+    expect(db.requests.filter(request => request.table === "students").some(request =>
+      request.filters.some(([, key, value]) => key === "id" && Array.isArray(value) && value.includes("private-other")))).toBe(false);
+  });
+  it("rejects an explicitly unauthorized program before any attendance audit", async () => {
+    mocks.session.mockResolvedValue({ userId: "actor", student: { role: "admin" } });
+    addCheckIn("private-other", "beta", "p2");
+    await expect(getMvpDashboardData({ programId: "p2" })).rejects.toThrow("selected program is unavailable");
+    expect(audits()).toHaveLength(0);
+  });
+  it("does not widen a course-specific admin grant with an instructor grant", async () => {
+    mocks.session.mockResolvedValue({ userId: "actor", student: { role: "admin" } });
+    configs[1].tracks.push(track("restricted"));
+    db.tables.staff_program_access = [
+      { student_id: "actor", program_id: "p2", role: "admin", track_slug: "beta" },
+      { student_id: "actor", program_id: "p2", role: "instructor", track_slug: "restricted" },
+    ];
+    addCheckIn("allowed-beta", "beta", "p2");
+    addCheckIn("private-restricted", "restricted", "p2");
+    const result = await getMvpDashboardData({ programId: "p2" });
+    expect(gapReasons(result)).toHaveLength(1);
+    expect(result.programs.map(row => row.courseSlug)).toEqual(["beta"]);
+    expect(audits().every(request => request.filters.some(([, key, value]) => key === "track" && value === "beta"))).toBe(true);
+    expect(db.requests.some(request => request.filters.some(([, , value]) =>
+      Array.isArray(value) && value.includes("private-restricted")))).toBe(false);
+  });
+  it("does not audit hidden courses even for a super-admin", async () => {
+    addCheckIn("hidden-learner");
+    db.tables.hidden_courses = [{ track_slug: "alpha" }];
+    const result = await getMvpDashboardData({ programId: "p1" });
+    expect(result.programs).toEqual([]);
+    expect(gapReasons(result)).toHaveLength(0);
+    expect(audits()).toHaveLength(0);
+  });
+});
