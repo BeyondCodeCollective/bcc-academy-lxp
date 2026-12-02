@@ -1224,3 +1224,46 @@ describe("Catalyst Lab discovery exclusions", () => {
       .toEqual(association === "missing" ? [] : [{ programId: association, courseSlug: slug }]);
   });
 });
+
+// Characterization of the gap reported by Fonz: a valid offering stamp is
+// insufficient to discover attendance outside the current course roster.
+// Synthetic data only; these assertions document the bug, not desired behavior.
+describe("attendance without matching course enrollment reproduction", () => {
+  it.each(["no enrollment", "other course only", "empty course roster"])("silently skips a real learner with %s", async scenario => {
+    const learnerId = "historical-learner";
+    db.tables.students.push({ id: learnerId, program_id: "p1", role: "student", is_staff: false, is_test: false });
+    // The stamped program/course pair exists, matching the production finding.
+    db.tables.track_overrides.push({ id: "valid-offering", program_id: "p1", track_slug: "alpha", name: "Alpha" });
+    if (scenario === "other course only") {
+      db.tables.student_tracks.push(enrollment("historical-other", learnerId, "beta", "p2"));
+    }
+    if (scenario === "empty course roster") {
+      db.tables.student_tracks = db.tables.student_tracks.filter(row => row.track_slug !== "alpha");
+    }
+    const baseline = await getMvpDashboardData({ programId: "p1" });
+    db.tables.attendance.push(attendance("historical-check-in", learnerId));
+    db.requests = [];
+    const skipped = await getMvpDashboardData({ programId: "p1" });
+    expect(skipped.programs).toEqual(baseline.programs);
+    expect(skipped.summary).toEqual(baseline.summary);
+    expect(skipped.staffReview).toEqual(baseline.staffReview);
+    expect(skipped.kpiDataReview).toEqual(baseline.kpiDataReview);
+    expect(skipped.programs[0].attendanceOwnershipReason).toBeNull();
+    const attendanceReads = db.requests.filter(request => request.table === "attendance");
+    if (scenario === "empty course roster") expect(attendanceReads).toHaveLength(0);
+    else {
+      expect(attendanceReads.length).toBeGreaterThan(0);
+      for (const request of attendanceReads) {
+        const ids = request.filters.find(([op, key]) => op === "in" && key === "student_id")?.[2] as string[];
+        expect(ids).toBeDefined();
+        expect(ids).not.toContain(learnerId);
+      }
+    }
+    // Control: changing only the synthetic enrollment makes the same check-in
+    // visible. This is diagnostic, not a recommendation to backfill enrollment.
+    db.tables.student_tracks.push(enrollment("historical-matching", learnerId));
+    const linked = await getMvpDashboardData({ programId: "p1" });
+    expect(linked.summary.uniqueLearnersStarted).toBe(baseline.summary.uniqueLearnersStarted! + 1);
+    expect(linked.programs[0].totalParticipants).toBe(baseline.programs[0].totalParticipants! + 1);
+  });
+});
