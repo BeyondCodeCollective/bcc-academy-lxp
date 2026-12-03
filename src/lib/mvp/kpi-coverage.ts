@@ -31,3 +31,10 @@ export function buildKpiCoverage(starts: MvpOfferingStarts[], completions: MvpOf
       evaluated: known.length, total: rows.length } satisfies KpiCoverage,
   };
 }
+
+// Unique people across fully evaluated offerings, not a sum of course counts.
+export function buildMvpActiveCoverage(offerings: readonly (readonly string[] | null)[]): KpiCoverage {
+  const known = offerings.filter((ids): ids is readonly string[] => ids !== null);
+  return { value: known.length || !offerings.length ? new Set(known.flat()).size : null,
+    evaluated: known.length, total: offerings.length };
+}

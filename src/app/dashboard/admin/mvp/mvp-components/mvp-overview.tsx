@@ -1,5 +1,6 @@
 "use client";
 
+import { OverviewActive } from "./overview-active";
 import { OverviewStat as Stat } from "./overview-stat";
 
 import { useState, useTransition } from "react";
@@ -87,6 +88,7 @@ export function MvpOverview({ data: sourceData, initialSnapshot }: { data: MvpDa
         <p className="mt-3 text-center text-xs">{snapshot.active} active · {snapshot.upcoming} starting soon · {snapshot.unknown} status unavailable</p></div>
     </dl>
     <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <OverviewActive summary={snapshot.summary} />
       <Stat label="Upcoming enrollments" value={snapshot.summary.upcomingEnrollments} coverage={snapshot.summary.coverage?.upcomingEnrollments} />
       <Stat label="Learners with a course completion" value={snapshot.summary.uniqueLearnersCompleted} coverage={snapshot.summary.coverage?.uniqueLearnersCompleted} />
       <Stat label="Learner/program pairs with a completion" value={snapshot.summary.programParticipationsCompleted} coverage={snapshot.summary.coverage?.programParticipationsCompleted} />

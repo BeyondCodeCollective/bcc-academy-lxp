@@ -1,3 +1,4 @@
+import { MVP_CONFIRMED_SELF_PACED_OFFERINGS } from "./self-paced-active-server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getMvpDashboardData } from "./queries";
 import { getMvpProgramDetail, getMvpCheckInEvidence, getMvpProgramParticipants } from "./detail-queries";
@@ -1012,7 +1013,7 @@ describe("MVP query totals and filters", () => {
   it("combines real calculations and deduplicates organization summaries", async () => {
     const result = await getMvpDashboardData({});
     expect(result.programs[0]).toMatchObject({ totalParticipants: 2, started: 1, completed: 1, attendanceRate: 50, completionRate: 50 });
-    expect(result.summary).toEqual({ uniqueLearnersStarted: 1, uniqueLearnersCompleted: 1,
+    expect(result.summary).toEqual({ uniqueActiveLearners: null, activeCoverage: { value: null, evaluated: 0, total: 2 }, uniqueLearnersStarted: 1, uniqueLearnersCompleted: 1,
       programParticipationsStarted: 2, programParticipationsCompleted: 2, upcomingEnrollments: 0,
       coverage: {
         uniqueLearnersStarted: { value: 1, evaluated: 2, total: 2 },
@@ -1395,5 +1396,62 @@ describe("missing enrollment exclusions, duplicates and authorization", () => {
     expect(result.programs).toEqual([]);
     expect(gapReasons(result)).toHaveLength(0);
     expect(audits()).toHaveLength(0);
+  });
+});
+
+
+describe("Overview self-paced Active integration", () => {
+  const approved = MVP_CONFIRMED_SELF_PACED_OFFERINGS as { programSlug: string; courseSlug: string }[];
+  beforeEach(() => {
+    Object.assign(configs[0].tracks[0], { selfPaced: true });
+    db.tables.reflections = [];
+  });
+  afterEach(() => { approved.length = 0; });
+  const approve = () => approved.push({ programSlug: "one", courseSlug: "alpha" });
+  const watch = (id = "v1", learner = "u1", program = "p1") => ({ id, program_id: program,
+    user_id: learner, track_slug: "alpha", week_number: 1, video_watched_at: "2026-09-15T12:00:00Z" });
+  it("keeps unconfirmed offerings unknown without reading content evidence", async () => {
+    db.tables.week_progress = [watch()];
+    const result = await getMvpDashboardData({ programId: "p1" });
+    expect(result.programs[0].active).toBeNull();
+    expect(result.programs[0].activeUnavailableReason).toContain("confirmation");
+    expect(result.summary.activeCoverage).toEqual({ value: null, evaluated: 0, total: 1 });
+    expect(result.summary.uniqueActiveLearners).toBeNull();
+  });
+  it.each(["week_progress", "submissions", "reflections"])("connects %s to the card and coverage", source => {
+    approve();
+    db.tables[source] = source === "week_progress" ? [watch(), watch("v2")] : [{ id: "s1", program_id: "p1", student_id: "u1", track_slug: "alpha", week_number: 1, submitted_at: "2026-09-15T12:00:00Z" }];
+    return getMvpDashboardData({ programId: "p1" }).then(result => {
+      expect(result.programs[0].active).toBe(1);
+      expect(result.summary.uniqueActiveLearners).toBe(1);
+      expect(result.summary.activeCoverage).toEqual({ value: 1, evaluated: 1, total: 1 });
+      expect(result.metricDefinitions.find(d => d.key === "active")?.definition).toContain("self-reported");
+    });
+  });
+  it("uses the same evidence for the Active status filter", async () => {
+    approve(); db.tables.week_progress = [watch()];
+    const result = await getMvpDashboardData({ programId: "p1", learnerStatus: "active" });
+    expect(result.programs[0]).toMatchObject({ totalParticipants: 1, active: 1 });
+    expect(result.summary.uniqueActiveLearners).toBe(1);
+  });
+  it("shows a known zero for drafts and wrong-program evidence", async () => {
+    approve(); db.tables.week_progress = [watch("v1", "u1", "p2")];
+    db.tables.submissions = [{ id: "s", program_id: "p1", student_id: "u1", track_slug: "alpha", week_number: 1, submitted_at: null }];
+    const result = await getMvpDashboardData({ programId: "p1" });
+    expect(result.summary.uniqueActiveLearners).toBe(0);
+    expect(result.summary.activeCoverage?.evaluated).toBe(1);
+  });
+  it("keeps a failed evidence read unavailable", async () => {
+    approve(); db.fail = request => request.table === "reflections";
+    const result = await getMvpDashboardData({ programId: "p1" });
+    expect(result.programs[0].active).toBeNull();
+    expect(result.summary.activeCoverage?.evaluated).toBe(0);
+    expect(result.programs[0].activeUnavailableReason).toContain("fully loaded");
+  });
+  it("shows partial coverage when another course cannot be evaluated", async () => {
+    approve(); db.tables.week_progress = [watch()];
+    const result = await getMvpDashboardData({});
+    expect(result.summary.uniqueActiveLearners).toBeNull();
+    expect(result.summary.activeCoverage).toEqual({ value: 1, evaluated: 1, total: 2 });
   });
 });

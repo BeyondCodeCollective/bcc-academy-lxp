@@ -97,3 +97,5 @@ export function countMvpSelfPacedLearners(input: {
   // Preserve known contributions separately; do not label a partial count total.
   return { active: unknown ? null : confirmedActive, confirmedActive, confirmedNoActivity, unknown, totalLearners: learners.size };
 }
+
+export const MVP_SELF_PACED_ACTIVE_DEFINITION = "For confirmed self-paced offerings, any lesson/video marked as watched, submitted assignment, or submitted reflection qualifies. Marked as watched is self-reported, not measured video playback. Drafts, resource opens, login, and enrollment alone do not qualify. Unconfirmed offerings remain not evaluated.";
