@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ save: vi.fn(), history: vi.fn(), refresh: vi.fn() }));
-vi.mock("@/lib/mvp/attendance-review-server", () => ({ finalizeMvpAttendanceReview: mocks.save, readMvpAttendanceReviewHistory: mocks.history }));
+const mocks = vi.hoisted(() => ({ save: vi.fn(), history: vi.fn(), refresh: vi.fn(), submit: vi.fn(), workflow: vi.fn() }));
+vi.mock("@/lib/mvp/attendance-review-server", () => ({ submitMvpAttendanceReview: mocks.submit, readMvpAttendanceReviewWorkflow: mocks.workflow, finalizeMvpAttendanceReview: mocks.save, readMvpAttendanceReviewHistory: mocks.history }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.refresh }));
-import { saveMvpAttendanceReviewAction, readMvpAttendanceReviewHistoryAction } from "./attendance-actions";
+import { saveMvpAttendanceReviewAction, readMvpAttendanceReviewHistoryAction, submitMvpAttendanceReviewAction } from "./attendance-actions";
 beforeEach(() => vi.resetAllMocks());
 
 // Actions delegate security to the tested service and return explicit DTOs only.
@@ -25,4 +25,11 @@ describe("attendance server actions", () => {
     expect(result[0].recordedBy).toBe("staff");
     expect(result[0]).not.toHaveProperty("secret");
   });
+});
+
+it("submits pending evidence without refreshing finalized KPI results", async () => {
+  mocks.submit.mockResolvedValue({ id: "pending" });
+  expect(await submitMvpAttendanceReviewAction({})).toEqual({ id: "pending" });
+  expect(mocks.save).not.toHaveBeenCalled();
+  expect(mocks.refresh).not.toHaveBeenCalledWith("/dashboard/admin/mvp");
 });

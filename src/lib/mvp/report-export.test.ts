@@ -132,3 +132,12 @@ describe("MVP export serialization", () => {
     if (process.env.MVP_BRIEF_PDF) await writeFile(process.env.MVP_BRIEF_PDF, pdf);
   }, 30_000);
 });
+
+it("explains incomplete export summaries without substituting partial totals", () => {
+  const data = report();
+  data.summary = { uniqueLearnersStarted: null, programParticipationsStarted: null,
+    uniqueLearnersCompleted: null, programParticipationsCompleted: null, upcomingEnrollments: null };
+  const records = mvpExportRecords(data);
+  expect(records.find(row => row.label === "Summary completeness")?.value).toContain("lower bounds");
+  expect(records.find(row => row.section === "Current-roster summary" && row.label === "Unique learners started")?.value).toBe("Unavailable");
+});

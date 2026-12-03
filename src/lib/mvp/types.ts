@@ -48,6 +48,9 @@ export type MvpFilterOptions = {
 // Organization totals distinguish unique learners from participation
 // across programs. Started and completed counts may overlap.
 export type MvpSummary = {
+  uniqueActiveLearners?: MvpCount;
+  activeCoverage?: import("./kpi-coverage").KpiCoverage;
+  coverage?: ReturnType<typeof import("./kpi-coverage").buildKpiCoverage>;
   uniqueLearnersStarted: MvpCount;
   uniqueLearnersCompleted: MvpCount;
   programParticipationsStarted: MvpCount;
@@ -75,6 +78,10 @@ export type MvpProgramRow = {
   enrolledBeforeStart: MvpCount;
   started: MvpCount;
   active: MvpCount;
+  activeUnavailableReason?: string | null;
+  attendanceOwnershipReason?: string | null;
+  missingEnrollmentReason?: string | null;
+  attendanceReviewNote?: string | null;
   // Attendance criterion only; not a substitute for full active status.
   attendanceQualified?: MvpCount;
   sessionsRemaining?: MvpCount;
@@ -218,6 +225,7 @@ export type MvpMetricDefinition = {
 // The overview receives scoped data and the applied filters together.
 // Program details can be loaded separately when a user opens a row.
 export type MvpDashboardData = {
+  kpiDataReview?: ReturnType<typeof import("./kpi-data-review").buildKpiDataReview>;
   participants?: Awaited<ReturnType<typeof import("./participant-queries").loadMvpParticipants>>;
   staffReview?: ReturnType<typeof import("./staff-review").buildMvpStaffReview>;
   overviewParticipation?: ReturnType<typeof import("./overview-participation").buildMvpOverviewParticipation>;

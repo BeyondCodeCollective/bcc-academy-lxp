@@ -1,3 +1,4 @@
+import { MVP_CONFIRMED_SELF_PACED_OFFERINGS } from "./self-paced-active-server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getMvpDashboardData } from "./queries";
 import { getMvpProgramDetail, getMvpCheckInEvidence, getMvpProgramParticipants } from "./detail-queries";
@@ -116,6 +117,62 @@ beforeEach(() => {
   mocks.owner.mockImplementation((slug: string) => configs.find((config) => config.tracks.some((item) => item.slug === slug)));
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+it("includes unmapped coverage offerings in data review within the selected program", async () => {
+  db.tables.track_overrides.push({ id: "unmapped", program_id: "p1", track_slug: null, name: "Unmapped offering" });
+  const result = await getMvpDashboardData({ programId: "p1" });
+  expect(result.summary.coverage?.uniqueLearnersStarted).toMatchObject({ evaluated: 1, total: 2 });
+  expect(result.summary.coverage?.uniqueLearnersCompleted).toMatchObject({ evaluated: 1, total: 2 });
+  const unmapped = result.kpiDataReview?.courses.filter(row => row.courseSlug === null);
+  expect(unmapped).toHaveLength(1);
+  expect(unmapped?.[0]).toMatchObject({ programId: "p1", courseName: "Unmapped offering" });
+  expect(unmapped?.[0].reasons.map(reason => reason.metric)).toEqual(expect.arrayContaining(["started", "completed"]));
+  db.requests = [];
+  const other = await getMvpDashboardData({ programId: "p2" });
+  expect(other.kpiDataReview?.courses.some(row => row.courseSlug === null)).toBe(false);
+  db.requests = [];
+  const mapped = await getMvpDashboardData({ programId: "p1", courseSlug: "alpha" });
+  expect(mapped.summary.coverage?.uniqueLearnersStarted.total).toBe(1);
+  expect(mapped.kpiDataReview?.courses.some(row => row.courseSlug === null)).toBe(false);
+});
+
+it("refreshes coverage and review together after a missing mapping is corrected", async () => {
+  const offering = { id: "unmapped", program_id: "p1", track_slug: null as string | null, name: "Alpha offering" };
+  db.tables.track_overrides.push(offering);
+  const before = await getMvpDashboardData({ programId: "p1" });
+  const gaps = before.kpiDataReview!.courses.filter(course => course.courseSlug === null);
+  expect(gaps).toHaveLength(1);
+  expect(gaps[0].reasons.every(reason => reason.message.startsWith("Missing course mapping."))).toBe(true);
+  for (const key of ["uniqueLearnersStarted", "uniqueLearnersCompleted"] as const) {
+    const coverage = before.summary.coverage![key];
+    expect(coverage.total - coverage.evaluated).toBe(gaps.length);
+  }
+
+  // The corrected override maps to an existing configured course, so it must merge, not double-count.
+  offering.track_slug = "alpha";
+  db.requests = [];
+  const refreshed = await getMvpDashboardData({ programId: "p1" });
+  expect(refreshed.summary.coverage?.uniqueLearnersStarted).toEqual({ value: 1, evaluated: 1, total: 1 });
+  expect(refreshed.summary.coverage?.uniqueLearnersCompleted).toEqual({ value: 1, evaluated: 1, total: 1 });
+  expect(refreshed.programs).toHaveLength(1);
+  expect(refreshed.kpiDataReview?.courseCount).toBe(1);
+  expect(refreshed.kpiDataReview?.courses[0].courseSlug).toBe("alpha");
+  const reasons = refreshed.kpiDataReview!.courses[0].reasons;
+  expect(reasons.some(reason => reason.message.includes("Missing course mapping"))).toBe(false);
+  expect(reasons.some(reason => reason.metric === "started" || reason.metric === "completed")).toBe(false);
+  expect(reasons).toEqual(expect.arrayContaining([expect.objectContaining({ metric: "active" })]));
+});
+
+it("shows empty review history only after a successful load and clears it when reviews exist", async () => {
+  const empty = await getMvpDashboardData({ programId: "p1" });
+  expect(empty.programs[0].attendanceReviewNote).toContain("No reviews recorded yet");
+  db.tables.mvp_attendance_reviews = [{ id: "review", program_id: "p1", track_slug: "alpha", student_id: "u1",
+    week_number: 1, session_number: 1, revision: 1, recorded_by: "staff", session_held_at: "2026-09-01T18:00:00Z", eligibility_basis: null, recorded_at: "2026-09-02T00:00:00Z", outcome: "unknown", eligibility: "unknown" }];
+  const refreshed = await getMvpDashboardData({ programId: "p1" });
+  expect(refreshed.programs[0].attendanceReviewNote).toBeNull();
+  db.fail = request => request.table === "mvp_attendance_reviews";
+  await expect(getMvpDashboardData({ programId: "p1" })).rejects.toThrow("complete attendance review evidence");
+});
 
 // Detail selectors cannot broaden the same authenticated dashboard boundary.
 describe("opt-in participant details", () => {
@@ -352,6 +409,15 @@ describe("additional check-in query integration", () => {
     const reads = db.requests.filter(r => r.table === "exam_attempts");
     expect(reads).toHaveLength(3);
     expect(reads[0].filters).toContainEqual(["in", "student_id", ["u1", "u2"]]);
+  });
+  it("reports self-paced start limitations from resolved configuration without requesting kickoff mappings", async () => {
+    db.tables.track_overrides = [{ id: "o", program_id: "p1", track_slug: "alpha", self_paced: true }];
+    const result = await getMvpDashboardData({ programId: "p1" });
+    expect(result.programs[0].started).toBeNull();
+    const reasons = result.kpiDataReview!.courses.find(course => course.id === "p1:alpha")!.reasons;
+    expect(reasons.find(reason => reason.metric === "started")?.message).toContain("Content-start evidence is not yet connected");
+    expect(reasons.find(reason => reason.metric === "started")?.message).not.toContain("kickoff");
+    expect(result.summary.coverage?.uniqueLearnersStarted).toMatchObject({ value: null, evaluated: 0, total: 1 });
   });
   it("loads video evidence only for explicitly self-paced courses", async () => {
     mocks.signalPolicy.mockReturnValue({ programSlug: "one", courseSlug: "alpha", progress: {
@@ -619,13 +685,18 @@ describe("learner status query integration", () => {
     expect(result.programs[0]).toMatchObject({ totalParticipants: 0, active: null });
     expect(result.metricDefinitions.find((metric) => metric.key === "learnerStatus")?.unavailableReason).toContain("2 learner/offering");
   });
-  it("retains stale-stamped activity but excludes other courses and outside learners", async () => {
+  it("flags mismatched historical stamps and clears the flag after ownership is corrected", async () => {
     db.tables.attendance[0].program_id = "stale";
     db.tables.session_content[0].program_id = "stale";
     db.tables.attendance.push(attendance("outside", "u2", "beta"), attendance("foreign", "outsider"));
     const result = await getMvpDashboardData({ programId: "p1", learnerStatus: "started" });
-    expect(result.programs[0]).toMatchObject({ totalParticipants: 1, started: 1, attendanceRate: 100 });
-    expect(db.requests.filter((request) => request.table === "student_tracks").every((request) =>
+    expect(result.programs[0]).toMatchObject({ totalParticipants: null, started: null, completed: null, attendanceRate: null });
+    expect(result.kpiDataReview?.courses[0].reasons.some(reason => reason.metric === "attendance")).toBe(true);
+    db.tables.attendance[0].program_id = "p1";
+    const refreshed = await getMvpDashboardData({ programId: "p1", learnerStatus: "started" });
+    expect(refreshed.programs[0]).toMatchObject({ totalParticipants: 1, started: 1, attendanceRate: 100 });
+    expect(refreshed.kpiDataReview?.courses.flatMap(course => course.reasons).some(reason => reason.metric === "attendance")).toBe(false);
+    expect(db.requests.filter((request) => request.table === "student_tracks" && request.columns.includes("students!inner")).every((request) =>
       request.filters.some(([op, key, value]) => op === "eq" && key === "program_id" && value === "p1"))).toBe(true);
   });
   it("selects future enrollments and retains date-overlap semantics", async () => {
@@ -869,7 +940,7 @@ describe("MVP query totals and filters", () => {
     const result = await getMvpDashboardData({ programId: "p1" });
     expect(result.programs[0].totalParticipants).toBe(2);
     expect(result.filterOptions.cities).not.toContain("Other program only");
-    const pages = db.requests.filter((request) => request.table === "student_tracks");
+    const pages = db.requests.filter((request) => request.table === "student_tracks" && request.columns.includes("students!inner"));
     expect(pages.length).toBeGreaterThan(1);
     expect(pages.every((request) => request.filters.some(([op, key, value]) =>
       op === "eq" && key === "program_id" && value === "p1"))).toBe(true);
@@ -895,6 +966,7 @@ describe("MVP query totals and filters", () => {
     expect(result.summary.uniqueLearnersStarted).toBe(0);
   });
   it("discloses undated exclusions without reading their roster", async () => {
+    configs[0].tracks[0].startDate = "";
     configs[0].tracks[0].weekSummaries = [];
     const result = await getMvpDashboardData({ programId: "p1", startDate: "2026-09-01" });
     expect(result.programs).toEqual([]);
@@ -915,8 +987,8 @@ describe("MVP query totals and filters", () => {
       { id: "d6", track: "twin", program_id: "p2", week_number: 1, status: "upcoming", status_2: "upcoming", status_3: "upcoming" },
     );
     const p1 = await getMvpDashboardData({ programId: "p1", courseSlug: "twin" });
-    expect(p1.programs[0]).toMatchObject({ programId: "p1", courseSlug: "twin", totalParticipants: 1, attendanceRate: 100 });
-    const scoped = (table: string) => db.requests.filter((r) => r.table === table);
+    expect(p1.programs[0]).toMatchObject({ programId: "p1", courseSlug: "twin", totalParticipants: 1, attendanceRate: null });
+    const scoped = (table: string) => db.requests.filter((r) => r.table === table && (table !== "attendance" || r.columns.includes("checked_in_at")));
     for (const table of ["attendance", "session_content"]) {
       expect(scoped(table).length).toBeGreaterThan(0);
       expect(scoped(table).every((r) => !r.filters.some(([, key]) => key === "program_id"))).toBe(true);
@@ -941,8 +1013,15 @@ describe("MVP query totals and filters", () => {
   it("combines real calculations and deduplicates organization summaries", async () => {
     const result = await getMvpDashboardData({});
     expect(result.programs[0]).toMatchObject({ totalParticipants: 2, started: 1, completed: 1, attendanceRate: 50, completionRate: 50 });
-    expect(result.summary).toEqual({ uniqueLearnersStarted: 1, uniqueLearnersCompleted: 1,
-      programParticipationsStarted: 2, programParticipationsCompleted: 2, upcomingEnrollments: 0 });
+    expect(result.summary).toEqual({ uniqueActiveLearners: null, activeCoverage: { value: null, evaluated: 0, total: 2 }, uniqueLearnersStarted: 1, uniqueLearnersCompleted: 1,
+      programParticipationsStarted: 2, programParticipationsCompleted: 2, upcomingEnrollments: 0,
+      coverage: {
+        uniqueLearnersStarted: { value: 1, evaluated: 2, total: 2 },
+        programParticipationsStarted: { value: 2, evaluated: 2, total: 2 },
+        uniqueLearnersCompleted: { value: 1, evaluated: 2, total: 2 },
+        programParticipationsCompleted: { value: 2, evaluated: 2, total: 2 },
+        upcomingEnrollments: { value: 0, evaluated: 2, total: 2 },
+      } });
   });
   it("applies program/course selection to rows, summaries and evidence", async () => {
     const result = await getMvpDashboardData({ programId: "p2", courseSlug: "beta" });
@@ -1031,11 +1110,11 @@ describe("MVP query totals and filters", () => {
     expect(result.programs.every((r) => r.completed === null && r.attendanceRate === null)).toBe(true);
     expect(result.summary.uniqueLearnersCompleted).toBeNull();
   });
-  it("returns known zero counts for an empty roster without attendance requests", async () => {
+  it("returns known zero counts for an empty roster while auditing attendance", async () => {
     db.tables.student_tracks = [];
     const result = await getMvpDashboardData({ programId: "p1" });
     expect(result.programs[0]).toMatchObject({ totalParticipants: 0, started: 0, completed: 0, completionRate: null });
-    expect(db.requests.some((r) => r.table === "attendance")).toBe(false);
+    expect(db.requests.some((r) => r.table === "attendance" && r.columns.includes("checked_in_at"))).toBe(false);
   });
   it("excludes staff, test accounts and nonstudent roles", async () => {
     db.tables.student_tracks.push(...["is_staff", "is_test", "role"].map((flag, i) => ({ ...enrollment(`x${i}`, `excluded${i}`),
@@ -1060,7 +1139,7 @@ describe("MVP query pagination and failures", () => {
   it("batches attendance IDs in groups of at most 100", async () => {
     db.tables.student_tracks = Array.from({ length: 205 }, (_, i) => enrollment(`e${i}`, `u${i}`));
     await getMvpDashboardData({ programId: "p1" });
-    const batches = db.requests.filter((r) => r.table === "attendance" && !r.filters.some(([op]) => op === "gt"))
+    const batches = db.requests.filter((r) => r.table === "attendance" && r.columns.includes("checked_in_at") && !r.filters.some(([op]) => op === "gt"))
       .map((r) => r.filters.find(([op, key]) => op === "in" && key === "student_id")![2] as string[]);
     expect(batches.map((b) => b.length)).toEqual([100, 100, 5]);
     expect(new Set(batches.flat()).size).toBe(205);
@@ -1079,5 +1158,300 @@ describe("MVP query pagination and failures", () => {
     db.serverCap = 1;
     db.fail = (r) => r.table === "student_tracks" && r.filters.some(([op]) => op === "gt");
     await expect(getMvpDashboardData({ programId: "p1" })).rejects.toThrow("complete learner roster");
+  });
+});
+
+// Synthetic reproduction, not a statement about production's stored settings.
+describe("November 19 Catalyst Lab date-filter investigation", () => {
+  it.each(["sessions_per_week", "total_weeks"])("retains the November Lab and review flags when %s is missing", async missing => {
+    vi.setSystemTime(new Date("2026-12-01T18:00:00Z"));
+    const slug = "catalyst-labs-nov19";
+    db.tables.programs = [{ id: "catalyst", slug: "catalyst", name: "Catalyst" }];
+    configs = [{ slug: "catalyst", tracks: [] }];
+    const offering: Row = { id: "lab", program_id: "catalyst", track_slug: slug,
+      name: "Catalyst Labs - AI Fundamentals (Nov 19)", start_date: "2026-11-19",
+      total_weeks: 1, sessions_per_week: 1, unit_label: "Session", last_session_day_offset: 0,
+      week_summaries: [{ week: 1, date: "2026-11-19" }], [missing]: null };
+    db.tables.track_overrides = [offering];
+    db.tables.student_tracks = [enrollment("lab-enrollment", "lab-learner", slug, "catalyst")];
+    db.tables.attendance = [];
+    db.tables.session_content = [{ id: "lab-session", track: slug, program_id: "catalyst",
+      week_number: 1, status: "completed", status_2: "upcoming", status_3: "upcoming" }];
+
+    const unfiltered = await getMvpDashboardData({ programId: "catalyst" });
+    expect(unfiltered.programs.map(row => row.courseSlug)).toEqual([slug]);
+    expect(unfiltered.programs[0].attendanceRate).toBeNull();
+
+    db.requests = [];
+    const params = { programId: "catalyst", startDate: "2026-11-01", endDate: "2026-11-30" };
+    const filtered = await getMvpDashboardData(params);
+    // Known dates select the offering without making its KPI schedule evaluable.
+    expect(filtered.filterOptions.courses.some(course => course.slug === slug)).toBe(true);
+    expect(filtered.programs.map(row => row.courseSlug)).toEqual([slug]);
+    expect(filtered.programs[0].attendanceRate).toBeNull();
+    expect(filtered.kpiDataReview?.courseCount).toBe(1);
+    expect(filtered.metricDefinitions.find(metric => metric.key === "dateWindow")?.unavailableReason)
+      .toBeNull();
+    expect(db.requests.some(request => request.table === "student_tracks")).toBe(true);
+
+    // Repairing metric settings must not change date-filter inclusion.
+    offering[missing] = 1;
+    const restored = await getMvpDashboardData(params);
+    expect(restored.programs.map(row => row.courseSlug)).toEqual([slug]);
+    expect(restored.metricDefinitions.find(metric => metric.key === "dateWindow")?.unavailableReason).toBeNull();
+  });
+});
+
+describe("Catalyst Lab discovery exclusions", () => {
+  it.each(["catalyst", "other", "missing"])("discovers a builder Lab only under its stored program: %s", async association => {
+    const slug = "catalyst-labs-nov19";
+    db.tables.programs = [
+      { id: "catalyst", slug: "catalyst", name: "Catalyst" },
+      { id: "other", slug: "other", name: "Other" },
+    ];
+    configs = [{ slug: "catalyst", tracks: [] }, { slug: "other", tracks: [] }];
+    db.tables.track_overrides = association === "missing" ? [] : [{
+      id: "lab", program_id: association, track_slug: slug,
+      name: "Catalyst Labs - AI Fundamentals (Nov 19)", start_date: "2026-11-19",
+    }];
+    // Enrollment alone cannot create a dashboard course definition.
+    db.tables.student_tracks = [enrollment("lab-enrollment", "lab-learner", slug, "catalyst")];
+    const selected = await getMvpDashboardData({ programId: "catalyst" });
+    expect(selected.programs.map(row => row.courseSlug)).toEqual(association === "catalyst" ? [slug] : []);
+    expect(db.requests.some(request => request.table === "student_tracks"))
+      .toBe(association === "catalyst");
+    const all = await getMvpDashboardData({});
+    expect(all.programs.map(row => ({ programId: row.programId, courseSlug: row.courseSlug })))
+      .toEqual(association === "missing" ? [] : [{ programId: association, courseSlug: slug }]);
+  });
+});
+
+// Characterization of the gap reported by Fonz: a valid offering stamp is
+// insufficient to discover attendance outside the current course roster.
+// Synthetic data only; preserve totals while making the gap visible for review.
+describe("attendance without matching course enrollment reproduction", () => {
+  it.each(["no enrollment", "other course only", "empty course roster"])("flags without counting a real learner with %s", async scenario => {
+    const learnerId = "historical-learner";
+    db.tables.students.push({ id: learnerId, program_id: "p1", role: "student", is_staff: false, is_test: false });
+    // The stamped program/course pair exists, matching the production finding.
+    db.tables.track_overrides.push({ id: "valid-offering", program_id: "p1", track_slug: "alpha", name: "Alpha" });
+    if (scenario === "other course only") {
+      db.tables.student_tracks.push(enrollment("historical-other", learnerId, "beta", "p2"));
+    }
+    if (scenario === "empty course roster") {
+      db.tables.student_tracks = db.tables.student_tracks.filter(row => row.track_slug !== "alpha");
+    }
+    const baseline = await getMvpDashboardData({ programId: "p1" });
+    db.tables.attendance.push(attendance("historical-check-in", learnerId));
+    db.requests = [];
+    const skipped = await getMvpDashboardData({ programId: "p1" });
+    expect(skipped.programs.map(row => ({ ...row, missingEnrollmentReason: null }))).toEqual(baseline.programs);
+    expect(skipped.summary).toEqual(baseline.summary);
+    expect(skipped.staffReview).toEqual(baseline.staffReview);
+    expect(skipped.kpiDataReview?.courses.filter(course => course.courseSlug === "alpha")).toHaveLength(1);
+    expect(skipped.kpiDataReview?.courses.flatMap(course => course.reasons).filter(reason =>
+      reason.message.startsWith("Attendance recorded without matching course enrollment"))).toHaveLength(1);
+    expect(skipped.programs[0].attendanceOwnershipReason).toBeNull();
+    const attendanceReads = db.requests.filter(request => request.table === "attendance" && request.columns.includes("checked_in_at"));
+    if (scenario === "empty course roster") expect(attendanceReads).toHaveLength(0);
+    else {
+      expect(attendanceReads.length).toBeGreaterThan(0);
+      for (const request of attendanceReads) {
+        const ids = request.filters.find(([op, key]) => op === "in" && key === "student_id")?.[2] as string[];
+        expect(ids).toBeDefined();
+        expect(ids).not.toContain(learnerId);
+      }
+    }
+    // Control: changing only the synthetic enrollment makes the same check-in
+    // visible. This is diagnostic, not a recommendation to backfill enrollment.
+    db.tables.student_tracks.push(enrollment("historical-matching", learnerId));
+    const linked = await getMvpDashboardData({ programId: "p1" });
+    expect(linked.programs[0].missingEnrollmentReason).toBeNull();
+    expect(linked.summary.uniqueLearnersStarted).toBe(baseline.summary.uniqueLearnersStarted! + 1);
+    expect(linked.programs[0].totalParticipants).toBe(baseline.programs[0].totalParticipants! + 1);
+  });
+});
+
+
+describe("missing enrollment review safeguards", () => {
+  function orphan(id = "orphan", program = "p1") {
+    db.tables.students.push({ id, role: "student", is_staff: false, is_test: false, location: "Boston" });
+    db.tables.attendance.push(attendance(`check-${id}`, id, "alpha", program));
+  }
+  it.each(["staff", "test", "nonstudent", "missing profile"])("does not flag %s accounts", async kind => {
+    orphan();
+    const profile = db.tables.students.at(-1)!;
+    if (kind === "staff") profile.is_staff = true;
+    if (kind === "test") profile.is_test = true;
+    if (kind === "nonstudent") profile.role = "instructor";
+    if (kind === "missing profile") db.tables.students.pop();
+    expect((await getMvpDashboardData({ programId: "p1" })).programs[0].missingEnrollmentReason).toBeNull();
+  });
+  it("does not mistake filtered-out enrollments for missing enrollment", async () => {
+    orphan();
+    db.tables.student_tracks.push(enrollment("orphan-enrollment", "orphan"));
+    expect((await getMvpDashboardData({ programId: "p1", city: "Elsewhere" })).programs[0].missingEnrollmentReason).toBeNull();
+  });
+  it("matches location without widening the roster and deduplicates the review reason", async () => {
+    orphan();
+    db.tables.attendance.push(attendance("duplicate-check", "orphan"));
+    const result = await getMvpDashboardData({ programId: "p1", city: "Boston" });
+    expect(result.programs[0].totalParticipants).toBe(0);
+    expect(result.kpiDataReview?.courses.flatMap(course => course.reasons).filter(reason => reason.message.startsWith("Attendance recorded without"))).toHaveLength(1);
+    expect(JSON.stringify(result)).not.toContain('"orphan"');
+    expect((await getMvpDashboardData({ programId: "p1", city: "Elsewhere" })).programs[0].missingEnrollmentReason).toBeNull();
+  });
+  it("does not audit another program's stamp or misclassify an enrollment in another program", async () => {
+    orphan("foreign", "p2");
+    orphan("enrolled-elsewhere");
+    db.tables.student_tracks.push(enrollment("elsewhere", "enrolled-elsewhere", "alpha", "p2"));
+    expect((await getMvpDashboardData({ programId: "p1" })).programs[0].missingEnrollmentReason).toBeNull();
+  });
+  it("finds a missing enrollment on later attendance and profile pages", async () => {
+    db.serverCap = 1;
+    orphan("z-orphan");
+    expect((await getMvpDashboardData({ programId: "p1" })).programs[0].missingEnrollmentReason).toContain("Attendance recorded without");
+  });
+  it("fails visibly when the enrollment-gap audit cannot load", async () => {
+    db.fail = request => request.table === "attendance" && request.columns === "id, student_id";
+    await expect(getMvpDashboardData({ programId: "p1" })).rejects.toThrow("Unable to check attendance enrollment gaps");
+  });
+});
+
+describe("missing enrollment exclusions, duplicates and authorization", () => {
+  function addCheckIn(id: string, course = "alpha", program = "p1", flags: Row = {}) {
+    db.tables.students.push({ id, role: "student", is_staff: false, is_test: false, ...flags });
+    db.tables.attendance.push(attendance(`check-${id}`, id, course, program));
+  }
+  const gapReasons = (result: Awaited<ReturnType<typeof getMvpDashboardData>>) =>
+    result.kpiDataReview?.courses.flatMap(course => course.reasons)
+      .filter(reason => reason.message.startsWith("Attendance recorded without"));
+  const audits = () => db.requests.filter(request => request.table === "attendance" && request.columns === "id, student_id");
+
+  it.each([{ is_staff: true }, { is_test: true }, { is_staff: true, is_test: true }])(
+    "does not promote excluded profiles in a staff cohort: %j", async flags => {
+      db.tables.track_overrides.push({ id: "staff-offering", program_id: "p1", track_slug: "alpha", staff_cohort: true });
+      const baseline = await getMvpDashboardData({ programId: "p1" });
+      addCheckIn("excluded", "alpha", "p1", flags);
+      const result = await getMvpDashboardData({ programId: "p1" });
+      expect(gapReasons(result)).toHaveLength(0);
+      expect(result.summary).toEqual(baseline.summary);
+    });
+  it("flags one course once for multiple learners and repeated check-ins, including after refresh", async () => {
+    const baseline = await getMvpDashboardData({ programId: "p1" });
+    addCheckIn("missing-one");
+    addCheckIn("missing-two");
+    addCheckIn("excluded-staff", "alpha", "p1", { is_staff: true });
+    addCheckIn("excluded-test", "alpha", "p1", { is_test: true });
+    db.tables.attendance.push(attendance("repeat-one", "missing-one"), attendance("repeat-two", "missing-one"));
+    db.serverCap = 1;
+    for (let refresh = 0; refresh < 2; refresh++) {
+      const result = await getMvpDashboardData({ programId: "p1" });
+      expect(gapReasons(result)).toHaveLength(1);
+      expect(result.kpiDataReview?.courses.filter(course => course.id === "p1:alpha")).toHaveLength(1);
+      expect(result.summary).toEqual(baseline.summary);
+      for (const id of ["missing-one", "missing-two", "excluded-staff", "excluded-test"]) {
+        expect(JSON.stringify(result)).not.toContain(id);
+      }
+    }
+  });
+  it("audits only the home program for a scoped admin", async () => {
+    mocks.session.mockResolvedValue({ userId: "actor", student: { role: "admin" } });
+    addCheckIn("allowed");
+    addCheckIn("private-other", "beta", "p2");
+    const result = await getMvpDashboardData({});
+    expect(gapReasons(result)).toHaveLength(1);
+    expect(result.programs.map(row => row.programId)).toEqual(["p1"]);
+    expect(audits().length).toBeGreaterThan(0);
+    expect(audits().every(request => request.filters.some(([, key, value]) => key === "program_id" && value === "p1"))).toBe(true);
+    expect(db.requests.filter(request => request.table === "students").some(request =>
+      request.filters.some(([, key, value]) => key === "id" && Array.isArray(value) && value.includes("private-other")))).toBe(false);
+  });
+  it("rejects an explicitly unauthorized program before any attendance audit", async () => {
+    mocks.session.mockResolvedValue({ userId: "actor", student: { role: "admin" } });
+    addCheckIn("private-other", "beta", "p2");
+    await expect(getMvpDashboardData({ programId: "p2" })).rejects.toThrow("selected program is unavailable");
+    expect(audits()).toHaveLength(0);
+  });
+  it("does not widen a course-specific admin grant with an instructor grant", async () => {
+    mocks.session.mockResolvedValue({ userId: "actor", student: { role: "admin" } });
+    configs[1].tracks.push(track("restricted"));
+    db.tables.staff_program_access = [
+      { student_id: "actor", program_id: "p2", role: "admin", track_slug: "beta" },
+      { student_id: "actor", program_id: "p2", role: "instructor", track_slug: "restricted" },
+    ];
+    addCheckIn("allowed-beta", "beta", "p2");
+    addCheckIn("private-restricted", "restricted", "p2");
+    const result = await getMvpDashboardData({ programId: "p2" });
+    expect(gapReasons(result)).toHaveLength(1);
+    expect(result.programs.map(row => row.courseSlug)).toEqual(["beta"]);
+    expect(audits().every(request => request.filters.some(([, key, value]) => key === "track" && value === "beta"))).toBe(true);
+    expect(db.requests.some(request => request.filters.some(([, , value]) =>
+      Array.isArray(value) && value.includes("private-restricted")))).toBe(false);
+  });
+  it("does not audit hidden courses even for a super-admin", async () => {
+    addCheckIn("hidden-learner");
+    db.tables.hidden_courses = [{ track_slug: "alpha" }];
+    const result = await getMvpDashboardData({ programId: "p1" });
+    expect(result.programs).toEqual([]);
+    expect(gapReasons(result)).toHaveLength(0);
+    expect(audits()).toHaveLength(0);
+  });
+});
+
+
+describe("Overview self-paced Active integration", () => {
+  const approved = MVP_CONFIRMED_SELF_PACED_OFFERINGS as { programSlug: string; courseSlug: string }[];
+  beforeEach(() => {
+    Object.assign(configs[0].tracks[0], { selfPaced: true });
+    db.tables.reflections = [];
+  });
+  afterEach(() => { approved.length = 0; });
+  const approve = () => approved.push({ programSlug: "one", courseSlug: "alpha" });
+  const watch = (id = "v1", learner = "u1", program = "p1") => ({ id, program_id: program,
+    user_id: learner, track_slug: "alpha", week_number: 1, video_watched_at: "2026-09-15T12:00:00Z" });
+  it("keeps unconfirmed offerings unknown without reading content evidence", async () => {
+    db.tables.week_progress = [watch()];
+    const result = await getMvpDashboardData({ programId: "p1" });
+    expect(result.programs[0].active).toBeNull();
+    expect(result.programs[0].activeUnavailableReason).toContain("confirmation");
+    expect(result.summary.activeCoverage).toEqual({ value: null, evaluated: 0, total: 1 });
+    expect(result.summary.uniqueActiveLearners).toBeNull();
+  });
+  it.each(["week_progress", "submissions", "reflections"])("connects %s to the card and coverage", source => {
+    approve();
+    db.tables[source] = source === "week_progress" ? [watch(), watch("v2")] : [{ id: "s1", program_id: "p1", student_id: "u1", track_slug: "alpha", week_number: 1, submitted_at: "2026-09-15T12:00:00Z" }];
+    return getMvpDashboardData({ programId: "p1" }).then(result => {
+      expect(result.programs[0].active).toBe(1);
+      expect(result.summary.uniqueActiveLearners).toBe(1);
+      expect(result.summary.activeCoverage).toEqual({ value: 1, evaluated: 1, total: 1 });
+      expect(result.metricDefinitions.find(d => d.key === "active")?.definition).toContain("self-reported");
+    });
+  });
+  it("uses the same evidence for the Active status filter", async () => {
+    approve(); db.tables.week_progress = [watch()];
+    const result = await getMvpDashboardData({ programId: "p1", learnerStatus: "active" });
+    expect(result.programs[0]).toMatchObject({ totalParticipants: 1, active: 1 });
+    expect(result.summary.uniqueActiveLearners).toBe(1);
+  });
+  it("shows a known zero for drafts and wrong-program evidence", async () => {
+    approve(); db.tables.week_progress = [watch("v1", "u1", "p2")];
+    db.tables.submissions = [{ id: "s", program_id: "p1", student_id: "u1", track_slug: "alpha", week_number: 1, submitted_at: null }];
+    const result = await getMvpDashboardData({ programId: "p1" });
+    expect(result.summary.uniqueActiveLearners).toBe(0);
+    expect(result.summary.activeCoverage?.evaluated).toBe(1);
+  });
+  it("keeps a failed evidence read unavailable", async () => {
+    approve(); db.fail = request => request.table === "reflections";
+    const result = await getMvpDashboardData({ programId: "p1" });
+    expect(result.programs[0].active).toBeNull();
+    expect(result.summary.activeCoverage?.evaluated).toBe(0);
+    expect(result.programs[0].activeUnavailableReason).toContain("fully loaded");
+  });
+  it("shows partial coverage when another course cannot be evaluated", async () => {
+    approve(); db.tables.week_progress = [watch()];
+    const result = await getMvpDashboardData({});
+    expect(result.summary.uniqueActiveLearners).toBeNull();
+    expect(result.summary.activeCoverage).toEqual({ value: 1, evaluated: 1, total: 2 });
   });
 });

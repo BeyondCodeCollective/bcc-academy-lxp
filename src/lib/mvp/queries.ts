@@ -1,4 +1,11 @@
 import "server-only";
+import { loadMvpSelfPacedActive, summarizeMvpSelfPacedActive } from "./self-paced-active-server";
+import { MVP_SELF_PACED_ACTIVE_DEFINITION } from "./self-paced-active";
+import { buildMvpActiveCoverage } from "./kpi-coverage";
+import { hasMissingEnrollmentAttendance } from "./missing-enrollment";
+import { resolveAttendanceOwnership, type StampedAttendance } from "./attendance-ownership";
+import { buildKpiDataReview } from "./kpi-data-review";
+import { buildKpiCoverage } from "./kpi-coverage";
 import { protectMvpGeography, isSmallMvpCount, MVP_SUPPRESSION_REASON } from "./privacy";
 import { getStaffCohortSlugs } from "@/lib/programs/staff-cohort";
 import { loadMvpParticipants } from "./participant-queries";
@@ -31,13 +38,12 @@ import { getEveryProgramConfig, getHomeProgramForTrack } from "@/lib/programs";
 import { resolveScopeTrackSlugs } from "@/lib/programs/scope";
 import { parseMvpLearnerFilter, selectMvpLearners } from "./learner-filter";
 import type { MvpDashboardData, MvpProgramRow } from "./types";
-import type { MvpAttendanceRecord } from "./milestones";
 import type { MvpScheduleInput } from "./schedule";
 import { calculateMvpCoursePerformance, type MvpSessionDelivery } from "./course-performance";
 import { calculateMvpStartSummary, type MvpOfferingStarts } from "./start-summary";
 import { calculateMvpCompletion } from "./completion";
 import { calculateMvpCompletionSummary, type MvpOfferingCompletions } from "./completion-summary";
-import { resolveMvpLifecycle, countMvpUpcomingEnrollments } from "./lifecycle";
+import { resolveMvpOfferingDates, resolveMvpLifecycle, countMvpUpcomingEnrollments } from "./lifecycle";
 import { loadMvpSurveyOutcomes, type MvpSurveyOutcomeGroup } from "./survey-queries";
 import { mapLimit, MVP_DB_CONCURRENCY } from "./concurrency";
 
@@ -79,7 +85,7 @@ type MvpDatabase = ReturnType<typeof createServiceClient>;
 
 type MvpCourseRecords = {
   learnerIds: string[];
-  attendance: MvpAttendanceRecord[];
+  attendance: StampedAttendance[];
 };
 
 // Read every eligible enrollment using a stable ID cursor.
@@ -152,16 +158,16 @@ async function loadMvpLearnerIds(
   return [...learnerIds];
 }
 
-// Activity program stamps can be stale. The selected course is checked
-// against resolveScopeTrackSlugs, then attendance is limited to its program-
-// scoped roster. Small ID batches avoid oversized request URLs.
+// Read stamps for the authorized course/roster so historical mismatches are
+// visible to the server-side resolver instead of silently becoming zero.
+// Small ID batches avoid oversized request URLs.
 // Database failures throw instead of being presented as zero attendance.
 async function loadMvpAttendance(
   db: MvpDatabase,
   courseSlug: string,
   learnerIds: string[],
-): Promise<MvpAttendanceRecord[]> {
-  const records: MvpAttendanceRecord[] = [];
+): Promise<StampedAttendance[]> {
+  const records: StampedAttendance[] = [];
 
   for (let offset = 0; offset < learnerIds.length; offset += 100) {
     const batch = learnerIds.slice(offset, offset + 100);
@@ -171,7 +177,7 @@ async function loadMvpAttendance(
       let query = db
         .from("attendance")
         .select(
-          "id, student_id, track, week_number, session_number, checked_in_at",
+          "id, program_id, student_id, track, week_number, session_number, checked_in_at",
         )
         .eq("track", courseSlug)
         .in("student_id", batch)
@@ -183,7 +189,7 @@ async function loadMvpAttendance(
       }
 
       const { data, error } =
-        await query.returns<MvpAttendanceRecord[]>();
+        await query.returns<StampedAttendance[]>();
 
       if (error || !Array.isArray(data)) {
         throw new Error("Unable to load complete attendance records.");
@@ -311,6 +317,7 @@ async function loadMvpCourseRecords(
 // and course so separate program rosters never share an entry.
 const courseRecords = new Map<string, MvpCourseRecords>();
 const offeringStarts: MvpOfferingStarts[] = [];
+const activeLearnersByOffering = new Map<string, string[] | null>();
 const offeringCompletions: MvpOfferingCompletions[] = [];
 const programSummaryInputs: MvpProgramSummaryInput[] = [];
 const completionReasons = new Set<string>();
@@ -318,6 +325,9 @@ const activeReasons = new Set<string>();
 const checkInEvaluations: import("./check-ins").MvpCheckInEvaluation[] = [];
 const surveyOutcomes: MvpSurveyOutcomeGroup[] = [];
 const selectedRows: MvpProgramRow[] = [];
+const unmappedCoverageRows: MvpProgramRow[] = [];
+const kpiCompletionReasons = new Map<string, string>();
+const selfPacedOfferingIds = new Set<string>();
 let undatedExcluded = 0;
 let statusUnknownExcluded = 0;
 const activityScopes = new Map<string, string[]>();
@@ -363,7 +373,13 @@ const prefetched = await mapLimit(candidateRows, MVP_DB_CONCURRENCY, async (row)
       selfPaced: o?.self_paced ?? base?.selfPaced,
     } : null;
 
-  const overlap = matchesMvpDateWindow(resolveMvpLifecycle(track, asOf, false), dateWindow);
+  const offeringDates = resolveMvpOfferingDates({
+    startDate, totalWeeks: totalWeeks ?? undefined,
+    startDateTbd: o?.start_date ? false : base?.startDateTbd,
+    selfPaced: o?.self_paced ?? base?.selfPaced,
+    weekSummaries: o?.week_summaries ?? base?.weekSummaries ?? [],
+  });
+  const overlap = matchesMvpDateWindow(offeringDates, dateWindow);
   if (overlap !== true) return { track, overlap, delivery: [] as MvpSessionDelivery[] };
     // Session content is paginated as well as attendance. No delivery metadata
     // means no verified attendance denominator, rather than zero attendance.
@@ -389,6 +405,8 @@ const prefetched = await mapLimit(candidateRows, MVP_DB_CONCURRENCY, async (row)
 
 for (const [rowIndex, row] of candidateRows.entries()) {
   if (!row.courseSlug) {
+    // Keep every unevaluated coverage entry visible to staff without loading an unmapped roster.
+    unmappedCoverageRows.push(row);
     offeringStarts.push({ programId: row.programId, startedLearnerIds: null });
     offeringCompletions.push({ programId: row.programId, completedLearnerIds: null });
     continue;
@@ -403,20 +421,54 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     continue;
   }
   selectedRows.push(row);
+  if (track?.selfPaced === true) selfPacedOfferingIds.add(row.id);
   const program = programs.find((item) => item.id === row.programId)!;
   if (includeParticipants && !canManageStudents(effectiveRoleInProgram(role, homeId, mvpGrants, program.id))) {
     throw new Error("Participant roster access is required.");
   }
   const recordsKey = `${row.programId}:${row.courseSlug}`;
-  const [linkedCohorts, activitySlugs, loadedRecords] = await Promise.all([
+  const activitySlugs = await (activityScopes.get(program.id) ?? resolveScopeTrackSlugs({ ids: [program.id], slugs: [program.slug] }));
+  if (!activitySlugs.includes(row.courseSlug)) throw new Error("Unable to establish the course activity scope.");
+  const [linkedCohorts, loadedRecords] = await Promise.all([
     includeCohorts ? loadMvpLinkedCohorts(db, row.programId, row.courseSlug) : undefined,
-    activityScopes.get(program.id) ?? resolveScopeTrackSlugs({ ids: [program.id], slugs: [program.slug] }),
     courseRecords.get(recordsKey) ?? loadMvpCourseRecords(db, row.courseSlug, row.programId),
   ]);
   if (includeCohorts) row.linkedCohorts = linkedCohorts!;
   activityScopes.set(program.id, activitySlugs);
   if (!activitySlugs.includes(row.courseSlug)) throw new Error("Unable to establish the course activity scope.");
-  let records = loadedRecords;
+  row.missingEnrollmentReason = await hasMissingEnrollmentAttendance(db, row.programId, row.courseSlug, location)
+    ? "Attendance recorded without matching course enrollment. Historical eligibility needs review. These records are excluded from KPI totals and cannot be classified by learner status until resolved."
+    : null;
+  const ownership = resolveAttendanceOwnership({ programId: row.programId, courseSlug: row.courseSlug,
+    learnerIds: loadedRecords.learnerIds, records: loadedRecords.attendance,
+    sessions: (track?.weekSummaries ?? []).flatMap(unit => {
+      if (!unit.date || !Number.isFinite(Date.parse(unit.date))) return [];
+      const count = track?.unitLabel === "Session" || unit.label ? 1 : track?.sessionsPerWeek ?? 0;
+      return Array.from({ length: count }, (_, index) => ({ weekNumber: unit.week, sessionNumber: index + 1, label: unit.label ?? "Session" }));
+    }),
+  });
+  row.attendanceOwnershipReason = ownership.unavailableReason;
+  let records = { ...loadedRecords, attendance: ownership.attendance };
+  if (ownership.unavailableReason && !track?.selfPaced) {
+    // Preserve the authorized offering and its review reason even under a status
+    // filter; unknown attendance must not turn into a known empty population.
+    courseRecords.set(recordsKey, records);
+    row.totalParticipants = learnerStatus === "all" ? records.learnerIds.length : null;
+    row.started = row.completed = row.active = row.attendanceQualified = row.attendanceRate = row.completionRate = row.learnersNeedingCheckIn = null;
+    row.activeUnavailableReason = ownership.unavailableReason;
+    const lifecycle = resolveMvpLifecycle(track, asOf, false);
+    row.status = lifecycle.status; row.startDate = lifecycle.startDate; row.endDate = lifecycle.endDate;
+    row.enrolledBeforeStart = null;
+    if (learnerStatus !== "all") statusUnknownExcluded += records.learnerIds.length;
+    activeReasons.add(ownership.unavailableReason);
+    completionReasons.add(ownership.unavailableReason);
+    kpiCompletionReasons.set(row.id, ownership.unavailableReason);
+    offeringStarts.push({ programId: row.programId, startedLearnerIds: null });
+    offeringCompletions.push({ programId: row.programId, completedLearnerIds: null });
+    programSummaryInputs.push({ programId: row.programId, programName: row.programName, offeringId: row.id,
+      enrolledLearnerIds: learnerStatus === "all" ? records.learnerIds : [], startedLearnerIds: null, completedLearnerIds: null });
+    continue;
+  }
   courseRecords.set(recordsKey, records);
   row.totalParticipants = records.learnerIds.length;
 
@@ -448,6 +500,11 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     buildMvpAdditionalSignals({ learnerId, courseSlug: row.courseSlug!, asOf, activeConfig, submissions,
       policy: signalPolicy, ...signalEvidence })]));
   const fullPerformance = calculateMvpCoursePerformance(track, records.learnerIds, records.attendance, delivery, asOf, row.id, activeRule, requiredWork, verification, additionalSignals);
+  const selfPacedActive = track?.selfPaced ? await loadMvpSelfPacedActive(db, {
+    programId: row.programId, programSlug: program.slug, courseSlug: row.courseSlug,
+    learnerIds: records.learnerIds, asOf,
+  }) : null;
+  if (selfPacedActive) Object.assign(fullPerformance, summarizeMvpSelfPacedActive(selfPacedActive, records.learnerIds));
   const fullCompletion = calculateMvpCompletion(track, records.learnerIds, records.attendance, delivery, asOf);
   const fullLifecycle = resolveMvpLifecycle(track, asOf, fullCompletion.completed !== null);
   const membership = selectMvpLearners(learnerStatus, records.learnerIds, {
@@ -461,6 +518,8 @@ for (const [rowIndex, row] of candidateRows.entries()) {
   records = { ...records, learnerIds: membership.ids };
   courseRecords.set(recordsKey, records);
   row.totalParticipants = records.learnerIds.length;
+  row.attendanceReviewNote = records.learnerIds.length > 0 && reviews.length === 0
+    ? "No reviews recorded yet for this course. Recorded attendance is separate from staff-verified attendance." : null;
   const courseSurveys = await loadMvpSurveyOutcomes(db, {
     programRowId: row.id, programId: row.programId, programSlug: program.slug,
     courseSlug: row.courseSlug, learnerIds: records.learnerIds,
@@ -475,6 +534,9 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     signalPolicy?.progress?.requiredWeeks ?? null, signalEvidence.videos, asOf);
   row.progressRate = row.videoProgress.percent;
   const performance = calculateMvpCoursePerformance(track, records.learnerIds, records.attendance, delivery, asOf, row.id, activeRule, requiredWork, verification, additionalSignals);
+  if (selfPacedActive) Object.assign(performance, summarizeMvpSelfPacedActive(selfPacedActive, records.learnerIds));
+  activeLearnersByOffering.set(row.id, performance.active === null ? null :
+    [...performance.activeByLearner].filter(([, active]) => active === true).map(([id]) => id));
   const remaining = calculateMvpSessionsRemaining(track, delivery, asOf);
   if (includeParticipants) participants.push(...await loadMvpParticipants(db, {
     offering: row, programSlug: program.slug, learnerIds: records.learnerIds, asOf,
@@ -485,7 +547,10 @@ for (const [rowIndex, row] of candidateRows.entries()) {
   row.sessionsRemainingReason = remaining.unavailableReason;
   row.attendanceQualified = performance.attendanceQualified;
   row.active = performance.active;
-  if (performance.activeUnavailableReason) activeReasons.add(performance.activeUnavailableReason);
+  row.activeUnavailableReason = !track?.selfPaced && activeConfig?.kind === "cohort" && activeConfig.requiredAssignments === null
+    ? "Missing approved assignment/checkpoint requirements and deadline rules (including time zone) for this offering."
+    : performance.activeUnavailableReason;
+  if (row.activeUnavailableReason) activeReasons.add(row.activeUnavailableReason);
   checkInEvaluations.push(...performance.checkIns.evaluations);
   row.learnersNeedingCheckIn = performance.checkIns.learnersNeedingCheckIn;
   row.started = performance.started;
@@ -499,7 +564,10 @@ for (const [rowIndex, row] of candidateRows.entries()) {
   row.startDate = lifecycle.startDate;
   row.endDate = lifecycle.endDate;
   row.enrolledBeforeStart = lifecycle.status === "starting_soon" ? records.learnerIds.length : null;
-  if (completion.unavailableReason) completionReasons.add(completion.unavailableReason);
+  if (completion.unavailableReason) {
+    completionReasons.add(completion.unavailableReason);
+    kpiCompletionReasons.set(row.id, completion.unavailableReason);
+  }
   offeringStarts.push({ programId: row.programId, startedLearnerIds: performance.startedLearnerIds });
   programSummaryInputs.push({ programId: row.programId, programName: row.programName, offeringId: row.id,
     enrolledLearnerIds: records.learnerIds, startedLearnerIds: performance.startedLearnerIds,
@@ -548,6 +616,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     (!programId || program.id === programId) && (role === "super_admin" || allowedTrackSlugs(homeId, mvpGrants, program.id) === null)
   ).map(program => program.id), { programId, courseSlug, city: location, learnerStatus, startDate: dateWindow.start, endDate: dateWindow.end }, asOf) : undefined;
 
+  const activeCoverage = buildMvpActiveCoverage([...selectedRows, ...unmappedCoverageRows].map(row => activeLearnersByOffering.get(row.id) ?? null));
   return protectMvpGeography({
     scopeLabel: programId ? programs.find((program) => program.id === programId)!.name
       : role === "super_admin" ? "Organization overview" : "Your accessible programs",
@@ -559,11 +628,15 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     },
     summary: {
       ...startSummary, ...completionSummary, upcomingEnrollments,
+      uniqueActiveLearners: activeCoverage.evaluated === activeCoverage.total ? activeCoverage.value : null,
+      activeCoverage,
+      coverage: buildKpiCoverage(offeringStarts, offeringCompletions, selectedRows),
     },
     programs: selectedRows, commitments: [], checkInEvaluations, surveyOutcomes,
     ...(includeParticipants && { participants }),
     overviewParticipation: buildMvpOverviewParticipation(selectedRows, surveyOutcomes),
     staffReview: buildMvpStaffReview(selectedRows, checkInEvaluations),
+    kpiDataReview: buildKpiDataReview([...selectedRows, ...unmappedCoverageRows], kpiCompletionReasons, selfPacedOfferingIds),
     ...(events && { events }),
     ...((includeDemographics || includeLocations) && { geography: calculateMvpGeography(geographyProfiles.filter(profile => selectedLearnerIds.has(profile.id))) }),
     programSummaries: calculateMvpProgramSummaries(programSummaryInputs),
@@ -597,23 +670,23 @@ for (const [rowIndex, row] of candidateRows.entries()) {
         definition: "Current learners with recorded attendance at 80% or more of required sessions verified as held so far, across the selected offering—not only the filter dates. This is the attendance criterion only, not full active status. Future sessions, optional extras, and duplicate check-ins do not add credit.",
         unavailableReason: selectedRows.some((row) => row.attendanceQualified == null) ? "Some offerings have no verified held-session denominator." : null },
       { key: "active", label: "Active learners", denominator: null,
-        definition: "Uses the configured offering rule. Required submissions and incomplete attendance evidence must be resolved before reporting a complete active count; no partial totals are shown.",
+        definition: `Uses the confirmed offering rule. ${MVP_SELF_PACED_ACTIVE_DEFINITION} Unique learners are counted once across evaluated courses. Partial totals include only fully evaluated courses; coverage identifies courses not yet evaluated.`,
         unavailableReason: activeReasons.size ? [...activeReasons].join(" ") : null },
       { key: "dateWindow", label: "Selected program dates", denominator: null,
         definition: "Dates select overlapping course offerings. Results cover each selected offering in full, using evidence available now—not only activity during the selected dates. Program-wide surveys are omitted when dates are selected because they cannot be attributed to a dated offering.",
         unavailableReason: undatedExcluded ? `${undatedExcluded} offering(s) excluded because their schedule cannot establish date overlap.` : null },
       { key: "uniqueLearnersCompleted", label: "Learners with a course completion", denominator: null,
-        definition: "Distinct current learners with at least one verified attendance-based course completion across the selected accessible courses. This is not graduation from an entire program or an all-time historical count.",
-        unavailableReason: completionSummary.uniqueLearnersCompleted === null ? "At least one selected course cannot yet be evaluated for completion; partial totals are not shown." : null },
+        definition: "Distinct current learners with at least one verified attendance-based course completion across the selected accessible courses. This is not graduation from an entire program or an all-time historical count. Dashboard partial totals include only evaluable courses and show evaluation coverage; they are lower bounds, not complete totals. Export summary values remain Unavailable when the complete total is unknown.",
+        unavailableReason: completionSummary.uniqueLearnersCompleted === null ? "At least one selected course cannot yet be evaluated for completion; the dashboard shows a labeled partial total with evaluated-course coverage when evidence is available. This is a lower bound, not the full total; when no courses can be evaluated, the result remains Unavailable." : null },
       { key: "programParticipationsCompleted", label: "Learner/program pairs with a course completion", denominator: null,
-        definition: "Distinct learner/program pairs with at least one verified course completion. Multiple completed courses in one program count once per learner; completion of all program requirements is not established.",
-        unavailableReason: completionSummary.programParticipationsCompleted === null ? "At least one selected course cannot yet be evaluated for completion; partial totals are not shown." : null },
+        definition: "Distinct learner/program pairs with at least one verified course completion. Multiple completed courses in one program count once per learner; completion of all program requirements is not established. Dashboard partial totals include only evaluable courses and show evaluation coverage; they are lower bounds, not complete totals. Export summary values remain Unavailable when the complete total is unknown.",
+        unavailableReason: completionSummary.programParticipationsCompleted === null ? "At least one selected course cannot yet be evaluated for completion; the dashboard shows a labeled partial total with evaluated-course coverage when evidence is available. This is a lower bound, not the full total; when no courses can be evaluated, the result remains Unavailable." : null },
       { key: "status", label: "Course lifecycle", denominator: null,
         definition: "Starting soon means a future scheduled start, without a fixed look-ahead window. Active covers the dated schedule. Completed requires the scheduled end to have passed and required delivery to be verified. Undated and self-paced courses may remain unknown.",
         unavailableReason: selectedRows.some((row) => row.status === "unknown") ? "Some courses lack complete schedule or delivery information." : null },
       { key: "upcomingEnrollments", label: "Upcoming enrollments", denominator: null,
-        definition: "Current enrollment counts across selected future courses; repeat learners may count in multiple courses. No enrollment target comparison is implied.",
-        unavailableReason: upcomingEnrollments === null ? "Some selected courses lack lifecycle or enrollment information; partial totals are not shown." : null },
+        definition: "Current enrollment counts across selected future courses; repeat learners may count in multiple courses. No enrollment target comparison is implied. Dashboard partial totals include only evaluable courses and show evaluation coverage; they are lower bounds, not complete totals. Export summary values remain Unavailable when the complete total is unknown.",
+        unavailableReason: upcomingEnrollments === null ? "Some selected courses lack lifecycle or enrollment information; the dashboard shows a labeled partial total with evaluated-course coverage when evidence is available. This is a lower bound, not the full total; when no courses can be evaluated, the result remains Unavailable." : null },
       { key: "learnersNeedingCheckIn", label: "Learners needing a check-in", denominator: null,
         definition: "Evaluates verified missed sessions and configured overdue mandatory work, assessment cutoffs and self-paced video checkpoints. Only mapped rules are evaluated; missing attendance alone does not confirm absence.",
         unavailableReason: checkInEvaluations.some((item) => item.checkInStatus === "not_evaluated")
@@ -625,15 +698,15 @@ for (const [rowIndex, row] of candidateRows.entries()) {
         definition: "Attendance-based course completions divided by current course participants. Historical enrollment changes are not reconstructed.",
         unavailableReason: completionReasons.size ? [...completionReasons].join(" ") : null },
       { key: "uniqueLearnersStarted", label: "Unique learners started", denominator: null,
-        definition: "Distinct current learners with kickoff/first-session attendance across the selected accessible courses. This is recorded evidence, not a historical all-time service count.",
-        unavailableReason: startSummary.uniqueLearnersStarted === null ? "At least one selected course lacks a verified start mapping; a partial total is not shown." : null },
+        definition: "Distinct current learners with kickoff/first-session attendance across the selected accessible courses. This is recorded evidence, not a historical all-time service count. Dashboard partial totals include only evaluable courses and show evaluation coverage; they are lower bounds, not complete totals. Export summary values remain Unavailable when the complete total is unknown.",
+        unavailableReason: startSummary.uniqueLearnersStarted === null ? "At least one selected course lacks a verified start mapping; the dashboard shows a labeled partial total with evaluated-course coverage when evidence is available. This is a lower bound, not the full total; when no courses can be evaluated, the result remains Unavailable." : null },
       { key: "programParticipationsStarted", label: "Program participations started", denominator: null,
-        definition: "Distinct learner/program pairs with recorded kickoff/first-session attendance. Multiple courses in the same program count once per learner.",
-        unavailableReason: startSummary.programParticipationsStarted === null ? "At least one selected course lacks a verified start mapping; a partial total is not shown." : null },
+        definition: "Distinct learner/program pairs with recorded kickoff/first-session attendance. Multiple courses in the same program count once per learner. Dashboard partial totals include only evaluable courses and show evaluation coverage; they are lower bounds, not complete totals. Export summary values remain Unavailable when the complete total is unknown.",
+        unavailableReason: startSummary.programParticipationsStarted === null ? "At least one selected course lacks a verified start mapping; the dashboard shows a labeled partial total with evaluated-course coverage when evidence is available. This is a lower bound, not the full total; when no courses can be evaluated, the result remains Unavailable." : null },
       { key: "totalParticipants", label: "Participants", denominator: null,
       definition: "Current course enrollment records for students, excluding staff and test accounts. This is not a people-served count. Courses include historical definitions; lifecycle filtering is not connected yet.", unavailableReason: null },
       { key: "started", label: "Started", denominator: null,
-        definition: "Current learners with recorded attendance at an explicitly dated kickoff or first teaching session. Weekly multi-session start mappings remain unavailable.",
+        definition: "Current learners with recorded attendance at an explicitly dated kickoff or first teaching session. For multi-session teaching units, only session 1 of the earliest dated unit qualifies. Check-ins must match the selected program, course, and learner.",
         unavailableReason: selectedRows.some((row) => row.started === null) ? "Some course start mappings are unavailable." : null },
       { key: "attendanceRate", label: "Recorded session attendance", denominator: "Current learners multiplied by eligible sessions explicitly marked completed",
         definition: "Attendance across required sessions explicitly marked completed in the course editor. This may cover only part of the delivered program and uses the current roster, not historical eligibility.",

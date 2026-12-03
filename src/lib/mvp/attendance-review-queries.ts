@@ -18,9 +18,7 @@ export async function loadMvpAttendanceReviews(
         .in("student_id", ids.slice(offset, offset + 100)).order("id").limit(500);
       if (cursor !== null) query = query.gt("id", cursor);
       const { data, error } = await query;
-      // Before migration deployment, no review evidence can establish absence.
-      // Discard any partial history; permission/network errors still fail closed.
-      if (error?.code === "PGRST205" || error?.code === "42P01") return [];
+      // Missing tables, permissions, and network failures must not look like an empty history.
       if (error || !Array.isArray(data)) throw new Error("Unable to load complete attendance review evidence.");
       if (!data.length) break;
       const next: string = data[data.length - 1].id;

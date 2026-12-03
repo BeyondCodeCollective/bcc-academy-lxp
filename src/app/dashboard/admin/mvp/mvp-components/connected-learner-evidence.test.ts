@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+vi.mock("../attendance-actions", () => ({ readMvpAttendanceReviewWorkflowAction: vi.fn(), submitMvpAttendanceReviewAction: vi.fn(), saveMvpAttendanceReviewAction: vi.fn() }));
 const load = vi.hoisted(() => vi.fn());
 vi.mock("../learner-evidence-actions", () => ({ loadMvpLearnerEvidence: load }));
 import { ConnectedLearnerEvidence, LearnerEvidenceRequestState } from "./connected-learner-evidence";
