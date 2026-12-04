@@ -37,6 +37,12 @@ describe("DOMAIN_MAP via getProgramByDomain", () => {
     expect(getProgramByDomain("bccacademy.io:443").slug).toBe("marketing");
   });
 
+  it("maps each org's learn host to its program", () => {
+    expect(getProgramByDomain("learn.wearebcc.org").slug).toBe("marketing");
+    expect(getProgramByDomain("learn.wearebgc.org").slug).toBe("bgc");
+    expect(getProgramByDomain("learn.wearebgc.org:443").slug).toBe("bgc");
+  });
+
   it("falls back to catalyst for previews, localhost and unknown hosts", () => {
     expect(getProgramByDomain("localhost:3000").slug).toBe("catalyst");
     expect(getProgramByDomain("learning-portal-abc.vercel.app").slug).toBe("catalyst");

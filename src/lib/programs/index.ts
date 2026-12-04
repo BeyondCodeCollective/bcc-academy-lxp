@@ -39,10 +39,16 @@ const SPECIAL_CONFIGS: Record<string, ProgramConfig> = {
  * unauthenticated visitors; program context is carried by the
  * program-slug cookie (set by middleware) or the program-override
  * cookie (super-admin switcher).
+ *
+ * The learn.* hosts are each org's branded front door onto the same app:
+ * learn.wearebcc.org opens the BCC marketing context like the apex does, and
+ * learn.wearebgc.org opens BGC. Their DNS lives in Route 53 (Macktez).
  */
 const DOMAIN_MAP: Record<string, string> = {
   "bccacademy.io": MARKETING_SLUG,
   "www.bccacademy.io": MARKETING_SLUG,
+  "learn.wearebcc.org": MARKETING_SLUG,
+  "learn.wearebgc.org": "bgc",
 };
 
 /** True for a production host this app serves (a DOMAIN_MAP key). */
