@@ -152,6 +152,15 @@ Two-program staff use `staff_program_access` grants, not super_admin. "Preview a
 
 Feature branch → PR → GitHub → Vercel auto-deploy. Git hooks block direct commits to main. Never push directly with `vercel --prod`. The "smoke" check is non-required and usually red; merge once Vercel is green.
 
+### Project board
+
+All work is tracked on the GitHub Projects board "BCC Academy Work" (https://github.com/users/BeyondCodeCollective/projects/1). Columns: Inbox, In progress, Needs you (waiting on Fonz to review, decide or test), Shipped.
+
+- When you open a PR, add it: `gh project item-add 1 --owner BeyondCodeCollective --url <pr-url>`, then set Status to In progress, or Needs you if it waits on review.
+- When work stalls on a decision, a test or approval, move it to Needs you.
+- Follow-ups you can't do now go in as draft items (`gh project item-create 1 --owner BeyondCodeCollective --title ... --body ...`) in Inbox, not only in memory.
+- After a merge, set the item to Shipped.
+
 One-off production data fixes: small node scripts run with `node --env-file=.env.local` against PostgREST with the service key (same pattern as `scripts/audit-data.mjs`). Verify state before writing; scope updates to exact rows.
 
 ### Hard-won gotchas
