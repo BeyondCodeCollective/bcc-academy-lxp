@@ -25,10 +25,13 @@ export async function sendJoinLink({
   email,
   programSlug,
   trackSlug,
+  captchaToken,
 }: {
   email: string;
   programSlug: string;
   trackSlug: string | null;
+  /** hCaptcha token; Supabase Auth checks it on the OTP sends below once enabled. */
+  captchaToken?: string;
   /** Ignored. Still accepted so cached clients that send it keep working. */
   origin?: string;
 }): Promise<JoinResult> {
@@ -112,7 +115,7 @@ export async function sendJoinLink({
     const anon = await createClient();
     const { error: otpErr } = await anon.auth.signInWithOtp({
       email: normalized,
-      options: { emailRedirectTo: callbackUrl },
+      options: { emailRedirectTo: callbackUrl, captchaToken },
     });
     if (otpErr) {
       // Rate-limit and config errors land here; surface the message but
@@ -174,7 +177,10 @@ export async function sendJoinLink({
   const anon = await createClient();
   const { error: otpErr } = await anon.auth.signInWithOtp({
     email: normalized,
-    options: { emailRedirectTo: `${origin}/auth/callback?join=${programSlug}${trackSlug ? `&track=${trackSlug}` : ""}` },
+    options: {
+      emailRedirectTo: `${origin}/auth/callback?join=${programSlug}${trackSlug ? `&track=${trackSlug}` : ""}`,
+      captchaToken,
+    },
   });
   if (otpErr) {
     console.error("[join] OTP fallback failed:", otpErr);

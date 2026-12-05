@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { sendLoginLink } from "@/app/login/actions";
 import { createClient } from "@/lib/supabase/client";
 import { readableTextOn } from "@/lib/color";
+import { CAPTCHA_ERROR, useCaptcha } from "@/components/hcaptcha";
 
 // DB-driven version of the camp signup form. Accent + linked track come from the
 // landing_pages row, so one component serves every camp/landing page.
@@ -25,6 +26,7 @@ export function CampEmailForm({
   // (common at camps), surface it so a different family doesn't accidentally
   // sign up / land inside the previous person's account.
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
+  const captcha = useCaptcha();
 
   // Land on the course OVERVIEW (schedule, weeks, one clear next action), not
   // week 1's content — this form is the platform's front door now that landing
@@ -49,10 +51,17 @@ export function CampEmailForm({
     setStatus("loading");
     setError("");
 
+    const captchaToken = await captcha.getToken();
+    if (captchaToken === null) {
+      setStatus("error");
+      setError(CAPTCHA_ERROR);
+      return;
+    }
     const result = await sendLoginLink({
       email: email.trim(),
       joinTrack: trackSlug ?? undefined,
       next: portalPath,
+      captchaToken,
     });
 
     if (result.ok) {
@@ -170,6 +179,11 @@ export function CampEmailForm({
         <p className="mt-2.5 text-xs leading-relaxed" style={{ color: "#b91c1c" }}>
           {error}
         </p>
+      )}
+      {captcha.widget && (
+        <div className="mt-2.5" style={{ color: ink }}>
+          {captcha.widget}
+        </div>
       )}
     </form>
   );

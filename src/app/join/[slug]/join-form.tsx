@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check } from "@phosphor-icons/react";
 import Link from "next/link";
 import { sendJoinLink } from "./actions";
+import { CAPTCHA_ERROR, useCaptcha } from "@/components/hcaptcha";
 
 export function JoinForm({
   programSlug,
@@ -18,6 +19,7 @@ export function JoinForm({
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  const captcha = useCaptcha();
 
   const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
@@ -44,10 +46,17 @@ export function JoinForm({
     // server-side as fallback). Bypassing this and calling signInWithOtp
     // client-side would (a) skip the gate entirely, since Supabase will
     // happily mint a link for any address, and (b) add another EU→US RTT.
+    const captchaToken = await captcha.getToken();
+    if (captchaToken === null) {
+      setError(CAPTCHA_ERROR);
+      setLoading(false);
+      return;
+    }
     const result = await sendJoinLink({
       email: trimmedEmail,
       programSlug,
       trackSlug,
+      captchaToken,
     });
 
     // Same "check your inbox" page for both success AND rejection so the
@@ -134,6 +143,7 @@ export function JoinForm({
         <p className="text-xs uppercase tracking-wider text-white/40">
           No password needed — we&rsquo;ll email you a link.
         </p>
+        {captcha.widget}
       </form>
 
       <Link

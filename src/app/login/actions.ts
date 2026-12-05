@@ -63,10 +63,16 @@ export async function sendLoginLink({
   email,
   next,
   joinTrack,
+  captchaToken,
 }: {
   email: string;
   /** Ignored. Still accepted so cached clients that send it keep working. */
   origin?: string;
+  /**
+   * hCaptcha token from the form. Supabase Auth checks it on the anon OTP
+   * send once its CAPTCHA toggle is on; undefined while CAPTCHA is off.
+   */
+  captchaToken?: string;
   next?: string;
   /**
    * Explicit track the user is signing up for, from the page they're on
@@ -211,7 +217,7 @@ export async function sendLoginLink({
   const anon = await createClient();
   const { error: otpErr } = await anon.auth.signInWithOtp({
     email: trimmed,
-    options: { emailRedirectTo: richRedirectTo },
+    options: { emailRedirectTo: richRedirectTo, captchaToken },
   });
 
   if (otpErr) {
