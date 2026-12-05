@@ -5,6 +5,7 @@ import { getProgramBySlug } from "@/lib/programs";
 import { sendSignInEmail } from "@/lib/email";
 import { isPrivilegedEmail, isStaffEmail } from "@/lib/auth/admins";
 import { getLinkOrigin } from "@/lib/link-origin";
+import { CAPTCHA_FAILED_ERROR, isCaptchaEnforced, verifyCaptchaToken } from "@/lib/auth/hcaptcha";
 
 // Result shape for join attempts:
 //   ok        — magic-link email sent (Resend path when LOGIN_VIA_RESEND
@@ -30,11 +31,21 @@ export async function sendJoinLink({
   email: string;
   programSlug: string;
   trackSlug: string | null;
-  /** hCaptcha token; Supabase Auth checks it on the OTP sends below once enabled. */
+  /** hCaptcha token; verified here on the Resend path, by Supabase on the OTP path. */
   captchaToken?: string;
   /** Ignored. Still accepted so cached clients that send it keep working. */
   origin?: string;
 }): Promise<JoinResult> {
+  // Resend is the default path; it mints links via the admin API, which
+  // Supabase's CAPTCHA check skips, so verify the token ourselves first. The
+  // token is single-use, so a Resend failure later must not fall back to the
+  // Supabase OTP path. Dark (no-op) when the keys are unset.
+  const usesResend = process.env.LOGIN_VIA_RESEND !== "false" && !!process.env.RESEND_API_KEY;
+  const captchaVerifiedHere = usesResend && isCaptchaEnforced();
+  if (captchaVerifiedHere && !(await verifyCaptchaToken(captchaToken))) {
+    return { ok: false, error: CAPTCHA_FAILED_ERROR };
+  }
+
   const origin = await getLinkOrigin();
   const program = getProgramBySlug(programSlug);
   const normalized = email.trim().toLowerCase();
@@ -108,7 +119,7 @@ export async function sendJoinLink({
   // user that saves one Portugal→Supabase round-trip (now Portugal→
   // Vercel→Supabase server-to-server, which is one round-trip total
   // instead of two stacked).
-  if (process.env.LOGIN_VIA_RESEND === "false" || !process.env.RESEND_API_KEY) {
+  if (!usesResend) {
     const callbackParams = new URLSearchParams({ join: programSlug });
     if (trackSlug) callbackParams.set("track", trackSlug);
     const callbackUrl = `${origin}/auth/callback?${callbackParams}`;
@@ -166,10 +177,14 @@ export async function sendJoinLink({
       });
       return { ok: true };
     } catch (emailErr) {
-      console.error("[join] sendSignInEmail failed, falling back to OTP:", emailErr);
+      console.error("[join] sendSignInEmail failed:", emailErr);
     }
   } else {
-    console.error("[join] generateLink failed, falling back to OTP:", error);
+    console.error("[join] generateLink failed:", error);
+  }
+  // Spent token: Supabase would reject it, so ask for a retry (fresh challenge).
+  if (captchaVerifiedHere) {
+    return { ok: false, error: "Couldn't send the link. Please try again." };
   }
 
   // Fallback: server-side signInWithOtp. Same end-user experience —

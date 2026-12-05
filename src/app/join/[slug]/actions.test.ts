@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeSupabase } from "@/test-utils/supabase-mock";
 
 const mocks = vi.hoisted(() => ({
@@ -93,5 +93,52 @@ describe("sendJoinLink origin handling", () => {
     await sendJoinLink({ ...base, origin: "https://other.example.test" });
     const opts = mocks.signInWithOtp.mock.calls[0][0] as { options: { emailRedirectTo: string } };
     expect(new URL(opts.options.emailRedirectTo).host).toBe("bccacademy.io");
+  });
+});
+
+describe("sendJoinLink hCaptcha server verification (Resend path)", () => {
+  const withTok = { ...base, captchaToken: "tok" };
+  const siteverify = (success: boolean) =>
+    vi.fn(async () => new Response(JSON.stringify({ success }), { status: 200 }));
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY = "site";
+    process.env.HCAPTCHA_SECRET_KEY = "secret";
+  });
+  afterEach(() => {
+    delete process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
+    delete process.env.HCAPTCHA_SECRET_KEY;
+    vi.unstubAllGlobals();
+  });
+
+  it("passes through with no verification when keys are unset", async () => {
+    delete process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
+    delete process.env.HCAPTCHA_SECRET_KEY;
+    const f = siteverify(false);
+    vi.stubGlobal("fetch", f);
+    expect(await sendJoinLink(base)).toEqual({ ok: true });
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("sends the email after a valid token", async () => {
+    vi.stubGlobal("fetch", siteverify(true));
+    expect(await sendJoinLink(withTok)).toEqual({ ok: true });
+    expect(mocks.sendSignInEmail).toHaveBeenCalledTimes(1);
+    expect(mocks.signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid token and sends nothing", async () => {
+    vi.stubGlobal("fetch", siteverify(false));
+    expect((await sendJoinLink(withTok)).ok).toBe(false);
+    expect(mocks.generateLink).not.toHaveBeenCalled();
+    expect(mocks.sendSignInEmail).not.toHaveBeenCalled();
+    expect(mocks.signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it("errors without falling back to OTP when Resend fails after a valid token", async () => {
+    vi.stubGlobal("fetch", siteverify(true));
+    mocks.sendSignInEmail.mockRejectedValueOnce(new Error("resend down"));
+    expect((await sendJoinLink(withTok)).ok).toBe(false);
+    expect(mocks.signInWithOtp).not.toHaveBeenCalled();
   });
 });
