@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { canManageRoles } from "@/lib/roles";
 import { hasTsConfigSlug } from "@/lib/programs";
 import { toSlug } from "@/lib/programs/slug";
+import { isOrg } from "@/lib/programs/org";
 
 // Master tier only — the platform owner, gated by EMAIL rather than a DB role
 // so no super-admin can self-grant it by editing the students table. Creating
@@ -199,5 +200,34 @@ export async function updateOrganizationBrandingAction(
 
   revalidatePath("/dashboard/admin/organizations", "page");
   revalidatePath("/dashboard", "layout");
+  return { success: true };
+}
+
+/**
+ * Set a program's owning organization (programs.org). Master only: the tag
+ * decides which learn.* entrance lists the program, so it is not a per-program
+ * admin setting. Works for built-in and admin-created programs alike.
+ */
+export async function updateProgramOrgAction(
+  slug: string,
+  org: string,
+): Promise<{ success: boolean; error?: string }> {
+  const svc = await requireMaster();
+
+  if (!isOrg(org)) return { success: false, error: "Organization must be bcc or bgc." };
+
+  const { data, error } = await svc
+    .from("programs")
+    .update({ org })
+    .eq("slug", slug)
+    .select("slug");
+  if (error) {
+    console.error("[updateProgramOrgAction] failed:", error);
+    return { success: false, error: "Failed to save the organization tag." };
+  }
+  if (!data?.length) return { success: false, error: "Program not found." };
+
+  revalidatePath("/dashboard/admin/programs", "page");
+  revalidatePath("/dashboard/admin/organizations", "page");
   return { success: true };
 }

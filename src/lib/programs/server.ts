@@ -6,6 +6,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { PREVIEW_COOKIE, LUNCH_LEARN_PREVIEW_SLUG } from "@/lib/auth/preview-mode";
 import { getHiddenTrackSlugs } from "@/lib/programs/hidden";
 import { mayUseProgramOverride } from "@/lib/programs/override-entitlement";
+import { isOrg, type Org } from "@/lib/programs/org";
 
 /**
  * Get the current program config in a server component or server action.
@@ -352,6 +353,29 @@ const fetchDynamicProgramRows = cache(async (): Promise<DynamicProgramRow[]> => 
 export async function listDynamicPrograms(): Promise<{ slug: string; name: string }[]> {
   const rows = await fetchDynamicProgramRows();
   return rows.map((r) => ({ slug: r.slug, name: r.name ?? r.slug }));
+}
+
+/**
+ * Programs owned by one organization (programs.org), name-sorted. Covers both
+ * built-in and admin-created programs. The learn.* entrances list from this.
+ * Returns [] when the read fails so an entrance degrades to empty, not a 500.
+ */
+export async function listProgramsForOrg(org: Org): Promise<{ slug: string; name: string }[]> {
+  if (!isOrg(org)) return [];
+  try {
+    const { data } = await createServiceClient()
+      .from("programs")
+      .select("slug, name")
+      .eq("org", org)
+      .order("name", { ascending: true });
+    return ((data ?? []) as { slug: string; name: string | null }[]).map((r) => ({
+      slug: r.slug,
+      name: r.name ?? r.slug,
+    }));
+  } catch (err) {
+    console.warn("[listProgramsForOrg] failed:", err);
+    return [];
+  }
 }
 
 export async function fetchDynamicProgram(slug: string): Promise<ProgramConfig | null> {
