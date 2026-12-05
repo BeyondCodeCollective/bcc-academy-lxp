@@ -91,12 +91,10 @@ export default async function HelpPage() {
     ...(weeklyTracks.length > 0
       ? [{ id: "rhythm", label: "Weekly rhythm" }]
       : []),
-    { id: "platform", label: "Using the platform" },
     ...(instructorList.length > 0
       ? [{ id: "instructors", label: "Instructors" }]
       : []),
     { id: "sessions", label: "Live sessions" },
-    { id: "expectations", label: "What we expect" },
     ...(isAdmin ? [{ id: "instructor-guide", label: "Instructor guide" }] : []),
   ];
 
@@ -182,26 +180,6 @@ export default async function HelpPage() {
               </Section>
             )}
 
-            <Section id="platform" eyebrow="Using the platform">
-              <ul className="border-y border-rule">
-                <PlatformRow
-                  title="Home"
-                  body="Your weekly view — current week, upcoming sessions, reflections, and any submissions due."
-                />
-                <PlatformRow
-                  title="Help"
-                  body="This page. Instructor contacts, session schedule, and how to get unstuck."
-                />
-                {isAdmin && (
-                  <PlatformRow
-                    title="Admin"
-                    body="Manage curriculum, students, attendance, surveys, and submissions."
-                    href="/dashboard/admin"
-                  />
-                )}
-              </ul>
-            </Section>
-
             {instructorList.length > 0 && (
               <Section id="instructors" eyebrow="Your instructors">
                 <ul className="border-y border-rule">
@@ -247,24 +225,6 @@ export default async function HelpPage() {
                     <p className="text-[13px] tabular-nums text-ink-soft">
                       {t.sessionTimes.join(" · ")}
                     </p>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-
-            <Section id="expectations" eyebrow="What we expect from you">
-              <ul className="space-y-3 text-[15px] leading-[1.6] text-ink">
-                {[
-                  "Show up to live sessions — it's where most of the learning happens.",
-                  "Submit reflections each week, even if they're short. They tell us what's landing.",
-                  "Ask for help early. Message your instructor — don't get stuck silently.",
-                  "Be a good cohort-mate. Encouragement matters more than you'd think.",
-                ].map((line, i) => (
-                  <li key={i} className="flex gap-3">
-                    <span className="text-ink-faint tabular-nums">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span>{line}</span>
                   </li>
                 ))}
               </ul>
@@ -357,29 +317,6 @@ function Fact({ label, value }: { label: string; value: string }) {
       <dt className="text-[12px] text-ink-faint">{label}</dt>
       <dd className="text-[15px] font-medium text-ink mt-1">{value}</dd>
     </div>
-  );
-}
-
-function PlatformRow({
-  title,
-  body,
-  href,
-}: {
-  title: string;
-  body: string;
-  href?: string;
-}) {
-  const Tag = href ? "a" : "div";
-  return (
-    <li className="border-b border-rule-soft last:border-0">
-      <Tag
-        {...(href ? { href } : {})}
-        className="block px-1 py-4 hover:bg-paper-tint-soft transition-colors"
-      >
-        <p className="text-[15px] font-medium text-ink">{title}</p>
-        <p className="text-[13px] text-ink-soft mt-1">{body}</p>
-      </Tag>
-    </li>
   );
 }
 
