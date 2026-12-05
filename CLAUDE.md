@@ -160,6 +160,7 @@ All work is tracked on the GitHub Projects board "BCC Academy Work" (https://git
 - When work stalls on a decision, a test or approval, move it to Needs you.
 - Follow-ups you can't do now go in as draft items (`gh project item-create 1 --owner BeyondCodeCollective --title ... --body ...`) in Inbox, not only in memory.
 - After a merge, set the item to Shipped.
+- Every PR description follows `.github/pull_request_template.md`: a `#<issue>` link to a board issue, what and why, how tested, and who applies any migration to prod. The `pr-description` check fails otherwise. `.github/CODEOWNERS` sets who reviews what.
 
 One-off production data fixes: small node scripts run with `node --env-file=.env.local` against PostgREST with the service key (same pattern as `scripts/audit-data.mjs`). Verify state before writing; scope updates to exact rows.
 

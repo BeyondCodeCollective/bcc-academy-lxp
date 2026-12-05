@@ -1,0 +1,39 @@
+name: PR description
+
+# Checks the PR description against .github/pull_request_template.md
+# (scripts/check-pr-body.mjs). It lives apart from ci.yml because it has to
+# re-run when the description is edited, and the typecheck and tests in
+# `check` should not re-run on every edit.
+#
+# Read-only: the description is untrusted input, so it is read from the event
+# file by the script and never interpolated into a shell command here.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-description-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-description:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check PR description
+        run: node scripts/check-pr-body.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
