@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getProgram } from "@/lib/programs/server";
 import { resolveCurrentUser } from "@/lib/current-user";
 import { canAccessAdminPanel } from "@/lib/roles";
+import { helpCourseFacts } from "@/lib/programs/help-facts";
 import { getEnrolledTracks } from "@/lib/enrollment";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
@@ -60,13 +61,15 @@ export default async function HelpPage() {
   }
 
   const weeklyTracks = visibleTracks.filter((t) => t.type === "weekly");
-  const cohort = program.defaultCohort;
-  const startDate = formatCohortDate(cohort.startDate, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+  const courseFacts = helpCourseFacts(visibleTracks);
+  const startDate = courseFacts?.startDate
+    ? formatCohortDate(courseFacts.startDate, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : null;
 
   // Build instructor list from track configs — no hardcoded data.
   const instructorSet = new Map<string, { name: string; track: string }>();
@@ -140,8 +143,8 @@ export default async function HelpPage() {
             <Section id="cohort" eyebrow="Your program">
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
                 <Fact label="Program" value={program.name} />
-                <Fact label="Start date" value={startDate} />
-                <Fact label="Length" value={`${cohort.totalWeeks} weeks`} />
+                {startDate && <Fact label="Start date" value={startDate} />}
+                {courseFacts && <Fact label="Length" value={courseFacts.length} />}
                 <Fact
                   label="Your tracks"
                   value={visibleTracks.map((t) => t.shortName).join(", ") || "Not enrolled yet"}
