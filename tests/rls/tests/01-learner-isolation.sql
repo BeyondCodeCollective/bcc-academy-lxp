@@ -29,4 +29,14 @@ begin
   end loop;
   perform rlstest.as_super();
 end $$;
+-- public certificate links keep working through the lookup function, one certificate at a time
+do $$
+declare cid uuid; n bigint;
+begin
+  select certificate_id into cid from track_completions limit 1;
+  perform rlstest.as_anon();
+  select count(*) into n from public.get_certificate_by_id(cid);
+  perform rlstest.check('anon can look up one certificate by ID', n = 1, 'rows=' || n);
+  perform rlstest.as_super();
+end $$;
 rollback;
