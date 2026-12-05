@@ -8,6 +8,8 @@ import { getProgramWithOverrides, fetchDynamicProgram } from "@/lib/programs/ser
 import { createServiceClient } from "@/lib/supabase/server";
 import { getHiddenTrackSlugs } from "@/lib/programs/hidden";
 import { CoursesList } from "./courses-list";
+import { OrgTagEditor } from "./org-tag-editor";
+import { isOrg } from "@/lib/programs/org";
 import type { CourseRow, ProgramGroup } from "./courses-list";
 import { PageHeader } from "@/components/page-header";
 import { ManageMenu } from "../manage-menu";
@@ -87,6 +89,20 @@ export default async function ProgramsListPage() {
         g.active.length > 0 || (g.hidden.length > 0 && !dynamicSlugs.has(g.programSlug)),
     );
 
+  // Org tag per program (bcc or bgc). Everyone who manages a program sees it;
+  // only master can change it (enforced again in updateProgramOrgAction).
+  const { data: orgRows } = await createServiceClient()
+    .from("programs")
+    .select("slug, name, org")
+    .order("name", { ascending: true });
+  const orgTags = (orgRows ?? [])
+    .filter((r) => mayList(r.slug as string))
+    .map((r) => ({
+      slug: r.slug as string,
+      name: (r.name as string | null) ?? (r.slug as string),
+      org: isOrg(r.org) ? r.org : ("bcc" as const),
+    }));
+
   return (
     <div className="mx-auto w-full max-w-2xl px-4 sm:px-5 py-8 space-y-6">
       <div>
@@ -109,6 +125,8 @@ export default async function ProgramsListPage() {
       </div>
 
       <CoursesList groups={groups} />
+
+      <OrgTagEditor programs={orgTags} canEdit={canManageRoles(ctx.userEmail)} />
     </div>
   );
 }
