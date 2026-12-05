@@ -240,3 +240,17 @@ You are a Principal Software Engineer with 15+ years of experience building resi
 4. I want a deeper version of this task, not a bigger one.
 
 Once you lay that out, rewrite and execute the optimal approach.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `BeyondCodeCollective/bcc-academy-lxp`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
