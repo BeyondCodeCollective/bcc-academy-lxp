@@ -244,6 +244,41 @@ const CHECKLISTS: Record<string, TrackOnboarding> = {
       },
     ],
   },
+  // Catalyst Labs: AI Fundamentals, Dec 8 session. Same intake and pre-survey
+  // as Nov 19; Nov 19 learners who come back are exempt as started-course.
+  "catalyst-labs-dec8": {
+    trackSlug: "catalyst-labs-dec8",
+    cohort: "Catalyst Labs — AI Fundamentals (Dec 8)",
+    exemptIfInStartedCourse: true,
+    agreement: {
+      version: "catalyst-labs-dec8-v1",
+      timeCommitment: "The course is a single 90-minute live session.",
+    },
+    title: "Complete your pre-session materials",
+    eyebrow: "Welcome to Catalyst Labs",
+    footnote: "Anything you’ve already done is checked off automatically.",
+    completeTitle: "Thank you for completing your pre-session materials.",
+    intro:
+      "Welcome to Catalyst Labs. Finish these two steps before AI Fundamentals on Tuesday, December 8. Anything you’ve already completed is checked off automatically.",
+    items: [
+      {
+        id: "intake",
+        label: "Learner Intake Form",
+        description: "A few quick questions so we know who we’re serving.",
+        surveyType: "bcc-learner-intake",
+        kind: "survey",
+        href: "/dashboard/survey/bcc-learner-intake",
+      },
+      {
+        id: "presurvey",
+        label: "Pre-Program Survey",
+        description: "A few minutes on your background with AI, so we can meet you where you are.",
+        surveyType: "pre-survey-spring-2026",
+        kind: "survey",
+        href: "/dashboard/survey/pre-survey-spring-2026",
+      },
+    ],
+  },
   // Field Ready staff pilot, starts Nov 9. Pre-survey only: no intake, and no
   // started-course exemption (staff are not in other cohorts).
   "field-ready-staff-cohort": {

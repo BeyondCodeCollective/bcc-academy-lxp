@@ -17,7 +17,7 @@ export const CATALYST_LABS_POST_SURVEY: SurveyConfig = {
   title: "Catalyst Labs: Post-Session Survey",
   description: "Four quick questions before you go.",
   required: true,
-  appliesToTracks: ["catalyst-labs-nov19"],
+  appliesToTracks: ["catalyst-labs-nov19", "catalyst-labs-dec8"],
   opensAt: "2026-11-20T00:15:00Z", // Thu Nov 19, 7:15 PM ET
   organization: "Beyond Code Collective",
 };

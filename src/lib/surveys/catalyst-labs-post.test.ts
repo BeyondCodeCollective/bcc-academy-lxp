@@ -10,10 +10,10 @@ describe("catalyst-labs-post", () => {
     expect(schema.map((q) => q.id)).toEqual(["session_value", "apply_likelihood", "return_likelihood", "keep_change_add"]);
   });
 
-  it("is a required Catalyst survey for the Nov 19 Labs learners only", () => {
+  it("is a required Catalyst survey for the Nov 19 and Dec 8 Labs learners only", () => {
     const config = catalyst.surveys?.find((s) => s.id === CATALYST_LABS_POST_SURVEY_ID);
     expect(config?.required).toBe(true);
-    expect(config?.appliesToTracks).toEqual(["catalyst-labs-nov19"]);
+    expect(config?.appliesToTracks).toEqual(["catalyst-labs-nov19", "catalyst-labs-dec8"]);
   });
 
   it("opens 15 minutes before the Nov 19 session ends", () => {
