@@ -20,6 +20,10 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("react", async (orig) => ({ ...(await orig<typeof import("react")>()), cache: <T,>(fn: T) => fn }));
 vi.mock("@/lib/programs/hidden", () => ({ getHiddenTrackSlugs: async () => new Set<string>() }));
+const entitled = new Set<string>();
+vi.mock("@/lib/programs/override-entitlement", () => ({
+  mayUseProgramOverride: async (slug: string) => entitled.has(slug),
+}));
 
 import { getProgramByDomain, isKnownProgramHost } from "@/lib/programs";
 import { getProgram } from "@/lib/programs/server";
@@ -27,6 +31,7 @@ import { getProgram } from "@/lib/programs/server";
 beforeEach(() => {
   reqHeaders.clear();
   reqCookies.clear();
+  entitled.clear();
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
@@ -78,5 +83,20 @@ describe("getProgram resolution order", () => {
     reqHeaders.set("x-program-slug", "does-not-exist");
     reqCookies.set("program-slug", "bgc");
     expect((await getProgram()).slug).toBe("bgc");
+  });
+
+  it("an entitled program-override beats the header", async () => {
+    reqHeaders.set("host", "localhost:3000");
+    reqHeaders.set("x-program-slug", "catalyst");
+    reqCookies.set("program-override", "forte");
+    entitled.add("forte");
+    expect((await getProgram()).slug).toBe("forte");
+  });
+
+  it("ignores a program-override the user is not entitled to", async () => {
+    reqHeaders.set("host", "bccacademy.io");
+    reqHeaders.set("x-program-slug", "marketing");
+    reqCookies.set("program-override", "bgc");
+    expect((await getProgram()).slug).toBe("marketing");
   });
 });
