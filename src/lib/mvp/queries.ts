@@ -1,3 +1,4 @@
+import { getMvpDeliveryReviewReason } from "./delivery-review";
 import "server-only";
 import { loadMvpSelfPacedActive, summarizeMvpSelfPacedActive } from "./self-paced-active-server";
 import { MVP_SELF_PACED_ACTIVE_DEFINITION } from "./self-paced-active";
@@ -387,7 +388,7 @@ const prefetched = await mapLimit(candidateRows, MVP_DB_CONCURRENCY, async (row)
     let deliveryCursor: string | null = null;
     while (true) {
       let request = db.from("session_content")
-        .select("id, week_number, status, status_2, status_3")
+        .select("id, week_number, status, status_2, status_3, recording_url, recording_url_2, recording_url_3")
         .eq("track", row.courseSlug).order("id").limit(500);
       if (deliveryCursor) request = request.gt("id", deliveryCursor);
       const result = await request;
@@ -420,6 +421,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     if (overlap === null) undatedExcluded++;
     continue;
   }
+  row.deliveryReviewReason = getMvpDeliveryReviewReason(track, delivery, asOf);
   selectedRows.push(row);
   if (track?.selfPaced === true) selfPacedOfferingIds.add(row.id);
   const program = programs.find((item) => item.id === row.programId)!;

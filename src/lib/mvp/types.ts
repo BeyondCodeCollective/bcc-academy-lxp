@@ -81,6 +81,7 @@ export type MvpProgramRow = {
   activeUnavailableReason?: string | null;
   attendanceOwnershipReason?: string | null;
   missingEnrollmentReason?: string | null;
+  deliveryReviewReason?: string | null;
   attendanceReviewNote?: string | null;
   // Attendance criterion only; not a substitute for full active status.
   attendanceQualified?: MvpCount;

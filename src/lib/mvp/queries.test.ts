@@ -1455,3 +1455,25 @@ describe("Overview self-paced Active integration", () => {
     expect(result.summary.activeCoverage).toEqual({ value: 1, evaluated: 1, total: 2 });
   });
 });
+
+
+describe("recording delivery review notices", () => {
+  it("surfaces one scoped course notice without changing KPIs and clears it after confirmation", async () => {
+    db.tables.session_content[0].status = "upcoming";
+    const before = await getMvpDashboardData({ programId: "p1" });
+    db.tables.session_content[0].recording_url = "private-recording";
+    const flagged = await getMvpDashboardData({ programId: "p1" });
+    expect(flagged.summary).toEqual(before.summary);
+    expect(flagged.programs[0].status).toBe("unknown");
+    const reasons = flagged.kpiDataReview!.courses.flatMap(course => course.reasons)
+      .filter(reason => reason.message.startsWith("Delivery confirmation needed:"));
+    expect(reasons).toHaveLength(1);
+    expect(JSON.stringify(flagged)).not.toContain("private-recording");
+    const other = await getMvpDashboardData({ programId: "p2" });
+    expect(JSON.stringify(other)).not.toContain("Delivery confirmation needed:");
+    db.tables.session_content[0].status = "completed";
+    const confirmed = await getMvpDashboardData({ programId: "p1" });
+    expect(confirmed.programs[0].status).toBe("completed");
+    expect(JSON.stringify(confirmed)).not.toContain("Delivery confirmation needed:");
+  });
+});

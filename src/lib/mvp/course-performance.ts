@@ -11,6 +11,9 @@ import { MVP_MISSING_ACTIVE_POLICY_REASON, evaluateMvpActiveLearner, countMvpAct
 // rates here cover explicitly completed sessions, not every elapsed date.
 export type MvpSessionDelivery = {
   week_number: number;
+  recording_url?: string | null;
+  recording_url_2?: string | null;
+  recording_url_3?: string | null;
   status: string;
   status_2: string;
   status_3: string;

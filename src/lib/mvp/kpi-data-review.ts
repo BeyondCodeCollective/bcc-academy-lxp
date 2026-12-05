@@ -12,6 +12,7 @@ export function buildKpiDataReview(rows: readonly MvpProgramRow[], completionRea
     const reasons: Reason[] = [];
     const mappingReason = !row.courseSlug
       ? "Missing course mapping. Map this offering to its course before evaluating this metric." : null;
+    if (row.deliveryReviewReason) reasons.push({ metric: "completed", message: row.deliveryReviewReason });
     if (row.missingEnrollmentReason) reasons.push({ metric: "attendance", message: row.missingEnrollmentReason });
     if (row.attendanceOwnershipReason) reasons.push({ metric: "attendance", message: row.attendanceOwnershipReason });
     if (row.started === null && !row.attendanceOwnershipReason) reasons.push({ metric: "started", message: mappingReason ??
