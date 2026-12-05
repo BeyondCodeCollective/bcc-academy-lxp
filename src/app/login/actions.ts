@@ -5,6 +5,7 @@ import { getProgram } from "@/lib/programs/server";
 import { sendSignInEmail } from "@/lib/email";
 import { isPrivilegedEmail, isStaffEmail } from "@/lib/auth/admins";
 import { getLinkOrigin } from "@/lib/link-origin";
+import { CAPTCHA_FAILED_ERROR, isCaptchaEnforced, verifyCaptchaToken } from "@/lib/auth/hcaptcha";
 
 type SendLoginLinkResult =
   | { ok: true }
@@ -69,8 +70,9 @@ export async function sendLoginLink({
   /** Ignored. Still accepted so cached clients that send it keep working. */
   origin?: string;
   /**
-   * hCaptcha token from the form. Supabase Auth checks it on the anon OTP
-   * send once its CAPTCHA toggle is on; undefined while CAPTCHA is off.
+   * hCaptcha token from the form. On the Resend path we verify it here
+   * (Supabase never sees admin-minted links); on the OTP path Supabase checks
+   * it. Undefined while CAPTCHA is off.
    */
   captchaToken?: string;
   next?: string;
@@ -82,6 +84,23 @@ export async function sendLoginLink({
   joinTrack?: string;
 }): Promise<SendLoginLinkResult> {
   const trimmed = email.trim().toLowerCase();
+
+  // Default ON now that mail.bccacademy.io is verified in Resend, so sign-in
+  // emails come from the BCC domain. Set LOGIN_VIA_RESEND=false to force the
+  // Supabase OTP path.
+  const tryResend =
+    process.env.LOGIN_VIA_RESEND !== "false" && !!process.env.RESEND_API_KEY;
+
+  // The Resend path mints links with the service-role admin API, which
+  // Supabase's CAPTCHA check skips, so verify the token ourselves before doing
+  // any work. The token is single-use: once spent here it must not reach
+  // Supabase, so a Resend failure below does NOT fall back to OTP while
+  // captcha is enforced. Dark (no-op) when the keys are unset.
+  const captchaVerifiedHere = tryResend && isCaptchaEnforced();
+  if (captchaVerifiedHere && !(await verifyCaptchaToken(captchaToken))) {
+    return { ok: false, error: CAPTCHA_FAILED_ERROR };
+  }
+
   const redirectTo = `${await getLinkOrigin()}/auth/callback`;
   const svc = createServiceClient();
 
@@ -153,12 +172,6 @@ export async function sendLoginLink({
   callbackBase.searchParams.set("email", trimmed);
   const richRedirectTo = callbackBase.toString();
 
-  // Default ON now that mail.bccacademy.io is verified in Resend — sign-in
-  // emails come from the BCC domain. Set LOGIN_VIA_RESEND=false to force the
-  // Supabase OTP path. Safe either way: any Resend failure falls through to OTP.
-  const tryResend =
-    process.env.LOGIN_VIA_RESEND !== "false" && !!process.env.RESEND_API_KEY;
-
   if (tryResend) {
     const program = await getProgram();
     // Magic links only verify for users that already exist. A first-time
@@ -200,17 +213,22 @@ export async function sendLoginLink({
         console.log("[login] sign-in email sent via Resend");
         return { ok: true };
       } catch (emailErr) {
-        console.error("[login] sendSignInEmail failed — falling through to OTP", {
+        console.error("[login] sendSignInEmail failed", {
           email: trimmed,
           error: emailErr instanceof Error ? emailErr.message : String(emailErr),
         });
       }
     } else {
-      console.error("[login] generateLink failed — falling through to OTP", {
+      console.error("[login] generateLink failed", {
         email: trimmed,
         error: error?.message,
       });
     }
+    // Spent token: Supabase would reject it, so ask for a retry (fresh challenge).
+    if (captchaVerifiedHere) {
+      return { ok: false, error: "Couldn't send the link. Please try again." };
+    }
+    // Captcha dark: any Resend failure falls through to OTP, as before.
   }
 
   // Server-side OTP fallback.

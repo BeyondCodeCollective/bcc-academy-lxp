@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeSupabase } from "@/test-utils/supabase-mock";
 
 const mocks = vi.hoisted(() => ({
@@ -88,5 +88,65 @@ describe("sendLoginLink captcha", () => {
     await sendLoginLink({ email: "kid@example.test", captchaToken: "tok_1" });
     const arg = mocks.signInWithOtp.mock.calls[0][0] as { options: { captchaToken?: string } };
     expect(arg.options.captchaToken).toBe("tok_1");
+  });
+});
+
+describe("sendLoginLink hCaptcha server verification (Resend path)", () => {
+  const ok = { email: "kid@example.test", captchaToken: "tok" };
+  const siteverify = (success: boolean) =>
+    vi.fn(async () => new Response(JSON.stringify({ success }), { status: 200 }));
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY = "site";
+    process.env.HCAPTCHA_SECRET_KEY = "secret";
+  });
+  afterEach(() => {
+    delete process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
+    delete process.env.HCAPTCHA_SECRET_KEY;
+    vi.unstubAllGlobals();
+  });
+
+  it("passes through with no verification when keys are unset", async () => {
+    delete process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
+    delete process.env.HCAPTCHA_SECRET_KEY;
+    const f = siteverify(false);
+    vi.stubGlobal("fetch", f);
+    expect(await sendLoginLink({ email: "kid@example.test" })).toEqual({ ok: true });
+    expect(f).not.toHaveBeenCalled();
+    expect(mocks.sendSignInEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends the email after a valid token", async () => {
+    const f = siteverify(true);
+    vi.stubGlobal("fetch", f);
+    expect(await sendLoginLink(ok)).toEqual({ ok: true });
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(mocks.sendSignInEmail).toHaveBeenCalledTimes(1);
+    expect(mocks.signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid token and sends nothing", async () => {
+    vi.stubGlobal("fetch", siteverify(false));
+    const r = await sendLoginLink(ok);
+    expect(r.ok).toBe(false);
+    expect(mocks.generateLink).not.toHaveBeenCalled();
+    expect(mocks.sendSignInEmail).not.toHaveBeenCalled();
+    expect(mocks.signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it("rejects a missing token without calling hCaptcha", async () => {
+    const f = siteverify(true);
+    vi.stubGlobal("fetch", f);
+    expect((await sendLoginLink({ email: "kid@example.test" })).ok).toBe(false);
+    expect(f).not.toHaveBeenCalled();
+    expect(mocks.sendSignInEmail).not.toHaveBeenCalled();
+  });
+
+  it("errors without falling back to OTP when Resend fails after a valid token", async () => {
+    vi.stubGlobal("fetch", siteverify(true));
+    mocks.sendSignInEmail.mockRejectedValueOnce(new Error("resend down"));
+    const r = await sendLoginLink(ok);
+    expect(r.ok).toBe(false);
+    expect(mocks.signInWithOtp).not.toHaveBeenCalled();
   });
 });
