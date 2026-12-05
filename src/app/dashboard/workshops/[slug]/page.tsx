@@ -29,7 +29,7 @@ export default async function WorkshopDetailPage({
 
   // BGC-internal: deny (404) outside the BGC program (see workshops index).
   const program = await getProgram();
-  if (program.slug !== "bgc") notFound();
+  if (program.slug !== "bgc") redirect("/dashboard");
 
   const { slug } = await params;
   const workshop = getWorkshop(slug);

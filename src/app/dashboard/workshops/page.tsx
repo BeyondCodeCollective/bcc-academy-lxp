@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { redirect, notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { CatalogCard } from "@/components/catalog-card";
 import { PageHeader, Section } from "@/components/page-header";
@@ -24,7 +24,7 @@ export default async function WorkshopsIndexPage() {
   // BGC program so a staff/admin viewing Upskill Bahamas (Forte) or any other
   // program can't reach it by URL. The nav link is BGC-gated to match.
   const program = await getProgram();
-  if (program.slug !== "bgc") notFound();
+  if (program.slug !== "bgc") redirect("/dashboard");
 
   const all = getAllWorkshops();
   const upcoming = all.filter((w) => w.status === "upcoming");

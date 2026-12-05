@@ -9,7 +9,6 @@ import {
   BookOpen,
   Confetti,
   ChatsCircle,
-  Compass,
 } from "@phosphor-icons/react";
 
 type Item = {
@@ -33,7 +32,6 @@ const DESTINATIONS: Item[] = [
   { label: "Home", href: "/dashboard", hint: "Your dashboard", Icon: House },
   { label: "Workshops", href: "/dashboard/workshops", hint: "Events & recordings", Icon: Confetti },
   { label: "AI Tutor", href: "/dashboard/tutor", hint: "Ask anything", Icon: ChatsCircle },
-  { label: "Resources", href: "/dashboard/resources", hint: "Materials & contacts", Icon: Compass },
 ];
 
 const MAX_RESULTS = 30;

@@ -45,6 +45,7 @@ export function DashboardBento({
   otherCourses,
   programName,
   showTutor = false,
+  showResources = false,
   dedupeHref,
 }: {
   tracks: TrackTile[];
@@ -54,6 +55,8 @@ export function DashboardBento({
    *  used to check only the global prelaunch flag, advertising a tutor to
    *  programs that don't have one. */
   showTutor?: boolean;
+  /** Same rule as the sidebar item: only when the learner would see a resource. */
+  showResources?: boolean;
   /** A CTA already on the page (the Up-next panel). When the hero's Resume
    *  resolves to the same place, the hero hides its button — two primary
    *  buttons to one destination read as redundant. */
@@ -118,12 +121,16 @@ export function DashboardBento({
 
       {/* Utilities, demoted below a rule. The tutor tile follows the
           program's own tutor flag — same gate as the sidebar and fab. */}
+      {(showTutor || showResources) && (
       <div className="mt-14 grid gap-3 border-t border-rule pt-6 sm:grid-cols-2 sm:gap-4">
         {showTutor && (
           <QuickLink href="/dashboard/tutor" label="AI Tutor" sub="Ask anything, anytime" Icon={ChatCircle} />
         )}
-        <QuickLink href="/dashboard/resources" label="Resources" sub="Materials & contacts" Icon={BookOpen} />
+        {showResources && (
+          <QuickLink href="/dashboard/resources" label="Resources" sub="Materials & contacts" Icon={BookOpen} />
+        )}
       </div>
+      )}
     </div>
   );
 }

@@ -25,6 +25,7 @@ import { DashboardBento } from "@/components/dashboard-bento";
 import { NextUpPanel } from "@/components/next-up-panel";
 import { touchpointCandidates, resolveTouchpoint } from "@/lib/course-touchpoint";
 import { isTutorAvailable } from "@/lib/programs";
+import { programHasResources } from "@/lib/resources";
 import { MyProgressCard, type MyProgressCardProps } from "@/components/my-progress-card";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { getLearnerProgress } from "@/lib/learner-progress";
@@ -863,6 +864,7 @@ async function DashboardContent({
 
   // Bento tiles for the learner home: weekly tracks ordered started-first
   // then by length, the active one becomes the hero.
+  const showResourcesTile = await programHasResources(program.slug, [...visibleSlugs], isAdmin);
   const bentoTracks = trackStates
     .filter(({ track }) => track.type !== "single-event")
     .sort((a, b) =>
@@ -1012,6 +1014,7 @@ async function DashboardContent({
           otherCourses={bentoOtherCourses}
           programName={program.name}
           showTutor={isTutorAvailable(program)}
+          showResources={showResourcesTile}
           dedupeHref={nextUp?.href}
         />
       ) : (
