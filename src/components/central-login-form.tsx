@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check } from "@phosphor-icons/react";
 import { sendLoginLink, verifyLoginCode } from "@/app/login/actions";
+import { CAPTCHA_ERROR, useCaptcha } from "@/components/hcaptcha";
 
 // Strip a ?error=… from the URL without a navigation, so the failure banner
 // (a sibling component reading the query param) disappears the moment the user
@@ -42,6 +43,7 @@ export function CentralLoginForm({
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
   const [verifying, setVerifying] = useState(false);
+  const captcha = useCaptcha();
 
   const notEnrolled =
     noAccount ||
@@ -88,7 +90,13 @@ export function CentralLoginForm({
     // users on "Sending…" for 5–10s. Now: one short hop to Vercel,
     // server-to-server to Supabase, done.
     const next = new URLSearchParams(window.location.search).get("next") ?? undefined;
-    const result = await sendLoginLink({ email: trimmedEmail, next });
+    const captchaToken = await captcha.getToken();
+    if (captchaToken === null) {
+      setError(CAPTCHA_ERROR);
+      setLoading(false);
+      return;
+    }
+    const result = await sendLoginLink({ email: trimmedEmail, next, captchaToken });
 
     if (result.ok) {
       setSent(true);
@@ -268,6 +276,7 @@ export function CentralLoginForm({
       <p className={`text-white/40 uppercase tracking-wider ${compact ? "text-[11px]" : "text-xs"}`}>
           No password needed — we&rsquo;ll email you a link.
         </p>
+        {captcha.widget}
       </form>
     </div>
   );
