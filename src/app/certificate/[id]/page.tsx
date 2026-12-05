@@ -14,7 +14,7 @@ export default async function CertificatePage({
   const cert = await loadCertificate(id);
   if (!cert) notFound();
   const {
-    studentName, trackName, programLine, programName, orgName, primaryColor, completedDate, completedYear,
+    studentName, trackName, programLine, programName, skills, orgName, primaryColor, completedDate, completedYear,
   } = cert;
 
   return (
@@ -120,6 +120,9 @@ export default async function CertificatePage({
             </p>
             {programLine && (
               <p className="mt-1 text-sm text-neutral-500">{programLine}</p>
+            )}
+            {skills.length > 0 && (
+              <p className="mt-3 text-sm text-neutral-600">{skills.join("  ·  ")}</p>
             )}
           </div>
 
