@@ -1,5 +1,6 @@
 "use client";
 
+import { AttendanceReviewForm } from "../../attendance-reviews/review-form";
 import { useEffect, useState } from "react";
 import type { LearnerFilters } from "./learner-filters";
 import { startLearnerRequest } from "./learner-request";
@@ -56,6 +57,9 @@ function LearnerEvidenceRequest({ learnerId, filters }: { learnerId: string; fil
       <h3 className="font-semibold">{course.courseName} · {course.programName}</h3>
       <p>{{ not_evaluated: "Not evaluated", needs_check_in: "Needs Check-In", on_track: "On Track" }[course.status]}</p>
       <LearnerAttendanceHistory sessions={course.attendanceSessions} unavailableReason={course.attendanceUnavailableReason} />
+      <details><summary className="cursor-pointer font-medium">Submit or sign off on attendance evidence</summary>
+        <AttendanceReviewForm initialScope={{ programId: course.programId, courseSlug: course.courseSlug, learnerId }} />
+      </details>
       <LearnerMilestoneHistory weeks={course.weeklyMilestones} />
       <LearnerFlagEvidence checkIn={course.checkIn} />
     </section>)}

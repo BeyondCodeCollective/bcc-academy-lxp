@@ -32,7 +32,9 @@ describe("program-specific active learner evaluation", () => {
     expect(evaluateMvpActiveLearner({ kind: "single_event" }, { ...evidence, eventAttended: status }).active).toBe(status);
   });
   it("does not guess a rule for an unconfigured program", () => {
-    expect(evaluateMvpActiveLearner(null, evidence).active).toBeNull();
+    expect(evaluateMvpActiveLearner(null, evidence)).toEqual({
+      active: null, unavailableReason: "Missing approved assignment/attendance policy mapping for this offering.",
+    });
   });
   it.each([0, -1, 101, NaN])("rejects invalid configured threshold %s", (threshold) => {
     expect(() => evaluateMvpActiveLearner({ ...cohort, attendanceThreshold: threshold }, evidence)).toThrow();

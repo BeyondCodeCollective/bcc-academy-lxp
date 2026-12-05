@@ -1,19 +1,20 @@
 import "server-only";
+import { resolveAttendanceOwnership, type StampedAttendance } from "./attendance-ownership";
 import type { createServiceClient } from "@/lib/supabase/server";
 import { loadMvpAttendanceReviews } from "./attendance-review-queries";
 import { verifyMvpMissedSessions, type MvpAttendanceSessionState } from "./attendance-verification";
-import type { MvpAttendanceRecord, MvpSessionSlot } from "./milestones";
+import { calculateAttendanceMilestone, type MvpSessionSlot } from "./milestones";
 import { mapLimit, MVP_DB_CONCURRENCY } from "./concurrency";
 
 type Learner = { id: string; enrollments: { programId: string; courseSlug: string }[] };
-type Result = { attendance: { present: number; eligibleHeld: number } | null; attendanceUnavailableReason: string | null;
+type Result = { hasStartEvidence: boolean | null; attendance: { present: number; eligibleHeld: number } | null; attendanceUnavailableReason: string | null;
   attendanceSessions: MvpAttendanceSessionState[] | null };
 
 // Internal only. Both directory and schedules must come from the authorized loader.
 // Raw reviews (including eligibility basis and staff identity) never leave this layer.
 export async function loadLearnerAttendance<T extends Learner>(
   db: ReturnType<typeof createServiceClient>, directory: T[],
-  heldByOffering: ReadonlyMap<string, { slots: MvpSessionSlot[] | null; reason: string | null }>, asOf: Date,
+  heldByOffering: ReadonlyMap<string, { slots: MvpSessionSlot[] | null; startSlots?: MvpSessionSlot[] | null; reason: string | null }>, asOf: Date,
 ): Promise<Array<Omit<T, "enrollments"> & { enrollments: Array<Omit<T["enrollments"][number], keyof Result> & Result> }>> {
   const offerings = new Map<string, { programId: string; courseSlug: string; ids: Set<string> }>();
   for (const learner of directory) for (const enrollment of learner.enrollments) {
@@ -26,8 +27,8 @@ export async function loadLearnerAttendance<T extends Learner>(
     const schedule = heldByOffering.get(key);
     const byLearner = new Map<string, Result>();
     results.set(key, byLearner);
-    if (!schedule?.slots?.length) {
-      for (const id of ids) byLearner.set(id, { attendance: schedule?.slots ? { present: 0, eligibleHeld: 0 } : null,
+    if (!schedule?.slots?.length && !schedule?.startSlots?.length) {
+      for (const id of ids) byLearner.set(id, { hasStartEvidence: schedule?.startSlots == null ? null : false, attendance: schedule?.slots ? { present: 0, eligibleHeld: 0 } : null,
         attendanceSessions: schedule?.slots ? [] : null,
         attendanceUnavailableReason: schedule?.slots ? null : schedule?.reason ?? "Verified course schedule is unavailable." });
       return;
@@ -35,28 +36,39 @@ export async function loadLearnerAttendance<T extends Learner>(
     const selected = [...ids];
     for (let offset = 0; offset < selected.length; offset += 100) {
       const batch = selected.slice(offset, offset + 100);
-      const [reviews, attendance] = await Promise.all([loadMvpAttendanceReviews(db, programId, courseSlug, batch), (async () => {
-      const attendance: MvpAttendanceRecord[] = [];
+      const [reviews, attendance] = await Promise.all([schedule?.slots?.length ? loadMvpAttendanceReviews(db, programId, courseSlug, batch) : Promise.resolve([]), (async () => {
+      const attendance: StampedAttendance[] = [];
       let cursor: string | null = null;
       while (true) {
-        // Check-ins are tenant-scoped even when learner/course IDs are shared.
-        let query = db.from("attendance").select("id,student_id,track,week_number,session_number,checked_in_at")
-          .eq("program_id", programId).eq("track", courseSlug).in("student_id", batch).order("id").limit(500);
+        // Authorized roster/course only; keep stored stamps for ownership review.
+        let query = db.from("attendance").select("id,program_id,student_id,track,week_number,session_number,checked_in_at")
+          .eq("track", courseSlug).in("student_id", batch).order("id").limit(500);
         if (cursor !== null) query = query.gt("id", cursor);
         const { data, error } = await query;
         if (error || !Array.isArray(data)) throw new Error("Unable to load complete learner attendance.");
         if (!data.length) break;
         const next: unknown = data[data.length - 1].id;
         if (typeof next !== "string" || !next || (cursor !== null && next <= cursor)) throw new Error("Learner attendance pagination did not advance.");
-        attendance.push(...data as MvpAttendanceRecord[]); cursor = next;
+        attendance.push(...data as StampedAttendance[]); cursor = next;
       }
       return attendance;
       })()]);
+      const ownership = resolveAttendanceOwnership({ programId, courseSlug, learnerIds: batch, records: attendance,
+        sessions: [...(schedule?.slots ?? []), ...(schedule?.startSlots ?? [])] });
       for (const learnerId of batch) {
-        const verified = verifyMvpMissedSessions({ programId, courseSlug, learnerId, heldRequiredSessions: schedule.slots, reviews, attendance, asOf });
-        byLearner.set(learnerId, { attendanceSessions: verified.sessionStates, attendance: verified.finalizedAttendance
+        if (ownership.unavailableReason) {
+          byLearner.set(learnerId, { hasStartEvidence: null, attendance: null, attendanceSessions: null,
+            attendanceUnavailableReason: ownership.unavailableReason });
+          continue;
+        }
+        const verified = verifyMvpMissedSessions({ programId, courseSlug, learnerId, heldRequiredSessions: schedule?.slots ?? null, reviews, attendance: ownership.attendance, asOf });
+        byLearner.set(learnerId, { hasStartEvidence: calculateAttendanceMilestone({
+          learnerId, courseSlug, records: ownership.attendance, startSessions: schedule?.startSlots ?? null,
+          heldRequiredSessions: schedule?.slots ?? null,
+        }).hasStartEvidence, attendanceSessions: schedule?.slots?.length === 0 ? [] : verified.sessionStates, attendance: schedule?.slots?.length === 0 ? { present: 0, eligibleHeld: 0 } : verified.finalizedAttendance
           ? { present: verified.finalizedAttendance.attended, eligibleHeld: verified.finalizedAttendance.held } : null,
-        attendanceUnavailableReason: verified.finalizedAttendance ? null : verified.unavailableReason ?? "Verified attendance is unavailable." });
+        attendanceUnavailableReason: schedule?.slots?.length === 0 || verified.finalizedAttendance ? null
+          : (schedule?.slots == null ? schedule?.reason : null) ?? verified.unavailableReason ?? "Verified attendance is unavailable." });
       }
     }
   });

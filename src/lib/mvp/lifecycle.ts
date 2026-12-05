@@ -2,15 +2,12 @@ import { easternDayKey } from "@/lib/utils";
 import type { MvpScheduleInput } from "./schedule";
 import type { MvpProgramStatus } from "./types";
 
-// Lifecycle describes the offering, not any individual learner's completion.
-// A course past its scheduled end remains unknown until delivery is verified.
-export function resolveMvpLifecycle(
-  track: MvpScheduleInput["track"],
-  asOf: Date,
-  deliveryComplete: boolean,
-): { status: MvpProgramStatus; startDate: string | null; endDate: string | null } {
-  const unknown = { status: "unknown" as const, startDate: null, endDate: null };
-  if (!Number.isFinite(asOf.getTime())) throw new Error("Invalid lifecycle reference date.");
+// Offering dates can remain known even when KPI schedule settings are incomplete.
+export function resolveMvpOfferingDates(
+  track: Partial<Pick<NonNullable<MvpScheduleInput["track"]>,
+    "startDate" | "startDateTbd" | "selfPaced" | "weekSummaries" | "totalWeeks">> | null,
+): { startDate: string | null; endDate: string | null } {
+  const unknown = { startDate: null, endDate: null };
   if (!track || track.startDateTbd || track.selfPaced) return unknown;
   function day(value: string | undefined): string | null {
     if (!value) return null;
@@ -29,6 +26,19 @@ export function resolveMvpLifecycle(
     units.filter((unit) => !unit.label).length === track.totalWeeks &&
     new Set(units.map((unit) => unit.week)).size === units.length;
   const endDate = fullSchedule ? dated[dated.length - 1] : null;
+  return { startDate, endDate };
+}
+
+// Lifecycle describes the offering, not any individual learner's completion.
+// A course past its scheduled end remains unknown until delivery is verified.
+export function resolveMvpLifecycle(
+  track: MvpScheduleInput["track"],
+  asOf: Date,
+  deliveryComplete: boolean,
+): { status: MvpProgramStatus; startDate: string | null; endDate: string | null } {
+  if (!Number.isFinite(asOf.getTime())) throw new Error("Invalid lifecycle reference date.");
+  const { startDate, endDate } = resolveMvpOfferingDates(track);
+  if (!startDate) return { status: "unknown", startDate, endDate };
   const today = easternDayKey(asOf);
   if (startDate > today) return { status: "starting_soon", startDate, endDate };
   if (!endDate) return { status: "unknown", startDate, endDate };

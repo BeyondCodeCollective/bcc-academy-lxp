@@ -10,8 +10,9 @@ describe("separate-event evidence", () => {
     expect(eventMatchesWindow(event, { start: "2026-09-30", end: "2026-09-30" })).toBe(true);
     expect(eventMatchesWindow(event, { start: "2026-10-01", end: null })).toBe(false);
   });
-  it("does not invent ends or accept malformed dates and timezones", () => {
-    expect(eventMatchesWindow({ ...event, ends_at: null }, { start: "2026-09-01", end: null })).toBeNull();
+  it("uses a known start without inventing ends and rejects malformed dates and timezones", () => {
+    expect(eventMatchesWindow({ ...event, ends_at: null }, { start: "2026-09-01", end: null })).toBe(true);
+    expect(eventMatchesWindow({ ...event, ends_at: null }, { start: "2026-10-01", end: null })).toBeNull();
     expect(eventMatchesWindow({ ...event, timezone: "wrong" }, { start: "2026-09-01", end: null })).toBeNull();
     expect(eventMatchesWindow({ ...event, ends_at: "invalid" }, { start: "2026-09-01", end: null })).toBeNull();
   });
