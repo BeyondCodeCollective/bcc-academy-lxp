@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import * as Sentry from "@sentry/nextjs";
 
 // Admin-scoped boundary: keeps the admin shell and sends people back to the
 // admin home, not the learner dashboard the parent boundary points at.
@@ -13,6 +14,7 @@ export default function AdminError({
 }) {
   useEffect(() => {
     console.error("[admin-error]", error);
+    Sentry.captureException(error);
   }, [error]);
 
   return (

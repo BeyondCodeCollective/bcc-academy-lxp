@@ -88,6 +88,13 @@ const nextConfig: NextConfig = {
     const hcaptcha = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY
       ? " https://hcaptcha.com https://*.hcaptcha.com"
       : "";
+    // Sentry ingest host, derived from the DSN so nothing is allowlisted while
+    // error tracking is off (issue #1421).
+    let sentryIngest = "";
+    try {
+      const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
+      if (dsn) sentryIngest = ` https://${new URL(dsn).host}`;
+    } catch {}
     const cspReport = [
       "default-src 'self'",
       // *.zoom.us in script-src: the Meeting SDK lazy-loads feature modules
@@ -119,7 +126,7 @@ const nextConfig: NextConfig = {
       // google.com/g/collect (consent-mode pings) alongside
       // *.google-analytics.com — the sweep's CSP tripwire caught these
       // being dropped on most dashboard pages.
-      `connect-src 'self' https://*.supabase.co https://*.resend.com https://va.vercel-scripts.com https://*.google-analytics.com https://o4506503091847168.ingest.us.sentry.io https://zoom.us https://*.zoom.us wss://*.zoom.us https://www.eventbrite.com https://www.google.com https://www.facebook.com https://connect.facebook.net${hcaptcha}${__impeccableLiveDev}`,
+      `connect-src 'self' https://*.supabase.co https://*.resend.com https://va.vercel-scripts.com https://*.google-analytics.com${sentryIngest} https://zoom.us https://*.zoom.us wss://*.zoom.us https://www.eventbrite.com https://www.google.com https://www.facebook.com https://connect.facebook.net${hcaptcha}${__impeccableLiveDev}`,
       "report-uri /api/csp-report",
     ].join("; ");
 

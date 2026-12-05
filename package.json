@@ -21,6 +21,7 @@
     "@hcaptcha/react-hcaptcha": "^2.2.0",
     "@phosphor-icons/react": "^2.1.10",
     "@react-pdf/renderer": "^4.5.1",
+    "@sentry/nextjs": "^11.23.0",
     "@supabase/ssr": "^0.9.0",
     "@supabase/supabase-js": "^2.99.3",
     "@tailwindcss/typography": "^0.5.20",
