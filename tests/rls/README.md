@@ -26,7 +26,7 @@ alters or drops existing roles or databases.
   (in-memory sed; repo files are never modified).
 - `seed.sql`: programs A and B, S1/S2/I1/AD1 in A, S3/AD2 in B, with data in the learner tables. All `@example.test`.
 - `lib.sql`: helper schema `rlstest` (impersonation, `try()` that always rolls back, counters). Loaded by `run.sh`.
-- `tests/*.sql`: the assertion files. `01-learner-isolation.sql` checks anon and cross-learner reads. Known deliberate exposures are listed at the top of that file and reported as INFO. CI runs this suite in `.github/workflows/tests.yml`.
+- `tests/*.sql`: the assertion files. `01-learner-isolation.sql` checks anon and cross-learner reads. CI runs this suite in `.github/workflows/tests.yml`.
 
 ## Reading results
 

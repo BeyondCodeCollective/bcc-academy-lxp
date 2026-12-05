@@ -3,22 +3,17 @@
 -- in the same program (S2) or another program (S3). Own-row visibility is reported as INFO only,
 -- because some tables are legitimately staff-written and empty for the seed.
 --
--- Known, deliberate policies are reported as INFO so the suite stays green but the exposure stays visible.
--- Any NEW exposure fails. Remove an entry here once its policy is tightened.
---   track_completions: policy "Anyone can view certificates by ID" is USING (true), so every row is public.
---   attendance: policy "Students read own program attendance" lets a learner read their program's attendance.
+-- Any exposure fails.
 begin;
 do $$
-declare r record; who text; n bigint; known boolean;
+declare r record; who text; n bigint;
 begin
   -- anonymous visitors
   perform rlstest.as_anon();
   for r in select tbl from rlstest.learner order by tbl loop
     foreach who in array array['S1','S2','S3'] loop
       n := rlstest.seen(r.tbl, who);
-      known := r.tbl = 'track_completions';
-      if known and n > 0 then perform rlstest.info('KNOWN anon sees ' || who || ' rows in ' || r.tbl, 'visible=' || n);
-      else perform rlstest.check('anon sees no ' || who || ' rows in ' || r.tbl, n <= 0, 'visible=' || n); end if;
+      perform rlstest.check('anon sees no ' || who || ' rows in ' || r.tbl, n <= 0, 'visible=' || n);
     end loop;
   end loop;
   perform rlstest.as_super();
@@ -28,12 +23,20 @@ begin
   for r in select tbl from rlstest.learner order by tbl loop
     foreach who in array array['S2','S3'] loop
       n := rlstest.seen(r.tbl, who);
-      known := r.tbl = 'track_completions' or (r.tbl = 'attendance' and who = 'S2');
-      if known and n > 0 then perform rlstest.info('KNOWN S1 sees ' || who || ' rows in ' || r.tbl, 'visible=' || n);
-      else perform rlstest.check('S1 cannot see ' || who || ' rows in ' || r.tbl, n <= 0, 'visible=' || n); end if;
+      perform rlstest.check('S1 cannot see ' || who || ' rows in ' || r.tbl, n <= 0, 'visible=' || n);
     end loop;
     perform rlstest.info('S1 own rows in ' || r.tbl, 'visible=' || rlstest.seen(r.tbl, 'S1'));
   end loop;
+  perform rlstest.as_super();
+end $$;
+-- public certificate links keep working through the lookup function, one certificate at a time
+do $$
+declare cid uuid; n bigint;
+begin
+  select certificate_id into cid from track_completions limit 1;
+  perform rlstest.as_anon();
+  select count(*) into n from public.get_certificate_by_id(cid);
+  perform rlstest.check('anon can look up one certificate by ID', n = 1, 'rows=' || n);
   perform rlstest.as_super();
 end $$;
 rollback;
