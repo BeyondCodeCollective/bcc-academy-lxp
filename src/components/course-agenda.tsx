@@ -166,7 +166,7 @@ export function CourseAgenda({
     // No border/background of its own: ScheduleTabs is the bordered object,
     // and nesting a panel inside a panel drew a box inside a box.
     <div>
-      {firstUpcoming === -1 && (
+      {firstUpcoming === -1 && !showAll && (
         <p className="px-1 pb-3 text-[13px] text-ink-soft">
           Nothing is scheduled yet. Dates appear here as soon as they&apos;re set.
         </p>
