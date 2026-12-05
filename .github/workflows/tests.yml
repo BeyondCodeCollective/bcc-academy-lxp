@@ -1,0 +1,92 @@
+name: Tests
+
+# Browser end to end tests and row level security tests. Both run fully offline:
+# no GitHub secrets, no Vercel preview, no real Supabase project, no email.
+# The e2e suite talks to a local Supabase stub with fake keys and aborts any
+# non-local request. The RLS suite builds a scratch database from the migrations
+# in a throwaway Postgres service container.
+#
+# These are NOT required checks yet. Make them required after a week of green runs.
+#
+# The Supabase-backed specs under tests/smoke create users and write rows with a
+# service-role key, so they must never run against a project that holds prod data.
+# They are intentionally not wired in here.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  e2e:
+    name: e2e (local stub)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Fake values. The build inlines NEXT_PUBLIC_*, and the config starts the stub on this port.
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:54399
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: fake-anon-key
+      SUPABASE_SERVICE_ROLE_KEY: fake-service-key
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run e2e tests
+        run: pnpm exec playwright test -c playwright.local.config.ts
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: test-results/
+          retention-days: 7
+
+  rls:
+    name: rls (local Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      # Full history: setup.sh applies migrations in git first-add order.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build scratch database
+        run: tests/rls/setup.sh
+
+      - name: Run RLS assertions
+        run: tests/rls/run.sh
