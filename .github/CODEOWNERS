@@ -1,0 +1,16 @@
+# Who must review what. GitHub applies the LAST matching pattern, so the
+# general rule comes first and the stricter rules come last.
+
+# Everything: the lead engineer.
+*                                @BeyondCodeCollective
+
+# Tanesha's lane. Either owner can review changes here.
+/src/app/dashboard/admin/mvp/    @BeyondCodeCollective @tef3573
+/src/lib/mvp/                    @BeyondCodeCollective @tef3573
+
+# Always the lead engineer, wherever the change comes from.
+/supabase/migrations/            @BeyondCodeCollective
+/src/lib/auth/                   @BeyondCodeCollective
+# Next.js 16 renamed middleware.ts to proxy.ts; this is the request middleware.
+/src/proxy.ts                    @BeyondCodeCollective
+/.github/                        @BeyondCodeCollective
