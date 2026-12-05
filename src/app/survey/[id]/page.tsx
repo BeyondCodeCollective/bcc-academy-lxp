@@ -1,7 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import type { ComponentType } from "react";
-import { getProgram } from "@/lib/programs/server";
-import { getJoinablePrograms } from "@/lib/programs";
+import { getProgram, resolveHomeProgramSlug } from "@/lib/programs/server";
+import { getJoinablePrograms, getHomeProgramForTrack } from "@/lib/programs";
+import { createClient, createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { collapseCompanionSlugs } from "@/lib/enrollment";
+import { enrolledLearnerSurveyPath } from "@/lib/surveys/enrolled-redirect";
 import { PLATFORM_PUBLIC_SURVEYS } from "@/lib/surveys/platform";
 import { TextScaleToggle } from "@/components/text-scale-toggle";
 import { ReadAloudButton } from "@/components/read-aloud-button";
@@ -112,6 +115,32 @@ export default async function PublicSurveyPage({
   const authRoute = MOVED_TO_AUTHENTICATED[id];
   if (authRoute) redirect(authRoute);
   const program = await getProgram();
+
+  // A signed-in enrolled learner answers on the authenticated route, for every
+  // survey their enrollment covers: it keeps the response on their account and
+  // cohort instead of re-asking name and email.
+  if (isSupabaseConfigured()) {
+    const { data: verified } = await (await createClient()).auth.getClaims();
+    const userId = verified?.claims.sub;
+    if (userId) {
+      const { data: rows } = await createServiceClient()
+        .from("student_tracks")
+        .select("track_slug")
+        .eq("student_id", userId);
+      const trackSlugs = collapseCompanionSlugs(
+        (rows ?? []).map((r) => r.track_slug as string),
+        program.tracks,
+      );
+      const homes = new Set<string>();
+      for (const t of trackSlugs) {
+        const h = getHomeProgramForTrack(t)?.slug ?? (await resolveHomeProgramSlug(t));
+        if (h) homes.add(h);
+      }
+      const path = enrolledLearnerSurveyPath(id, homes, trackSlugs);
+      if (path) redirect(path);
+    }
+  }
+
   // Resolve from the current program first, then ANY program (so a Catalyst
   // survey link still works on the marketing apex / a different program
   // context), then platform-wide public surveys.
