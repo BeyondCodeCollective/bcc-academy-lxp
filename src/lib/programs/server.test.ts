@@ -55,6 +55,9 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("react", async (orig) => ({ ...(await orig<typeof import("react")>()), cache: <T,>(fn: T) => fn }));
 vi.mock("@/lib/programs/hidden", () => ({ getHiddenTrackSlugs: async () => hidden }));
+// Entitlement has its own tests (override-entitlement.test.ts); here the
+// override is always allowed so these stay about resolution order.
+vi.mock("@/lib/programs/override-entitlement", () => ({ mayUseProgramOverride: async () => true }));
 
 import {
   getProgram,

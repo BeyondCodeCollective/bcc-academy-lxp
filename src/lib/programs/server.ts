@@ -5,12 +5,14 @@ import type { ProgramConfig, TrackConfig, OfficeHour } from "./types";
 import { createServiceClient } from "@/lib/supabase/server";
 import { PREVIEW_COOKIE, LUNCH_LEARN_PREVIEW_SLUG } from "@/lib/auth/preview-mode";
 import { getHiddenTrackSlugs } from "@/lib/programs/hidden";
+import { mayUseProgramOverride } from "@/lib/programs/override-entitlement";
 
 /**
  * Get the current program config in a server component or server action.
  *
  * Resolution order (first match wins):
- *  1. `program-override` cookie — set by the super-admin program switcher.
+ *  1. `program-override` cookie, honored only for a program the signed-in
+ *     user is entitled to (override-entitlement.ts).
  *  2. `x-program-slug` request header — set by middleware on every request
  *     so server actions (which don't receive the original URL) can read it.
  *  3. `program-slug` cookie — fallback for requests where the header hasn't
@@ -130,8 +132,11 @@ async function resolveBaseProgram(): Promise<ProgramConfig> {
     return getProgramBySlug("catalyst");
   }
 
+  // Client-writable, so only honored for a program the user belongs to
+  // (see override-entitlement.ts). Anything else falls through to the
+  // host-derived header, same as having no override at all.
   const overrideSlug = c.get("program-override")?.value;
-  if (overrideSlug) {
+  if (overrideSlug && (await mayUseProgramOverride(overrideSlug))) {
     const resolved = await resolveSlug(overrideSlug);
     if (resolved) return resolved;
   }
