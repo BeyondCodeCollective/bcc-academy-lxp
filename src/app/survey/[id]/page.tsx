@@ -73,6 +73,8 @@ const SURVEY_COMPONENTS: Record<string, ComponentType<SurveyProps>> = {
 // instrument that replaced it rather than breaking a URL already in the wild.
 const RETIRED_SURVEY_REDIRECTS: Record<string, string> = {
   "post-survey-spring-2026": "ai-impact-survey-2026",
+  // Renamed to Field Ready Lab (#1389/#1390); staff still share the old link.
+  "beyond-the-music": "field-ready-lab",
 };
 
 // Surveys that MOVED to the authenticated route. #870 shipped the Security+
