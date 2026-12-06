@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, Check } from "@phosphor-icons/react";
+import Link from "next/link";
+import { Copy, Check, Gear } from "@phosphor-icons/react";
 import {
   hideCourseAction,
   showCourseAction,
@@ -51,6 +52,15 @@ export function CourseRowActions({
         <span className="hidden sm:inline">{copied ? "Copied" : "Join link"}</span>
         <span className="sr-only">Copy join link</span>
       </button>
+      <Link
+        href={`/dashboard/admin/programs/${trackSlug}/edit`}
+        title="Course settings"
+        className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-ink-faint transition-colors hover:bg-paper-tint hover:text-ink"
+      >
+        <Gear size={14} aria-hidden />
+        <span className="hidden sm:inline">Settings</span>
+        <span className="sr-only">Course settings</span>
+      </Link>
       <button
         type="button"
         disabled={pending}
