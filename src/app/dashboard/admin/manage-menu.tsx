@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Gear, CaretDown } from "@phosphor-icons/react";
 import { buttonClass } from "@/components/ui";
 
 import { useManageGroups } from "./manage-menu-context";
+import { pickManageAlign } from "./manage-menu-align";
 
 // One menu for every admin page. The items are filtered once on the server by
 // the same capability checks the pages use (see manage-menu-items.ts) and handed
@@ -14,8 +15,23 @@ import { useManageGroups } from "./manage-menu-context";
 export function ManageMenu() {
   const groups = useManageGroups();
   const [open, setOpen] = useState(false);
+  const [align, setAlign] = useState<"left" | "right">("left");
   const ref = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+
+  // The button sits at the left of the content on some pages and the right on
+  // others, so measure on open and hang the panel from whichever edge has room.
+  useLayoutEffect(() => {
+    if (!open || !ref.current || !panelRef.current) return;
+    setAlign(
+      pickManageAlign(
+        ref.current.getBoundingClientRect().left,
+        panelRef.current.offsetWidth,
+        document.documentElement.clientWidth,
+      ),
+    );
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -57,8 +73,9 @@ export function ManageMenu() {
         // as three short lists instead of one viewport-height tower. On phones
         // the columns stack back up and the panel scrolls within 70vh.
         <div
+          ref={panelRef}
           role="menu"
-          className="absolute right-0 z-30 mt-1.5 max-h-[70vh] w-56 overflow-y-auto rounded-lg border border-rule bg-surface-elevated shadow-lg motion-safe:animate-[fadeIn_150ms_ease-out] sm:max-h-none sm:w-max sm:max-w-[calc(100vw-2rem)] sm:overflow-hidden"
+          className={`absolute ${align === "left" ? "left-0" : "right-0"} z-30 mt-1.5 max-h-[70vh] w-56 overflow-y-auto rounded-lg border border-rule bg-surface-elevated shadow-lg motion-safe:animate-[fadeIn_150ms_ease-out] sm:max-h-none sm:w-max sm:max-w-[calc(100vw-2rem)] sm:overflow-hidden`}
         >
           <div className="flex flex-col sm:flex-row">
             {groups.map((g, gi) => (
