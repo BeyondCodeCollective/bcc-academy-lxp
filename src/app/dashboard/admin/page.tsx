@@ -7,7 +7,7 @@ import { AdminTabs } from "./admin-tabs";
 import { requireManager, allowedTrackSlugsForActor } from "./actions-shared";
 import { computeCourseSignups, loadSignups, SignupsPanel } from "./landing-signups/signups-panel";
 import type { Student } from "@/lib/types";
-import { getProgram, getProgramWithOverrides, listDynamicPrograms } from "@/lib/programs/server";
+import { getProgram, getProgramWithOverrides, listDynamicPrograms, fetchDynamicProgram } from "@/lib/programs/server";
 import type { StudentTrackRow, SurveyStatsRow, InstructorTrackRow, PublicSurveyStatsRow, BCCSurveyResponse } from "./actions";
 import { getPublicSurveyStats, getPublicSurveyCountsByType } from "./actions";
 import { canAccessAdminPanel, canManageStudents, canSwitchPrograms, canViewInsights, assignableRoles } from "@/lib/roles";
@@ -16,6 +16,7 @@ import { getProgramGrants, allowedProgramIds, allowedTrackSlugs, getGrantedProgr
 import { PLATFORM_AUTH_SURVEYS, PLATFORM_PUBLIC_SURVEYS } from "@/lib/surveys/platform";
 import { getEveryProgramConfig, getHomeProgramForTrack, getJoinablePrograms } from "@/lib/programs";
 import { getHiddenTrackSlugs } from "@/lib/programs/hidden";
+import { hiddenCoursesFor, type HiddenCourse } from "@/lib/programs/course-rows";
 import type { SurveyConfig } from "@/lib/programs/types";
 import { buildInsightsData } from "@/lib/analytics/insights-data";
 import { getLocationsData, type LocationsData } from "@/lib/admin/locations-data";
@@ -884,32 +885,28 @@ export default async function AdminPage({
   const hiddenSlugs = await hiddenSlugsPromise;
   const visibleTracks = ownTracks.filter((t) => !hiddenSlugs.has(t.slug));
 
-  // How many of THIS program's courses are hidden — drives the "every course is
-  // hidden" empty state instead of the "no program selected" picker.
+  // THIS program's hidden courses: feeds the Hidden list on the Courses tab and
+  // the "every course is hidden" empty state.
   //
   // It canNOT be derived from ownTracks/visibleTracks: getProgram() has ALREADY
-  // dropped hidden courses, so both lists arrive hidden-free and the difference
-  // is always 0 (which is also why the visibleTracks filter above is a no-op).
-  // Re-resolve the program unfiltered instead, and only when there's nothing
-  // left to show, so a normal admin home pays nothing for it.
-  //
-  // Guarded to statically-configured programs: getProgramBySlug falls back to
-  // Catalyst for an unknown slug, so an admin-created org would otherwise be
-  // told every course is hidden and handed Catalyst's count.
-  let hiddenCourseCount = 0;
-  if (
-    visibleTracks.length === 0 &&
-    getEveryProgramConfig().some((p) => p.slug === program.slug)
-  ) {
-    const unfiltered = await getProgramWithOverrides(program.slug);
-    const unfilteredOwn =
-      program.slug === "catalyst"
-        ? unfiltered.tracks.filter((t) => {
-            const home = getHomeProgramForTrack(t.slug);
-            return !home || home.slug === "catalyst";
-          })
-        : unfiltered.tracks;
-    hiddenCourseCount = unfilteredOwn.filter((t) => hiddenSlugs.has(t.slug)).length;
+  // dropped hidden courses. Re-resolve the program unfiltered instead, and only
+  // where it is shown. Static programs resolve through their config; an
+  // admin-created org through fetchDynamicProgram (getProgramBySlug would fall
+  // back to Catalyst for an unknown slug and hand back Catalyst's courses).
+  let hiddenCourses: HiddenCourse[] = [];
+  if (visibleTracks.length === 0 || (isHomeTab && canManageStudents(userRole))) {
+    const isStatic = getEveryProgramConfig().some((p) => p.slug === program.slug);
+    const full = isStatic
+      ? await getProgramWithOverrides(program.slug)
+      : await fetchDynamicProgram(program.slug);
+    if (full) {
+      hiddenCourses = hiddenCoursesFor(
+        program.slug,
+        full.tracks,
+        hiddenSlugs,
+        (slug) => getHomeProgramForTrack(slug)?.slug,
+      );
+    }
   }
 
   // A course-scoped grant confines someone to the named courses inside a
@@ -1017,7 +1014,7 @@ export default async function AdminPage({
         lunchLearnRecordings={lunchLearnRecordings}
         insightsData={insightsData}
         switchablePrograms={switchablePrograms}
-        hiddenCourseCount={hiddenCourseCount}
+        hiddenCourses={hiddenCourses}
         analyticsData={analyticsData}
         analyticsCourse={analyticsCourse}
         locationsData={locationsData}

@@ -144,7 +144,7 @@ export function CreateCourseForm({
         </button>
 
         <a
-          href="/dashboard/admin/programs"
+          href="/dashboard/admin"
           className={`${buttonClass("secondary", "md")} w-full`}
         >
           View all courses

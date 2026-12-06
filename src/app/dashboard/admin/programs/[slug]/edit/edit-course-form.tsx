@@ -249,7 +249,7 @@ export function EditCourseForm({
           {pending ? "Saving…" : "Save Changes"}
         </button>
         <a
-          href="/dashboard/admin/programs"
+          href="/dashboard/admin"
           className={`${buttonClass("secondary", "md")} flex-1`}
         >
           Back to Courses

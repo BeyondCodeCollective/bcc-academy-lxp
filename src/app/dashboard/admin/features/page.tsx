@@ -1,12 +1,14 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSessionContext } from "@/lib/auth/session";
-import { canSwitchPrograms } from "@/lib/roles";
+import { canSwitchPrograms, canManageRoles } from "@/lib/roles";
 import { createServiceClient } from "@/lib/supabase/server";
 import { FeatureToggles } from "./feature-toggles";
 import { getProgram } from "@/lib/programs/server";
 import { PageHeader } from "@/components/page-header";
 import { ManageMenu } from "../manage-menu";
+import { OrgTagEditor } from "./org-tag-editor";
+import { isOrg } from "@/lib/programs/org";
 
 const PROGRAM_LABELS: Record<string, string> = {
   catalyst:  "Catalyst",
@@ -81,6 +83,24 @@ export default async function FeaturesPage() {
     surveyTrackFlagsMap[row.track_slug as string] = row.survey_enabled as boolean;
   }
 
+  // Org tag per program (bcc or bgc). Master only: the editor is not shown to
+  // anyone else, and updateProgramOrgAction enforces it again server-side.
+  const canEditOrgs = canManageRoles(ctx.userEmail);
+  const orgTags = canEditOrgs
+    ? (
+        (
+          await svc
+            .from("programs")
+            .select("slug, name, org")
+            .order("name", { ascending: true })
+        ).data ?? []
+      ).map((r) => ({
+        slug: r.slug as string,
+        name: (r.name as string | null) ?? (r.slug as string),
+        org: isOrg(r.org) ? r.org : ("bcc" as const),
+      }))
+    : [];
+
   // Unviewed assessment count for the badge
   const { count: unviewedAssessments } = await svc
     .from("assessment_results")
@@ -134,6 +154,8 @@ export default async function FeaturesPage() {
           />
         </div>
       </section>
+
+      {canEditOrgs && <OrgTagEditor programs={orgTags} canEdit />}
     </div>
   );
 }
