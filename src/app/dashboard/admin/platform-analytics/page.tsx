@@ -23,7 +23,7 @@ export default async function PlatformAnalyticsPage({
 }) {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!isMasterEmail(ctx.userEmail)) redirect("/dashboard/admin");
+  if (!isMasterEmail(ctx.userEmail)) redirect("/dashboard/admin?notice=no-access");
 
   const { range } = await searchParams;
   const data = await getPlatformAnalytics(isRangePreset(range) ? range : "90d");

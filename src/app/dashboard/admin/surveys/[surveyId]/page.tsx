@@ -49,7 +49,7 @@ export default async function SurveyDashboardPage({
   // Admin and up: the responses themselves are scoped to the actor's program
   // server-side (resolveInsightsScope), so a program admin sees their own
   // program's answers and nobody else's.
-  if (!canViewInsights(student?.role ?? "student")) redirect("/dashboard/admin");
+  if (!canViewInsights(student?.role ?? "student")) redirect("/dashboard/admin?notice=no-access");
 
   const survey = findSurveyConfig(surveyId);
   const schema = getSurveySchema(surveyId);

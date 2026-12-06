@@ -1,6 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
-import { canManageStudents, canManageRoles } from "@/lib/roles";
+import { canManageStudents } from "@/lib/roles";
 import { PageHeader } from "@/components/page-header";
 import { getApplicationBySlug } from "@/lib/applications";
 import { ManageMenu } from "../../../manage-menu";
@@ -16,7 +16,7 @@ export default async function EditApplicationPage({
 }) {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const { slug } = await params;
   const app = await getApplicationBySlug(slug);
@@ -31,7 +31,7 @@ export default async function EditApplicationPage({
         title={`Edit ${app.title}`}
         subtitle={`Changes go live at /apply/${app.slug} as soon as you save. The link itself never changes.`}
         noWrap
-        actions={<ManageMenu isMaster={canManageRoles(ctx.userEmail)} />}
+        actions={<ManageMenu />}
       />
       <ApplicationEditor
         slug={app.slug}

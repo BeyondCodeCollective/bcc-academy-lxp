@@ -26,7 +26,7 @@ type Row = {
 export default async function CheckInPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();

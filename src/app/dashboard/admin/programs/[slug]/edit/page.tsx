@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
-import { canSwitchPrograms, canManageStudents, canManageRoles } from "@/lib/roles";
+import { canManageStudents } from "@/lib/roles";
 import { requireManager, allowedProgramSlugsForActor } from "../../../actions-shared";
 import {
   getProgram,
@@ -34,7 +34,7 @@ export default async function EditCoursePage({
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
   const role = ctx.student?.role ?? "";
-  if (!canManageStudents(role)) redirect("/dashboard/admin");
+  if (!canManageStudents(role)) redirect("/dashboard/admin?notice=no-access");
 
   // Every course is editable. Resolve the course's home program: TS-config
   // courses know their home; builder courses carry it on their track_overrides
@@ -93,7 +93,7 @@ export default async function EditCoursePage({
   return (
     <div className="mx-auto w-full max-w-2xl px-4 sm:px-5 py-8 space-y-6">
       <div>
-        <PageHeader title="Edit Course" actions={<ManageMenu isMaster={canManageRoles(ctx.userEmail)} isSuper={canSwitchPrograms(role)} />} />
+        <PageHeader title="Edit Course" actions={<ManageMenu />} />
         <p className="mt-1 text-xs text-ink-faint font-mono">
           {track.name} · {programSlug}
         </p>

@@ -2,7 +2,7 @@ import { redirect, notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { listEventOptions } from "@/lib/events-server";
 import { getSessionContext } from "@/lib/auth/session";
-import { canManageStudents, canManageRoles } from "@/lib/roles";
+import { canManageStudents } from "@/lib/roles";
 import { PageHeader } from "@/components/page-header";
 import { LandingForm } from "../landing-form";
 import type { LandingFormInitial } from "../landing-form";
@@ -34,7 +34,7 @@ export default async function EditLandingPage({
 }) {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const actor = await requireManager();
   const allowedIds = allowedProgramIdsForActor(actor);
@@ -100,7 +100,7 @@ export default async function EditLandingPage({
           actions={
             <div className="flex items-center gap-2">
               <DeleteLandingButton slug={initial.slug} />
-              <ManageMenu isMaster={canManageRoles(ctx.userEmail)} />
+              <ManageMenu />
             </div>
           }
         />

@@ -21,7 +21,7 @@ const HUB_SLUGS = ["catalyst", "atg", "beyond-code-centers"];
 export default async function LocationsPage() {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canViewInsights(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canViewInsights(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const svc = createServiceClient();
   const { data: programs } = await svc

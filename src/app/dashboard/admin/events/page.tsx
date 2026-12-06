@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
 import { getSessionContext } from "@/lib/auth/session";
-import { canManageStudents, canManageRoles } from "@/lib/roles";
+import { canManageStudents } from "@/lib/roles";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireManager, allowedProgramIdsForActor } from "@/app/dashboard/admin/actions-shared";
 import { formatEventWhen, type EventRow } from "@/lib/events";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminEventsPage() {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const allowedIds = allowedProgramIdsForActor(await requireManager());
   const svc = createServiceClient();
@@ -57,7 +57,7 @@ export default async function AdminEventsPage() {
               <Plus size={14} />
               New event
             </Link>
-            <ManageMenu isMaster={canManageRoles(ctx.userEmail)} />
+            <ManageMenu />
           </div>
         }
       />

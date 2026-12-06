@@ -22,7 +22,7 @@ export default async function PlatformHealthPage() {
   if (!ctx) redirect("/");
   // Master-only: the findings list learner emails across every program, so
   // this sits with the platform owner, not super-admins.
-  if (!isMasterEmail(ctx.userEmail)) redirect("/dashboard/admin");
+  if (!isMasterEmail(ctx.userEmail)) redirect("/dashboard/admin?notice=no-access");
 
   let findings: SentinelFinding[] | null = null;
   let dismissals: SentinelDismissal[] = [];

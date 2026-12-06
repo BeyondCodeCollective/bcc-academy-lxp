@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
-import { canManageStudents, canManageRoles } from "@/lib/roles";
+import { canManageStudents } from "@/lib/roles";
 import { PageHeader } from "@/components/page-header";
 import { getApplicationBySlug, isAccepting, rowToSubmission } from "@/lib/applications";
 import { ManageMenu } from "../../manage-menu";
@@ -19,7 +19,7 @@ export default async function ApplicationReviewPage({
 }) {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const { slug } = await params;
   const app = await getApplicationBySlug(slug);
@@ -50,7 +50,7 @@ export default async function ApplicationReviewPage({
             <Link href={`/dashboard/admin/applications/${app.slug}/edit`} className={buttonClass("secondary", "sm")}>
               Edit
             </Link>
-            <ManageMenu isMaster={canManageRoles(ctx.userEmail)} />
+            <ManageMenu />
           </div>
         }
       />

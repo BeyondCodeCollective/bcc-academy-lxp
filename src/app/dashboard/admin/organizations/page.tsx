@@ -12,7 +12,7 @@ export default async function OrganizationsPage() {
   if (!ctx) redirect("/");
   // Master tier only (see requireMaster in ./actions). Email-gated, so this is
   // the platform owner and nobody else — not even other super-admins.
-  if (!canManageRoles(ctx.userEmail)) redirect("/dashboard/admin");
+  if (!canManageRoles(ctx.userEmail)) redirect("/dashboard/admin?notice=no-access");
 
   const organizations = await listOrganizations();
 
@@ -21,7 +21,7 @@ export default async function OrganizationsPage() {
       <PageHeader
         title="Organizations"
         subtitle="Each organization gets its own courses, staff, learners, and join link. No deploy needed."
-        actions={<ManageMenu isMaster />}
+        actions={<ManageMenu />}
       />
 
       <section className="space-y-4">

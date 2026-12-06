@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
-import { canManageStudents, canManageRoles } from "@/lib/roles";
+import { canManageStudents } from "@/lib/roles";
 import { PageHeader } from "@/components/page-header";
 import { embeddedProgramSlug } from "@/lib/landing-pages";
 import { ManageMenu } from "../manage-menu";
@@ -23,7 +23,7 @@ type LandingRow = {
 export default async function LandingPagesListPage() {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   // Program admins see their own program's pages only; super-admins see
   // everything, platform (/bcc/) pages included.
@@ -62,7 +62,7 @@ export default async function LandingPagesListPage() {
               >
                 New landing page
               </Link>
-              <ManageMenu isMaster={canManageRoles(ctx.userEmail)} />
+              <ManageMenu />
             </div>
           }
         />
