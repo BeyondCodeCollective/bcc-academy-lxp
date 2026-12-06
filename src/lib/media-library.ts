@@ -42,6 +42,26 @@ export async function listLibraryPhotos(svc: Svc): Promise<LibraryPhoto[]> {
   return (data ?? []).map(rowToPhoto);
 }
 
+export const LIBRARY_PAGE_SIZE = 48;
+
+/** One page of the library for the admin grid, plus the total for paging. */
+export async function listLibraryPhotosPage(
+  svc: Svc,
+  page: number,
+): Promise<{ photos: LibraryPhoto[]; total: number; page: number; pages: number }> {
+  const { count } = await svc.from("media_library").select("id", { count: "exact", head: true });
+  const total = count ?? 0;
+  const pages = Math.max(1, Math.ceil(total / LIBRARY_PAGE_SIZE));
+  const safe = Math.min(Math.max(1, Math.floor(page) || 1), pages);
+  const from = (safe - 1) * LIBRARY_PAGE_SIZE;
+  const { data } = await svc
+    .from("media_library")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .range(from, from + LIBRARY_PAGE_SIZE - 1);
+  return { photos: (data ?? []).map(rowToPhoto), total, page: safe, pages };
+}
+
 const TAG_SCHEMA = jsonSchema<{ description: string; tags: string[] }>({
   type: "object",
   additionalProperties: false,

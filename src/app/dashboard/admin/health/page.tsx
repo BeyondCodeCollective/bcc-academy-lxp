@@ -8,6 +8,7 @@ import {
   getDismissals,
   type SentinelDismissal,
 } from "@/lib/sentinel/dismissals";
+import { describeSentinelError } from "@/lib/sentinel/describe-error";
 import { PageHeader } from "@/components/page-header";
 import { FindingsList } from "./findings-list";
 
@@ -39,7 +40,7 @@ export default async function PlatformHealthPage() {
     findings = filtered.visible;
     hiddenRows = filtered.hiddenRows;
   } catch (err) {
-    error = err instanceof Error ? err.message : String(err);
+    error = describeSentinelError(err);
   }
 
   return (

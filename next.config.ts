@@ -126,7 +126,7 @@ const nextConfig: NextConfig = {
       // google.com/g/collect (consent-mode pings) alongside
       // *.google-analytics.com — the sweep's CSP tripwire caught these
       // being dropped on most dashboard pages.
-      `connect-src 'self' https://*.supabase.co https://*.resend.com https://va.vercel-scripts.com https://*.google-analytics.com${sentryIngest} https://zoom.us https://*.zoom.us wss://*.zoom.us https://www.eventbrite.com https://www.google.com https://www.facebook.com https://connect.facebook.net${hcaptcha}${__impeccableLiveDev}`,
+      `connect-src 'self' https://*.supabase.co https://*.resend.com https://va.vercel-scripts.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com${sentryIngest} https://zoom.us https://*.zoom.us wss://*.zoom.us https://www.eventbrite.com https://www.google.com https://www.facebook.com https://connect.facebook.net${hcaptcha}${__impeccableLiveDev}`,
       "report-uri /api/csp-report",
     ].join("; ");
 
