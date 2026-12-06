@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
 import type { EngagementAnalytics, EngagementLearner, EngagementTrends } from "./actions-analytics";
-import { getEngagementTrends } from "./actions-analytics";
+import { getEngagementTrends, logLearnerReveal } from "./actions-analytics";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LearnerMaterials, WeekGrid } from "./week-grid";
 import { StatCard, type StatTrend } from "@/components/stats/stat-card";
@@ -113,6 +113,8 @@ export function AnalyticsDashboard({
   // scale), so an unfiltered wall is unusable. Match is case-insensitive across
   // both name and email.
   const [query, setQuery] = useState("");
+  // Names and emails stay collapsed until an admin asks; the reveal is logged.
+  const [revealed, setRevealed] = useState(false);
   // Track filter — "" = all tracks. A program-scoped export silently blends
   // every track together, so "export Security+ zips" came back partial with no
   // signal why. Scoping the table AND the CSV to one track fixes that at source.
@@ -236,6 +238,18 @@ export function AnalyticsDashboard({
           <h2 className={microLabel}>
             Per-learner activity ({isFiltered ? `${filtered.length} of ${learners.length}` : learners.length})
           </h2>
+          {!revealed ? (
+            <button
+              type="button"
+              onClick={() => {
+                setRevealed(true);
+                void logLearnerReveal(learners.length).catch(() => {});
+              }}
+              className={buttonClass("secondary", "sm")}
+            >
+              Show learners
+            </button>
+          ) : (
           <div className="flex flex-wrap items-center gap-2">
             {visibleCourses.length > 1 && (
               <select
@@ -266,7 +280,9 @@ export function AnalyticsDashboard({
               Export CSV · {filtered.length}
             </button>
           </div>
+          )}
         </div>
+        {revealed && (
         <DataTable
           columns={[
             "Learner",
@@ -376,6 +392,7 @@ export function AnalyticsDashboard({
             </tr>
           )}
         </DataTable>
+        )}
         <p className="text-micro leading-relaxed text-ink-faint">
           &ldquo;Engaged&rdquo; = watched a video, attended a session, or submitted work.
           Logins-over-time, time-in-platform, and video&nbsp;% watched aren&rsquo;t tracked yet

@@ -10,12 +10,19 @@ import { PageHeader } from "@/components/page-header";
 import { DataTable, buttonClass } from "@/components/ui";
 import { eventsTabs } from "../section-tabs";
 import { ManageMenu } from "../manage-menu";
+import { ArchiveToggle } from "../archive-toggle";
+import { setEventArchivedAction } from "./archive-action";
 
 export const dynamic = "force-dynamic";
 
 // Events across the programs the actor may manage, with live attendee counts.
 // Each row opens the roster.
-export default async function AdminEventsPage() {
+export default async function AdminEventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ archived?: string }>;
+}) {
+  const showArchived = (await searchParams).archived === "1";
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
   if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
@@ -24,9 +31,10 @@ export default async function AdminEventsPage() {
   const svc = createServiceClient();
   let eventsQ = svc
     .from("events")
-    .select("id, slug, title, starts_at, ends_at, timezone, location, capacity, status")
+    .select("id, slug, title, starts_at, ends_at, timezone, location, capacity, status, archived_at")
     .order("starts_at", { ascending: false })
     .limit(200);
+  if (!showArchived) eventsQ = eventsQ.is("archived_at", null);
   let attendeesQ = svc.from("event_attendees").select("event_id, status, events!inner(program_id)");
   if (allowedIds) {
     eventsQ = eventsQ.in("program_id", allowedIds);
@@ -41,10 +49,10 @@ export default async function AdminEventsPage() {
     else if (a.status === "waitlisted") c.waiting += 1;
     counts.set(a.event_id, c);
   }
-  const rows = (events ?? []) as Pick<
+  const rows = (events ?? []) as (Pick<
     EventRow,
     "id" | "slug" | "title" | "starts_at" | "ends_at" | "timezone" | "location" | "capacity" | "status"
-  >[];
+  > & { archived_at: string | null })[];
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 sm:px-5 py-8 space-y-6">
@@ -55,6 +63,12 @@ export default async function AdminEventsPage() {
         noWrap
         actions={
           <div className="flex items-center gap-2">
+            <Link
+              href={showArchived ? "/dashboard/admin/events" : "/dashboard/admin/events?archived=1"}
+              className={buttonClass("ghost", "sm")}
+            >
+              {showArchived ? "Hide archived" : "Show archived"}
+            </Link>
             <Link href="/dashboard/admin/events/new" className={buttonClass("primary", "sm")}>
               <Plus size={14} />
               New event
@@ -69,7 +83,7 @@ export default async function AdminEventsPage() {
           No events yet for this program. Create one and share its public link.
         </p>
       ) : (
-        <DataTable columns={["Event", "When", { label: "Attendees", align: "right" }, "Status"]}>
+        <DataTable columns={["Event", "When", { label: "Attendees", align: "right" }, "Status", ""]}>
           {rows.map((e) => {
             const c = counts.get(e.id) ?? { seated: 0, waiting: 0 };
             return (
@@ -90,8 +104,11 @@ export default async function AdminEventsPage() {
                 </td>
                 <td className="px-4 py-3 align-top">
                   <span className="inline-flex items-center rounded-full bg-paper-tint px-2 py-0.5 text-micro font-semibold text-ink-soft">
-                    {e.status}
+                    {e.archived_at ? "archived" : e.status}
                   </span>
+                </td>
+                <td className="px-4 py-3 align-top text-right">
+                  <ArchiveToggle archived={!!e.archived_at} action={setEventArchivedAction.bind(null, e.id)} />
                 </td>
               </tr>
             );

@@ -27,7 +27,7 @@ export default async function EventsIndexPage() {
   const programId = allPrograms ? null : await getProgramId();
   const svc = createServiceClient();
   const since = listedSince();
-  let eventsQ = svc.from("events").select(EVENT_COLUMNS).eq("status", "open").gte("starts_at", since);
+  let eventsQ = svc.from("events").select(EVENT_COLUMNS).eq("status", "open").is("archived_at", null).gte("starts_at", since);
   let seatsQ = svc
     .from("event_attendees")
     .select("event_id, events!inner(program_id, status)")
@@ -46,7 +46,7 @@ export default async function EventsIndexPage() {
   const rows = (events ?? []) as EventRow[];
   // A landing page that hosts the event is the page to send parents to.
   const { data: landings } = rows.length
-    ? await svc.from("landing_pages").select("slug, event_slug, programs(slug)").eq("published", true).in("event_slug", rows.map((e) => e.slug))
+    ? await svc.from("landing_pages").select("slug, event_slug, programs(slug)").eq("published", true).is("archived_at", null).in("event_slug", rows.map((e) => e.slug))
     : { data: [] };
   const landingFor = new Map<string, string>();
   for (const l of (landings ?? []) as unknown as { slug: string; event_slug: string; programs: unknown }[]) {

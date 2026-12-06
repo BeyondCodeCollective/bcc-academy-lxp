@@ -1,7 +1,7 @@
 "use server";
 
 import { getStaffCohortSlugs, isLearnerOnCourse } from "@/lib/programs/staff-cohort";
-import { requireCapability } from "./actions-shared";
+import { requireCapability, logAdminAccess } from "./actions-shared";
 import { getProgram, getProgramWithOverrides } from "@/lib/programs/server";
 import { resolveProgramScope } from "@/lib/programs/scope";
 import { getHiddenTrackSlugs } from "@/lib/programs/hidden";
@@ -664,4 +664,23 @@ export async function getEngagementTrends(
     attended: delta(aCur, aPrev),
     submitted: delta(sCur, sPrev),
   };
+}
+
+/**
+ * Audit trail for revealing the Engagement per-learner table (names and
+ * emails). The table starts collapsed; opening it writes one `view` row, the
+ * same trail exports leave in admin_access_log. Scoped to the program the
+ * page is showing, never one the caller posted.
+ */
+export async function logLearnerReveal(rowCount: number): Promise<void> {
+  const { svc, userId } = await requireCapability("view_insights");
+  const program = await getProgram();
+  const scope = await resolveProgramScope(program.slug);
+  logAdminAccess(svc, {
+    actorUserId: userId,
+    programId: scope.ids[0] ?? null,
+    action: "view",
+    resource: "engagement_learners",
+    rowCount: Number.isFinite(rowCount) ? Math.max(0, Math.floor(rowCount)) : 0,
+  });
 }

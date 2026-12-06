@@ -6,6 +6,8 @@ import { canManageStudents } from "@/lib/roles";
 import { PageHeader } from "@/components/page-header";
 import { embeddedProgramSlug } from "@/lib/landing-pages";
 import { ManageMenu } from "../manage-menu";
+import { ArchiveToggle } from "../archive-toggle";
+import { setLandingArchivedAction } from "./actions";
 import { requireManager, allowedProgramIdsForActor } from "../actions-shared";
 import { buttonClass, DataTable } from "@/components/ui";
 
@@ -16,11 +18,17 @@ type LandingRow = {
   published: boolean;
   headline: string;
   updated_at: string;
+  archived_at: string | null;
   /** Owning program, joined — its slug is the page's URL brand segment. */
   programs: unknown;
 };
 
-export default async function LandingPagesListPage() {
+export default async function LandingPagesListPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ archived?: string }>;
+}) {
+  const showArchived = (await searchParams).archived === "1";
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
   if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
@@ -32,19 +40,22 @@ export default async function LandingPagesListPage() {
   const svc = createServiceClient();
   let query = svc
     .from("landing_pages")
-    .select("slug, published, headline, updated_at, programs(slug)")
+    .select("slug, published, headline, updated_at, archived_at, programs(slug)")
     .order("updated_at", { ascending: false });
   if (allowedIds !== null) query = query.in("program_id", allowedIds);
+  if (!showArchived) query = query.is("archived_at", null);
   const { data } = await query;
   const rows = (data ?? []) as LandingRow[];
   // Published and drafts answer different questions — "what is live right now"
   // versus "what am I still working on". Interleaved by updated_at they had to
   // be picked apart by eye every time. Each group stays newest-first.
-  const published = rows.filter((r) => r.published);
-  const drafts = rows.filter((r) => !r.published);
+  const archived = rows.filter((r) => r.archived_at);
+  const published = rows.filter((r) => !r.archived_at && r.published);
+  const drafts = rows.filter((r) => !r.archived_at && !r.published);
   const groups = [
     { label: "Published", rows: published, hint: "live on the public site" },
     { label: "Drafts", rows: drafts, hint: "not reachable until published" },
+    { label: "Archived", rows: archived, hint: "hidden everywhere until restored" },
   ].filter((g) => g.rows.length > 0);
 
   return (
@@ -56,6 +67,12 @@ export default async function LandingPagesListPage() {
           noWrap
           actions={
             <div className="flex items-center gap-2">
+              <Link
+                href={showArchived ? "/dashboard/admin/landing" : "/dashboard/admin/landing?archived=1"}
+                className={`${buttonClass("ghost", "md")} shrink-0`}
+              >
+                {showArchived ? "Hide archived" : "Show archived"}
+              </Link>
               <Link
                 href="/dashboard/admin/landing/new"
                 className={`${buttonClass("primary", "md")} shrink-0`}
@@ -118,12 +135,15 @@ export default async function LandingPagesListPage() {
                 )}
               </td>
               <td className="px-4 py-3 align-top text-right">
-                <Link
-                  href={`/dashboard/admin/landing/${r.slug}`}
-                  className={buttonClass("secondary", "sm")}
-                >
-                  Edit
-                </Link>
+                <div className="flex items-center justify-end gap-1">
+                  <Link
+                    href={`/dashboard/admin/landing/${r.slug}`}
+                    className={buttonClass("secondary", "sm")}
+                  >
+                    Edit
+                  </Link>
+                  <ArchiveToggle archived={!!r.archived_at} action={setLandingArchivedAction.bind(null, r.slug)} />
+                </div>
               </td>
             </tr>
                 ))}
