@@ -66,7 +66,7 @@ export default async function LandingPagesListPage({
           subtitle="Marketing landing pages. A page owned by a program is served from /<program>/<slug>; the rest sit at /bcc/<slug>. Changes go live with no code deploy."
           noWrap
           actions={
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Link
                 href={showArchived ? "/dashboard/admin/landing" : "/dashboard/admin/landing?archived=1"}
                 className={`${buttonClass("ghost", "md")} shrink-0`}

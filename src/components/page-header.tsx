@@ -78,7 +78,7 @@ export function PageHeader({
           )}
         </div>
       </div>
-      {actions && <div className="relative flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="relative flex max-w-full shrink-0 items-center gap-2">{actions}</div>}
     </header>
   );
 }
