@@ -72,7 +72,7 @@ export function UserMenu({
   const handleSwitchProgram = (slug: string) => {
     if (slug === currentProgramSlug) return;
     if (slug === "__bcc_surveys__") {
-      window.location.href = "/dashboard/admin/surveys";
+      window.location.href = "/dashboard/admin?tab=insights";
       return;
     }
     document.cookie = `program-override=${slug}; path=/; max-age=86400`;

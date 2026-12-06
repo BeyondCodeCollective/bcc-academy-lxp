@@ -31,7 +31,7 @@ export default async function SurveyDashboardPage({
   if (!isSupabaseConfigured()) redirect("/dashboard");
   const { surveyId } = await params;
   const { returnTo, returnLabel, trackSlug } = await searchParams;
-  const backHref = returnTo ? decodeURIComponent(returnTo) : "/dashboard/admin/surveys";
+  const backHref = returnTo ? decodeURIComponent(returnTo) : "/dashboard/admin?tab=insights";
   // BackLink draws its own arrow, so the label is plain text.
   const backLabel = returnLabel ? decodeURIComponent(returnLabel) : "All surveys";
 
