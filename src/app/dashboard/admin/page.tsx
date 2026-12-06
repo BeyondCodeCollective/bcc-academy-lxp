@@ -697,6 +697,7 @@ export default async function AdminPage({
     // Which tracks the survey is FOR — those always list it, even at zero
     // responses, so an admin can watch a fresh survey fill in.
     appliesToTracks: s.appliesToTracks,
+    appliesToPrograms: s.appliesToPrograms,
   }));
 
   // Public surveys tied to a track (e.g. network-plus-post → Network+).
@@ -922,6 +923,24 @@ export default async function AdminPage({
     ? grantScopedTracks.filter((t) => myInstructorTracks.includes(t.slug))
     : grantScopedTracks;
 
+  // One row per course on Analytics > Surveys: how many surveys it carries and
+  // whether any need a login. Same assignment rule as the course Surveys tab
+  // (a survey lists under the courses or programs it names), plus the public
+  // surveys the course config lists. Counts come from the live course records.
+  const courseSurveySummary = tracks.map((t) => {
+    const home = t.companionOf ?? t.slug;
+    const authCount = surveyConfigs.filter((sv) => {
+      if (sv.skipForTracks?.includes(home)) return false;
+      if (!sv.appliesToTracks?.length && !sv.appliesToPrograms?.length) return false;
+      return (
+        (sv.appliesToTracks ?? []).some((x) => x === t.slug || x === home) ||
+        (sv.appliesToPrograms ?? []).includes(program.slug)
+      );
+    }).length;
+    const publicCount = program.tracks.find((x) => x.slug === t.slug)?.publicSurveys?.length ?? 0;
+    return { slug: t.slug, name: t.name, surveyCount: authCount + publicCount, loginRequired: authCount > 0 };
+  });
+
   // Instructors see only the PEOPLE in their own courses, not the whole
   // program roster. Without this, the People and Attendance tabs listed every
   // student in the program (tracks were scoped above, students weren't).
@@ -1003,6 +1022,7 @@ export default async function AdminPage({
         instructorTracks={instructorTracks}
         programSlug={program.slug}
         surveyConfigs={surveyConfigs}
+        courseSurveySummary={courseSurveySummary}
         trackPublicSurveys={trackPublicSurveys}
         trackAnsweredSurveyIds={trackAnsweredSurveyIds}
         trackEnrolledCount={trackEnrolledCount}

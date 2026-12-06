@@ -32,6 +32,7 @@ import type { CourseContent } from "@/lib/admin/course-content";
 import { AnalyticsTab } from "./analytics-tab";
 import { CourseProgressTab } from "./course-progress-tab";
 import { InsightsTab } from "./insights-tab";
+import type { CourseSurveyRow } from "./course-survey-links";
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -43,6 +44,7 @@ export function AdminTabs({
   instructorTracks: initialInstructorTracks = [],
   programSlug: initialProgramSlug,
   surveyConfigs,
+  courseSurveySummary,
   trackPublicSurveys = [],
   userRole = "admin",
   isMaster = false,
@@ -89,6 +91,7 @@ export function AdminTabs({
     appliesToTracks?: string[];
     appliesToPrograms?: string[];
   }[];
+  courseSurveySummary: CourseSurveyRow[];
   trackPublicSurveys?: { id: string; title: string; count: number }[];
   userRole?: string;
   isMaster?: boolean;
@@ -812,8 +815,7 @@ export function AdminTabs({
           insightsData={insightsData}
           isManager={isManager}
           userRole={userRole}
-          programSlug={programSlug}
-          surveyConfigs={surveyConfigs}
+          courseSurveySummary={courseSurveySummary}
         />
       )}
       </div>
