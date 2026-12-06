@@ -18,7 +18,7 @@ vi.mock("@/lib/auth/preview-mode", () => ({ isPreviewingAsStudent: mocks.preview
 vi.mock("@/lib/supabase/server", () => ({ createServiceClient: mocks.client,
   createClient: async () => ({ ...mocks.client(), auth: { getUser: async () => ({ data: { user: { id: "actor" } }, error: null }) } }),
 }));
-import { getMvpLearnersData, getMvpLearnerFilterOptions, getMvpLearnerEvidence } from "./learner-queries";
+import { getMvpLearnersData, getMvpLearnerFilterOptions, getMvpLearnerEvidence, clearLearnerEvaluationCache } from "./learner-queries";
 import { loadMvpLearnerEvidence } from "@/app/dashboard/admin/mvp/learner-evidence-actions";
 import { searchMvpLearners } from "@/app/dashboard/admin/mvp/learner-actions";
 
@@ -33,7 +33,10 @@ let ignoreDeliveryCursor: boolean;
 let failDeliveryAfter: number;
 let ignoreAttendanceCursor: boolean;
 let failAttendanceAfter: number;
+// Tests that change fixtures mid-test need a cold cache; the cache itself has its own tests.
+const freshLearners = (...args: Parameters<typeof getMvpLearnersData>) => { clearLearnerEvaluationCache(); return getMvpLearnersData(...args); };
 beforeEach(() => {
+  clearLearnerEvaluationCache();
   vi.clearAllMocks();
   mocks.session.mockResolvedValue({ userId: "actor", student: { role: "admin" } });
   mocks.preview.mockResolvedValue(false);
@@ -90,17 +93,17 @@ describe("Learners loader access boundary", () => {
   };
   it("reads an unset last-session offset as 0, like the rest of the platform, instead of an unknown schedule", async () => {
     seedSummary();
-    const withZero = await getMvpLearnersData({ pageSize: "10" });
+    const withZero = await freshLearners({ pageSize: "10" });
     tables.track_overrides = tables.track_overrides.map(row => ({ ...row, last_session_day_offset: null }));
-    const withNull = await getMvpLearnersData({ pageSize: "10" });
+    const withNull = await freshLearners({ pageSize: "10" });
     expect({ ...withNull.summary, asOf: null }).toEqual({ ...withZero.summary, asOf: null });
     expect(withNull.summary.sessionsHeldUnavailableReason).toBeNull();
   });
   it("summarizes the full matching population before pagination without multiplying sessions by learners", async () => {
     seedSummary();
-    const first = await getMvpLearnersData({ pageSize: "10" });
+    const first = await freshLearners({ pageSize: "10" });
     requests = [];
-    const last = await getMvpLearnersData({ page: "3", pageSize: "10", sortOrder: "desc" });
+    const last = await freshLearners({ page: "3", pageSize: "10", sortOrder: "desc" });
     for (const result of [first, last]) expect(result.summary).toMatchObject({ totalEnrolled: 26, sessionsHeld: 3, sessionsHeldUnavailableReason: null });
     expect(first.directory).toHaveLength(10);
     expect(last.directory).toHaveLength(6);
@@ -120,18 +123,18 @@ describe("Learners loader access boundary", () => {
     tables.submissions = Array.from({ length: 26 }, (_, i) => ({ id: `submission-${String(i).padStart(2, "0")}`,
       student_id: `s${String(i).padStart(2, "0")}`, program_id: "p1", track_slug: "a", week_number: 1, submitted_at: "2000-01-02T12:00:00Z" }));
     tables.reflections = tables.submissions.slice(0, 13).map(row => ({ ...row, id: `reflection-${row.id}` }));
-    const first = await getMvpLearnersData({ pageSize: "10" });
+    const first = await freshLearners({ pageSize: "10" });
     requests = [];
-    const last = await getMvpLearnersData({ page: "3", pageSize: "10", sortOrder: "desc" });
+    const last = await freshLearners({ page: "3", pageSize: "10", sortOrder: "desc" });
     expect(first.weeklyMilestones).toEqual({ state: "ready", rows: [{ programId: "p1", courseSlug: "a", weekNumber: 1,
       total: 26, submissions: 26, reflections: 13, markedWatched: 0 }] });
     expect(last.weeklyMilestones).toEqual(first.weeklyMilestones);
     requests = [];
-    expect((await getMvpLearnersData({ search: "Learner00" })).weeklyMilestones).toEqual({ state: "suppressed" });
+    expect((await freshLearners({ search: "Learner00" })).weeklyMilestones).toEqual({ state: "suppressed" });
     requests = [];
-    expect((await getMvpLearnersData({ programId: "p1", courseSlug: "b" })).weeklyMilestones).toEqual({ state: "empty" });
+    expect((await freshLearners({ programId: "p1", courseSlug: "b" })).weeklyMilestones).toEqual({ state: "empty" });
     requests = [];
-    expect((await getMvpLearnersData({ search: "No match" })).weeklyMilestones).toEqual({ state: "empty" });
+    expect((await freshLearners({ search: "No match" })).weeklyMilestones).toEqual({ state: "empty" });
   });
   it("filters live attendance counts before pagination and scopes evidence to the selected offering", async () => {
     seedSummary(); signInSuperAdmin();
@@ -506,7 +509,7 @@ describe("Learners loader access boundary", () => {
     requests = [];
     for (const params of [{ programId: "p2" }, { programId: "p1", courseSlug: "b" }]) {
       await expect(getMvpLearnerEvidence("s00", params)).rejects.toThrow();
-      await expect(getMvpLearnersData(params)).rejects.toThrow();
+      await expect(freshLearners(params)).rejects.toThrow();
     }
     expect(requests).not.toContain("student_tracks");
     expectNoActivityReads();
@@ -534,12 +537,13 @@ describe("Learners loader access boundary", () => {
   it("filters supported check-in statuses before pagination with accurate learner and summary counts", async () => {
     seedAttendance();
     tables.mvp_attendance_reviews[0].outcome = "absent";
-    const result = await getMvpLearnersData({ status: "needs_check_in", page: "2", pageSize: "10" });
+    const result = await freshLearners({ status: "needs_check_in", page: "2", pageSize: "10" });
     expect(result.pagination).toMatchObject({ totalMatching: 1, page: 1 });
     expect(result.summary.totalEnrolled).toBe(1);
     expect(result.summary.needsCheckIn).toBe(1);
     expect(result.summary.sessionsHeld).toBe(2);
-    expect(requests.filter(table => table === "session_content")).toHaveLength(10);
+    // One batched, cursor-paginated read for all courses (server cap of 1 row per page, plus the empty last page).
+    expect(requests.filter(table => table === "session_content")).toHaveLength(9);
     expect(result.directory[0].enrollments.map(row => row.courseSlug)).toEqual(["a"]);
     expect(result.directory[0].enrollments[0].checkIn.attentionFlags[0].reason).toBe("missed_sessions");
     expect(result.directory[0].enrollments[0].checkIn.attentionFlags[0]).toMatchObject({ learnerId: "s00", programId: "p1", courseSlug: "a",
@@ -548,9 +552,9 @@ describe("Learners loader access boundary", () => {
       ] } });
     expect(JSON.stringify(result)).not.toContain("PRIVATE");
     requests = [];
-    expect((await getMvpLearnersData({ status: "on_track" })).pagination.totalMatching).toBe(0);
+    expect((await freshLearners({ status: "on_track" })).pagination.totalMatching).toBe(0);
     requests = [];
-    const unknown = await getMvpLearnersData({ status: "not_evaluated", page: "3", pageSize: "10" });
+    const unknown = await freshLearners({ status: "not_evaluated", page: "3", pageSize: "10" });
     expect(unknown.pagination.totalMatching).toBe(26);
     expect(unknown.directory).toHaveLength(6);
   });
@@ -563,26 +567,26 @@ describe("Learners loader access boundary", () => {
     })));
     for (const params of [{ page: "1", pageSize: "10" }, { page: "3", pageSize: "10" }, { sortOrder: "desc", pageSize: "25" }]) {
       requests = [];
-      const result = await getMvpLearnersData(params);
+      const result = await freshLearners(params);
       expect(result.summary).toMatchObject({ totalEnrolled: 26, needsCheckIn: 2 });
       expect(result.directory.length).toBeLessThanOrEqual(Number(params.pageSize));
     }
     requests = [];
-    expect((await getMvpLearnersData({ search: "Learner25" })).summary.needsCheckIn).toBe(1);
+    expect((await freshLearners({ search: "Learner25" })).summary.needsCheckIn).toBe(1);
     requests = [];
-    expect((await getMvpLearnersData({ search: "Learner01" })).summary.needsCheckIn).toBe(0);
+    expect((await freshLearners({ search: "Learner01" })).summary.needsCheckIn).toBe(0);
     requests = [];
-    expect((await getMvpLearnersData({ status: "not_evaluated" })).summary.needsCheckIn).toBe(0);
+    expect((await freshLearners({ status: "not_evaluated" })).summary.needsCheckIn).toBe(0);
     requests = [];
-    const flagged = await getMvpLearnersData({ status: "needs_check_in" });
+    const flagged = await freshLearners({ status: "needs_check_in" });
     expect(flagged.summary.needsCheckIn).toBe(flagged.pagination.totalMatching);
     requests = [];
-    expect((await getMvpLearnersData({ search: "No match" })).summary.needsCheckIn).toBe(0);
+    expect((await freshLearners({ search: "No match" })).summary.needsCheckIn).toBe(0);
   });
   it("keeps mismatched ownership unresolved without counting foreign evidence as presence", async () => {
     seedAttendance();
     tables.attendance = [{ id: "foreign", program_id: "p2", student_id: "s00", track: "a", week_number: 2, session_number: 1, checked_in_at: null }];
-    const result = await getMvpLearnersData({ search: "Learner00" });
+    const result = await freshLearners({ search: "Learner00" });
     expect(result.directory[0].enrollments[0].attendance).toBeNull();
     expect(result.directory[0].enrollments[0].attendanceUnavailableReason).toContain("Historical attendance");
     expect(result.directory[0].enrollments[0].attendanceSessions).toBeNull();
@@ -594,7 +598,7 @@ describe("Learners loader access boundary", () => {
     tables.student_tracks.push({ ...tables.student_tracks[0], id: "p2enrollment", program_id: "p2" });
     tables.session_content.push(...tables.session_content.filter(row => row.track === "a").map(row => ({ ...row,
       id: `p2${row.id}`, program_id: "p2", status: "upcoming" })));
-    const result = await getMvpLearnersData({ search: "Learner00" });
+    const result = await freshLearners({ search: "Learner00" });
     expect(result.summary.sessionsHeld).toBe(3);
     const foreign = result.directory[0].enrollments.find(e => e.programId === "p2")!;
     expect(foreign.attendance).toEqual({ present: 0, eligibleHeld: 0 });
@@ -605,7 +609,7 @@ describe("Learners loader access boundary", () => {
     if (!localFallback) tables.track_overrides.push({ ...tables.track_overrides[0], id: "owner", program_id: "p2" });
     tables.session_content.push(...tables.session_content.filter(row => row.track === "a").map(row => ({ ...row,
       id: `p2${row.id}`, program_id: "p2", status: "upcoming" })));
-    const result = await getMvpLearnersData({ programId: "p1", courseSlug: "a" });
+    const result = await freshLearners({ programId: "p1", courseSlug: "a" });
     expect(result.summary.sessionsHeld).toBe(localFallback ? 2 : 0);
   });
   it.each(["excused", "not_eligible"])("excludes %s while preserving private attendance states and unknown ratios", async state => {
@@ -613,7 +617,7 @@ describe("Learners loader access boundary", () => {
     tables.mvp_attendance_reviews[1].outcome = state === "excused" ? "excused" : "unknown";
     if (state === "not_eligible") tables.mvp_attendance_reviews[1].eligibility = "not_eligible";
     tables.mvp_attendance_reviews = tables.mvp_attendance_reviews.filter(row => row.track_slug !== "b");
-    const result = await getMvpLearnersData({ search: "Learner00" });
+    const result = await freshLearners({ search: "Learner00" });
     const [a, b] = result.directory[0].enrollments;
     expect(a.attendanceSessions).toEqual([
       { weekNumber: 1, sessionNumber: 1, state: "verified_present" },
@@ -627,7 +631,7 @@ describe("Learners loader access boundary", () => {
   });
   it("returns separate verified course ratios using complete reviews, excluding future, optional, and upcoming sessions", async () => {
     seedAttendance();
-    const result = await getMvpLearnersData({ search: "Learner00" });
+    const result = await freshLearners({ search: "Learner00" });
     expect(result.directory[0].enrollments.map(row => row.attendance)).toEqual([{ present: 1, eligibleHeld: 2 }, { present: 1, eligibleHeld: 1 }]);
     expect(JSON.stringify(result)).not.toContain("PRIVATE");
     expect(result.directory[0].enrollments.every(row => row.attendanceUnavailableReason === null)).toBe(true);
@@ -640,7 +644,7 @@ describe("Learners loader access boundary", () => {
     if (kind === "unknown") review.eligibility = "unknown";
     if (kind === "duplicate") tables.mvp_attendance_reviews.push({ ...review, id: "zduplicate" });
     if (kind === "future-review") review.recorded_at = "2999-01-01T00:00:00Z";
-    const result = await getMvpLearnersData({ search: "Learner00" });
+    const result = await freshLearners({ search: "Learner00" });
     expect(result.directory[0].enrollments[0].attendance).toBeNull();
     expect(result.directory[0].enrollments[0].attendanceUnavailableReason).toBeTruthy();
     expect(result.directory[0].enrollments[1].attendance).toEqual({ present: 1, eligibleHeld: 1 });
@@ -651,10 +655,10 @@ describe("Learners loader access boundary", () => {
     tables.mvp_attendance_reviews.push({ ...review, id: "zcorrection", revision: 2, outcome: "present" });
     tables.mvp_attendance_reviews.push({ ...review, id: "zzprivate", program_id: "p2", revision: 99 });
     tables.attendance = [{ id: "other", program_id: "p1", student_id: "other", track: "a", week_number: 2, session_number: 1, checked_in_at: null }];
-    const result = await getMvpLearnersData({ search: "Learner00" });
+    const result = await freshLearners({ search: "Learner00" });
     expect(result.directory[0].enrollments[0].attendance).toEqual({ present: 2, eligibleHeld: 2 });
     requests = [];
-    const page = await getMvpLearnersData({ page: "3", pageSize: "10" });
+    const page = await freshLearners({ page: "3", pageSize: "10" });
     expect(page.directory.every(learner => learner.enrollments.every(row => row.attendance === null))).toBe(true);
   });
   it("preserves the delivery reason and start evidence until held sessions can be evaluated", async () => {
@@ -663,7 +667,7 @@ describe("Learners loader access boundary", () => {
     const delivery = tables.session_content.find(row => row.id === "a2")!;
     delivery.status = null;
     const reason = "Past required sessions have missing or conflicting delivery status.";
-    const result = await getMvpLearnersData({ search: "Learner00" });
+    const result = await freshLearners({ search: "Learner00" });
     expect(result.directory[0].enrollments[0]).toMatchObject({
       hasStartEvidence: true, attendance: null, attendanceSessions: null, attendanceUnavailableReason: reason,
     });
@@ -673,7 +677,7 @@ describe("Learners loader access boundary", () => {
     expect(evidence?.enrollments[0]).toMatchObject({ hasStartEvidence: true, attendanceUnavailableReason: reason });
     delivery.status = "completed";
     requests = [];
-    const refreshed = await getMvpLearnersData({ search: "Learner00" });
+    const refreshed = await freshLearners({ search: "Learner00" });
     expect(refreshed.directory[0].enrollments[0]).toMatchObject({
       hasStartEvidence: true, attendance: { present: 1, eligibleHeld: 2 }, attendanceUnavailableReason: null,
     });
@@ -681,39 +685,70 @@ describe("Learners loader access boundary", () => {
   it("returns known zero held sessions while still checking recorded start evidence", async () => {
     seedAttendance();
     tables.session_content.forEach(row => { row.status = "upcoming"; });
-    const result = await getMvpLearnersData({ search: "Learner00" });
+    const result = await freshLearners({ search: "Learner00" });
     expect(result.directory[0].enrollments[0].attendance).toEqual({ present: 0, eligibleHeld: 0 });
     expect(requests).toContain("attendance");
     expect(requests).not.toContain("mvp_attendance_reviews");
   });
   it.each(["attendance", "mvp_attendance_reviews"])("fails closed on %s read errors", async source => {
     seedAttendance(); failure = source;
-    await expect(getMvpLearnersData({ search: "Learner00" })).rejects.toThrow("Unable to load complete");
+    await expect(freshLearners({ search: "Learner00" })).rejects.toThrow("Unable to load complete");
   });
   it("finds conflicting check-ins on later pages and rejects partial or stalled attendance reads", async () => {
     seedAttendance();
     tables.attendance = [1, 2].map(week_number => ({ id: `check${week_number}`, program_id: "p1", student_id: "s00", track: "a", week_number, session_number: 1, checked_in_at: null }));
-    const result = await getMvpLearnersData({ search: "Learner00" });
+    const result = await freshLearners({ search: "Learner00" });
     expect(result.directory[0].enrollments[0].attendance).toBeNull();
     requests = []; failAttendanceAfter = 1;
-    await expect(getMvpLearnersData({ search: "Learner00" })).rejects.toThrow("Unable to load complete learner attendance");
+    await expect(freshLearners({ search: "Learner00" })).rejects.toThrow("Unable to load complete learner attendance");
     requests = []; failAttendanceAfter = Infinity; ignoreAttendanceCursor = true;
-    await expect(getMvpLearnersData({ search: "Learner00" })).rejects.toThrow("Learner attendance pagination did not advance");
+    await expect(freshLearners({ search: "Learner00" })).rejects.toThrow("Learner attendance pagination did not advance");
   });
   it("scopes summary counts to search, course, and reliably linked cohort and returns zero for no matches", async () => {
     seedSummary();
-    expect((await getMvpLearnersData({ search: "Learner00" })).summary).toMatchObject({ totalEnrolled: 1, sessionsHeld: 3 });
+    expect((await freshLearners({ search: "Learner00" })).summary).toMatchObject({ totalEnrolled: 1, sessionsHeld: 3 });
     requests = [];
-    expect((await getMvpLearnersData({ programId: "p1", courseSlug: "a", cohortId: "c1" })).summary).toMatchObject({ totalEnrolled: 1, sessionsHeld: 2 });
+    expect((await freshLearners({ programId: "p1", courseSlug: "a", cohortId: "c1" })).summary).toMatchObject({ totalEnrolled: 1, sessionsHeld: 2 });
     requests = [];
-    expect((await getMvpLearnersData({ search: "No match" })).summary).toMatchObject({ totalEnrolled: 0, sessionsHeld: 0 });
+    expect((await freshLearners({ search: "No match" })).summary).toMatchObject({ totalEnrolled: 0, sessionsHeld: 0 });
     expect(requests).not.toContain("session_content");
+  });
+  it("evaluates the roster once per filter set so sort and page skip the evidence reads", async () => {
+    seedSummary();
+    const first = await getMvpLearnersData({ search: "Learner" });
+    requests = [];
+    const sorted = await getMvpLearnersData({ search: "Learner", sortBy: "email", sortOrder: "desc" });
+    const paged = await getMvpLearnersData({ search: "Learner", page: "2" });
+    expect(requests).not.toContain("student_tracks");
+    expect(requests).not.toContain("session_content");
+    expect(requests).not.toContain("attendance");
+    expect(sorted.summary).toEqual(first.summary);
+    expect(paged.pagination.page).toBe(2);
+    expect(sorted.pagination.totalMatching).toBe(first.pagination.totalMatching);
+  });
+  it("re-evaluates for a different filter set, a different user and after a failure", async () => {
+    seedSummary();
+    await getMvpLearnersData({ search: "Learner00" });
+    requests = [];
+    await getMvpLearnersData({ search: "Learner01" });
+    expect(requests).toContain("student_tracks");
+    requests = [];
+    mocks.session.mockResolvedValue({ userId: "other", student: { role: "super_admin" } });
+    await getMvpLearnersData({ search: "Learner01" });
+    expect(requests).toContain("student_tracks");
+    clearLearnerEvaluationCache();
+    failure = "student_tracks";
+    await expect(getMvpLearnersData({ search: "Learner02" })).rejects.toThrow();
+    failure = "";
+    requests = [];
+    await getMvpLearnersData({ search: "Learner02" });
+    expect(requests).toContain("student_tracks");
   });
   it("does not read unauthorized programs or unmatched course delivery for the summary", async () => {
     seedSummary();
     tables.track_overrides.push({ ...tables.track_overrides[0], id: "secret", program_id: "p2", track_slug: "secret" });
     tables.session_content.push({ id: "secret", track: "secret", week_number: 1, status: "completed" });
-    expect((await getMvpLearnersData({ programId: "p1", courseSlug: "b" })).summary).toMatchObject({ totalEnrolled: 26, sessionsHeld: 1 });
+    expect((await freshLearners({ programId: "p1", courseSlug: "b" })).summary).toMatchObject({ totalEnrolled: 26, sessionsHeld: 1 });
   });
   it.each(["missing", "conflicting", "incomplete", "self-paced"])("returns unavailable, not a partial total, for %s evidence", async kind => {
     seedSummary();
@@ -721,7 +756,7 @@ describe("Learners loader access boundary", () => {
     if (kind === "conflicting") tables.session_content.push({ ...tables.session_content[0], id: "z1", status: "upcoming" });
     if (kind === "incomplete") tables.track_overrides[0].week_summaries = [];
     if (kind === "self-paced") tables.track_overrides[0].self_paced = true;
-    const { summary } = await getMvpLearnersData();
+    const { summary } = await freshLearners();
     expect(summary.totalEnrolled).toBe(26);
     expect(summary.sessionsHeld).toBeNull();
     expect(summary.sessionsHeldUnavailableReason).toBeTruthy();
@@ -729,31 +764,31 @@ describe("Learners loader access boundary", () => {
   it("accepts known zero and matching duplicate delivery, excluding future sessions and optional extras", async () => {
     seedSummary();
     tables.session_content.push({ ...tables.session_content[0], id: "z1" });
-    expect((await getMvpLearnersData()).summary.sessionsHeld).toBe(3);
+    expect((await freshLearners()).summary.sessionsHeld).toBe(3);
     requests = [];
     tables.session_content.forEach(row => { row.status = "upcoming"; });
-    expect((await getMvpLearnersData()).summary).toMatchObject({ sessionsHeld: 0, sessionsHeldUnavailableReason: null });
+    expect((await freshLearners()).summary).toMatchObject({ sessionsHeld: 0, sessionsHeldUnavailableReason: null });
   });
   it("uses canonical owner schedule overrides for shared courses", async () => {
     seedSummary();
     mocks.home.mockReturnValue({ slug: "two", tracks: [{ slug: "a" }] });
     tables.track_overrides.push({ ...tables.track_overrides[0], id: "owner", program_id: "p2", self_paced: true });
-    expect((await getMvpLearnersData({ programId: "p1", courseSlug: "a" })).summary.sessionsHeld).toBeNull();
+    expect((await freshLearners({ programId: "p1", courseSlug: "a" })).summary.sessionsHeld).toBeNull();
   });
   it("fails closed on duplicate schedule overrides and delivery read errors", async () => {
     seedSummary();
     tables.track_overrides.push({ ...tables.track_overrides[0], id: "zoverride" });
-    await expect(getMvpLearnersData()).rejects.toThrow("Ambiguous learner session schedule");
+    await expect(freshLearners()).rejects.toThrow("Ambiguous learner session schedule");
     tables.track_overrides.pop();
     requests = []; failure = "session_content";
-    await expect(getMvpLearnersData()).rejects.toThrow("Unable to verify delivered learner sessions");
+    await expect(freshLearners()).rejects.toThrow("Unable to verify delivered learner sessions");
   });
   it("fails closed on later delivery pages and non-advancing delivery cursors", async () => {
     seedSummary();
     failDeliveryAfter = 1;
-    await expect(getMvpLearnersData()).rejects.toThrow("Unable to verify delivered learner sessions");
+    await expect(freshLearners()).rejects.toThrow("Unable to verify delivered learner sessions");
     requests = []; failDeliveryAfter = Infinity; ignoreDeliveryCursor = true;
-    await expect(getMvpLearnersData()).rejects.toThrow("Learner session pagination did not advance");
+    await expect(freshLearners()).rejects.toThrow("Learner session pagination did not advance");
   });
   const seedActivityLearner = () => {
     mocks.configs.mockReturnValue([{ slug: "one", tracks: [{ slug: "a", name: "A" }, { slug: "b", name: "B" }] }]);
@@ -774,7 +809,7 @@ describe("Learners loader access boundary", () => {
       { id: "v1", user_id: "s1", program_id: "p1", track_slug: "a", week_number: 2, video_watched_at: "2026-01-04T12:00:00Z" },
       { id: "v2", user_id: "s1", program_id: "p1", track_slug: "b", week_number: 1, video_watched_at: "2026-01-05T12:00:00Z" },
     ];
-    const [a, b] = (await getMvpLearnersData()).directory[0].enrollments;
+    const [a, b] = (await freshLearners()).directory[0].enrollments;
     const none = { at: null, state: "none_recorded" };
     expect(a.weeklyMilestones).toEqual([
       { weekNumber: 1, submission: { at: "2026-01-01T12:00:00.000Z", state: "recorded" }, reflection: none, markedWatched: none },
@@ -791,7 +826,7 @@ describe("Learners loader access boundary", () => {
       { id: "s2", student_id: "s1", program_id: "p1", track_slug: "a", week_number: 2, submitted_at: "2026-01-02T12:00:00Z" },
     ];
     tables.reflections = [{ id: "r1", student_id: "s1", program_id: "p1", track_slug: "a", week_number: 1, submitted_at: "2026-01-01T12:00:00Z" }];
-    const [a, b] = (await getMvpLearnersData()).directory[0].enrollments;
+    const [a, b] = (await freshLearners()).directory[0].enrollments;
     expect(a.weeklyMilestones[0].submission).toEqual({ at: null, state: "unavailable" });
     expect(a.weeklyMilestones[0].reflection.state).toBe("recorded");
     expect(a.weeklyMilestones[1].submission.state).toBe("recorded");
@@ -801,7 +836,7 @@ describe("Learners loader access boundary", () => {
     seedActivityLearner();
     tables.submissions = [{ id: "s1", student_id: "s1", program_id: "p1", track_slug: "a", week_number: null, submitted_at: "2026-01-01T12:00:00Z" }];
     tables.week_progress = [{ id: "v1", user_id: "s1", program_id: "p1", track_slug: "a", week_number: 1, video_watched_at: null, updated_at: "2026-01-01T12:00:00Z" }];
-    const a = (await getMvpLearnersData()).directory[0].enrollments[0];
+    const a = (await freshLearners()).directory[0].enrollments[0];
     expect(a.weeklyMilestones.map(row => row.weekNumber)).toEqual([1, null]);
     expect(a.weeklyMilestones[0].markedWatched).toEqual({ at: null, state: "none_recorded" });
     expect(a.weeklyMilestones[1].submission.state).toBe("recorded");
@@ -819,7 +854,7 @@ describe("Learners loader access boundary", () => {
       { id: "v1", user_id: "s1", program_id: "p1", track_slug: "a", video_watched_at: "2026-01-03T16:00:00+01:00" },
       { id: "v2", user_id: "s1", program_id: "p1", track_slug: "b", video_watched_at: "2026-01-01T12:00:00Z" },
     ];
-    const result = await getMvpLearnersData();
+    const result = await freshLearners();
     expect(result.directory[0].enrollments.map(e => e.lastActivity)).toEqual([
       { at: "2026-01-03T15:00:00.000Z", state: "recorded" },
       { at: "2026-01-01T12:00:00.000Z", state: "recorded" },
@@ -830,21 +865,21 @@ describe("Learners loader access boundary", () => {
   it.each(["bad", "2999-01-01T00:00:00Z", "2026-01-01T12:00:00"])("marks invalid activity unavailable without contaminating other courses: %s", async submitted_at => {
     seedActivityLearner();
     tables.submissions = [{ id: "a1", student_id: "s1", program_id: "p1", track_slug: "a", submitted_at }];
-    const result = await getMvpLearnersData();
+    const result = await freshLearners();
     expect(result.directory[0].enrollments.map(e => e.lastActivity.state)).toEqual(["unavailable", "none_recorded"]);
   });
   it("does not treat draft timestamps or staff changes as learner activity", async () => {
     seedActivityLearner();
     tables.submissions = [{ id: "a1", student_id: "s1", program_id: "p1", track_slug: "a", submitted_at: null, updated_at: "2026-01-01T12:00:00Z" }];
-    expect((await getMvpLearnersData()).directory[0].enrollments[0].lastActivity).toEqual({ at: null, state: "none_recorded" });
+    expect((await freshLearners()).directory[0].enrollments[0].lastActivity).toEqual({ at: null, state: "none_recorded" });
   });
   it.each(["submissions", "reflections", "week_progress"])("fails rather than reporting no activity when %s cannot be read", async source => {
     seedActivityLearner(); failure = source;
-    await expect(getMvpLearnersData()).rejects.toThrow("complete learner activity");
+    await expect(freshLearners()).rejects.toThrow("complete learner activity");
   });
   it("does not read activity when the authorized search has no matching learners", async () => {
     seedActivityLearner();
-    expect((await getMvpLearnersData({ search: "no match" })).directory).toEqual([]);
+    expect((await freshLearners({ search: "no match" })).directory).toEqual([]);
     expect(requests.some(source => ["submissions", "reflections", "week_progress"].includes(source))).toBe(false);
   });
   it("batches over 100 courses without dropping enrollments or cohorts", async () => {
@@ -854,7 +889,7 @@ describe("Learners loader access boundary", () => {
     const students = { id: "s1", first_name: "Test", last_name: "Learner", email: "test@example.test", cohort_id: null, role: "student", is_test: false, is_staff: false };
     tables.student_tracks = tracks.map((track, i) => ({ id: `e${String(i).padStart(3, "0")}`, program_id: "p1", track_slug: track.slug, student_id: "s1", students }));
     tables.cohorts = tracks.map((track, i) => ({ id: `c${String(i).padStart(3, "0")}`, program_id: "p1", track_slug: track.slug, name: `Cohort ${i}`, display_name: null }));
-    const result = await getMvpLearnersData();
+    const result = await freshLearners();
     expect(result.directory[0].enrollments).toHaveLength(101);
     expect(result.pagination.totalMatching).toBe(1);
     expect(result.options.cohorts).toHaveLength(101);
@@ -866,9 +901,9 @@ describe("Learners loader access boundary", () => {
     mocks.configs.mockReturnValue([{ slug: "one", tracks: [{ slug: "a", name: "A" }] }]);
     tables.student_tracks = [{ id: "e1", program_id: "p1", track_slug: "a", student_id: "s1", students: { id: "s1", first_name: "Test", last_name: "Learner", email: null, cohort_id: null, role: "student", is_test: false, is_staff: false } }];
     ignoreRosterCursor = true;
-    await expect(getMvpLearnersData()).rejects.toThrow("pagination did not advance");
+    await expect(freshLearners()).rejects.toThrow("pagination did not advance");
     requests = []; ignoreRosterCursor = false; failRosterAfter = 1;
-    await expect(getMvpLearnersData()).rejects.toThrow("complete learner directory");
+    await expect(freshLearners()).rejects.toThrow("complete learner directory");
   });
   it("keeps all matching cross-program enrollments without borrowing access from one course", async () => {
     mocks.configs.mockReturnValue([
@@ -886,7 +921,7 @@ describe("Learners loader access boundary", () => {
       { id: "e4", program_id: "p2", track_slug: "private", student_id: "s1", students },
       { id: "e5", program_id: "p1", track_slug: "hidden", student_id: "s1", students },
     ];
-    const run = async (params: Parameters<typeof getMvpLearnersData>[0] = {}) => { requests = []; return getMvpLearnersData(params); };
+    const run = async (params: Parameters<typeof getMvpLearnersData>[0] = {}) => { requests = []; return freshLearners(params); };
     const all = await run();
     expect(all.pagination.totalMatching).toBe(1);
     expect(all.directory[0].enrollments).toMatchObject([
@@ -909,7 +944,7 @@ describe("Learners loader access boundary", () => {
       { id: "e1", program_id: "p1", track_slug: "a", student_id: "s1", students },
       { id: "e2", program_id: "p1", track_slug: "b", student_id: "s1", students: { ...students, email: "conflict@example.test" } },
     ];
-    await expect(getMvpLearnersData()).rejects.toThrow("Conflicting learner profile records");
+    await expect(freshLearners()).rejects.toThrow("Conflicting learner profile records");
   });
   it("deduplicates before pagination, retaining every matching course and accurate counts", async () => {
     mocks.configs.mockReturnValue([{ slug: "one", tracks: [{ slug: "a", name: "A" }, { slug: "b", name: "B" }] }]);
@@ -920,9 +955,9 @@ describe("Learners loader access boundary", () => {
     }).flat();
     // Duplicate enrollment must not create another learner or course entry.
     tables.student_tracks.push({ ...tables.student_tracks[0], id: "zzduplicate" });
-    const first = await getMvpLearnersData();
+    const first = await freshLearners();
     requests = [];
-    const second = await getMvpLearnersData({ page: "2" });
+    const second = await freshLearners({ page: "2" });
     expect(first.directory).toHaveLength(25);
     expect(second.directory).toHaveLength(1);
     expect(first.pagination).toMatchObject({ totalMatching: 26, page: 1, totalPages: 2, start: 1, end: 25, hasNext: true });
@@ -932,10 +967,10 @@ describe("Learners loader access boundary", () => {
     expect(all.every(row => row.enrollments.length === 2)).toBe(true);
     expect(all.map(row => row.id)).toEqual(Array.from({ length: 26 }, (_, i) => `s${String(i).padStart(2, "0")}`));
     requests = [];
-    const filtered = await getMvpLearnersData({ search: "learner00@", page: "999" });
+    const filtered = await freshLearners({ search: "learner00@", page: "999" });
     expect(filtered.pagination).toMatchObject({ page: 1, totalMatching: 1, totalPages: 1 });
     requests = [];
-    const empty = await getMvpLearnersData({ search: "no match", page: "2" });
+    const empty = await freshLearners({ search: "no match", page: "2" });
     expect(empty.pagination).toMatchObject({ page: 1, totalMatching: 0, start: 0, end: 0 });
   });
   it("searches authorized names/emails literally and returns only matching enrollments", async () => {
@@ -949,7 +984,7 @@ describe("Learners loader access boundary", () => {
       { id: "e4", student_id: "s3", program_id: "p1", track_slug: "a", students: { ...profile, id: "s3", is_test: true } },
       { id: "e5", student_id: "s4", program_id: "p1", track_slug: "a", students: { ...profile, id: "s4", is_staff: true } },
     ];
-    const run = async (params: Parameters<typeof getMvpLearnersData>[0]) => { requests = []; return getMvpLearnersData(params); };
+    const run = async (params: Parameters<typeof getMvpLearnersData>[0]) => { requests = []; return freshLearners(params); };
     const result = await run({ search: " ADA EXAMPLE " });
     expect(result.directory).toHaveLength(1);
     expect(result.directory[0].enrollments).toHaveLength(2);
@@ -965,14 +1000,14 @@ describe("Learners loader access boundary", () => {
   });
   it("rejects malformed filters and unsupported status evaluation without reading learners", async () => {
     for (const params of [{ search: ["a", "b"] }, { search: "a".repeat(201) }, { courseSlug: "a" }, { cohortId: "c1" }, { status: "invalid" }]) {
-      await expect(getMvpLearnersData(params)).rejects.toThrow();
+      await expect(freshLearners(params)).rejects.toThrow();
     }
     expect(requests).not.toContain("student_tracks");
   });
   it("fails closed when the roster cannot be read", async () => {
     mocks.configs.mockReturnValue([{ slug: "one", tracks: [{ slug: "a", name: "A" }] }]);
     failure = "student_tracks";
-    await expect(getMvpLearnersData()).rejects.toThrow("complete learner directory");
+    await expect(freshLearners()).rejects.toThrow("complete learner directory");
   });
   it("returns only granted courses and explicitly linked cohorts, including later pages", async () => {
     tables.students[0].program_id = null;
@@ -986,7 +1021,7 @@ describe("Learners loader access boundary", () => {
       { id: "c4", program_id: "p1", track_slug: "a", name: "Wrong program", display_name: null },
       { id: "c5", program_id: "p2", track_slug: null, name: "Unlinked", display_name: null },
     ];
-    const { options } = await getMvpLearnersData();
+    const { options } = await freshLearners();
     expect(options.programs).toEqual([{ id: "p2", name: "Two" }]);
     expect(options.courses).toEqual([{ programId: "p2", slug: "a", name: "Updated" }]);
     expect(options.cohorts.map(c => c.id)).toEqual(["c1", "c2"]);
@@ -1011,7 +1046,7 @@ describe("Learners loader access boundary", () => {
     mocks.configs.mockReturnValue([{ slug: "one", tracks: [{ slug: "hidden", name: "Hidden" }] }]);
     tables.track_overrides = [{ id: "o1", program_id: "p1", track_slug: "a", name: "Builder A" }, { id: "o2", program_id: "p1", track_slug: "b", name: "Builder B" }];
     tables.hidden_courses = [{ track_slug: "hidden" }];
-    expect((await getMvpLearnersData()).options.courses.map(c => c.slug)).toEqual(["a", "b"]);
+    expect((await freshLearners()).options.courses.map(c => c.slug)).toEqual(["a", "b"]);
     requests = [];
     expect((await getMvpLearnerFilterOptions()).courses.map(c => c.slug)).toEqual(["a", "b"]);
     expect(requests).not.toContain("student_tracks");
@@ -1020,14 +1055,14 @@ describe("Learners loader access boundary", () => {
     mocks.configs.mockReturnValue([{ slug: "one", tracks: [{ slug: "a", name: "A" }] }]);
     for (const table of ["track_overrides", "hidden_courses", "cohorts"]) {
       requests = []; failure = table;
-      await expect(getMvpLearnersData()).rejects.toThrow();
+      await expect(freshLearners()).rejects.toThrow();
       await expect(getMvpLearnerFilterOptions()).rejects.toThrow();
     }
   });
   it("rejects signed-out, missing-profile, student and instructor access before creating a service client", async () => {
     for (const session of [null, { userId: "actor", student: null }, ...["student", "instructor"].map(role => ({ userId: "actor", student: { role } }))]) {
       mocks.session.mockResolvedValue(session);
-      await expect(getMvpLearnersData()).rejects.toThrow("Learner access");
+      await expect(freshLearners()).rejects.toThrow("Learner access");
     }
     expect(mocks.client).not.toHaveBeenCalled();
   });
@@ -1035,7 +1070,7 @@ describe("Learners loader access boundary", () => {
     mocks.preview.mockResolvedValue(true);
     for (const role of ["admin", "super_admin"]) {
       mocks.session.mockResolvedValue({ userId: "actor", student: { role } });
-      await expect(getMvpLearnersData()).rejects.toThrow("Learner access");
+      await expect(freshLearners()).rejects.toThrow("Learner access");
     }
     expect(mocks.client).not.toHaveBeenCalled();
   });
@@ -1045,31 +1080,31 @@ describe("Learners loader access boundary", () => {
       { id: "g2", student_id: "actor", program_id: "p2", role: "instructor", track_slug: null },
       { id: "g3", student_id: "other", program_id: "p2", role: "admin", track_slug: null },
     ];
-    const result = await getMvpLearnersData();
+    const result = await freshLearners();
     expect(result.programs.map(p => [p.id, p.courseSlugs])).toEqual([["p1", null], ["p2", ["course-a"]]]);
     expect(result.directory).toEqual([]);
     expect(requests.every(table => ["students", "staff_program_access", "programs", "track_overrides"].includes(table))).toBe(true);
   });
   it("rejects unauthorized and repeated program selections", async () => {
-    await expect(getMvpLearnersData({ programId: "p2" })).rejects.toThrow("unavailable");
-    await expect(getMvpLearnersData({ programId: ["p1", "p2"] })).rejects.toThrow("one program");
+    await expect(freshLearners({ programId: "p2" })).rejects.toThrow("unavailable");
+    await expect(freshLearners({ programId: ["p1", "p2"] })).rejects.toThrow("one program");
   });
   it("fails closed on home, grant and program lookup errors", async () => {
     for (const table of ["students", "staff_program_access", "programs"]) {
       requests = []; failure = table;
-      await expect(getMvpLearnersData()).rejects.toThrow();
+      await expect(freshLearners()).rejects.toThrow();
     }
   });
   it("returns no scope for an admin without a home or qualifying grants", async () => {
     tables.students[0].program_id = null;
-    expect((await getMvpLearnersData()).programs).toEqual([]);
+    expect((await freshLearners()).programs).toEqual([]);
     expect(requests).not.toContain("programs");
   });
   it("loads all super-admin programs despite a one-row database cap and rejects nonexistent selections", async () => {
     mocks.session.mockResolvedValue({ userId: "actor", student: { role: "super_admin" } });
-    expect((await getMvpLearnersData()).programs).toHaveLength(2);
+    expect((await freshLearners()).programs).toHaveLength(2);
     expect(requests).not.toContain("staff_program_access");
-    expect((await getMvpLearnersData({ programId: "p2" })).programs.map(p => p.id)).toEqual(["p2"]);
-    await expect(getMvpLearnersData({ programId: "missing" })).rejects.toThrow("unavailable");
+    expect((await freshLearners({ programId: "p2" })).programs.map(p => p.id)).toEqual(["p2"]);
+    await expect(freshLearners({ programId: "missing" })).rejects.toThrow("unavailable");
   });
 });

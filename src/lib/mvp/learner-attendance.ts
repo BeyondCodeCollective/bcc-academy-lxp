@@ -23,6 +23,35 @@ export async function loadLearnerAttendance<T extends Learner>(
     offering.ids.add(learner.id); offerings.set(key, offering);
   }
   const results = new Map<string, Map<string, Result>>();
+  // Attendance is read once for every course that needs it, in 100-learner chunks,
+  // then handed to each course in its own batches exactly as before.
+  const needing = [...offerings].filter(([key]) => { const schedule = heldByOffering.get(key); return schedule?.slots?.length || schedule?.startSlots?.length; });
+  const attendanceSlugs = [...new Set(needing.map(([, offering]) => offering.courseSlug))];
+  const attendanceLearners = [...new Set(needing.flatMap(([, offering]) => [...offering.ids]))];
+  const attendanceChunks: string[][] = [];
+  for (let offset = 0; offset < attendanceLearners.length; offset += 100) attendanceChunks.push(attendanceLearners.slice(offset, offset + 100));
+  const attendanceByLearnerTrack = new Map<string, StampedAttendance[]>();
+  const chunkRows = await mapLimit(attendanceChunks, MVP_DB_CONCURRENCY, async chunk => {
+    const rows: StampedAttendance[] = [];
+    let cursor: string | null = null;
+    while (true) {
+      // Authorized roster/course only; keep stored stamps for ownership review.
+      let query = db.from("attendance").select("id,program_id,student_id,track,week_number,session_number,checked_in_at")
+        .in("track", attendanceSlugs).in("student_id", chunk).order("id").limit(500);
+      if (cursor !== null) query = query.gt("id", cursor);
+      const { data, error } = await query;
+      if (error || !Array.isArray(data)) throw new Error("Unable to load complete learner attendance.");
+      if (!data.length) break;
+      const next: unknown = data[data.length - 1].id;
+      if (typeof next !== "string" || !next || (cursor !== null && next <= cursor)) throw new Error("Learner attendance pagination did not advance.");
+      rows.push(...data as StampedAttendance[]); cursor = next;
+    }
+    return rows;
+  });
+  for (const row of chunkRows.flat()) {
+    const key = `${row.track}:${row.student_id}`;
+    attendanceByLearnerTrack.set(key, [...(attendanceByLearnerTrack.get(key) ?? []), row]);
+  }
   await mapLimit([...offerings], MVP_DB_CONCURRENCY, async ([key, { programId, courseSlug, ids }]) => {
     const schedule = heldByOffering.get(key);
     const byLearner = new Map<string, Result>();
@@ -36,23 +65,10 @@ export async function loadLearnerAttendance<T extends Learner>(
     const selected = [...ids];
     for (let offset = 0; offset < selected.length; offset += 100) {
       const batch = selected.slice(offset, offset + 100);
-      const [reviews, attendance] = await Promise.all([schedule?.slots?.length ? loadMvpAttendanceReviews(db, programId, courseSlug, batch) : Promise.resolve([]), (async () => {
-      const attendance: StampedAttendance[] = [];
-      let cursor: string | null = null;
-      while (true) {
-        // Authorized roster/course only; keep stored stamps for ownership review.
-        let query = db.from("attendance").select("id,program_id,student_id,track,week_number,session_number,checked_in_at")
-          .eq("track", courseSlug).in("student_id", batch).order("id").limit(500);
-        if (cursor !== null) query = query.gt("id", cursor);
-        const { data, error } = await query;
-        if (error || !Array.isArray(data)) throw new Error("Unable to load complete learner attendance.");
-        if (!data.length) break;
-        const next: unknown = data[data.length - 1].id;
-        if (typeof next !== "string" || !next || (cursor !== null && next <= cursor)) throw new Error("Learner attendance pagination did not advance.");
-        attendance.push(...data as StampedAttendance[]); cursor = next;
-      }
-      return attendance;
-      })()]);
+      const reviews = schedule?.slots?.length ? await loadMvpAttendanceReviews(db, programId, courseSlug, batch) : [];
+      // Id order matches the old cursor read for this course and batch.
+      const attendance = batch.flatMap(learnerId => attendanceByLearnerTrack.get(`${courseSlug}:${learnerId}`) ?? [])
+        .sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
       const ownership = resolveAttendanceOwnership({ programId, courseSlug, learnerIds: batch, records: attendance,
         sessions: [...(schedule?.slots ?? []), ...(schedule?.startSlots ?? [])] });
       for (const learnerId of batch) {

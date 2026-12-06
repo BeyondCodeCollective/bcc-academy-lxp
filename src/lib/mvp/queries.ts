@@ -4,9 +4,8 @@ import { resolveAttendanceOwnership, type StampedAttendance } from "./attendance
 import { buildKpiDataReview } from "./kpi-data-review";
 import { buildKpiCoverage } from "./kpi-coverage";
 import { protectMvpGeography, isSmallMvpCount, MVP_SUPPRESSION_REASON } from "./privacy";
-import { getStaffCohortSlugs } from "@/lib/programs/staff-cohort";
 import { loadMvpParticipants } from "./participant-queries";
-import { loadMvpLinkedCohorts } from "./cohort-queries";
+import type { MvpLinkedCohort } from "./cohort-queries";
 import { buildMvpStaffReview } from "./staff-review";
 import { buildMvpOverviewParticipation } from "./overview-participation";
 import { loadMvpEvents } from "./event-queries";
@@ -15,7 +14,6 @@ import { calculateMvpAssessment, calculateMvpVideoProgress } from "./learning-me
 import { buildMvpAdditionalSignals, getMvpSignalPolicy } from "./check-in-signals";
 import { loadMvpSignalEvidence } from "./check-in-signal-queries";
 import { calculateMvpProgramSummaries, type MvpProgramSummaryInput } from "./program-summary";
-import { loadMvpAttendanceReviews } from "./attendance-review-queries";
 import { calculateMvpSessionsRemaining } from "./sessions-remaining";
 import { calculateMvpLocations } from "./location-summary";
 import { getMvpOfferingActiveConfig, toMvpActiveRule } from "./active-config";
@@ -32,7 +30,6 @@ import { allowedProgramIds, allowedTrackSlugs, effectiveRoleInProgram, type Prog
 import { canViewMvp, canManageStudents } from "@/lib/roles";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getEveryProgramConfig, getHomeProgramForTrack } from "@/lib/programs";
-import { resolveScopeTrackSlugs } from "@/lib/programs/scope";
 import { parseMvpLearnerFilter, selectMvpLearners } from "./learner-filter";
 import type { MvpDashboardData, MvpProgramRow } from "./types";
 import type { MvpScheduleInput } from "./schedule";
@@ -42,7 +39,10 @@ import { calculateMvpCompletion } from "./completion";
 import { calculateMvpCompletionSummary, type MvpOfferingCompletions } from "./completion-summary";
 import { resolveMvpOfferingDates, resolveMvpLifecycle, countMvpUpcomingEnrollments } from "./lifecycle";
 import { loadMvpSurveyOutcomes, type MvpSurveyOutcomeGroup } from "./survey-queries";
-import { mapLimit, MVP_DB_CONCURRENCY } from "./concurrency";
+import {
+  loadAllTrackOverrides, loadProgramIdsBySlug, loadDeliveryByTrack, loadEnrollmentsByTrack,
+  loadAttendanceByTrack, loadEnrollmentLinks, loadReviewsByCourse, loadLinkedCohortsByCourse,
+} from "./batch-reads";
 
 // This data slice accepts program/course/profile-location/date filters. Unsupported
 // filters are rejected instead of labeling unfiltered results as filtered.
@@ -76,150 +76,17 @@ export async function getMvpDashboardData(
   const dateWindow = parseMvpDateWindow(selection("startDate"), selection("endDate"));
   const learnerStatus = parseMvpLearnerFilter(selection("learnerStatus"));
 
-// These loaders are private to this module. Call them only after the
-// existing permission checks resolve the user's accessible course rows.
-type MvpDatabase = ReturnType<typeof createServiceClient>;
-
 type MvpCourseRecords = {
   learnerIds: string[];
   attendance: StampedAttendance[];
 };
 
-// Read every eligible enrollment using a stable ID cursor.
-// Continue until an empty page so a lower database response limit
-// does not cause us to mistake a partial page for the complete roster.
-async function loadMvpLearnerIds(
-  db: MvpDatabase,
-  courseSlug: string,
-  courseProgramId: string,
-): Promise<string[]> {
-  const learnerIds = new Set<string>();
-  let cursor: string | null = null;
-  const staffCohort = (await getStaffCohortSlugs(db)).has(courseSlug);
-
-  while (true) {
-    let query = db
-      .from("student_tracks")
-      .select(`id, student_id, students!inner(id, location${includeDemographics ? ", date_of_birth" : ""}${includeDemographics || includeLocations ? ", zip, state" : ""})`)
-      .eq("track_slug", courseSlug)
-      .eq("program_id", courseProgramId)
-      .or("is_test.is.null,is_test.eq.false", {
-        referencedTable: "students",
-      })
-      .order("id", { ascending: true })
-      .limit(500);
-    // A staff cohort's learners ARE staff, so only other courses get the role/staff filters.
-    if (!staffCohort) {
-      query = query
-        .eq("students.role", "student")
-        .or("is_staff.is.null,is_staff.eq.false", { referencedTable: "students" });
-    }
-
-    if (cursor !== null) {
-      query = query.gt("id", cursor);
-    }
-
-    const { data, error } = await query;
-
-    if (error || !Array.isArray(data)) {
-      throw new Error("Unable to load the complete learner roster.");
-    }
-
-    if (!data || data.length === 0) break;
-
-    for (const enrollment of data) {
-      type Profile = { location?: unknown; date_of_birth?: unknown; zip?: unknown; state?: unknown };
-      const embedded = enrollment.students as unknown as Profile | Profile[];
-      const profile = Array.isArray(embedded) ? embedded[0] : embedded;
-      const learnerLocation = typeof profile?.location === "string" ? profile.location.trim() : "";
-      if (learnerLocation) availableLocations.add(learnerLocation);
-      if (!location || learnerLocation === location) {
-        if (includeDemographics || includeLocations) learnerLocations.push({ id: enrollment.student_id, location: learnerLocation || null });
-        if (includeDemographics || includeLocations) geographyProfiles.push({ id: enrollment.student_id, location: learnerLocation || null,
-          zip: typeof profile?.zip === "string" ? profile.zip : null, state: typeof profile?.state === "string" ? profile.state : null });
-        learnerIds.add(enrollment.student_id);
-        if (includeDemographics) demographicLearners.set(enrollment.student_id, { id: enrollment.student_id,
-          dateOfBirth: typeof profile?.date_of_birth === "string" ? profile.date_of_birth : null });
-      }
-    }
-
-    const nextCursor = data[data.length - 1].id;
-
-    if (!nextCursor || (cursor !== null && nextCursor <= cursor)) {
-      throw new Error("Learner roster pagination did not advance.");
-    }
-
-    cursor = nextCursor;
-  }
-
-  return [...learnerIds];
-}
-
-// Read stamps for the authorized course/roster so historical mismatches are
-// visible to the server-side resolver instead of silently becoming zero.
-// Small ID batches avoid oversized request URLs.
-// Database failures throw instead of being presented as zero attendance.
-async function loadMvpAttendance(
-  db: MvpDatabase,
-  courseSlug: string,
-  learnerIds: string[],
-): Promise<StampedAttendance[]> {
-  const records: StampedAttendance[] = [];
-
-  for (let offset = 0; offset < learnerIds.length; offset += 100) {
-    const batch = learnerIds.slice(offset, offset + 100);
-    let cursor: string | null = null;
-
-    while (true) {
-      let query = db
-        .from("attendance")
-        .select(
-          "id, program_id, student_id, track, week_number, session_number, checked_in_at",
-        )
-        .eq("track", courseSlug)
-        .in("student_id", batch)
-        .order("id", { ascending: true })
-        .limit(500);
-
-      if (cursor !== null) {
-        query = query.gt("id", cursor);
-      }
-
-      const { data, error } =
-        await query.returns<StampedAttendance[]>();
-
-      if (error || !Array.isArray(data)) {
-        throw new Error("Unable to load complete attendance records.");
-      }
-
-      if (!data || data.length === 0) break;
-
-      records.push(...data);
-
-      const nextCursor = data[data.length - 1].id;
-
-      if (!nextCursor || (cursor !== null && nextCursor <= cursor)) {
-        throw new Error("Attendance pagination did not advance.");
-      }
-
-      cursor = nextCursor;
-    }
-  }
-
-  return records;
-}
-
-// Course slugs are the existing enrollment/attendance identifiers.
-// The caller supplies a course from the already-authorized program rows.
-async function loadMvpCourseRecords(
-  db: MvpDatabase,
-  courseSlug: string,
-  courseProgramId: string,
-): Promise<MvpCourseRecords> {
-  const learnerIds = await loadMvpLearnerIds(db, courseSlug, courseProgramId);
-  const attendance = await loadMvpAttendance(db, courseSlug, learnerIds);
-
-  return { learnerIds, attendance };
+// The per-course reads fetched learners in batches of 100 in roster order, so
+// keep that order for anything grouped from the combined reads.
+function inRosterBatchOrder<T extends { student_id: string }>(rows: T[], learnerIds: string[]): T[] {
+  const batch = new Map(learnerIds.map((id, index) => [id, Math.floor(index / 100)]));
+  return rows.filter((row) => batch.has(row.student_id))
+    .sort((a, b) => batch.get(a.student_id)! - batch.get(b.student_id)!);
 }
 
   // Read grants directly so a database failure cannot become a permissive
@@ -249,6 +116,11 @@ async function loadMvpCourseRecords(
   const allowed = allowedProgramIds(homeId, mvpGrants).filter((id) =>
     canViewMvp(effectiveRoleInProgram(role, homeId, mvpGrants, id)),
   );
+  // Independent of the program list, so start them together with it.
+  const earlyReads = Promise.all([
+    db.from("hidden_courses").select("track_slug"), loadAllTrackOverrides(db), loadProgramIdsBySlug(db),
+  ]);
+  earlyReads.catch(() => undefined); // surfaced below; avoids an unhandled rejection if programs fail first
   let programQuery = db.from("programs").select("id, slug, name").order("id");
   if (role !== "super_admin") programQuery = programQuery.in("id", allowed);
   const programResult = role !== "super_admin" && allowed.length === 0
@@ -266,13 +138,15 @@ async function loadMvpCourseRecords(
   const configs = getEveryProgramConfig();
   // Hiding is global per course slug (see getHiddenTrackSlugs); read it here
   // so a failed lookup errors instead of quietly showing retired courses.
-  const hidden = await db.from("hidden_courses").select("track_slug");
+  const [hidden, allOverrides, programIdsBySlug] = await earlyReads;
   if (hidden.error) throw new Error("Unable to load hidden courses.");
   const hiddenSlugs = new Set((hidden.data ?? []).map((row) => row.track_slug as string));
+  // Course definitions are read once; every per-program and per-offering
+  // lookup below is served from this list.
+  const overrideFor = new Map(allOverrides.map((row) => [`${row.program_id}:${row.track_slug}`, row]));
+  const staffCohortSlugs = new Set(allOverrides.filter((row) => row.staff_cohort === true).map((row) => row.track_slug));
   for (const program of programs) {
-    const overrides = await db.from("track_overrides")
-      .select("track_slug, name, start_date").eq("program_id", program.id);
-    if (overrides.error) throw new Error("Unable to load course definitions.");
+    const overrides = { data: allOverrides.filter((row) => row.program_id === program.id) };
     const courses = new Map<string, { name: string; startDate: string | null }>();
     for (const track of configs.find((config) => config.slug === program.slug)?.tracks ?? []) {
       courses.set(track.slug, {
@@ -280,7 +154,7 @@ async function loadMvpCourseRecords(
         startDate: track.startDateTbd ? null : track.startDate || null,
       });
     }
-    for (const track of overrides.data ?? []) {
+    for (const track of overrides.data) {
       const previous = courses.get(track.track_slug);
       courses.set(track.track_slug, {
         name: track.name ?? previous?.name ?? track.track_slug,
@@ -328,10 +202,10 @@ let undatedExcluded = 0;
 let statusUnknownExcluded = 0;
 const activityScopes = new Map<string, string[]>();
 
-// Schedule resolution and delivered sessions depend only on the row, so they
-// load concurrently up front. The fold below stays sequential because rows can
-// share membership-filtered course records.
-const prefetched = await mapLimit(candidateRows, MVP_DB_CONCURRENCY, async (row) => {
+// Schedule resolution depends only on the row and the preloaded definitions.
+// Delivered sessions, rosters, attendance and reviews for the offerings that
+// overlap the date window are then read once for all of them, not per course.
+const scheduled = candidateRows.map((row) => {
   if (!row.courseSlug) return null;
     // Resolve the canonical course owner's overrides, including shared courses.
     // Missing required builder settings remain unknown instead of using defaults.
@@ -339,22 +213,12 @@ const prefetched = await mapLimit(candidateRows, MVP_DB_CONCURRENCY, async (row)
     const base = home?.tracks.find((track) => track.slug === row.courseSlug);
     let ownerId = row.programId;
     if (home) {
-      const owner = await db.from("programs").select("id").eq("slug", home.slug).single();
-      if (owner.error || !owner.data) throw new Error("Unable to resolve course schedule ownership.");
-      ownerId = owner.data.id;
+      const owner = programIdsBySlug.get(home.slug);
+      if (!owner) throw new Error("Unable to resolve course schedule ownership.");
+      ownerId = owner;
     }
-    const override = await db.from("track_overrides")
-      .select("start_date, total_weeks, sessions_per_week, unit_label, last_session_day_offset, week_summaries, self_paced")
-      .eq("program_id", ownerId).eq("track_slug", row.courseSlug).maybeSingle();
-    if (override.error) throw new Error("Unable to resolve course schedule overrides.");
-    let o = override.data;
-    if (!o && ownerId !== row.programId) {
-      const fallback = await db.from("track_overrides")
-        .select("start_date, total_weeks, sessions_per_week, unit_label, last_session_day_offset, week_summaries, self_paced")
-        .eq("program_id", row.programId).eq("track_slug", row.courseSlug).maybeSingle();
-      if (fallback.error) throw new Error("Unable to resolve shared course overrides.");
-      o = fallback.data;
-    }
+    let o = overrideFor.get(`${ownerId}:${row.courseSlug}`) ?? null;
+    if (!o && ownerId !== row.programId) o = overrideFor.get(`${row.programId}:${row.courseSlug}`) ?? null;
     const startDate = o?.start_date ?? base?.startDate;
     const totalWeeks = o?.total_weeks ?? base?.totalWeeks;
     const sessionsPerWeek = o?.sessions_per_week ?? base?.sessionsPerWeek;
@@ -365,7 +229,7 @@ const prefetched = await mapLimit(candidateRows, MVP_DB_CONCURRENCY, async (row)
       startDate, totalWeeks, sessionsPerWeek, lastSessionDayOffset: dayOffset,
       startDateTbd: o?.start_date ? false : base?.startDateTbd,
       unitLabel: o?.unit_label ?? base?.unitLabel,
-      weekSummaries: o?.week_summaries ?? base?.weekSummaries ?? [],
+      weekSummaries: (o?.week_summaries as typeof base extends undefined ? never : NonNullable<typeof base>["weekSummaries"] | null | undefined) ?? base?.weekSummaries ?? [],
       selfPaced: o?.self_paced ?? base?.selfPaced,
     } : null;
 
@@ -373,30 +237,70 @@ const prefetched = await mapLimit(candidateRows, MVP_DB_CONCURRENCY, async (row)
     startDate, totalWeeks: totalWeeks ?? undefined,
     startDateTbd: o?.start_date ? false : base?.startDateTbd,
     selfPaced: o?.self_paced ?? base?.selfPaced,
-    weekSummaries: o?.week_summaries ?? base?.weekSummaries ?? [],
+    weekSummaries: (o?.week_summaries as NonNullable<typeof base>["weekSummaries"] | null | undefined) ?? base?.weekSummaries ?? [],
   });
-  const overlap = matchesMvpDateWindow(offeringDates, dateWindow);
-  if (overlap !== true) return { track, overlap, delivery: [] as MvpSessionDelivery[] };
-    // Session content is paginated as well as attendance. No delivery metadata
-    // means no verified attendance denominator, rather than zero attendance.
-    const delivery: MvpSessionDelivery[] = [];
-    let deliveryCursor: string | null = null;
-    while (true) {
-      let request = db.from("session_content")
-        .select("id, week_number, status, status_2, status_3")
-        .eq("track", row.courseSlug).order("id").limit(500);
-      if (deliveryCursor) request = request.gt("id", deliveryCursor);
-      const result = await request;
-      if (result.error || !Array.isArray(result.data)) throw new Error("Unable to verify delivered course sessions.");
-      if (!result.data.length) break;
-      const nextCursor: string = result.data[result.data.length - 1].id;
-      if (!nextCursor || (deliveryCursor !== null && nextCursor <= deliveryCursor)) {
-        throw new Error("Delivered-session pagination did not advance.");
-      }
-      delivery.push(...result.data);
-      deliveryCursor = nextCursor;
+  return { track, overlap: matchesMvpDateWindow(offeringDates, dateWindow) };
+});
+const selectedCandidates = candidateRows.filter((row, index) => row.courseSlug && scheduled[index]!.overlap === true);
+const selectedSlugs = [...new Set(selectedCandidates.map((row) => row.courseSlug!))];
+const selectedProgramIds = [...new Set(selectedCandidates.map((row) => row.programId))];
+const profileColumns = `${includeDemographics ? ", date_of_birth" : ""}${includeDemographics || includeLocations ? ", zip, state" : ""}`;
+const cohortsByCourse = includeCohorts ? loadLinkedCohortsByCourse(db, selectedProgramIds, selectedSlugs) : Promise.resolve(new Map<string, MvpLinkedCohort[]>());
+cohortsByCourse.catch(() => undefined);
+const [deliveryBySlug, enrollmentRows, attendanceRows, enrollmentLinks, reviewRows] = await Promise.all([
+  loadDeliveryByTrack(db, selectedSlugs),
+  loadEnrollmentsByTrack(db, selectedSlugs, profileColumns),
+  loadAttendanceByTrack(db, selectedSlugs),
+  loadEnrollmentLinks(db, selectedSlugs),
+  loadReviewsByCourse(db, selectedProgramIds, selectedSlugs),
+]);
+const groupBy = <T,>(rows: T[], key: (row: T) => string) => {
+  const map = new Map<string, T[]>();
+  for (const row of rows) { const k = key(row); const list = map.get(k); if (list) list.push(row); else map.set(k, [row]); }
+  return map;
+};
+const enrollmentsByCourse = groupBy(enrollmentRows, (row) => `${row.program_id}:${row.track_slug}`);
+const attendanceBySlug = groupBy(attendanceRows, (row) => row.track as string);
+const enrolledBySlug = new Map([...groupBy(enrollmentLinks, (row) => row.track_slug)].map(([slug, list]) => [slug, new Set(list.map((row) => row.student_id))]));
+const reviewsByCourse = groupBy(reviewRows, (row) => `${row.program_id}:${row.track_slug}`);
+
+// Same roster rules the per-course read applied: no test profiles; outside
+// staff cohorts only students who are not staff.
+function loadCourseRecords(courseSlug: string, courseProgramId: string): MvpCourseRecords {
+  const learnerIds = new Set<string>();
+  const staffCohort = staffCohortSlugs.has(courseSlug);
+  for (const enrollment of enrollmentsByCourse.get(`${courseProgramId}:${courseSlug}`) ?? []) {
+    type Profile = { location?: unknown; date_of_birth?: unknown; zip?: unknown; state?: unknown; role?: unknown; is_staff?: unknown; is_test?: unknown };
+    const embedded = enrollment.students as unknown as Profile | Profile[];
+    const profile = Array.isArray(embedded) ? embedded[0] : embedded;
+    if (!profile || (profile.is_test !== null && profile.is_test !== false)) continue;
+    if (!staffCohort && (profile.role !== "student" || (profile.is_staff !== null && profile.is_staff !== false))) continue;
+    const learnerLocation = typeof profile?.location === "string" ? profile.location.trim() : "";
+    if (learnerLocation) availableLocations.add(learnerLocation);
+    if (!location || learnerLocation === location) {
+      if (includeDemographics || includeLocations) learnerLocations.push({ id: enrollment.student_id, location: learnerLocation || null });
+      if (includeDemographics || includeLocations) geographyProfiles.push({ id: enrollment.student_id, location: learnerLocation || null,
+        zip: typeof profile?.zip === "string" ? profile.zip : null, state: typeof profile?.state === "string" ? profile.state : null });
+      learnerIds.add(enrollment.student_id);
+      if (includeDemographics) demographicLearners.set(enrollment.student_id, { id: enrollment.student_id,
+        dateOfBirth: typeof profile?.date_of_birth === "string" ? profile.date_of_birth : null });
     }
-  return { track, overlap, delivery };
+  }
+  const ids = [...learnerIds];
+  return { learnerIds: ids, attendance: inRosterBatchOrder(attendanceBySlug.get(courseSlug) ?? [], ids) };
+}
+
+const courseSurveyReads: Array<{ row: MvpProgramRow; read: ReturnType<typeof loadMvpSurveyOutcomes> }> = [];
+// Independent per offering, so they run together instead of one per loop turn.
+const missingEnrollmentChecks = new Map(selectedCandidates.map((row) => {
+  const check = hasMissingEnrollmentAttendance(db,
+    (attendanceBySlug.get(row.courseSlug!) ?? []).filter((record) => record.program_id === row.programId).map((record) => record.student_id),
+    enrolledBySlug.get(row.courseSlug!) ?? new Set<string>(), location);
+  check.catch(() => undefined);
+  return [`${row.programId}:${row.courseSlug}` as string, check] as const;
+}));
+const prefetched = scheduled.map((entry, index) => entry && {
+  ...entry, delivery: (entry.overlap === true ? deliveryBySlug.get(candidateRows[index].courseSlug!) ?? [] : []) as MvpSessionDelivery[],
 });
 
 for (const [rowIndex, row] of candidateRows.entries()) {
@@ -423,16 +327,19 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     throw new Error("Participant roster access is required.");
   }
   const recordsKey = `${row.programId}:${row.courseSlug}`;
-  const activitySlugs = await (activityScopes.get(program.id) ?? resolveScopeTrackSlugs({ ids: [program.id], slugs: [program.slug] }));
+  const activitySlugs = (activityScopes.get(program.id) ?? [...new Set([
+    ...configs.filter((config) => config.slug === program.slug).flatMap((config) => config.tracks.map((item) => item.slug)),
+    ...allOverrides.filter((item) => item.program_id === program.id).map((item) => item.track_slug),
+  ])]);
   if (!activitySlugs.includes(row.courseSlug)) throw new Error("Unable to establish the course activity scope.");
   const [linkedCohorts, loadedRecords] = await Promise.all([
-    includeCohorts ? loadMvpLinkedCohorts(db, row.programId, row.courseSlug) : undefined,
-    courseRecords.get(recordsKey) ?? loadMvpCourseRecords(db, row.courseSlug, row.programId),
+    includeCohorts ? cohortsByCourse.then((byCourse) => byCourse.get(recordsKey) ?? []) : undefined,
+    courseRecords.get(recordsKey) ?? loadCourseRecords(row.courseSlug, row.programId),
   ]);
   if (includeCohorts) row.linkedCohorts = linkedCohorts!;
   activityScopes.set(program.id, activitySlugs);
   if (!activitySlugs.includes(row.courseSlug)) throw new Error("Unable to establish the course activity scope.");
-  row.missingEnrollmentReason = await hasMissingEnrollmentAttendance(db, row.programId, row.courseSlug, location)
+  row.missingEnrollmentReason = await missingEnrollmentChecks.get(recordsKey)!
     ? "Attendance recorded without matching course enrollment. Historical eligibility needs review. These records are excluded from KPI totals and cannot be classified by learner status until resolved."
     : null;
   const ownership = resolveAttendanceOwnership({ programId: row.programId, courseSlug: row.courseSlug,
@@ -481,7 +388,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
   const [submissions, reviews, signalEvidence] = await Promise.all([
     readsRequiredWork && activeConfig.requiredAssignments?.length
       ? loadMvpSubmissions(db, row.courseSlug, records.learnerIds) : [] as Awaited<ReturnType<typeof loadMvpSubmissions>>,
-    loadMvpAttendanceReviews(db, row.programId, row.courseSlug, records.learnerIds),
+    inRosterBatchOrder(reviewsByCourse.get(recordsKey) ?? [], records.learnerIds),
     loadMvpSignalEvidence(db, row.courseSlug, records.learnerIds, signalPolicy, track?.selfPaced === true),
   ]);
   if (readsRequiredWork) {
@@ -506,25 +413,29 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     checkIns: fullPerformance.checkIns.evaluations,
   });
   statusUnknownExcluded += membership.unknownCount;
+  // With no status filter the roster is unchanged, so the full-roster results below are reused.
+  const rosterUnchanged = membership.ids.length === records.learnerIds.length && membership.ids.every((id, index) => id === records.learnerIds[index]);
   records = { ...records, learnerIds: membership.ids };
   courseRecords.set(recordsKey, records);
   row.totalParticipants = records.learnerIds.length;
   row.attendanceReviewNote = records.learnerIds.length > 0 && reviews.length === 0
     ? "No reviews recorded yet for this course. Recorded attendance is separate from staff-verified attendance." : null;
-  const courseSurveys = await loadMvpSurveyOutcomes(db, {
+  // Survey reads for every course run together after the loop; results keep
+  // loop order.
+  const courseSurveyRead = loadMvpSurveyOutcomes(db, {
     programRowId: row.id, programId: row.programId, programSlug: program.slug,
     courseSlug: row.courseSlug, learnerIds: records.learnerIds,
     surveys: configs.find((config) => config.slug === program.slug)?.surveys ?? [], asOf,
   });
-  surveyOutcomes.push(courseSurveys);
-  row.surveyResponseRate = courseSurveys.anySurveyResponseRate ?? null;
-  row.surveyParticipation = courseSurveys.participation ?? [];
+  courseSurveyRead.catch(() => undefined);
+  courseSurveyReads.push({ row, read: courseSurveyRead });
   row.assessmentSummary = calculateMvpAssessment(records.learnerIds, signalPolicy?.assessment?.examId ?? null, signalEvidence.exams, asOf);
   row.assessmentAveragePercent = row.assessmentSummary.averagePercent;
   row.videoProgress = calculateMvpVideoProgress(records.learnerIds, row.courseSlug,
     signalPolicy?.progress?.requiredWeeks ?? null, signalEvidence.videos, asOf);
   row.progressRate = row.videoProgress.percent;
-  const performance = calculateMvpCoursePerformance(track, records.learnerIds, records.attendance, delivery, asOf, row.id, activeRule, requiredWork, verification, additionalSignals);
+  const performance = rosterUnchanged ? fullPerformance
+    : calculateMvpCoursePerformance(track, records.learnerIds, records.attendance, delivery, asOf, row.id, activeRule, requiredWork, verification, additionalSignals);
   const remaining = calculateMvpSessionsRemaining(track, delivery, asOf);
   if (includeParticipants) participants.push(...await loadMvpParticipants(db, {
     offering: row, programSlug: program.slug, learnerIds: records.learnerIds, asOf,
@@ -543,7 +454,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
   row.learnersNeedingCheckIn = performance.checkIns.learnersNeedingCheckIn;
   row.started = performance.started;
   row.attendanceRate = performance.attendanceRate;
-  const completion = calculateMvpCompletion(track, records.learnerIds, records.attendance, delivery, asOf);
+  const completion = rosterUnchanged ? fullCompletion : calculateMvpCompletion(track, records.learnerIds, records.attendance, delivery, asOf);
   row.completed = completion.completed;
   offeringCompletions.push({ programId: row.programId, completedLearnerIds: completion.completedLearnerIds });
   row.completionRate = completion.completionRate;
@@ -562,6 +473,12 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     completedLearnerIds: completion.completedLearnerIds });
 }
 
+  for (const { row, read } of courseSurveyReads) {
+    const courseSurveys = await read;
+    surveyOutcomes.push(courseSurveys);
+    row.surveyResponseRate = courseSurveys.anySurveyResponseRate ?? null;
+    row.surveyParticipation = courseSurveys.participation ?? [];
+  }
   const startSummary = calculateMvpStartSummary(offeringStarts);
   // Program-wide answers are not course outcomes. Only whole-program admins
   // may see them, and course-filtered requests omit them rather than mislabeling

@@ -22,6 +22,23 @@ export type LearnerProgramScope = {
   courseSlugs: string[] | null;
 };
 
+// Filter options depend only on the authorized scope, which is re-read on every
+// request and is part of the key, so a grant change takes effect immediately.
+const OPTIONS_TTL_MS = 30_000;
+const optionsCache = new Map<string, { at: number; value: Promise<Awaited<ReturnType<typeof loadLearnerOptions>>> }>();
+function loadCachedLearnerOptions(db: Parameters<typeof loadLearnerOptions>[0], userId: string, programs: LearnerProgramScope[]) {
+  const key = JSON.stringify([userId, programs.map(p => [p.id, p.courseSlugs])]);
+  const now = Date.now();
+  for (const [k, entry] of optionsCache) if (now - entry.at > OPTIONS_TTL_MS) optionsCache.delete(k);
+  const hit = optionsCache.get(key);
+  if (hit) return hit.value;
+  if (optionsCache.size >= 50) optionsCache.delete(optionsCache.keys().next().value as string);
+  const value = loadLearnerOptions(db, programs);
+  value.catch(() => { if (optionsCache.get(key)?.value === value) optionsCache.delete(key); });
+  optionsCache.set(key, { at: now, value });
+  return value;
+}
+
 // Server-only entry point. Every roster request rechecks access; no caller can
 // supply a trusted scope or bypass student-preview restrictions.
 async function loadAuthorizedLearnerContext(params: LearnerQueryParams = {}) {
@@ -84,8 +101,8 @@ async function loadAuthorizedLearnerContext(params: LearnerQueryParams = {}) {
     cursor = next;
   }
   if (requested && !programs.some(program => program.id === requested)) throw new Error("The selected program is unavailable.");
-  const options = await loadLearnerOptions(db, programs);
-  return { db, programs, options, filters, requestedPage, sorting, requested, chartSelection };
+  const options = await loadCachedLearnerOptions(db, context.userId, programs);
+  return { db, userId: context.userId, programs, options, filters, requestedPage, sorting, requested, chartSelection };
 }
 
 // Options-only page entry point: rechecks access/preview mode, but never reads
@@ -127,8 +144,19 @@ export async function getMvpLearnerEvidence(learnerId: string, params: LearnerQu
   })) };
 }
 
-export async function getMvpLearnersData(params: LearnerQueryParams = {}) {
-  const { db, programs, options, filters, requestedPage, sorting, requested, chartSelection } = await loadAuthorizedLearnerContext(params);
+// The evaluated roster depends on who is asking, their authorized scope and the
+// filters, never on sort or page. Cache it briefly so sort, page and repeat
+// searches skip the evidence loaders. Access is rechecked on every request
+// before the cache is consulted, and the scope is part of the key.
+const EVALUATED_TTL_MS = 30_000;
+const EVALUATED_MAX = 50;
+type EvaluatedSet = Awaited<ReturnType<typeof evaluateLearnersData>>;
+const evaluatedCache = new Map<string, { at: number; value: Promise<EvaluatedSet> }>();
+
+export function clearLearnerEvaluationCache() { evaluatedCache.clear(); optionsCache.clear(); }
+
+async function evaluateLearnersData(context: Awaited<ReturnType<typeof loadAuthorizedLearnerContext>>) {
+  const { db, programs, options, filters, chartSelection } = context;
   const matching = await loadLearnerRoster(db, options, filters);
   const asOf = new Date();
   // The check-in count and status filters require complete scoped evidence.
@@ -146,10 +174,27 @@ export async function getMvpLearnersData(params: LearnerQueryParams = {}) {
   const { learners: filtered, charts } = filterLearnersByChart(baseFiltered, chartSelection);
   const needsCheckIn = new Set(filtered.filter(learner => learner.enrollments.some(enrollment =>
     enrollment.status === "needs_check_in" && enrollment.checkIn.attentionFlags.length > 0)).map(learner => learner.id)).size;
+  const summary = { ...(filters.status === "all" && !chartSelection ? sessionContext.summary : summarizeLearnerSessionContext(filtered, sessionContext.heldByOffering, asOf)), needsCheckIn };
+  return { filtered, charts, summary };
+}
+
+export async function getMvpLearnersData(params: LearnerQueryParams = {}) {
+  const context = await loadAuthorizedLearnerContext(params);
+  const { userId, programs, options, filters, requestedPage, sorting, requested, chartSelection } = context;
+  const key = JSON.stringify([userId, programs.map(p => [p.id, p.courseSlugs]), filters, chartSelection ?? null]);
+  const now = Date.now();
+  for (const [k, entry] of evaluatedCache) if (now - entry.at > EVALUATED_TTL_MS) evaluatedCache.delete(k);
+  let hit = evaluatedCache.get(key);
+  if (!hit) {
+    if (evaluatedCache.size >= EVALUATED_MAX) evaluatedCache.delete(evaluatedCache.keys().next().value as string);
+    const value = evaluateLearnersData(context);
+    // A failed evaluation is never cached, so an error never lingers as the answer.
+    value.catch(() => { if (evaluatedCache.get(key)?.value === value) evaluatedCache.delete(key); });
+    hit = { at: now, value };
+    evaluatedCache.set(key, hit);
+  }
+  const { filtered, charts, summary } = await hit.value;
   const page = paginateLearners(sortLearners(filtered, sorting), requestedPage);
   const directory = await loadLearnerProgress(page.directory, programs);
-  const summary = { ...(filters.status === "all" && !chartSelection ? sessionContext.summary : summarizeLearnerSessionContext(filtered, sessionContext.heldByOffering, asOf)), needsCheckIn };
-  const attendanceBySession = charts.attendance;
-  const weeklyMilestones = charts.milestones;
-  return { state: "directory_ready" as const, programs, options, filters, sorting, selectedProgramId: requested, directory, pagination: page.pagination, summary, attendanceBySession, weeklyMilestones };
+  return { state: "directory_ready" as const, programs, options, filters, sorting, selectedProgramId: requested, directory, pagination: page.pagination, summary, attendanceBySession: charts.attendance, weeklyMilestones: charts.milestones };
 }
