@@ -52,4 +52,13 @@ describe("old admin routes go to their final page in one hop", () => {
     const exit = (await import("./exit-surveys/page")).default;
     expect(await target(() => exit({ searchParams: Promise.resolve({}) }))).toBe("/dashboard/admin");
   });
+
+  it("/locations, /announcements and /resources each redirect in one hop", async () => {
+    const locations = (await import("./locations/page")).default;
+    const announcements = (await import("./announcements/page")).default;
+    const resources = (await import("./resources/page")).default;
+    expect(await target(() => locations())).toBe("/dashboard/admin?tab=analytics");
+    expect(await target(() => announcements())).toBe("/dashboard/admin");
+    expect(await target(() => resources())).toBe("/dashboard/admin");
+  });
 });

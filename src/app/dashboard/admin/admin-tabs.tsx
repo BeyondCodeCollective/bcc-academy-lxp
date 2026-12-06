@@ -25,6 +25,8 @@ import { HomeTab } from "./home-tab";
 import { TrackView } from "./track-view";
 import { AttendanceOverviewTab } from "./attendance-overview-tab";
 import { LunchLearnTab } from "./lunch-learn-tab";
+import type { LocationsData } from "@/lib/admin/locations-data";
+import type { CourseContent } from "@/lib/admin/course-content";
 import { AnalyticsTab } from "./analytics-tab";
 import { CourseProgressTab } from "./course-progress-tab";
 import { InsightsTab } from "./insights-tab";
@@ -55,6 +57,8 @@ export function AdminTabs({
   hiddenCourseCount = 0,
   analyticsData = null,
   analyticsCourse,
+  locationsData = null,
+  courseContent = null,
   coursesData = null,
   courseEngagement = null,
   attendanceRates = null,
@@ -104,6 +108,8 @@ export function AdminTabs({
   analyticsData?: EngagementAnalytics | null;
   /** Shared Analytics course scope (?course=), applied to the funnel + table. */
   analyticsCourse?: string;
+  locationsData?: LocationsData | null;
+  courseContent?: CourseContent | null;
   coursesData?: CoursesAnalytics | null;
   courseEngagement?: CourseEngagementProps | null;
   /** Per-learner attendance for the open course — roster badge. */
@@ -680,6 +686,7 @@ export function AdminTabs({
           attendanceRates={attendanceRates}
           cohorts={cohorts}
           courseEngagement={courseEngagement}
+          courseContent={courseContent}
           courseNeeds={courseNeeds}
           deleteStudent={deleteStudent}
           engagementScores={engagementScores}
@@ -772,6 +779,7 @@ export function AdminTabs({
         <AnalyticsTab
           analyticsCourse={analyticsCourse}
           analyticsData={analyticsData}
+          locationsData={locationsData}
           isManager={isManager}
           userRole={userRole}
         />
@@ -797,6 +805,8 @@ export function AdminTabs({
           insightsData={insightsData}
           isManager={isManager}
           userRole={userRole}
+          programSlug={programSlug}
+          surveyConfigs={surveyConfigs}
         />
       )}
       </div>

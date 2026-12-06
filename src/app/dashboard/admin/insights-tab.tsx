@@ -4,17 +4,22 @@ import { canViewInsights } from "@/lib/roles";
 import { InsightsDashboard } from "./insights/insights-dashboard";
 import type { InsightsData } from "./page";
 import { AdminTopTabs } from "./admin-top-tabs";
+import { SurveyLinksSection } from "./features/survey-links-section";
 
 type InsightsTabProps = {
   insightsData: InsightsData | null;
   isManager: boolean;
   userRole: string;
+  programSlug: string;
+  surveyConfigs: { id: string; title: string }[];
 };
 
 export function InsightsTab({
   insightsData,
   isManager,
   userRole,
+  programSlug,
+  surveyConfigs,
 }: InsightsTabProps) {
   return (
     <div className="space-y-6">
@@ -47,6 +52,14 @@ export function InsightsTab({
         </div>
       )}
 
+      {canViewInsights(userRole) && (
+        <section className="space-y-3">
+          <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
+            Survey &amp; form links
+          </h2>
+          <SurveyLinksSection programSlug={programSlug} surveyConfigs={surveyConfigs} />
+        </section>
+      )}
     </div>
   );
 }
