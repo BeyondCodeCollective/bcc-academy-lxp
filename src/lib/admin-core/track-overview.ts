@@ -39,11 +39,22 @@ export type TrackOverviewPatch = {
   office_hours?: OfficeHour[] | null;
 };
 
+/** Thrown when a compare-and-swap write finds the row changed since it was read. */
+export class StaleWriteError extends Error {
+  constructor() {
+    super("The course changed since it was read.");
+    this.name = "StaleWriteError";
+  }
+}
+
 export async function saveTrackOverviewCore(
   actor: AdminActor & { svc: Svc; userId: string },
   trackSlug: string,
   patch: TrackOverviewPatch,
   programSlug: string,
+  /** Slack path only: refuse the write unless updated_at still equals this
+   *  (null = the row must not have been touched). The admin form omits it. */
+  opts?: { expectedUpdatedAt: string | null },
 ) {
   const { svc, userId } = actor;
 
@@ -103,9 +114,17 @@ export async function saveTrackOverviewCore(
       ).data
     : null;
 
-  const { error } = await svc.from("track_overrides").upsert(row, {
-    onConflict: "program_id,track_slug",
-  });
+  let error: { message: string } | null;
+  if (opts) {
+    const { updated_at, ...changes } = row;
+    let q = svc.from("track_overrides").update({ ...changes, updated_at }).eq("program_id", programId).eq("track_slug", trackSlug);
+    q = opts.expectedUpdatedAt ? q.eq("updated_at", opts.expectedUpdatedAt) : q.is("updated_at", null);
+    const res = await q.select("track_slug");
+    error = res.error;
+    if (!error && (res.data?.length ?? 0) === 0) throw new StaleWriteError();
+  } else {
+    error = (await svc.from("track_overrides").upsert(row, { onConflict: "program_id,track_slug" })).error;
+  }
   if (error) {
     console.error(`[saveTrackOverview] ${trackSlug}:`, error.message);
     throw new Error(error.message);

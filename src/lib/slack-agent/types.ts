@@ -48,11 +48,13 @@ export type ExecuteResult =
       ok: true;
       summary: string;
       programId: string | null;
-      resource: string;
       before: unknown;
       after: unknown;
+      /** Rows written, for the audit log. */
+      rowCount: number;
     }
-  | { ok: false; error: string };
+  /** notWritten: the action refused before writing anything (safe to say so). */
+  | { ok: false; error: string; notWritten?: boolean };
 
 export type ActionDef = {
   kind: ActionKind;
@@ -63,5 +65,7 @@ export type ActionDef = {
   readCurrent(actor: SlackActor, target: Record<string, unknown>, proposed: Record<string, unknown>): Promise<unknown>;
   /** Plain-text rendering of a live value, to show the new state after a stale refusal. */
   describeValue(current: unknown): string;
+  /** Table and target for the audit row, known before execute runs. */
+  resourceFor(target: Record<string, unknown>): string;
   execute(actor: SlackActor, target: Record<string, unknown>, proposed: Record<string, unknown>): Promise<ExecuteResult>;
 };

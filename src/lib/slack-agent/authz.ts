@@ -20,7 +20,10 @@ export type ActorResult =
   | { ok: false; reply: string };
 
 export const REFUSAL =
-  "Sorry, I can only make changes for the BCC Academy owners for now. You can still do this in the admin, or ask Fonz.";
+  "Sorry, I can only make changes for the BCC Academy owners for now. You can still do this in the admin, or ask an admin.";
+
+/** ilike is a pattern match: escape %, _ and \\ so the email matches only itself (case-insensitively). */
+export const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 
 export async function resolveSlackActor(slackUserId: string): Promise<ActorResult> {
   const info = await slackCall("users.info", { query: { user: slackUserId } });
@@ -32,7 +35,7 @@ export async function resolveSlackActor(slackUserId: string): Promise<ActorResul
   const { data: student } = await svc
     .from("students")
     .select("id, role, program_id, email")
-    .ilike("email", email)
+    .ilike("email", escapeLike(email))
     .maybeSingle<{ id: string; role: string; program_id: string | null; email: string }>();
   if (!student) {
     return { ok: false, reply: "I couldn't find an LXP account for your Slack email, so I can't act for you." };

@@ -28,12 +28,13 @@ const flush = async () => {
   await Promise.all(pending.splice(0).map((f) => f()));
 };
 const dm = (extra: object = {}) =>
-  JSON.stringify({ type: "event_callback", event: { type: "message", channel_type: "im", user: "U1", channel: "D1", text: "hello", ts: "1", ...extra } });
+  JSON.stringify({ type: "event_callback", team_id: "T1", event: { type: "message", channel_type: "im", user: "U1", channel: "D1", text: "hello", ts: "1", ...extra } });
 
 beforeEach(() => {
   vi.stubEnv("SLACK_SIGNING_SECRET", SECRET);
   vi.stubEnv("SLACK_BOT_TOKEN", "xoxb-fixture");
-  vi.stubEnv("SLACK_TEAM_ID", "");
+  vi.stubEnv("SLACK_TEAM_ID", "T1");
+  vi.stubEnv("SLACK_PROPOSAL_SECRET", "proposal-fixture");
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -45,6 +46,20 @@ describe("/api/slack/events", () => {
     vi.stubEnv("SLACK_SIGNING_SECRET", "");
     const res = await events(signed(dm()));
     expect(res.status).toBe(503);
+    await flush();
+    expect(handleMessage).not.toHaveBeenCalled();
+  });
+
+  it.each(["SLACK_TEAM_ID", "SLACK_PROPOSAL_SECRET", "SLACK_BOT_TOKEN"])("returns 503 when %s is missing", async (name) => {
+    vi.stubEnv(name, "");
+    expect((await events(signed(dm()))).status).toBe(503);
+    expect((await interactions(signed("payload=%7B%7D"))).status).toBe(503);
+    await flush();
+    expect(handleMessage).not.toHaveBeenCalled();
+  });
+
+  it("ignores events from another workspace", async () => {
+    await events(signed(dm().replace('"T1"', '"T2"')));
     await flush();
     expect(handleMessage).not.toHaveBeenCalled();
   });
@@ -81,7 +96,7 @@ describe("/api/slack/events", () => {
   });
 
   it("strips the mention and replies in thread for app_mention", async () => {
-    const body = JSON.stringify({ type: "event_callback", event: { type: "app_mention", user: "U1", channel: "C1", text: "<@UBOT> do it", ts: "9" } });
+    const body = JSON.stringify({ type: "event_callback", team_id: "T1", event: { type: "app_mention", user: "U1", channel: "C1", text: "<@UBOT> do it", ts: "9" } });
     await events(signed(body));
     await flush();
     expect(handleMessage).toHaveBeenCalledWith({ slackUser: "U1", text: "do it" });
@@ -93,7 +108,7 @@ describe("/api/slack/interactions", () => {
   const form = (action_id: string, value = "tok") =>
     "payload=" +
     encodeURIComponent(
-      JSON.stringify({ type: "block_actions", user: { id: "U1" }, response_url: "https://hooks.slack.com/actions/x", actions: [{ action_id, value }] }),
+      JSON.stringify({ type: "block_actions", team: { id: "T1" }, user: { id: "U1" }, response_url: "https://hooks.slack.com/actions/x", actions: [{ action_id, value }] }),
     );
 
   it("returns 503 without env and 401 on a bad signature", async () => {

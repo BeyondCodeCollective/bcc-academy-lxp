@@ -19,7 +19,7 @@ type Interaction = {
 
 export async function POST(req: Request) {
   const secret = process.env.SLACK_SIGNING_SECRET;
-  if (!secret || !process.env.SLACK_BOT_TOKEN) {
+  if (!secret || !process.env.SLACK_BOT_TOKEN || !process.env.SLACK_TEAM_ID || !process.env.SLACK_PROPOSAL_SECRET) {
     return new Response("Slack agent is not configured", { status: 503 });
   }
   const rawBody = await req.text();
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   } catch {
     return new Response("Bad request", { status: 400 });
   }
-  if (process.env.SLACK_TEAM_ID && payload.team?.id !== process.env.SLACK_TEAM_ID) return new Response("ok");
+  if (payload.team?.id !== process.env.SLACK_TEAM_ID) return new Response("ok");
   const click = payload.actions?.[0];
   const user = payload.user?.id;
   const responseUrl = payload.response_url;

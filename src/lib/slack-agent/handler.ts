@@ -4,7 +4,7 @@
 
 import { slackCall } from "@/lib/slack";
 import { ACTIONS } from "./actions";
-import { logSlackChange } from "./audit";
+import { claimChange, finalizeChange } from "./audit";
 import { mayRun, REFUSAL, resolveSlackActor, type ActorResult } from "./authz";
 import {
   cardBlocks,
@@ -96,29 +96,67 @@ export async function handleConfirm(
   if (!who.ok) return { text: who.reply };
   if (!mayRun(who.actor, token.k)) return { text: REFUSAL };
 
+  // Phase 1, read only: nothing has been written, so "Nothing was changed" is true here.
+  let current: unknown;
   try {
-    const current = await action.readCurrent(who.actor, token.t, token.p);
-    if (hashValue(current) !== token.h) {
-      return {
-        text: `This changed after I showed you the card, so I didn't apply it: ${action.describeValue(current)}. Ask me again to see the new state. Nothing was changed.`,
-      };
-    }
-    const res = await action.execute(who.actor, token.t, token.p);
-    if (!res.ok) return { text: `Couldn't apply that: ${res.error} Nothing was changed.` };
-    const logged = await logSlackChange(who.actor, {
-      programId: res.programId,
-      resource: res.resource,
-      kind: token.k,
-      slackUserId: args.slackUser,
-      before: res.before,
-      after: res.after,
-    });
-    return { text: logged ? `Done. ${res.summary}` : `Done. ${res.summary} The audit log write failed, so tell Fonz.` };
+    current = await action.readCurrent(who.actor, token.t, token.p);
   } catch (e) {
-    console.error("[slack-agent] confirm failed:", e);
+    console.error("[slack-agent] confirm read failed:", e);
     const msg = e instanceof Error && /Not authorized/.test(e.message) ? "You don't have access to that." : "Something went wrong.";
     return { text: `${msg} Nothing was changed.` };
   }
+  if (hashValue(current) !== token.h) {
+    return {
+      text: `This changed after I showed you the card, so I didn't apply it: ${action.describeValue(current)}. Ask me again to see the new state. Nothing was changed.`,
+    };
+  }
+
+  // Phase 2, claim: the audit row is inserted BEFORE executing. The unique index
+  // on its claim id means two simultaneous clicks produce exactly one execution.
+  const entry = {
+    claimId: token.n,
+    programId: (token.t.programId as string | null | undefined) ?? null,
+    kind: token.k,
+    resource: `slack:${token.k}:${action.resourceFor(token.t)}`,
+    slackUserId: args.slackUser,
+    before: current,
+  };
+  const claim = await claimChange(who.actor, entry);
+  if (claim === "duplicate") {
+    return { text: "This request was already confirmed, so I didn't run it a second time." };
+  }
+  if (claim === "error") {
+    return { text: "I couldn't write the audit record first, so I didn't apply anything. Nothing was changed. Try again in a minute, or use the admin." };
+  }
+
+  // Phase 3, execute. From here on "Nothing was changed" is only said when the
+  // action itself reports it refused before writing.
+  let res: Awaited<ReturnType<typeof action.execute>>;
+  try {
+    res = await action.execute(who.actor, token.t, token.p);
+  } catch (e) {
+    console.error("[slack-agent] execute threw:", e);
+    const logged = await finalizeChange(who.actor, entry, {
+      status: "partial",
+      rowCount: null,
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return {
+      text: `Something went wrong while applying this, and it may have gone through in full, in part, or not at all. Check ${action.resourceFor(token.t)} in the admin before asking me again.${logged ? "" : " The audit log update also failed, so tell an admin."}`,
+    };
+  }
+  if (!res.ok) {
+    const logged = await finalizeChange(who.actor, entry, {
+      status: "failed",
+      rowCount: 0,
+      error: res.error,
+    });
+    return {
+      text: `Couldn't apply that: ${res.error}${res.notWritten ? " Nothing was changed." : ""}${logged ? "" : " The audit log update failed, so tell an admin."}`,
+    };
+  }
+  const logged = await finalizeChange(who.actor, entry, { status: "ok", rowCount: res.rowCount, after: res.after });
+  return { text: logged ? `Done. ${res.summary}` : `Done. ${res.summary} The audit log update failed, so tell an admin.` };
 }
 
 // ── Slack transport helpers ─────────────────────────────────────────────────
@@ -128,8 +166,8 @@ export async function postReply(
   reply: Reply,
 ): Promise<void> {
   const base = { channel: target.channel, text: reply.text, ...(reply.blocks ? { blocks: reply.blocks } : {}) };
-  if (reply.ephemeral && target.channel.startsWith("C")) {
-    // Channel mention: only the requester sees the card.
+  if (reply.ephemeral && !target.channel.startsWith("D")) {
+    // Anything that is not a one-to-one DM (channels, group DMs): only the requester sees the card.
     await slackCall("chat.postEphemeral", { body: { ...base, user: target.user, ...(target.threadTs ? { thread_ts: target.threadTs } : {}) } });
     return;
   }

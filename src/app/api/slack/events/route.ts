@@ -22,7 +22,7 @@ type SlackEvent = {
 
 export async function POST(req: Request) {
   const secret = process.env.SLACK_SIGNING_SECRET;
-  if (!secret || !process.env.SLACK_BOT_TOKEN) {
+  if (!secret || !process.env.SLACK_BOT_TOKEN || !process.env.SLACK_TEAM_ID || !process.env.SLACK_PROPOSAL_SECRET) {
     return new Response("Slack agent is not configured", { status: 503 });
   }
   const rawBody = await req.text();
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
   }
   // Slack retries when it doesn't hear back in time; the first delivery is already handled.
   if (req.headers.get("x-slack-retry-num")) return new Response("ok");
-  if (process.env.SLACK_TEAM_ID && body.team_id !== process.env.SLACK_TEAM_ID) return new Response("ok");
+  if (body.team_id !== process.env.SLACK_TEAM_ID) return new Response("ok");
 
   const ev = body.event;
   const isDm = ev?.type === "message" && ev.channel_type === "im";

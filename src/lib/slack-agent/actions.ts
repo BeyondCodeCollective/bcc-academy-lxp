@@ -13,7 +13,7 @@ import {
   updateLandingCopyCore,
   type LandingCopyField,
 } from "@/lib/admin-core/landing-copy";
-import { saveTrackOverviewCore } from "@/lib/admin-core/track-overview";
+import { saveTrackOverviewCore, StaleWriteError } from "@/lib/admin-core/track-overview";
 import { parseEmailList } from "@/app/dashboard/admin/allowlist/actions";
 import { assertLandingPageInActorProgram, assertTrackInActorProgram } from "@/app/dashboard/admin/actions-shared";
 import { truncate } from "@/lib/ta-changes";
@@ -33,16 +33,22 @@ function validDate(d: string): boolean {
   return !Number.isNaN(dt.getTime()) && dt.toISOString().slice(0, 10) === d;
 }
 
-async function readWeekSummaries(svc: Svc, programId: string, trackSlug: string): Promise<WeekSummary[] | null> {
+async function readWeekSummaries(
+  svc: Svc,
+  programId: string,
+  trackSlug: string,
+): Promise<{ weeks: WeekSummary[]; updatedAt: string | null } | null> {
   const { data } = await svc
     .from("track_overrides")
-    .select("week_summaries")
+    .select("week_summaries, updated_at")
     .eq("program_id", programId)
     .eq("track_slug", trackSlug)
     .maybeSingle();
-  const ws = (data as { week_summaries: WeekSummary[] | null } | null)?.week_summaries;
-  return Array.isArray(ws) ? ws : null;
+  const row = data as { week_summaries: WeekSummary[] | null; updated_at: string | null } | null;
+  return row && Array.isArray(row.week_summaries) ? { weeks: row.week_summaries, updatedAt: row.updated_at ?? null } : null;
 }
+
+const STALE_HINT = "someone edited this course";
 
 const show = (v: string | null | undefined) => (v ? v : "(none)");
 
@@ -91,18 +97,20 @@ const sessionSchedule: ActionDef = {
     };
   },
   async readCurrent(actor, t) {
-    const ws = await readWeekSummaries(actor.svc, t.programId as string, t.trackSlug as string);
+    const ws = (await readWeekSummaries(actor.svc, t.programId as string, t.trackSlug as string))?.weeks;
     const e = ws?.find((w) => w.week === t.week);
     return e ? { date: e.date ?? null, time: e.time ?? null } : null;
   },
+  resourceFor: (t) => `track_overrides:${t.trackSlug}:session${t.week}`,
   describeValue(cur) {
     const c = cur as { date: string | null; time: string | null } | null;
     return c ? `date ${show(c.date)}, time ${show(c.time)}` : "the session no longer exists in the schedule";
   },
   async execute(actor, t, p) {
-    const ws = await readWeekSummaries(actor.svc, t.programId as string, t.trackSlug as string);
+    const read = await readWeekSummaries(actor.svc, t.programId as string, t.trackSlug as string);
+    const ws = read?.weeks;
     const idx = ws?.findIndex((w) => w.week === t.week) ?? -1;
-    if (!ws || idx < 0) return { ok: false, error: "That session is no longer in the schedule." };
+    if (!read || !ws || idx < 0) return { ok: false, error: "That session is no longer in the schedule.", notWritten: true };
     const old = ws[idx];
     const next: WeekSummary = {
       ...old,
@@ -110,14 +118,28 @@ const sessionSchedule: ActionDef = {
       ...(p.time ? { time: p.time as string } : {}),
     };
     const week_summaries = ws.map((w, i) => (i === idx ? next : w));
-    await saveTrackOverviewCore(actor, t.trackSlug as string, { week_summaries }, t.programSlug as string);
+    try {
+      // Compare-and-swap on updated_at: a concurrent edit makes this write refuse.
+      await saveTrackOverviewCore(actor, t.trackSlug as string, { week_summaries }, t.programSlug as string, {
+        expectedUpdatedAt: read.updatedAt,
+      });
+    } catch (e) {
+      if (e instanceof StaleWriteError) {
+        return {
+          ok: false,
+          notWritten: true,
+          error: `This changed after I showed you the card (${STALE_HINT}), so I didn't apply it. Ask me again to see the new state.`,
+        };
+      }
+      throw e;
+    }
     return {
       ok: true,
       summary: `${t.courseName}, session ${t.week} is now ${next.date ?? "undated"}${next.time ? ` at ${next.time} ET` : ""}.`,
       programId: t.programId as string,
-      resource: `track_overrides:${t.trackSlug}:session${t.week}`,
       before: { date: old.date ?? null, time: old.time ?? null },
       after: { date: next.date ?? null, time: next.time ?? null },
+      rowCount: 1,
     };
   },
 };
@@ -168,6 +190,7 @@ const announcement: ActionDef = {
   async readCurrent(actor, t) {
     return (await newestAnnouncement(actor.svc, t.programId as string, t.trackSlug as string))?.id ?? null;
   },
+  resourceFor: (t) => `announcements:${t.trackSlug}`,
   describeValue(cur) {
     return cur ? "a newer announcement has been posted to this course" : "no announcements";
   },
@@ -183,9 +206,9 @@ const announcement: ActionDef = {
       ok: true,
       summary: `Announcement posted to ${t.courseName}.`,
       programId: t.programId as string,
-      resource: `announcements:${t.trackSlug}`,
       before: before ? { id: before.id } : null,
       after: { message: p.message },
+      rowCount: 1,
     };
   },
 };
@@ -233,6 +256,7 @@ const allowlistAdd: ActionDef = {
     // Watch every email the card mentioned, so a change to any of them is "stale".
     return readAllowlistMatches(actor.svc, t.trackSlug as string, p.watched as string[]);
   },
+  resourceFor: (t) => `allowed_signup_emails:${t.trackSlug}`,
   describeValue(cur) {
     const l = cur as string[];
     return l.length ? `${l.join(", ")} already on the allowlist` : "none of these emails on the allowlist";
@@ -243,9 +267,9 @@ const allowlistAdd: ActionDef = {
       ok: true,
       summary: `Added ${res.added.length} email${res.added.length === 1 ? "" : "s"} to the ${t.courseName} allowlist.`,
       programId: t.programId as string,
-      resource: `allowed_signup_emails:${t.trackSlug}`,
       before: { alreadyOnList: res.alreadyThere },
       after: { added: res.added },
+      rowCount: res.added.length,
     };
   },
 };
@@ -289,6 +313,7 @@ const landingCopy: ActionDef = {
   async readCurrent(actor, t) {
     return (await readLandingCopy(actor.svc, t.slug as string, t.field as LandingCopyField))?.value ?? null;
   },
+  resourceFor: (t) => `landing_pages:${t.slug}:${t.field}`,
   describeValue(cur) {
     return `the text is now "${show(cur as string | null)}"`;
   },
@@ -301,9 +326,9 @@ const landingCopy: ActionDef = {
       ok: true,
       summary: `Updated the ${LANDING_COPY_FIELDS[field].label} on ${t.pageName}.`,
       programId: (t.programId as string | null) ?? null,
-      resource: `landing_pages:${t.slug}:${field}`,
       before,
       after: (p.value as string).trim() || null,
+      rowCount: 1,
     };
   },
 };

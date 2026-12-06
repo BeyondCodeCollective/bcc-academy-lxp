@@ -8,7 +8,26 @@ const db = vi.hoisted(() => ({
   writes: [] as { table: string; op: string; payload: unknown }[],
   slackCalls: [] as { method: string; init: unknown }[],
   slackEmail: "fonz.morris@wearebgc.org",
+  /** `${table}:${op}` combos that return a Postgres-style error. */
+  failOn: new Set<string>(),
+  /** `${table}:${op}` combos that throw, like a network failure mid-write. */
+  throwOn: new Set<string>(),
+  /** Runs just before a write is applied (to simulate a concurrent edit). */
+  beforeWrite: null as null | ((table: string, op: string) => void),
 }));
+
+// Postgres LIKE with backslash escapes, case-insensitive (what ilike does).
+const likeMatch = (value: string, pattern: string) => {
+  let re = "";
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === "\\") re += pattern[++i]?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") ?? "";
+    else if (c === "%") re += ".*";
+    else if (c === "_") re += ".";
+    else re += c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp(`^${re}$`, "is").test(value);
+};
 
 function makeSvc() {
   return {
@@ -21,26 +40,41 @@ function makeSvc() {
       const rows = () => (db.tables[table] ??= []);
       const match = (r: Row) => filters.every((f) => f(r));
       q.select = () => q;
-      q.eq = (c: string, v: unknown) => (filters.push((r) => r[c] === v), q);
+      q.eq = (c: string, v: unknown) => {
+        const [col, key] = c.split("->>");
+        filters.push((r) => (key ? (r[col] as Row | null)?.[key] === v : r[col] === v));
+        return q;
+      };
       q.in = (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q);
       q.is = (c: string, v: unknown) => (filters.push((r) => (r[c] ?? null) === v), q);
-      q.ilike = (c: string, v: string) => (filters.push((r) => String(r[c]).toLowerCase() === v.toLowerCase()), q);
+      q.ilike = (c: string, v: string) => (filters.push((r) => likeMatch(String(r[c]), v)), q);
       q.order = () => q;
       q.limit = (n: number) => ((lim = n), q);
       for (const m of ["insert", "update", "upsert", "delete"]) {
         q[m] = (p?: unknown) => ((op = m), (payload = p), q);
       }
       const run = () => {
+        if (op !== "select") {
+          if (db.throwOn.has(`${table}:${op}`)) throw new Error("boom");
+          db.beforeWrite?.(table, op);
+          if (db.failOn.has(`${table}:${op}`)) return { data: null, error: { code: "XX000", message: "write failed" } };
+        }
         if (op === "insert") {
           const list = Array.isArray(payload) ? payload : [payload];
-          db.writes.push({ table, op, payload });
-          rows().push(...(list as Row[]));
+          // The unique index from the claim migration.
+          const claimId = (list[0] as Row).metadata && ((list[0] as Row).metadata as Row).claim_id;
+          if (table === "admin_access_log" && claimId && rows().some((r) => (r.metadata as Row | null)?.claim_id === claimId)) {
+            return { data: null, error: { code: "23505", message: "duplicate key" } };
+          }
+          db.writes.push({ table, op, payload: structuredClone(payload) });
+          rows().push(...(structuredClone(list) as Row[]));
           return { data: null, error: null };
         }
         if (op === "update") {
           db.writes.push({ table, op, payload });
-          for (const r of rows().filter(match)) Object.assign(r, payload);
-          return { data: null, error: null };
+          const hit = rows().filter(match);
+          for (const r of hit) Object.assign(r, payload);
+          return { data: hit, error: null };
         }
         if (op === "upsert") {
           db.writes.push({ table, op, payload });
@@ -96,8 +130,9 @@ vi.mock("@/lib/slack", () => ({
   }),
 }));
 
-import { handleConfirm, handleMessage, type Deps } from "./handler";
-import { resolveSlackActor, REFUSAL } from "./authz";
+import { handleConfirm, handleMessage, postReply, type Deps } from "./handler";
+import { escapeLike, resolveSlackActor, REFUSAL } from "./authz";
+import { cardBlocks, decodeToken, encodeToken } from "./proposal";
 import type { Intent } from "./types";
 
 const NOW = Date.UTC(2026, 11, 5, 15, 0, 0);
@@ -121,14 +156,20 @@ const buttonValue = (reply: { blocks?: unknown[] }) => {
 };
 const writesTo = (t: string) => db.writes.filter((w) => w.table === t);
 
+const auditFinal = () => writesTo("admin_access_log").find((w) => w.op === "update")!.payload as { row_count: number | null; metadata: Record<string, unknown> };
+
 beforeEach(() => {
+  vi.stubEnv("SLACK_PROPOSAL_SECRET", "test-proposal-secret");
+  db.failOn.clear();
+  db.throwOn.clear();
+  db.beforeWrite = null;
   db.writes = [];
   db.slackCalls = [];
   db.slackEmail = "fonz.morris@wearebgc.org";
   db.tables = {
     track_overrides: [
       {
-        program_id: "prog-1", track_slug: "sec-plus", name: "Security+", short_name: "Security+",
+        program_id: "prog-1", track_slug: "sec-plus", name: "Security+", short_name: "Security+", updated_at: "2026-12-01T10:00:00.000Z",
         week_summaries: [
           { week: 1, topic: "Intro", icon: "x", date: "2026-12-08", time: "18:00" },
           { week: 2, topic: "Threats", icon: "x", date: "2026-12-15" },
@@ -218,12 +259,14 @@ describe("session date and time: parse, confirm, execute", () => {
     const res = await handleConfirm({ slackUser: "U1", value: buttonValue(card) }, d);
     expect(res.text).toMatch(/^Done\./);
     const upsert = writesTo("track_overrides")[0].payload as { week_summaries: { week: number; date?: string; time?: string }[]; track_slug: string };
-    expect(upsert.track_slug).toBe("sec-plus");
+    expect(writesTo("track_overrides")[0].op).toBe("update");
     expect(upsert.week_summaries[0]).toMatchObject({ week: 1, date: "2026-12-10", time: "19:30" });
     expect(upsert.week_summaries[1]).toMatchObject({ week: 2, date: "2026-12-15" });
-    const log = writesTo("admin_access_log")[0].payload as { action: string; metadata: Record<string, unknown> };
-    expect(log.action).toBe("slack_change");
-    expect(log.metadata).toMatchObject({ via: "slack", slack_user_id: "U1", before: { date: "2026-12-08", time: "18:00" }, after: { date: "2026-12-10", time: "19:30" } });
+    const claim = writesTo("admin_access_log")[0].payload as { action: string; resource: string; metadata: Record<string, unknown> };
+    expect(claim.action).toBe("slack_change");
+    expect(claim.resource).toBe("slack:session_schedule:track_overrides:sec-plus:session1");
+    expect(claim.metadata).toMatchObject({ via: "slack", status: "started" });
+    expect(auditFinal()).toMatchObject({ row_count: 1, metadata: { status: "ok", slack_user_id: "U1", before: { date: "2026-12-08", time: "18:00" }, after: { date: "2026-12-10", time: "19:30" } } });
   });
 
   it("refuses with the new state when the value changed after the card", async () => {
@@ -252,7 +295,8 @@ describe("announcement: parse, confirm, execute", () => {
     const res = await handleConfirm({ slackUser: "U1", value: buttonValue(card) }, d);
     expect(res.text).toMatch(/^Done\./);
     expect(writesTo("announcements")[0].payload).toMatchObject({ track_slug: "net-plus", message: "Class moves to 7pm.", program_id: "prog-1", instructor_id: "user-1" });
-    expect(writesTo("admin_access_log")[0].payload).toMatchObject({ action: "slack_change", program_id: "prog-1" });
+    expect(writesTo("admin_access_log")[0].payload).toMatchObject({ action: "slack_change", program_id: "prog-1", resource: "slack:announcement:announcements:net-plus" });
+    expect(auditFinal()).toMatchObject({ row_count: 1, metadata: { status: "ok" } });
   });
 
   it("a double click is refused because a newer announcement now exists", async () => {
@@ -279,7 +323,7 @@ describe("allowlist add: parse, confirm, execute", () => {
     const res = await handleConfirm({ slackUser: "U1", value: buttonValue(card) }, d);
     expect(res.text).toMatch(/Added 1 email/);
     expect(writesTo("allowed_signup_emails")[0].payload).toEqual([{ email: "b@x.org", track_slug: "net-plus", added_by: "user-1" }]);
-    expect(writesTo("admin_access_log")[0].payload).toMatchObject({ metadata: { after: { added: ["b@x.org"] } } });
+    expect(auditFinal()).toMatchObject({ row_count: 1, metadata: { after: { added: ["b@x.org"] } } });
   });
 
   it("says so when everyone is already on the list", async () => {
@@ -309,7 +353,7 @@ describe("landing page copy: parse, confirm, execute", () => {
     const res = await handleConfirm({ slackUser: "U1", value: buttonValue(card) }, d);
     expect(res.text).toMatch(/^Done\./);
     expect(writesTo("landing_pages")[0].payload).toEqual({ subhead: "A week that changes things." });
-    expect(writesTo("admin_access_log")[0].payload).toMatchObject({ metadata: { before: "Old subhead", after: "A week that changes things." } });
+    expect(auditFinal()).toMatchObject({ metadata: { before: "Old subhead", after: "A week that changes things." } });
   });
 
   it("refuses when someone edited the page after the card", async () => {
@@ -353,5 +397,145 @@ describe("confirm guards", () => {
     const reply = await handleMessage({ slackUser: "U1", text: "x" }, deps({}, { understand: async () => { throw new Error("gateway down"); } }));
     expect(reply.text).toMatch(/can't reach my language model/);
     expect(db.writes).toEqual([]);
+  });
+});
+
+describe("one click, one execution (claim before execute)", () => {
+  const intent: Partial<Intent> = { action: "landing_copy", landingPage: "Home for the Summer", field: "subhead", value: "New copy" };
+
+  it("two simultaneous Confirm clicks execute exactly once", async () => {
+    const d = deps(intent);
+    const value = buttonValue(await handleMessage({ slackUser: "U1", text: "x" }, d));
+    const [a, b] = await Promise.all([
+      handleConfirm({ slackUser: "U1", value }, d),
+      handleConfirm({ slackUser: "U1", value }, d),
+    ]);
+    const texts = [a.text, b.text];
+    expect(texts.filter((t) => t.startsWith("Done."))).toHaveLength(1);
+    expect(texts.filter((t) => /already confirmed/.test(t))).toHaveLength(1);
+    expect(writesTo("landing_pages")).toHaveLength(1);
+    expect(writesTo("admin_access_log").filter((w) => w.op === "insert")).toHaveLength(1);
+  });
+
+  it("inserts the audit claim before the change runs", async () => {
+    const d = deps(intent);
+    const value = buttonValue(await handleMessage({ slackUser: "U1", text: "x" }, d));
+    await handleConfirm({ slackUser: "U1", value }, d);
+    const order = db.writes.map((w) => `${w.table}:${w.op}`);
+    expect(order).toEqual(["admin_access_log:insert", "landing_pages:update", "admin_access_log:update"]);
+  });
+
+  it("refuses to run when the audit claim can't be written", async () => {
+    db.failOn.add("admin_access_log:insert");
+    const d = deps(intent);
+    const value = buttonValue(await handleMessage({ slackUser: "U1", text: "x" }, d));
+    const res = await handleConfirm({ slackUser: "U1", value }, d);
+    expect(res.text).toMatch(/audit record first.*Nothing was changed/);
+    expect(writesTo("landing_pages")).toEqual([]);
+  });
+
+  it("when execute throws: audits partial and never claims nothing changed", async () => {
+    db.throwOn.add("landing_pages:update");
+    const d = deps(intent);
+    const value = buttonValue(await handleMessage({ slackUser: "U1", text: "x" }, d));
+    const res = await handleConfirm({ slackUser: "U1", value }, d);
+    expect(res.text).not.toMatch(/Nothing was changed/);
+    expect(res.text).toMatch(/may have gone through.*Check landing_pages:hfs:subhead.*before asking me again/);
+    expect(auditFinal()).toMatchObject({ metadata: { status: "partial", error: "boom" } });
+  });
+
+  it("reports a failed audit finalize after the change ran", async () => {
+    db.failOn.add("admin_access_log:update");
+    const d = deps(intent);
+    const value = buttonValue(await handleMessage({ slackUser: "U1", text: "x" }, d));
+    const res = await handleConfirm({ slackUser: "U1", value }, d);
+    expect(res.text).toMatch(/^Done\./);
+    expect(res.text).toMatch(/audit log update failed, so tell an admin/);
+    expect(res.text).not.toMatch(/Fonz/);
+    expect(writesTo("landing_pages")).toHaveLength(1);
+  });
+
+  it("audits an action refusal as failed and says nothing was written", async () => {
+    const d = deps({ action: "session_schedule", course: "Security+", week: 1, date: "2026-12-10" });
+    const value = buttonValue(await handleMessage({ slackUser: "U1", text: "x" }, d));
+    // The session disappears after the claim, before execute reads it.
+    db.beforeWrite = (table, op) => {
+      if (table === "admin_access_log" && op === "insert") db.tables.track_overrides[0].week_summaries = [];
+    };
+    const res = await handleConfirm({ slackUser: "U1", value }, d);
+    expect(res.text).toMatch(/^Couldn't apply that.*Nothing was changed/);
+    expect(auditFinal()).toMatchObject({ row_count: 0, metadata: { status: "failed" } });
+    expect(writesTo("track_overrides")).toEqual([]);
+  });
+});
+
+describe("session schedule compare-and-swap", () => {
+  const intent: Partial<Intent> = { action: "session_schedule", course: "Security+", week: 1, date: "2026-12-10" };
+
+  it("refuses when the course was edited between read and write", async () => {
+    const d = deps(intent);
+    const value = buttonValue(await handleMessage({ slackUser: "U1", text: "x" }, d));
+    db.beforeWrite = (table, op) => {
+      if (table === "track_overrides" && op === "update") db.tables.track_overrides[0].updated_at = "2026-12-05T20:59:59.000Z";
+    };
+    const res = await handleConfirm({ slackUser: "U1", value }, d);
+    expect(res.text).toMatch(/changed after I showed you the card.*Nothing was changed/);
+    expect((db.tables.track_overrides[0].week_summaries as { date: string }[])[0].date).toBe("2026-12-08");
+    expect(auditFinal()).toMatchObject({ metadata: { status: "failed" } });
+  });
+});
+
+describe("proposal token", () => {
+  const proposal = { kind: "landing_copy", target: { slug: "hfs" }, proposed: { value: "x" }, before: "y", title: "t", rows: [] } as never;
+
+  it("round-trips, carries a nonce, and rejects tampering or the wrong secret", () => {
+    const tok = encodeToken(proposal, "U1", NOW)!;
+    expect(decodeToken(tok)).toMatchObject({ k: "landing_copy", u: "U1" });
+    expect(decodeToken(tok)!.n).toMatch(/^[0-9a-f-]{36}$/);
+    expect(encodeToken(proposal, "U1", NOW)).not.toBe(tok);
+    const forged = tok.replace('"u":"U1"', '"u":"U2"');
+    expect(decodeToken(forged)).toBeNull();
+    vi.stubEnv("SLACK_PROPOSAL_SECRET", "another-secret");
+    expect(decodeToken(tok)).toBeNull();
+    vi.stubEnv("SLACK_PROPOSAL_SECRET", "");
+    expect(decodeToken(tok)).toBeNull();
+  });
+
+  it("an unsigned token is refused at Confirm", async () => {
+    const tok = encodeToken(proposal, "U1", NOW)!;
+    const res = await handleConfirm({ slackUser: "U1", value: tok.slice(0, tok.lastIndexOf(".")) }, deps({}));
+    expect(res.text).toMatch(/no longer valid/);
+  });
+
+  it("card values render as plain_text so Slack formatting and mentions stay inert", () => {
+    const blocks = cardBlocks(
+      { kind: "landing_copy", target: {}, proposed: {}, before: null, title: "*T*", rows: [{ label: "L", current: "<!channel> _x_", next: "`y` <@U1>" }], note: "n" },
+      "tok",
+    );
+    expect(JSON.stringify(blocks)).not.toContain("mrkdwn");
+  });
+});
+
+describe("account lookup and reply routing", () => {
+  it("escapes LIKE wildcards so an email matches only itself", async () => {
+    expect(escapeLike("a_b%c\\d@x.org")).toBe("a\\_b\\%c\\\\d@x.org");
+    db.tables.students = [{ id: "1", email: "aXb@x.org" }, { id: "2", email: "A_B@x.org" }];
+    const q = makeSvc().from("students") as unknown as { ilike(c: string, v: string): PromiseLike<{ data: { id: string }[] }> };
+    const r = await q.ilike("email", escapeLike("a_b@x.org"));
+    expect(r.data.map((x) => x.id)).toEqual(["2"]);
+  });
+
+  it("still matches a stored mixed-case email", async () => {
+    db.tables.students = [{ id: "s1", role: "super_admin", program_id: null, email: "Fonz.Morris@wearebgc.org" }];
+    expect((await resolveSlackActor("U1")).ok).toBe(true);
+  });
+
+  it("sends cards ephemerally everywhere except a one-to-one DM", async () => {
+    const reply = { text: "t", blocks: [], ephemeral: true };
+    for (const channel of ["C1", "G1", "D1"]) {
+      db.slackCalls = [];
+      await postReply({ channel, user: "U1" }, reply);
+      expect(db.slackCalls[0].method).toBe(channel === "D1" ? "chat.postMessage" : "chat.postEphemeral");
+    }
   });
 });

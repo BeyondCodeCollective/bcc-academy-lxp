@@ -32,19 +32,24 @@ To let program admins use it later, set `ALLOW_NON_MASTER` to `true` in `src/lib
 |---|---|---|
 | `SLACK_SIGNING_SECRET` | yes | Slack app, Basic Information, Signing Secret |
 | `SLACK_BOT_TOKEN` | yes | Slack app, OAuth & Permissions, Bot User OAuth Token (`xoxb-...`). The existing Slack DMs use the same variable. |
-| `SLACK_TEAM_ID` | optional | Workspace id (`T...`). When set, events from any other workspace are ignored. |
+| `SLACK_TEAM_ID` | yes | Workspace id (`T...`). Events and clicks from any other workspace are ignored. |
+| `SLACK_PROPOSAL_SECRET` | yes | A long random string you generate (for example `openssl rand -base64 48`). It signs the data behind each Confirm button, separately from Slack's signing secret, so a leaked signing secret cannot forge a change. Never reuse another secret. |
 
-Without `SLACK_SIGNING_SECRET` and `SLACK_BOT_TOKEN`, `/api/slack/events` and `/api/slack/interactions` return 503 and nothing else changes. The language model uses the same gateway settings as the rest of the platform (`src/lib/ai/model.ts`).
+Without all four, `/api/slack/events` and `/api/slack/interactions` return 503 and nothing else changes. The language model uses the same gateway settings as the rest of the platform (`src/lib/ai/model.ts`).
+
+## Before the env vars go on prod
+
+Apply `supabase/migrations/20261205200000_slack_change_claim_unique.sql` first. It adds a unique index on the audit log's claim id. The agent writes the audit row before it changes anything, and that index is what makes two simultaneous Confirm clicks run once. Without it the claim is not atomic. The migration is not applied by the PR; whoever applies prod migrations does it, then sets the variables.
 
 ## Install steps (about 10 minutes)
 
 1. Go to api.slack.com/apps, choose Create New App, From a manifest, pick the BGC workspace, and paste `docs/slack/app-manifest.yml`. Check the two request URLs point at the production domain.
 2. Install the app to the workspace. Copy the Bot User OAuth Token.
 3. Copy the Signing Secret from Basic Information.
-4. In Vercel (project `learning-portal`), add `SLACK_SIGNING_SECRET` and `SLACK_BOT_TOKEN` as Sensitive production variables, then redeploy.
+4. In Vercel (project `learning-portal`), add `SLACK_SIGNING_SECRET`, `SLACK_BOT_TOKEN`, `SLACK_TEAM_ID` and `SLACK_PROPOSAL_SECRET` as Sensitive production variables, then redeploy.
 5. In the app's Event Subscriptions page, Slack sends a challenge to the request URL. It shows Verified once the deploy is live with the secret set.
 6. Open the app in Slack (Apps, BCC Academy Agent), and send "hello". It should reply with what it can do.
-7. Try a harmless change on a test course and check the new row in `admin_access_log`.
+7. Try a harmless change on a test course and check the row in `admin_access_log` (`action = 'slack_change'`, `resource` starts with `slack:`, `metadata.status` is `ok`, `failed` or `partial`). `partial` means the change threw partway: check the target in the admin before retrying.
 
 Keep the workspace invite-only. The agent trusts Slack's verified workspace email to identify you.
 
