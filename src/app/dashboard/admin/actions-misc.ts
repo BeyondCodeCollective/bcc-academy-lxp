@@ -5,10 +5,11 @@ import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin, requireCapability, logAdminAccess, resolveProgramForActor } from "./actions-shared";
 import { logActivityEvent } from "@/lib/analytics/log-event";
-import { notifyAnnouncement, notifyFeedback } from "@/lib/notifications";
+import { notifyFeedback } from "@/lib/notifications";
+import { postAnnouncement } from "@/lib/admin-core/announcements";
 import { sendCertificateEmail } from "@/lib/email";
 import { getProgramBySlug, getTrackBySlug } from "@/lib/programs";
-import { learnerName, recordIfAssistant, truncate } from "@/lib/ta-changes";
+import { learnerName, recordIfAssistant } from "@/lib/ta-changes";
 
 // ─── Submissions & Reflections (Admin) ──────────────────────────────────────
 
@@ -144,54 +145,7 @@ export async function createAnnouncement(data: {
   expiresAt: string;
 }) {
   const actor = await requireAdmin();
-  const { svc, userId } = actor;
-
-  const programId = await resolveProgramForActor(actor, svc, data.programSlug);
-
-  const { error } = await svc.from("announcements").insert({
-    program_id: programId,
-    track_slug: data.trackSlug || null,
-    instructor_id: userId,
-    message: data.message,
-    expires_at: data.expiresAt,
-  });
-
-  if (error) throw new Error(error.message);
-
-  if (data.trackSlug) {
-    await recordIfAssistant(svc, actor, {
-      trackSlug: data.trackSlug,
-      programId,
-      action: "announcement",
-      summary: `Posted an announcement: "${truncate(data.message)}"`,
-    });
-  }
-
-  // Fire-and-forget: email enrolled students (who haven't opted out). Never
-  // let a delivery hiccup fail the instructor's post.
-  after(() => notifyAnnouncement({
-    programId: programId,
-    trackSlug: data.trackSlug || null,
-    message: data.message,
-  }));
-
-  // Fire-and-forget: push notification to enrolled students
-  if (data.trackSlug) {
-    after(() =>
-      import("@/lib/push").then(({ sendPushToTrack }) =>
-        sendPushToTrack({
-          programId,
-          trackSlug: data.trackSlug!,
-          title: "New announcement",
-          body: data.message.slice(0, 200),
-          url: "/dashboard",
-        })
-      ),
-    );
-  }
-
-  revalidatePath("/dashboard");
-  return { success: true };
+  return postAnnouncement(actor, data);
 }
 
 export async function deleteAnnouncement(announcementId: string) {

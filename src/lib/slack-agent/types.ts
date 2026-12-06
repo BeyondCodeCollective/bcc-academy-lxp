@@ -1,0 +1,67 @@
+import type { createServiceClient } from "@/lib/supabase/server";
+import type { AdminActor } from "@/app/dashboard/admin/actions-shared";
+
+export type Svc = ReturnType<typeof createServiceClient>;
+
+/** The signed-in LXP person behind a Slack user, shaped like the admin's actor. */
+export type SlackActor = AdminActor & { svc: Svc; userId: string; email: string };
+
+export const ACTION_KINDS = ["session_schedule", "announcement", "allowlist_add", "landing_copy"] as const;
+export type ActionKind = (typeof ACTION_KINDS)[number];
+
+/** What the model extracts from a message. Names and text only, never slugs or ids. */
+export type Intent = {
+  action: ActionKind | "unsupported";
+  course: string | null;
+  week: number | null;
+  date: string | null;
+  time: string | null;
+  message: string | null;
+  emails: string[] | null;
+  landingPage: string | null;
+  field: string | null;
+  value: string | null;
+  /** Set when the model needs something it was not told. */
+  clarification: string | null;
+};
+
+export type CardRow = { label: string; current: string; next: string };
+
+/** Everything the confirm card shows plus what the Confirm click needs. */
+export type Proposal = {
+  kind: ActionKind;
+  /** Resolved target (ids and slugs), JSON-safe. */
+  target: Record<string, unknown>;
+  /** What will be written, JSON-safe. */
+  proposed: Record<string, unknown>;
+  /** The current value the card displayed, for the stale check. */
+  before: unknown;
+  title: string;
+  rows: CardRow[];
+  note?: string;
+};
+
+export type Prepared = { ok: true; proposal: Proposal } | { ok: false; ask: string };
+
+export type ExecuteResult =
+  | {
+      ok: true;
+      summary: string;
+      programId: string | null;
+      resource: string;
+      before: unknown;
+      after: unknown;
+    }
+  | { ok: false; error: string };
+
+export type ActionDef = {
+  kind: ActionKind;
+  /** Same capability the matching admin screen requires. */
+  capability: "access_admin_panel" | "manage_students";
+  prepare(actor: SlackActor, intent: Intent, today: string): Promise<Prepared>;
+  /** Re-read the live value at the proposal's target. Compared with `before`. */
+  readCurrent(actor: SlackActor, target: Record<string, unknown>, proposed: Record<string, unknown>): Promise<unknown>;
+  /** Plain-text rendering of a live value, to show the new state after a stale refusal. */
+  describeValue(current: unknown): string;
+  execute(actor: SlackActor, target: Record<string, unknown>, proposed: Record<string, unknown>): Promise<ExecuteResult>;
+};

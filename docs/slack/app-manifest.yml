@@ -1,0 +1,35 @@
+# Slack app manifest for the LXP agent. In Slack: api.slack.com/apps, Create New
+# App, From a manifest, paste this. Replace the two URLs if the portal is not
+# served at bccacademy.io.
+display_information:
+  name: BCC Academy Agent
+  description: Change BCC Academy data from Slack, with a confirm step.
+  background_color: "#1D59FF"
+features:
+  app_home:
+    home_tab_enabled: false
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+  bot_user:
+    display_name: BCC Academy Agent
+    always_online: false
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read   # @mentions in channels
+      - im:history          # read DMs sent to the bot
+      - chat:write          # post confirm cards and replies (also covers ephemeral cards)
+      - users:read          # users.info
+      - users:read.email    # map the Slack user to an LXP email
+settings:
+  event_subscriptions:
+    request_url: https://bccacademy.io/api/slack/events
+    bot_events:
+      - app_mention
+      - message.im
+  interactivity:
+    is_enabled: true
+    request_url: https://bccacademy.io/api/slack/interactions
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

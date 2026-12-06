@@ -109,7 +109,7 @@ export async function programIdFromSlug(
 }
 
 // Authorization context returned by requireCapability/requireAdmin/requireManager.
-type ActorContext = {
+export type ActorContext = {
   role: string;
   programId: string | null;
   isMaster?: boolean;
@@ -275,3 +275,5 @@ export async function assertTrackInActorProgram(
   if (!data?.program_id) throw new Error("Not authorized for this track");
   assertTrackAllowedIn(data.program_id);
 }
+
+export type AdminActor = ActorContext;
