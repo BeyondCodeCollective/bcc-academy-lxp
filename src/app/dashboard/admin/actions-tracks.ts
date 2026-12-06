@@ -391,8 +391,6 @@ export async function getAllSessionContent(
 // src/lib/programs/server.ts:mergeTrack and the migration in
 // supabase/migrations/track_overrides.sql.
 
-export type { TrackOverviewPatch };
-
 export async function saveTrackOverview(
   trackSlug: string,
   patch: TrackOverviewPatch,

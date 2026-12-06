@@ -2,7 +2,8 @@
 
 import { startTransition, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { saveTrackOverview, type TrackOverviewPatch } from "./actions";
+import { saveTrackOverview } from "./actions";
+import type { TrackOverviewPatch } from "@/lib/admin-core/track-overview";
 import { Field, fieldInput, microLabel, SaveIndicator, type SaveState } from "@/components/ui";
 import { RichTextEditor } from "@/components/rich-text-editor";
 
