@@ -381,6 +381,13 @@ export function HomeTab({
         );
       })()}
 
+      {isManager && (
+        <p className="text-sm">
+          <Link href="/dashboard/admin/programs" className="font-medium text-primary hover:underline">
+            Manage hidden courses
+          </Link>
+        </p>
+      )}
     </div>
   );
       
