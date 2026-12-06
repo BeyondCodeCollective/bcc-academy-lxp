@@ -23,7 +23,8 @@ import { buildInsightsData } from "@/lib/analytics/insights-data";
 import { getLocationsData, type LocationsData } from "@/lib/admin/locations-data";
 import { getCourseContent, type CourseContent } from "@/lib/admin/course-content";
 import type { SurveyQuestion } from "@/components/survey-fields";
-import { fetchPendingPeople, type PendingPerson } from "@/lib/people-hub";
+import { searchPendingPeople, type PendingPerson } from "@/lib/people-hub";
+import { parsePeopleQuery, searchPeople, peopleTrackScope, peopleVisibleTracks, PAGE_CAP, RECENT_LEARNER_CAP, type PeopleView } from "@/lib/people-search";
 import { getCourseEngagement, getCourseRosterStats } from "@/lib/course-engagement";
 import { loadExitSurveyCompletion } from "@/lib/exit-survey-results";
 import { examsForTrack } from "@/lib/exams";
@@ -66,7 +67,7 @@ function eager<T>(p: Promise<T>): Promise<T> {
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; view?: string; sub?: string; course?: string; session?: string }>;
+  searchParams: Promise<{ tab?: string; view?: string; sub?: string; course?: string; session?: string; q?: string; role?: string; track?: string }>;
 }) {
   // `sub` makes the Students sub-view (roster / attendance / progress / work /
   // certificates) addressable, so an analytics number can link straight to the
@@ -80,6 +81,9 @@ export default async function AdminPage({
     // since #824; the dimensions never read it, which is why the selector was
     // gated off in #825. The funnel reads it now.
     course: analyticsCourse,
+    q: peopleQ,
+    role: peopleRole,
+    track: peopleTrack,
   } = await searchParams;
   const [program, ctx] = await Promise.all([
     getProgram(),
@@ -147,10 +151,13 @@ export default async function AdminPage({
   // Home tab only needs id+role for enrollment-count filtering; tabs that
   // display student details need the full row. Similarly, student_tracks are
   // fetched as full rows only for tabs that manage individual enrollments.
-  const needsStudents = isTrackTab || effectiveTab === "students" || effectiveTab === "student-work" || effectiveTab === "attendance" || effectiveTab === "home";
-  const needsStudentTracks = isTrackTab || effectiveTab === "students" || effectiveTab === "student-work" || effectiveTab === "attendance" || effectiveTab === "home";
+  // The People tab (`students`) is search-first: it fetches one capped page
+  // server-side below instead of the whole roster, so it is not listed here.
+  const isPeopleTab = effectiveTab === "students";
+  const needsStudents = isTrackTab || effectiveTab === "student-work" || effectiveTab === "attendance" || effectiveTab === "home";
+  const needsStudentTracks = isTrackTab || effectiveTab === "student-work" || effectiveTab === "attendance" || effectiveTab === "home";
   const isHomeTab = effectiveTab === "home";
-  const needsInstructorTracks = isTrackTab || effectiveTab === "students";
+  const needsInstructorTracks = isTrackTab;
   const needsCohorts = isHomeTab || isTrackTab || effectiveTab === "students";
   const needsLunchLearns = effectiveTab === "lunch-learn";
   const needsInsightsData = effectiveTab === "insights";
@@ -185,6 +192,7 @@ export default async function AdminPage({
   > = {};
   let alumniEnrollments: { track_slug: string; email: string; source: string }[] = [];
   let pendingPeople: PendingPerson[] = [];
+  let peopleView: PeopleView | null = null;
   let unviewedAssessments: number | null = null;
   const surveyList = [
     ...Object.values(PLATFORM_AUTH_SURVEYS),
@@ -329,7 +337,7 @@ export default async function AdminPage({
       const [
         coreRes,
         publicStatsRes,
-        engagementRes,
+        engagementResEarly,
         alumniRes,
       ] = await Promise.all([
       Promise.all([
@@ -401,19 +409,8 @@ export default async function AdminPage({
             return [] as PublicSurveyStatsRow[];
           })
         : Promise.resolve([] as PublicSurveyStatsRow[]),
-      needsEngagement
-        ? Promise.all([
-            // Scoped by track slug (globally unique), not program_id stamp —
-            // activity recorded under another program's id (apex-domain flows
-            // stamp Catalyst) still belongs to this program's courses.
-            svc.from("attendance").select("student_id, track, week_number").in("track", programTrackSlugs),
-            svc.from("submissions").select("student_id, track_slug, week_number").in("track_slug", programTrackSlugs).not("submitted_at", "is", null),
-            svc.from("reflections").select("student_id, track_slug, week_number").in("track_slug", programTrackSlugs).not("submitted_at", "is", null),
-            // Video is a did-the-work engagement signal (self-paced tracks have
-            // no attendance); tutor chat was ACTIVITY, not engagement, so it no
-            // longer feeds the score.
-            svc.from("week_progress").select("user_id, track_slug, week_number").in("track_slug", programTrackSlugs).not("video_watched_at", "is", null),
-          ])
+      needsEngagement && !isPeopleTab
+        ? fetchEngagementRows(svc, programTrackSlugs)
         : Promise.resolve(null),
       // Historical alumni (imported from Circle and similar). Only fetched
       // on the program overview tab where the metric and chart use it.
@@ -476,21 +473,59 @@ export default async function AdminPage({
       (r) => r.track_slug
     );
 
-    // People hub: allowlisted/invited emails with no account yet, for the
-    // current program's tracks. Only on the People tab.
-    // Managers only: instructors are view-only on their course's roster and
-    // can't act on invites/allowlists, so don't ship them the pending emails.
-    if (
-      effectiveTab === "students" &&
-      (canManageStudents(userRole) || isMasterEmail(actorEmail))
-    ) {
-      const studentEmails = new Set(
-        allStudents.map((s) => (s.email ?? "").toLowerCase()).filter(Boolean),
+    // People tab: search-first. One capped page of matches (plus count
+    // queries) is fetched here, scoped exactly as the old whole-roster
+    // filtering was, so the roster never reaches the browser. Enrollments and
+    // engagement are fetched for the people on screen only.
+    let engagementRes = engagementResEarly;
+    if (isPeopleTab) {
+      const peopleQuery = parsePeopleQuery(
+        { q: peopleQ, role: peopleRole, track: peopleTrack },
+        // Only courses the actor may see are valid filters (grant and
+        // instructor narrowing), so a hand-edited URL can't widen the scope.
+        peopleVisibleTracks(program.tracks.map((t) => t.slug), grantTrackScope, userRole === "instructor" ? myInstructorTracks : []),
       );
-      pendingPeople = await fetchPendingPeople(
-        program.tracks.map((t) => t.slug),
-        studentEmails,
+      const trackScope = peopleTrackScope(grantTrackScope, userRole === "instructor" ? myInstructorTracks : []);
+      const result = await searchPeople(
+        svc,
+        { programIds, programTrackSlugs, trackScope, actorId },
+        peopleQuery,
       );
+      allStudents = result.students;
+      studentTracks = result.studentTracks;
+      instructorTracks = result.instructorTracks;
+
+      // Pending (allowlisted/invited, no account) people follow the same
+      // rule: searchable, capped, counted. Managers only: instructors are
+      // view-only on their course's roster and can't act on invites.
+      const pending =
+        canManageStudents(userRole) || isMasterEmail(actorEmail)
+          ? await searchPendingPeople(
+              program.tracks.map((t) => t.slug),
+              peopleQuery,
+              // Same small default as the account rows when nothing is typed.
+              result.mode === "default" ? RECENT_LEARNER_CAP : undefined,
+            )
+          : { people: [] as PendingPerson[], total: 0, invited: 0, allowlisted: 0 };
+      pendingPeople = pending.people;
+      peopleView = {
+        query: peopleQuery,
+        mode: result.mode,
+        shown: result.students.length,
+        total: result.total,
+        pageCap: PAGE_CAP,
+        recentCap: RECENT_LEARNER_CAP,
+        pendingShown: pending.people.length,
+        pendingTotal: pending.total,
+        counts: { ...result.counts, invited: pending.invited, allowlisted: pending.allowlisted },
+      };
+      if (needsEngagement && result.students.length > 0) {
+        engagementRes = await fetchEngagementRows(
+          svc,
+          programTrackSlugs,
+          result.students.map((st) => st.id),
+        );
+      }
     }
     publicSurveyStats = publicStatsRes;
 
@@ -1050,11 +1085,46 @@ export default async function AdminPage({
         courseEngagement={courseEngagement}
         attendanceRates={attendanceRates}
         pendingPeople={pendingPeople}
+        peopleView={peopleView}
         alumniEnrollments={alumniEnrollments}
         unviewedAssessments={unviewedAssessments ?? 0}
       />
     </div>
   );
+}
+
+type EngagementQueryResults = [
+  { data: unknown[] | null },
+  { data: unknown[] | null },
+  { data: unknown[] | null },
+  { data: unknown[] | null },
+];
+
+/**
+ * The four did-the-work signals behind the engagement score. `studentIds`
+ * narrows them to the people on screen (People tab); omitted, they cover the
+ * whole program (course tabs score a full roster).
+ */
+async function fetchEngagementRows(
+  svc: ReturnType<typeof createServiceClient>,
+  programTrackSlugs: string[],
+  studentIds?: string[],
+): Promise<EngagementQueryResults> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const only = (q: any, col: string): PromiseLike<{ data: unknown[] | null }> =>
+    studentIds ? q.in(col, studentIds) : q;
+  return Promise.all([
+    // Scoped by track slug (globally unique), not program_id stamp:
+    // activity recorded under another program's id (apex-domain flows
+    // stamp Catalyst) still belongs to this program's courses.
+    only(svc.from("attendance").select("student_id, track, week_number").in("track", programTrackSlugs), "student_id"),
+    only(svc.from("submissions").select("student_id, track_slug, week_number").in("track_slug", programTrackSlugs).not("submitted_at", "is", null), "student_id"),
+    only(svc.from("reflections").select("student_id, track_slug, week_number").in("track_slug", programTrackSlugs).not("submitted_at", "is", null), "student_id"),
+    // Video is a did-the-work engagement signal (self-paced tracks have
+    // no attendance); tutor chat was ACTIVITY, not engagement, so it no
+    // longer feeds the score.
+    only(svc.from("week_progress").select("user_id, track_slug, week_number").in("track_slug", programTrackSlugs).not("video_watched_at", "is", null), "user_id"),
+  ]);
 }
 
 /**

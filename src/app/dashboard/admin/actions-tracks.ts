@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { assertTrackInActorProgram, requireAdmin, requireManager, resolveProgramForActor } from "./actions-shared";
 import { getSessionContext } from "@/lib/auth/session";
+import { allowedTrackSlugs } from "@/lib/auth/program-access";
+import { getProgramWithOverrides } from "@/lib/programs/server";
+import { matchingStudentIds, parsePeopleQuery, BULK_ID_CAP } from "@/lib/people-search";
 import { saveTrackOverviewCore, type TrackOverviewPatch } from "@/lib/admin-core/track-overview";
 import {
   changedFields,
@@ -136,6 +139,43 @@ export async function bulkAssignTrack(
   if (error) throw new Error(error.message);
   revalidatePath("/dashboard", "page");
   return { success: true };
+}
+
+/**
+ * "Select everyone matching" for Bulk assign. The People tab no longer holds
+ * the roster in the browser, so a filter (course, text) is resolved to learner
+ * ids here, with the same program scoping as the tab itself. Learners only,
+ * capped at BULK_ID_CAP; `truncated` tells the UI the match was larger.
+ */
+export async function matchingLearnerIds(
+  programSlug: string,
+  filter: { q: string; track: string },
+): Promise<{ ids: string[]; truncated: boolean; cap: number }> {
+  const actor = await requireManager();
+  const { svc } = actor;
+  const programId = await resolveProgramForActor(actor, svc, programSlug);
+
+  const [program, overrides] = await Promise.all([
+    getProgramWithOverrides(programSlug).catch(() => null),
+    svc.from("track_overrides").select("track_slug").eq("program_id", programId),
+  ]);
+  const programTrackSlugs = Array.from(
+    new Set([
+      ...(program?.tracks ?? []).map((t) => t.slug),
+      ...((overrides.data ?? []) as { track_slug: string }[]).map((r) => r.track_slug),
+    ]),
+  );
+  const trackScope = allowedTrackSlugs(actor.programId ?? null, actor.grants ?? [], programId);
+  const query = parsePeopleQuery(
+    { q: filter.q, role: "student", track: filter.track },
+    trackScope ? programTrackSlugs.filter((t) => trackScope.includes(t)) : programTrackSlugs,
+  );
+  const { ids, truncated } = await matchingStudentIds(
+    svc,
+    { programIds: [programId], programTrackSlugs, trackScope, actorId: null },
+    query,
+  );
+  return { ids, truncated, cap: BULK_ID_CAP };
 }
 
 // ─── Session Content ──────────────────────────────────────────────────────────

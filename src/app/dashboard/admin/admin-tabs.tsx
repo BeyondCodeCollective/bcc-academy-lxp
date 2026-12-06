@@ -22,6 +22,7 @@ import { AdminTopTabs } from "./admin-top-tabs";
 import { HiddenCourses } from "./course-row-actions";
 import type { HiddenCourse } from "@/lib/programs/course-rows";
 import { StudentWorkTab } from "./student-work-tab";
+import type { PeopleView } from "@/lib/people-search";
 import { PeopleTab } from "./people-tab";
 import { HomeTab } from "./home-tab";
 import { TrackView } from "./track-view";
@@ -72,6 +73,7 @@ export function AdminTabs({
   trackPulseLatest = null,
   trackSurveyRespondents = {},
   pendingPeople = [],
+  peopleView = null,
   alumniEnrollments = [],
   unviewedAssessments = 0,
   launchReadiness = {},
@@ -135,6 +137,8 @@ export function AdminTabs({
   /** survey id → distinct learners from this course who answered it. */
   trackSurveyRespondents?: Record<string, number>;
   pendingPeople?: PendingPerson[];
+  /** Server-side search state for the People tab (search-first). */
+  peopleView?: PeopleView | null;
   alumniEnrollments?: { track_slug: string; email: string; source: string }[];
   unviewedAssessments?: number;
   /** Pre-launch checks per track, present only for courses near their start
@@ -755,6 +759,7 @@ export function AdminTabs({
           onSetInstructorRole={setInstructorTrackRole}
           onStudentAdded={(s) => setStudents((prev) => [...prev, s])}
           pendingPeople={pendingPeople}
+          serverView={peopleView}
         />
         </div>
       )}
