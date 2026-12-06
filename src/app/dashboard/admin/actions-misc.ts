@@ -3,7 +3,14 @@
 import { after } from "next/server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin, requireCapability, logAdminAccess, resolveProgramForActor } from "./actions-shared";
+import {
+  requireAdmin,
+  requireCapability,
+  logAdminAccess,
+  resolveProgramForActor,
+  allowedTrackSlugsForActor,
+  allowedProgramIdsForActor,
+} from "./actions-shared";
 import { logActivityEvent } from "@/lib/analytics/log-event";
 import { notifyFeedback } from "@/lib/notifications";
 import { postAnnouncement } from "@/lib/admin-core/announcements";
@@ -40,6 +47,110 @@ export type AdminReflectionRow = {
   submitted_at: string | null;
   feedback_count: number;
 };
+
+// What the Student work list renders: no bodies, no email, no learner ids.
+export type SubmissionListRow = {
+  id: string;
+  student_name: string;
+  track_slug: string;
+  week_number: number;
+  session_number: number;
+  submitted_at: string | null;
+  feedback_count: number;
+};
+
+export type SubmissionPage = { rows: SubmissionListRow[]; total: number };
+
+// Loaded only when a row is opened.
+export type SubmissionDetail = Pick<
+  AdminSubmissionRow,
+  "id" | "description" | "links" | "files" | "prompt_responses"
+>;
+
+const SUBMISSION_PAGE_SIZE = 50;
+
+// One page of the Student work list, newest first, filtered on the server.
+// `total` is the count for the same filters, so the header can say "N of M".
+export async function listSubmissions(
+  programSlug: string,
+  opts: { track?: string; week?: number; offset?: number } = {},
+): Promise<SubmissionPage> {
+  const actor = await requireAdmin();
+  const { svc } = actor;
+  const programId = await resolveProgramForActor(actor, svc, programSlug);
+
+  // Instructors and program admins only see the tracks they may manage.
+  const allowed = await allowedTrackSlugsForActor(actor, svc);
+  if (allowed && (allowed.size === 0 || (opts.track && !allowed.has(opts.track)))) {
+    return { rows: [], total: 0 };
+  }
+
+  const offset = Math.max(0, Math.floor(opts.offset ?? 0));
+  let query = svc
+    .from("submissions")
+    .select(
+      "id, track_slug, week_number, session_number, submitted_at, students!submissions_student_id_fkey(first_name, last_name), submission_feedback(count)",
+      { count: "exact" },
+    )
+    .eq("program_id", programId)
+    .not("submitted_at", "is", null);
+
+  if (opts.track) query = query.eq("track_slug", opts.track);
+  else if (allowed) query = query.in("track_slug", [...allowed]);
+  if (opts.week !== undefined) query = query.eq("week_number", opts.week);
+
+  const { data, error, count } = await query
+    .order("submitted_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + SUBMISSION_PAGE_SIZE - 1);
+
+  if (error) {
+    console.error("listSubmissions error:", error.message);
+    return { rows: [], total: 0 };
+  }
+
+  const rows = (data ?? []).map((row: Record<string, unknown>) => {
+    const student = row.students as { first_name: string; last_name: string } | null;
+    const fb = row.submission_feedback as { count: number }[] | null;
+    return {
+      id: row.id as string,
+      student_name: student ? `${student.first_name} ${student.last_name}` : "Unknown",
+      track_slug: row.track_slug as string,
+      week_number: row.week_number as number,
+      session_number: (row.session_number as number | null) ?? 1,
+      submitted_at: row.submitted_at as string | null,
+      feedback_count: fb?.[0]?.count ?? 0,
+    };
+  });
+  return { rows, total: count ?? rows.length };
+}
+
+// The body of one submission, fetched when its row is opened. Same program and
+// track boundary as the list.
+export async function getSubmissionDetail(id: string): Promise<SubmissionDetail | null> {
+  const actor = await requireAdmin();
+  const { svc } = actor;
+
+  const { data } = await svc
+    .from("submissions")
+    .select("id, program_id, track_slug, description, links, files, prompt_responses")
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) return null;
+
+  const programIds = allowedProgramIdsForActor(actor);
+  if (programIds && !programIds.includes(data.program_id as string)) return null;
+  const allowed = await allowedTrackSlugsForActor(actor, svc);
+  if (allowed && !allowed.has(data.track_slug as string)) return null;
+
+  return {
+    id: data.id as string,
+    description: (data.description ?? null) as string | null,
+    links: (data.links ?? []) as SubmissionDetail["links"],
+    files: (data.files ?? []) as SubmissionDetail["files"],
+    prompt_responses: (data.prompt_responses ?? {}) as Record<string, string>,
+  };
+}
 
 export async function getAllSubmissions(
   programSlug: string,
