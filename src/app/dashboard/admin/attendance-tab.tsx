@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { UserCheck, ArrowsClockwise as RefreshCw, CaretLeft as ChevronLeft, CaretRight as ChevronRight, Download, Check, Circle, FileText, CaretDown, LinkSimple, Paperclip } from "@phosphor-icons/react";
+import { getAttendanceExportExtras } from "./actions-students";
 import { getSessionContent, getWeekPicture, type SessionResource, type WeekPicture } from "./actions-tracks";
 import {
   type AttendanceRecord,
@@ -324,8 +325,16 @@ export function AttendanceTab({ students, tracks, enrollments, scopeLabel, embed
     downloadCsv(`${filenameSlug || "attendance"}-${unit}-${markWeek}.csv`, header, rows);
   }
 
-  function exportCSV() {
+  async function exportCSV() {
     if (view === "mark") return exportWeekCSV();
+    // Zip, state and date of birth are not on the page; fetch them for this export only.
+    let extras: Awaited<ReturnType<typeof getAttendanceExportExtras>>;
+    try {
+      extras = await getAttendanceExportExtras(summaries.map((s) => s.student.id));
+    } catch {
+      window.alert("Could not load ZIP, state and birthday, so the export was cancelled. Try again.");
+      return;
+    }
     const trackCols = tracks.map((t) => t.shortName);
     const header = [
       "Name",
@@ -349,9 +358,9 @@ export function AttendanceTab({ students, tracks, enrollments, scopeLabel, embed
       return [
         name,
         s.student.email,
-        s.student.zip,
-        s.student.state,
-        s.student.date_of_birth,
+        extras[s.student.id]?.zip,
+        extras[s.student.id]?.state,
+        extras[s.student.id]?.date_of_birth,
         ...trackRates,
         s.rate,
         s.attended,
