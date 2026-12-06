@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   Archive,
   ArrowRight,
-  Medal,
   Megaphone,
 } from "@phosphor-icons/react/dist/ssr";
 import {
@@ -24,7 +23,9 @@ import { getSessionContext } from "@/lib/auth/session";
 import { canAccessAdminPanel } from "@/lib/roles";
 import { getPreviewTrackSlugs } from "@/lib/auth/preview-mode";
 import { createServiceClient } from "@/lib/supabase/server";
-import { isExitConfidencePending } from "@/lib/assessment/exit-confidence";
+import { exitConfidenceState } from "@/lib/assessment/exit-confidence";
+import { wrapUpItems, type CheckInState } from "@/lib/assessment/wrap-up";
+import { WrapUpCard } from "@/components/wrap-up-card";
 import { buttonClass } from "@/components/ui";
 import { getTrackProgressMap } from "@/app/dashboard/track/actions";
 import { addDays } from "@/lib/ical";
@@ -238,8 +239,8 @@ export default async function TrackOverviewPage({
       .maybeSingle();
     certificateId = (completion?.certificate_id as string | null) ?? null;
   }
-  const exitConfidencePending =
-    !!certificateId && !!ctx?.userId && !isAdminViewer && (await isExitConfidencePending(ctx.userId));
+  const checkInState: CheckInState =
+    certificateId && ctx?.userId && !isAdminViewer ? await exitConfidenceState(ctx.userId) : "none";
 
   // Before day one a learner sees the real course with a banner on top, not a
   // countdown instead of it — the syllabus is what they're being asked to
@@ -566,52 +567,9 @@ export default async function TrackOverviewPage({
 
   return (
     <div className="mx-auto w-full max-w-2xl md:max-w-3xl px-4 sm:px-5 py-8 space-y-8">
-      {/* Certificate earned — links the public, shareable certificate page. */}
-      {certificateId && (
-        <a
-          href={`/certificate/${certificateId}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group flex items-center gap-4 panel p-4 sm:p-5 transition-colors hover:border-ink-faint"
-        >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-600">
-            <Medal size={22} weight="fill" aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-ink">
-              You earned your Certificate of Completion! 🎉
-            </span>
-            <span className="block text-xs text-ink-soft">
-              View, print, or share your official certificate — the link works
-              anywhere, no login needed.
-            </span>
-          </span>
-          <ArrowRight
-            size={16}
-            className="shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5"
-            aria-hidden
-          />
-        </a>
-      )}
-
-      {exitConfidencePending && (
-        <a
-          href="/dashboard/assessment/exit"
-          className="group flex items-center gap-4 panel p-4 sm:p-5 transition-colors hover:border-ink-faint"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-ink">One last check-in</span>
-            <span className="block text-xs text-ink-soft">
-              Two quick questions, the same ones you answered when you started.
-            </span>
-          </span>
-          <ArrowRight
-            size={16}
-            className="shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5"
-            aria-hidden
-          />
-        </a>
-      )}
+      {/* Wrap up: the certificate and the exit check-in as one card, with a
+         count of what is left. Collapses to the certificate link when done. */}
+      {certificateId && <WrapUpCard items={wrapUpItems(certificateId, checkInState)} />}
 
       {/* 1 — which course this is. One line, no dark object: the field lives in
          the calendar below, on the cell of the session that matters, so the
