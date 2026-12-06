@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
-import { canManageStudents, canManageRoles } from "@/lib/roles";
+import { canManageStudents } from "@/lib/roles";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireManager, allowedProgramIdsForActor } from "@/app/dashboard/admin/actions-shared";
 import { PageHeader } from "@/components/page-header";
@@ -16,7 +16,7 @@ const UUID_RE = /^[0-9a-f-]{36}$/i;
 export default async function EventSurveyAdminPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
@@ -35,7 +35,7 @@ export default async function EventSurveyAdminPage({ params }: { params: Promise
         title="Parent survey"
         subtitle={event.title}
         noWrap
-        actions={<ManageMenu isMaster={canManageRoles(ctx.userEmail)} />}
+        actions={<ManageMenu />}
       />
       <p className="text-sm text-ink-soft">
         Upload a CSV to replace the default four questions for this event. Families get it in the same next-morning

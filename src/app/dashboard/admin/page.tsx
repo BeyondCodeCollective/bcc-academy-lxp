@@ -279,7 +279,7 @@ export default async function AdminPage({
     // get the BCC-wide view. Instructors have no insights access, so bounce them
     // off ?tab=insights entirely rather than showing an empty state.
     if (effectiveTab === "insights" && !canViewInsights(userRole)) {
-      redirect("/dashboard/admin");
+      redirect("/dashboard/admin?notice=no-access");
     }
 
     // No auto-redirect away from /dashboard/admin. The previous version

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSessionContext } from "@/lib/auth/session";
-import { canSwitchPrograms, canManageRoles } from "@/lib/roles";
+import { canSwitchPrograms } from "@/lib/roles";
 import { createServiceClient } from "@/lib/supabase/server";
 import { FeatureToggles } from "./feature-toggles";
 import { SurveyLinksSection } from "./survey-links-section";
@@ -20,7 +20,7 @@ const PROGRAM_LABELS: Record<string, string> = {
 export default async function FeaturesPage() {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/login");
-  if (!canSwitchPrograms(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canSwitchPrograms(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const svc = createServiceClient();
   const program = await getProgram();
@@ -98,7 +98,7 @@ export default async function FeaturesPage() {
       <PageHeader
         title="Settings"
         subtitle="Links, settings, and features for managing the platform."
-        actions={<ManageMenu isMaster={canManageRoles(ctx.userEmail)} />}
+        actions={<ManageMenu />}
       />
 
       {/* Survey & Form Links */}

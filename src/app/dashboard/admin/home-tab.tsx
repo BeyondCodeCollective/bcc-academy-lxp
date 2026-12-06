@@ -3,7 +3,7 @@
 import { LinkPending } from "@/components/link-pending";
 import Link from "next/link";
 import type { StudentTrackRow } from "./actions";
-import { canSwitchPrograms, canViewInsights } from "@/lib/roles";
+import { canViewInsights } from "@/lib/roles";
 import { isLearner } from "@/lib/analytics/engagement";
 import { Eye, ArrowRight } from "@phosphor-icons/react";
 import { HomeBand } from "@/components/home-band";
@@ -19,9 +19,7 @@ type HomeTabProps = {
   courseStats: { [x: string]: { total: number; active: number; fullAttendance: number | null; sessionsHeld: number; certificates?: number; }; };
   enrollments: StudentTrackRow[];
   isManager: boolean;
-  isMaster: boolean;
   liveTrackNames: { [x: string]: { name: string; instructor: string; }; };
-  programSlug: string;
   students: StudentRow[];
   tracks: AdminTrackConfig[];
   userRole: string;
@@ -31,9 +29,7 @@ export function HomeTab({
   courseStats,
   enrollments,
   isManager,
-  isMaster,
   liveTrackNames,
-  programSlug,
   students,
   tracks,
   userRole,
@@ -87,7 +83,7 @@ export function HomeTab({
       <AdminTopTabs
         current="courses"
         showInsights={canViewInsights(userRole)}
-        actions={isManager && <ManageMenu isMaster={isMaster} isSuper={canSwitchPrograms(userRole)} programSlug={programSlug} />}
+        actions={isManager && <ManageMenu />}
         isManager={isManager}
         showMvp={userRole === "super_admin"}
       />

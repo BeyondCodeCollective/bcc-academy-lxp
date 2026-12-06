@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { listEventOptions } from "@/lib/events-server";
 import { getSessionContext } from "@/lib/auth/session";
-import { canManageStudents, canManageRoles } from "@/lib/roles";
+import { canManageStudents } from "@/lib/roles";
 import { PageHeader } from "@/components/page-header";
 import { ManageMenu } from "../../manage-menu";
 import { LandingForm } from "../landing-form";
@@ -63,7 +63,7 @@ const EMPTY: LandingFormInitial = {
 export default async function NewLandingPage() {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const actor = await requireManager();
   const allowedIds = allowedProgramIdsForActor(actor);
@@ -77,7 +77,7 @@ export default async function NewLandingPage() {
   return (
     <div className="mx-auto w-full max-w-2xl px-4 sm:px-5 py-8 space-y-6">
       <div>
-        <PageHeader title="New landing page" subtitle="Starts unpublished — flip Published on when it's ready to go live." actions={<ManageMenu isMaster={canManageRoles(ctx.userEmail)} />} />
+        <PageHeader title="New landing page" subtitle="Starts unpublished. Flip Published on when it's ready to go live." actions={<ManageMenu />} />
       </div>
       <LandingForm initial={initial} programs={programs} events={events} allowPlatform={!scoped} />
     </div>

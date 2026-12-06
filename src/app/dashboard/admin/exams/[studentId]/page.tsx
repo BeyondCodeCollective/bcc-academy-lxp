@@ -62,7 +62,7 @@ export default async function StudentExamDetailPage({
         `/api/switch-program?slug=catalyst&next=${encodeURIComponent(`/dashboard/admin/exams/${studentId}${examParam ? `?exam=${examParam}` : ""}`)}`,
       );
     }
-    redirect("/dashboard/admin");
+    redirect("/dashboard/admin?notice=no-access");
   }
 
   const exam = getExam(examParam ?? "network-plus-post");

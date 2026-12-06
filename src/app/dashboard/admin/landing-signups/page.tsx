@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
-import { canManageStudents, canManageRoles } from "@/lib/roles";
+import { canManageStudents, canSwitchPrograms } from "@/lib/roles";
 import { requireManager, allowedTrackSlugsForActor } from "../actions-shared";
 import { resolveTrackLengths } from "@/lib/programs/scope";
 import { humanizeSlug } from "@/lib/utils";
 import { PageHeader } from "@/components/page-header";
 import { ManageMenu } from "../manage-menu";
+import { RegistrationsPanel } from "../registrations-panel";
 import { CourseSelect } from "./course-select";
 import { computeCourseSignups, loadSignups, SignupsPanel, signupsSummary } from "./signups-panel";
 
@@ -18,7 +19,7 @@ export default async function SignupsPage({
 }) {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   // Registrations key on track_slug, not program, so a program admin's view is
   // "every course in my program". Super-admins see every course.
@@ -63,7 +64,7 @@ export default async function SignupsPage({
               : "No signups yet."
         }
         noWrap
-        actions={<ManageMenu isMaster={canManageRoles(ctx.userEmail)} />}
+        actions={<ManageMenu />}
       />
 
       {/* Course picker: one course at a time. */}
@@ -85,6 +86,7 @@ export default async function SignupsPage({
           rosterHref={`/dashboard/admin?tab=${encodeURIComponent(course)}&view=students`}
         />
       )}
+      {canSwitchPrograms(ctx.student?.role ?? "") && <RegistrationsPanel />}
     </div>
   );
 }

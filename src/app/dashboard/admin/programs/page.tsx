@@ -21,7 +21,7 @@ export default async function ProgramsListPage() {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
   const role = ctx.student?.role ?? "";
-  if (!canManageStudents(role)) redirect("/dashboard/admin");
+  if (!canManageStudents(role)) redirect("/dashboard/admin?notice=no-access");
   const isSuper = canSwitchPrograms(role);
   // Program admins see their own program(s) only; super-admins see everything.
   const actor = await requireManager();
@@ -118,7 +118,7 @@ export default async function ProgramsListPage() {
               >
                 New Course
               </Link>
-              <ManageMenu isMaster={canManageRoles(ctx.userEmail)} isSuper={isSuper} />
+              <ManageMenu />
             </div>
           }
         />

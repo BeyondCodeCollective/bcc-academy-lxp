@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
-import { canManageStudents, canManageRoles } from "@/lib/roles";
+import { canManageStudents } from "@/lib/roles";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireManager, allowedProgramIdsForActor } from "@/app/dashboard/admin/actions-shared";
 import { ATTENDEE_STATUS_LABEL, formatEventWhen } from "@/lib/events";
@@ -19,7 +19,7 @@ const UUID_RE = /^[0-9a-f-]{36}$/i;
 export default async function LearnerEventsPage({ params }: { params: Promise<{ studentId: string }> }) {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const { studentId } = await params;
   if (!UUID_RE.test(studentId)) notFound();
@@ -43,7 +43,7 @@ export default async function LearnerEventsPage({ params }: { params: Promise<{ 
         title={name}
         subtitle={`${eventCount} event${eventCount === 1 ? "" : "s"} on record · ${history.length} ticket${history.length === 1 ? "" : "s"} · ${attended} attended`}
         noWrap
-        actions={<ManageMenu isMaster={canManageRoles(ctx.userEmail)} />}
+        actions={<ManageMenu />}
       />
       <p className="text-sm">
         <Link href="/dashboard/admin/events" className="text-ink-soft hover:text-ink hover:underline">

@@ -582,8 +582,15 @@ export function AdminTabs({
   const activeTrack = tracks.find((t) => t.slug === tab);
   const activeWeeks = trackData[tab] ?? [];
 
+  const unknownTab = !!initialTab && normalizeTab(initialTab) !== initialTab;
+
   return (
     <div>
+      {unknownTab && (
+        <p role="status" className="mb-4 rounded-lg border border-rule bg-paper-tint-soft px-4 py-3 text-sm text-ink">
+          That course was not found or is hidden.
+        </p>
+      )}
       <div className="flex flex-col">
       <div className="min-w-0 flex-1">
 
@@ -653,9 +660,7 @@ export function AdminTabs({
           courseStats={courseStats}
           enrollments={enrollments}
           isManager={isManager}
-          isMaster={isMaster}
           liveTrackNames={liveTrackNames}
-          programSlug={programSlug}
           students={students}
           tracks={tracks}
           userRole={userRole}
