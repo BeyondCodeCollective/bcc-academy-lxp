@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function SurveysDashboardPage() {
-  redirect("/dashboard/admin/insights");
+  redirect("/dashboard/admin?tab=insights");
 }
