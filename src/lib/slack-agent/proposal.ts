@@ -78,7 +78,7 @@ const plain = (text: string) => ({ type: "plain_text", text, emoji: false });
 
 export function cardBlocks(proposal: Proposal, token: string) {
   return [
-    { type: "header", text: plain(clip(proposal.title, 140)) },
+    { type: "header", text: plain(clip(`GFX: ${proposal.title}`, 140)) },
     ...proposal.rows.flatMap((r) => [
       { type: "section", text: plain(`${clip(r.label, 100)}\nNow: ${clip(r.current)}\nNew: ${clip(r.next)}`) },
     ]),
@@ -94,7 +94,7 @@ export function cardBlocks(proposal: Proposal, token: string) {
 }
 
 export function cardFallbackText(proposal: Proposal): string {
-  return `${proposal.title}: confirm this change?`;
+  return `GFX: ${proposal.title}. Confirm this change?`;
 }
 
 /** A plain one-section message that replaces a card after Confirm, Cancel or a refusal. */
