@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose in-memory fake of PostgREST */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Row = Record<string, any>;
