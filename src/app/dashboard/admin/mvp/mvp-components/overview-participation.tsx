@@ -6,10 +6,9 @@ export function OverviewParticipation({ data }: { data: MvpDashboardData["overvi
   const attendance = data?.attendance;
   const number = (value: number | null | undefined) => value == null ? "Unavailable" :
     new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(value);
-  return <section className="panel min-w-0 p-6">
-    <h2 className="text-xl font-semibold">Participation &amp; learner outcomes</h2>
-    <p className="mt-2 text-sm text-ink-soft">Attendance from selected active offerings; outcomes stay course-specific.</p>
-    <div className="mt-5 flex flex-wrap justify-between gap-2 text-sm">
+  return <section className="panel min-w-0 p-5">
+    <h2 className="text-lg font-semibold">Participation &amp; learner outcomes</h2>
+        <div className="mt-5 flex flex-wrap justify-between gap-2 text-sm">
       <h3 className="font-medium">Active-program attendance · recorded check-ins</h3>
       <span className="text-ink-soft">{number(attendance?.total)} learner/course roster participations</span>
     </div>
@@ -27,7 +26,7 @@ export function OverviewParticipation({ data }: { data: MvpDashboardData["overvi
       <div aria-hidden="true" className="mt-4 h-7 w-full rounded-md border border-dashed border-rule bg-black/5" />
       <p className="mt-3 text-sm text-ink-soft">Attendance breakdown unavailable: roster or attendance evidence is incomplete, or this selection has no active roster participations.</p>
     </>}
-    <p className="mt-5 border-t border-rule pt-5 text-sm text-ink-soft">Up to three programs with the lowest recorded attendance rates, using each program’s lowest-attendance active course. This is a review priority, not a risk score.</p>
+    <p className="mt-4 border-t border-rule pt-4 text-sm text-ink-soft">Lowest recorded attendance by program, using its lowest-attendance active course. A review priority, not a risk score.</p>
     <div className="mt-4 overflow-x-auto">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Programs ordered by lowest recorded attendance; Total is active learners out of the named course roster, and Result is the active percentage</caption>

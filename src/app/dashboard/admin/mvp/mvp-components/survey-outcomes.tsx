@@ -17,7 +17,7 @@ export function SurveyOutcomes({ programs, surveyOutcomes, heading = "Survey out
     programs.find((row) => group.scope === "program" ? row.programId === group.programId : row.id === group.programRowId);
   const visibleGroups = surveyOutcomes?.filter((group) => findRow(group)) ?? [];
   return (
-    <section aria-labelledby="mvp-survey-outcomes" className="mt-8 space-y-4">
+    <section aria-labelledby="mvp-survey-outcomes" className="mt-4 space-y-4">
       <header>
         <h2 id="mvp-survey-outcomes" className="text-xl font-semibold text-ink">{heading}</h2>
         <p className="mt-2 text-sm text-ink-soft">
@@ -38,7 +38,7 @@ export function SurveyOutcomes({ programs, surveyOutcomes, heading = "Survey out
             <summary className="cursor-pointer font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
               {program.programName} · {group.scope === "program" ? "Program-wide survey outcomes" : program.courseName ?? "Course"}
               <span className="ml-2 text-sm font-normal text-ink-soft">
-                {group.measures.length ? `${group.measures.length} measures — view results` : "Results unavailable"}
+                {group.measures.length ? `${group.measures.length} measures: view results` : "Results unavailable"}
               </span>
             </summary>
             {group.unavailableReason && <p className="mt-3 text-sm text-ink-soft">{group.unavailableReason}</p>}
