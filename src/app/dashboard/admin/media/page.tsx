@@ -4,7 +4,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
 import { canSwitchPrograms } from "@/lib/roles";
 import { PageHeader } from "@/components/page-header";
-import { listLibraryPhotosPage } from "@/lib/media-library";
+import { listLibraryPhotosPage, libraryThumbUrl } from "@/lib/media-library";
 import { ManageMenu } from "../manage-menu";
 import { MediaLibraryClient } from "./media-library-client";
 
@@ -33,7 +33,7 @@ export default async function MediaLibraryPage({
         noWrap
         actions={<ManageMenu />}
       />
-      <MediaLibraryClient photos={photos} />
+      <MediaLibraryClient photos={photos.map((p) => ({ ...p, thumbUrl: libraryThumbUrl(p.url) }))} />
       {pages > 1 && (
         <nav className="flex items-center justify-between text-sm text-ink-soft" aria-label="Photo pages">
           {page > 1 ? (

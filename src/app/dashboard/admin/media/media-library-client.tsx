@@ -6,7 +6,11 @@ import type { LibraryPhoto } from "@/lib/media-library";
 import { buttonClass } from "@/components/ui";
 import { uploadLibraryPhotoAction, deleteLibraryPhotoAction } from "./actions";
 
-export function MediaLibraryClient({ photos }: { photos: LibraryPhoto[] }) {
+export function MediaLibraryClient({
+  photos,
+}: {
+  photos: (LibraryPhoto & { thumbUrl: string })[];
+}) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   // "3 of 12" while a pack uploads; null when idle.
@@ -86,14 +90,14 @@ export function MediaLibraryClient({ photos }: { photos: LibraryPhoto[] }) {
               key={p.id}
               className="group relative overflow-hidden rounded-lg border border-ink/10 bg-surface-muted"
             >
-              {/* Plain img: library photos are admin-only thumbnails; the
-                  next/image loader would re-optimize hundreds of them for a
-                  page one person opens monthly. */}
+              {/* Plain img of a small rendition (see libraryThumbUrl): the
+                  originals are far larger than a grid cell needs. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={p.url}
+                src={p.thumbUrl}
                 alt={p.description ?? ""}
                 loading="lazy"
+                decoding="async"
                 className="aspect-[4/3] w-full object-cover"
               />
               <figcaption className="space-y-1 px-3 py-2">
