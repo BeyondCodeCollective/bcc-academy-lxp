@@ -70,6 +70,26 @@ Screenshots are in `docs/ux/learner-audit/` (`<scenario>-<page>-<390|1440>.png`)
 
 ## Findings, ranked
 
+### Status on main (checked 2026-12-05)
+
+The audit ran on a checkout that was behind main. Re-checked against main afterwards: 10 of 11 findings are already fixed, and only F6 is open.
+
+| Finding | Status | Fixed by |
+|---|---|---|
+| F1 Help page wrong program facts | Fixed | #1465 |
+| F2 Self-paced empty calendar and count mismatch | Fixed | #1463 |
+| F3 Same event said three times on BGC home | Fixed | #1469 |
+| F4 Dead or bouncing routes | Fixed. `/dashboard/start` stays because `platform-map` links to it | #1464, #1475 |
+| F5 Resources nav opens an empty page | Fixed | #1464 |
+| F6 Black sign-in does not match the product | Open, taste call | none |
+| F7 Tutor names the wrong program | Fixed (the header no longer names a program) | #1463 |
+| F8 Help section explains the sidebar | Fixed (section is gone from `help/page.tsx`) | not traced |
+| F9 Disabled features show Page not found | Fixed | #1464 |
+| F10 Exit steps in four places | Fixed (one Wrap up card) | #1470 |
+| F11 Staff overlays cover the footer | Fixed | #1463 |
+
+The finding text below is the original audit, kept as written, so it describes the state before those PRs.
+
 Effort is S (under a day), M (a few days), L (a week or more).
 
 **F1. Help page shows the wrong program facts.** On Catalyst, "Your program" says start date Tuesday, March 24, 2026 and length 10 weeks, for a one-week course that starts November 19. The values come from the program, not the learner's course (`help/page.tsx:143`). A wrong date on the page meant to unstick learners is worse than none. Evidence: `catalyst-live-help-390.png`, `-1440.png`. Fix: show the enrolled course's dates, or delete the block. Effort S. Not a taste call.
