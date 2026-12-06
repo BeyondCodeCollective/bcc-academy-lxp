@@ -8,7 +8,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   House,
   ChatsCircle,
-  ChartBar,
   Question,
   List,
   X,
@@ -227,9 +226,6 @@ export function Nav({
     // program has any resources (admins manage them at /dashboard/admin/resources).
     ...(showResources
       ? [{ href: "/dashboard/resources", label: "Resources", icon: BookOpen }]
-      : []),
-    ...(canSwitch
-      ? [{ href: "/dashboard/insights", label: "Overview", icon: ChartBar }]
       : []),
   ];
 

@@ -154,7 +154,6 @@ export async function submitProject(
   }));
 
   revalidatePath(`/dashboard/track/${trackSlug}/${weekNumber}`);
-  revalidatePath(`/dashboard/insights`);
   return { success: true };
 }
 
@@ -216,7 +215,6 @@ export async function submitReflection(
   }));
 
   revalidatePath(`/dashboard/track/${trackSlug}/${weekNumber}`);
-  revalidatePath(`/dashboard/insights`);
   return { success: true };
 }
 

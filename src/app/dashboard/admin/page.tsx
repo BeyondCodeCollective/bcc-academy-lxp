@@ -4,6 +4,7 @@ import { resolveTrackLengths } from "@/lib/programs/scope";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
 import { AdminTabs } from "./admin-tabs";
+import { OverviewPanel } from "./overview-panel";
 import { requireManager, allowedTrackSlugsForActor } from "./actions-shared";
 import { computeCourseSignups, loadSignups, SignupsPanel } from "./landing-signups/signups-panel";
 import type { Student } from "@/lib/types";
@@ -288,7 +289,7 @@ export default async function AdminPage({
     }
 
     // No auto-redirect away from /dashboard/admin. The previous version
-    // bounced super-admins to /dashboard/insights, which meant clicking
+    // bounced super-admins to the old Overview page, which meant clicking
     // "Admin" in the sidebar appeared to do nothing whenever you were
     // already on Insights. AdminTabs' defaultTab handles landing inside
     // a useful tab (People for managers/super-admins, first track for
@@ -595,7 +596,7 @@ export default async function AdminPage({
     // Courses are all scoped to the CURRENT program (via programIds /
     // analyticsCourse), for super-admins too — no cross-program firehose, and
     // the cohort dropdown only lists this program's cohorts. The BCC-wide
-    // operational dashboard at /dashboard/insights is scoped separately, and
+    // Overview strip on Analytics is scoped separately, and
     // Insights uses the same assembly as the PDF export so screen and PDF
     // never drift.
 
@@ -964,6 +965,11 @@ export default async function AdminPage({
   const isCourseView = tracks.some((t) => t.slug === effectiveTab);
   if (isCourseView) courseNeeds[effectiveTab] = await getCourseSidebar(effectiveTab);
 
+  // Overview strip on Analytics: super-admins only (the old standalone
+  // Overview page was gated by canSwitchPrograms), so admins gain nothing new.
+  const overviewPanel: React.ReactNode =
+    effectiveTab === "analytics" && canSwitchPrograms(userRole) ? <OverviewPanel /> : null;
+
   // Signups sub-view of the course Students dropdown: rendered here (server)
   // because it reads four registration sources, then handed to the client view.
   // Managers only, same gate as the standalone Signups page.
@@ -1011,6 +1017,7 @@ export default async function AdminPage({
         initialTrackView={initialTrackView}
         initialStudentSubView={initialStudentSubView}
         signupsPanel={signupsPanel}
+        overviewPanel={overviewPanel}
         lunchLearnRecordings={lunchLearnRecordings}
         insightsData={insightsData}
         switchablePrograms={switchablePrograms}

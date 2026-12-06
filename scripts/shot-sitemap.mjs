@@ -57,7 +57,6 @@ const SHOTS = [
   ["student", "assessment", "/dashboard/assessment", "student"],
   ["student", "agreement", "/dashboard/agreement", "student"],
   ["student", "in-portal-survey", "/dashboard/survey/comptia-security-pre", "student"],
-  ["student", "my-analytics", "/dashboard/insights", "student"],
   ["student", "get-started", "/dashboard/start", "student"],
   ["student", "guide", "/dashboard/guide", "student"],
   ["student", "help-center", "/dashboard/help", "student"],
