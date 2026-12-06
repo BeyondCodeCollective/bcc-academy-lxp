@@ -8,7 +8,13 @@ export function isSlackConfigured(): boolean {
   return !!process.env.SLACK_BOT_TOKEN;
 }
 
-async function slackCall(method: string, init: { query?: Record<string, string>; body?: unknown }) {
+export type SlackResponse = {
+  ok: boolean;
+  error?: string;
+  user?: { id: string; is_bot?: boolean; profile?: { email?: string } };
+};
+
+export async function slackCall(method: string, init: { query?: Record<string, string>; body?: unknown }) {
   const token = process.env.SLACK_BOT_TOKEN;
   if (!token) return null;
   const url = new URL(`${SLACK_API}/${method}`);
@@ -21,7 +27,7 @@ async function slackCall(method: string, init: { query?: Record<string, string>;
     },
     body: init.body ? JSON.stringify(init.body) : undefined,
   });
-  return (await res.json()) as { ok: boolean; error?: string; user?: { id: string } };
+  return (await res.json()) as SlackResponse;
 }
 
 /**

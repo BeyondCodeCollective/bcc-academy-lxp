@@ -5,12 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { assertTrackInActorProgram, requireAdmin, requireManager, resolveProgramForActor } from "./actions-shared";
 import { getSessionContext } from "@/lib/auth/session";
-import type { OfficeHour } from "@/lib/programs/types";
+import { saveTrackOverviewCore, type TrackOverviewPatch } from "@/lib/admin-core/track-overview";
 import {
   changedFields,
   isAssistantOn,
   listPhrase,
-  OVERVIEW_FIELD_LABELS,
   recordTaChange,
   SESSION_FIELD_LABELS,
 } from "@/lib/ta-changes";
@@ -392,121 +391,13 @@ export async function getAllSessionContent(
 // src/lib/programs/server.ts:mergeTrack and the migration in
 // supabase/migrations/track_overrides.sql.
 
-export type TrackOverviewPatch = {
-  name?: string | null;
-  short_name?: string | null;
-  description?: string | null;
-  instructor?: string | null;
-  start_date?: string | null;
-  total_weeks?: number | null;
-  unit_label?: string | null;
-  sessions_per_week?: number | null;
-  last_session_day_offset?: number | null;
-  session_times?: string[] | null;
-  week_summaries?: { week: number; topic: string; icon: string; date?: string; label?: string }[] | null;
-  default_reflection_prompts?: string[] | null;
-  submissions_enabled?: boolean | null;
-  reflections_enabled?: boolean | null;
-  exit_survey_enabled?: boolean | null;
-  staff_cohort?: boolean | null;
-  sequential_gating?: boolean | null;
-  office_hours?: OfficeHour[] | null;
-};
-
 export async function saveTrackOverview(
   trackSlug: string,
   patch: TrackOverviewPatch,
   programSlug: string,
 ) {
   const actor = await requireAdmin();
-  const { svc, userId } = actor;
-
-  const programId = await resolveProgramForActor(actor, svc, programSlug);
-
-  // Empty-string text fields become null (= "use TS default") so admins can
-  // clear an override without nuking their row. Numeric/array fields pass
-  // through unchanged; the caller is expected to send null when clearing.
-  const blankToNull = <V>(v: V | undefined): V | null | undefined => {
-    if (v === undefined) return undefined;
-    if (typeof v === "string" && v.trim() === "") return null;
-    return v;
-  };
-
-  const row: Record<string, unknown> = {
-    program_id: programId,
-    track_slug: trackSlug,
-    updated_at: new Date().toISOString(),
-    updated_by: userId,
-  };
-  if ("name" in patch) row.name = blankToNull(patch.name);
-  // Keep short_name in sync with name unless the caller explicitly overrides it.
-  if ("short_name" in patch) row.short_name = blankToNull(patch.short_name);
-  else if ("name" in patch) row.short_name = blankToNull(patch.name);
-  if ("description" in patch) row.description = blankToNull(patch.description);
-  if ("instructor" in patch) row.instructor = blankToNull(patch.instructor);
-  if ("start_date" in patch) row.start_date = blankToNull(patch.start_date);
-  if ("total_weeks" in patch) row.total_weeks = patch.total_weeks;
-  if ("unit_label" in patch) row.unit_label = blankToNull(patch.unit_label?.trim());
-  if ("sessions_per_week" in patch) row.sessions_per_week = patch.sessions_per_week;
-  if ("last_session_day_offset" in patch)
-    row.last_session_day_offset = patch.last_session_day_offset;
-  if ("session_times" in patch) row.session_times = patch.session_times;
-  if ("week_summaries" in patch) row.week_summaries = patch.week_summaries;
-  if ("default_reflection_prompts" in patch)
-    row.default_reflection_prompts = patch.default_reflection_prompts;
-  if ("submissions_enabled" in patch)
-    row.submissions_enabled = patch.submissions_enabled;
-  if ("reflections_enabled" in patch)
-    row.reflections_enabled = patch.reflections_enabled;
-  if ("exit_survey_enabled" in patch)
-    row.exit_survey_enabled = patch.exit_survey_enabled;
-  if ("staff_cohort" in patch) row.staff_cohort = patch.staff_cohort;
-  if ("sequential_gating" in patch)
-    row.sequential_gating = patch.sequential_gating;
-  if ("office_hours" in patch) row.office_hours = patch.office_hours;
-
-  const asAssistant = await isAssistantOn(svc, actor, trackSlug);
-  const before = asAssistant
-    ? (
-        await svc
-          .from("track_overrides")
-          .select("*")
-          .eq("program_id", programId)
-          .eq("track_slug", trackSlug)
-          .maybeSingle()
-      ).data
-    : null;
-
-  const { error } = await svc.from("track_overrides").upsert(row, {
-    onConflict: "program_id,track_slug",
-  });
-  if (error) {
-    console.error(`[saveTrackOverview] ${trackSlug}:`, error.message);
-    throw new Error(error.message);
-  }
-
-  if (asAssistant) {
-    const changed = changedFields(before, row, OVERVIEW_FIELD_LABELS);
-    if (changed.length > 0) {
-      await recordTaChange(svc, {
-        actorId: userId,
-        trackSlug,
-        programId,
-        action: "course_settings",
-        summary: `Course settings: changed the ${listPhrase(changed)}`,
-      });
-    }
-  }
-
-  // Bust every page that renders track metadata so the edit propagates
-  // immediately — dashboard grid, track overview, week pages, admin.
-  revalidatePath("/dashboard", "page");
-  revalidatePath(`/dashboard/track/${trackSlug}`, "page");
-  revalidatePath(`/dashboard/track/${trackSlug}/[week]`, "page");
-  revalidatePath("/dashboard/admin", "page");
-  revalidatePath(`/join/${programSlug}`, "page");
-
-  return { success: true };
+  return saveTrackOverviewCore(actor, trackSlug, patch, programSlug);
 }
 
 // ─── Instructor Track Assignments ────────────────────────────────────────────
