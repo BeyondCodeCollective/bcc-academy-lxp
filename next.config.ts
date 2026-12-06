@@ -37,6 +37,13 @@ const nextConfig: NextConfig = {
         destination: "/apply/:slug",
         permanent: true,
       },
+      // The BGC holiday party page was created with a full URL as its slug.
+      // It now lives at /bgc/bay-area-holiday-party; keep the old links alive.
+      {
+        source: "/:prefix(bgc|bcc)/https-bccacademy-io-events-black-girls-code-bay-area-holiday-party-register",
+        destination: "/bgc/bay-area-holiday-party",
+        permanent: true,
+      },
       // Short shareable alias for the BGC Roblox landing page
       {
         source: "/bcc/roblox",
