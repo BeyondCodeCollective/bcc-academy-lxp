@@ -309,7 +309,6 @@ export function SignupsPanel({
 
   const fmt = (iso: string) =>
     new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const origin = "https://bccacademy.io";
   const STAGE_LABEL: Record<Stage, string> = { enrolled: "Enrolled", "signed-in": "Signed in", waiting: "Waiting" };
   // The export is the people to contact: what the filters show, minus internal tests.
   // "Age range" has its own Age column (backfilled from the profile birthday).
@@ -439,7 +438,7 @@ export function SignupsPanel({
             </td>
             <td className="px-4 py-3 align-top text-right">
               {stage !== "enrolled" && r.inviteToken && (
-                <CopyLinkButton url={`${origin}/invite/${r.inviteToken}`} title="Copy their one-click link" />
+                <CopyLinkButton path={`/invite/${r.inviteToken}`} title="Copy their one-click link" />
               )}
             </td>
           </tr>

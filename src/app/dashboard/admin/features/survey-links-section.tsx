@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { buttonClass } from "@/components/ui";
+import { useOrigin } from "@/lib/use-origin";
 
 // Each link lists the programs it belongs to; the page shows only the links for
 // the program the admin is in.
@@ -26,9 +27,10 @@ export function SurveyLinksSection({
   surveyConfigs: { id: string; title: string }[];
 }) {
   const [copied, setCopied] = useState<string | null>(null);
+  const origin = useOrigin();
 
   const copy = (path: string, id: string) => {
-    const url = `${window.location.origin}${path}`;
+    const url = `${origin}${path}`;
     navigator.clipboard.writeText(url).then(() => {
       setCopied(id);
       setTimeout(() => setCopied(null), 2000);
@@ -73,7 +75,7 @@ export function SurveyLinksSection({
           <div className="min-w-0">
             <p className="text-xs font-medium text-ink truncate">{s.label}</p>
             <p className="text-micro text-ink-faint font-mono truncate">
-              {typeof window !== "undefined" ? `${window.location.origin}${s.path}` : s.path}
+              {`${origin}${s.path}`}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">

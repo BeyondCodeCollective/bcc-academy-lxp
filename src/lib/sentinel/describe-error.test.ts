@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeSentinelError } from "./describe-error";
+import { describeSentinelError, SentinelReadError } from "./describe-error";
 
 describe("describeSentinelError", () => {
   it("explains a bare fetch failure and includes the cause code", () => {
@@ -18,5 +18,15 @@ describe("describeSentinelError", () => {
   it("passes other errors through", () => {
     expect(describeSentinelError(new Error("boom"))).toBe("boom");
     expect(describeSentinelError("x")).toBe("x");
+  });
+
+  it("names the table a check failed reading", () => {
+    const cause = new TypeError("fetch failed", { cause: Object.assign(new Error("x"), { code: "ECONNRESET" }) });
+    const msg = describeSentinelError(new SentinelReadError("attendance", "fetch failed", cause));
+    expect(msg).toContain('Reading "attendance" failed');
+    expect(msg).toContain("ECONNRESET");
+    expect(describeSentinelError(new SentinelReadError("students", "permission denied"))).toBe(
+      'Reading "students" failed: permission denied',
+    );
   });
 });

@@ -5,6 +5,8 @@
 //
 // Read-only: nothing in this file writes.
 
+import { SentinelReadError } from "./describe-error";
+import { chunk } from "./chunk";
 import { isLearnerOnCourse } from "@/lib/programs/staff-cohort";
 import type { createServiceClient } from "@/lib/supabase/server";
 import { meetingAutoRecording, meetingIdFromLink } from "@/lib/zoom-recordings";
@@ -88,10 +90,22 @@ const FORM_OWNERS: Record<string, string | null> = {
 // (1000 rows) silently truncates, which would make checks pass by omission.
 const LIMIT = 10000;
 
+// PostgREST builders carry their request URL, whose last path segment is the table.
+function tableOf(query: unknown): string {
+  const path = (query as { url?: URL }).url?.pathname ?? "";
+  return path.split("/").filter(Boolean).pop() ?? "unknown table";
+}
+
 async function rows<T>(query: PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
-  const { data, error } = await query;
-  if (error) throw new Error(error.message);
-  return data ?? [];
+  const table = tableOf(query);
+  let result;
+  try {
+    result = await query;
+  } catch (err) {
+    throw new SentinelReadError(table, err instanceof Error ? err.message : String(err), err);
+  }
+  if (result.error) throw new SentinelReadError(table, result.error.message);
+  return result.data ?? [];
 }
 
 export async function runSentinelChecks(svc: Svc): Promise<SentinelFinding[]> {
@@ -161,15 +175,21 @@ export async function runSentinelChecks(svc: Svc): Promise<SentinelFinding[]> {
     is_staff: boolean | null;
     is_test: boolean | null;
   };
-  const people = enrolledIds.length
-    ? await rows<Person>(
-        svc
-          .from("students")
-          .select("id, first_name, last_name, email, role, is_staff, is_test")
-          .in("id", enrolledIds)
-          .limit(LIMIT),
-      )
-    : [];
+  // One .in() with every enrolled id is a URL of several KB per thousand
+  // learners; past Node's header limit the request dies as "fetch failed".
+  const people = (
+    await Promise.all(
+      chunk(enrolledIds, 150).map((ids) =>
+        rows<Person>(
+          svc
+            .from("students")
+            .select("id, first_name, last_name, email, role, is_staff, is_test")
+            .in("id", ids)
+            .limit(LIMIT),
+        ),
+      ),
+    )
+  ).flat();
   const personById = Object.fromEntries(people.map((p) => [p.id, p]));
   // Staff cohorts (track_overrides.staff_cohort) enroll staff on purpose: the
   // staff ARE the learners, so neither check below applies to them.
