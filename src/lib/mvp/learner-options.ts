@@ -39,12 +39,15 @@ export async function loadLearnerOptions(db: ReturnType<typeof createServiceClie
       if (typeof next !== "string" || !next || (cursor !== null && next <= cursor)) throw new Error("Course pagination did not advance.");
       cursor = next;
     }
-    const visible = await mapLimit([...courses], MVP_DB_CONCURRENCY, async ([slug, name]) => {
-      // Existing application convention: hiding applies globally by track slug.
-      const hidden = await db.from("hidden_courses").select("track_slug").eq("track_slug", slug).limit(1);
+    // Existing application convention: hiding applies globally by track slug.
+    // One read per program replaces one read per course.
+    const hiddenSlugs = new Set<string>();
+    if (courses.size) {
+      const hidden = await db.from("hidden_courses").select("track_slug").in("track_slug", [...courses.keys()]);
       if (hidden.error || !Array.isArray(hidden.data)) throw new Error("Unable to verify hidden courses.");
-      return hidden.data.length ? null : { programId: program.id, slug, name };
-    });
+      for (const row of hidden.data) hiddenSlugs.add(row.track_slug);
+    }
+    const visible = [...courses].map(([slug, name]) => hiddenSlugs.has(slug) ? null : { programId: program.id, slug, name });
     for (const course of visible) if (course) options.courses.push(course);
     for (const batch of learnerCourseBatches(options.courses.filter(course => course.programId === program.id))) {
       const slugs = batch.map(course => course.slug);
