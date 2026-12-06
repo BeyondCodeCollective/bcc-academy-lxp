@@ -908,7 +908,7 @@ async function DashboardContent({
   const bandSessions = scheduledSessions(bandTracks);
   const bandNext = nextSession(bandSessions, now);
   const bandRail = weekRail(bandSessions, now);
-  const { headline: bandHeadline, sub: bandSub } = bandSentence(bandNext, now);
+  const { headline: bandHeadline, sub: bandSub } = bandSentence(bandNext, now, !!nextUp);
 
   const bentoOtherCourses = otherProgramCourses.map((c) => ({
     trackSlug: c.track.slug,
@@ -940,7 +940,7 @@ async function DashboardContent({
             "en-US",
           )}`}
           headline={bandHeadline}
-          sub={bandSub || (bandTracks.length > 0 ? bandTracks.map((t) => t.name).join(" · ") : cohortName)}
+          sub={bandSub || (nextUp ? "" : bandTracks.length > 0 ? bandTracks.map((t) => t.name).join(" · ") : cohortName)}
           rail={bandRail}
           stats={[
             ...(bandTracks.length > 0
@@ -1016,6 +1016,7 @@ async function DashboardContent({
           showTutor={isTutorAvailable(program)}
           showResources={showResourcesTile}
           dedupeHref={nextUp?.href}
+          excludeHref={nextUp?.href}
         />
       ) : (
         trackStates.filter(({ track }) => track.type !== "single-event").length > 0 && (

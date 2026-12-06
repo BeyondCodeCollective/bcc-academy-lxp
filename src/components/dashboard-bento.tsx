@@ -47,6 +47,7 @@ export function DashboardBento({
   showTutor = false,
   showResources = false,
   dedupeHref,
+  excludeHref,
 }: {
   tracks: TrackTile[];
   otherCourses: OtherCourse[];
@@ -61,10 +62,15 @@ export function DashboardBento({
    *  resolves to the same place, the hero hides its button — two primary
    *  buttons to one destination read as redundant. */
   dedupeHref?: string;
+  /** The Up next panel already names this course; skip it in Also enrolled in. */
+  excludeHref?: string;
 }) {
   if (tracks.length === 0 && otherCourses.length === 0) return null;
 
-  const [hero, ...rest] = tracks;
+  const [hero, ...others] = tracks;
+  const rest = excludeHref
+    ? others.filter((t) => !`${excludeHref}/`.startsWith(`/dashboard/track/${t.slug}/`))
+    : others;
 
   return (
     <div>
@@ -144,10 +150,13 @@ function HeroCourseCard({
   t,
   program,
   dedupeHref,
+  excludeHref,
 }: {
   t: TrackTile;
   program: string;
   dedupeHref?: string;
+  /** The Up next panel already names this course; skip it in Also enrolled in. */
+  excludeHref?: string;
 }) {
   const done = t.started ? t.unitsDone : 0;
   const resumeWeek = t.started ? Math.max(1, t.currentWeek) : 1;
