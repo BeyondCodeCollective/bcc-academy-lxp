@@ -164,6 +164,7 @@ export const getLandingPage = cache(async function getLandingPage(
     .select("*, programs(slug)")
     .eq("slug", slug)
     .eq("published", true)
+    .is("archived_at", null)
     .maybeSingle();
   if (!data) return null;
   if (landingHasExpired((data.sessions as LandingSession[] | null) ?? [])) return null;
@@ -222,6 +223,7 @@ export async function getLandingHeroForTrack(
     .select("hero_image_url, accent")
     .eq("track_slug", trackSlug)
     .eq("published", true)
+    .is("archived_at", null)
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -244,6 +246,7 @@ export async function getLandingByEventbriteId(
     .select("slug, track_slug")
     .eq("eventbrite_event_id", eventbriteEventId)
     .eq("published", true)
+    .is("archived_at", null)
     .maybeSingle();
   if (!data) return null;
   return {

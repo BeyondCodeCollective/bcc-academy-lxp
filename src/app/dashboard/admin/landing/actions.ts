@@ -6,6 +6,7 @@ import { toSlug } from "@/lib/programs/slug";
 import { getEveryProgramConfig } from "@/lib/programs";
 import { humanizeSlug } from "@/lib/utils";
 import { embeddedProgramSlug } from "@/lib/landing-pages";
+import { validateLandingSlug } from "@/lib/landing-slug";
 import { listLibraryPhotos } from "@/lib/media-library";
 import type { ScheduleDay, LandingPartner, LandingSession, LandingSection } from "@/lib/landing-pages";
 import {
@@ -89,8 +90,9 @@ export async function saveLandingPageAction(
   const actor = await requireLandingManager();
   const { svc } = actor;
 
-  const slug = toSlug(input.slug);
-  if (!slug) return { success: false, error: "A valid slug is required." };
+  const checked = validateLandingSlug(input.slug);
+  if (!checked.ok) return { success: false, error: checked.error };
+  const slug = checked.slug;
   if (!input.headline.trim()) return { success: false, error: "Headline is required." };
 
   // Boundary, before anything is written. The upsert is keyed on slug, so a
@@ -426,4 +428,34 @@ export async function uploadLandingImageAction(
     return { success: false, error: "Upload failed. Please try again." };
   }
   return { success: true, url: svc.storage.from("landing").getPublicUrl(path).data.publicUrl };
+}
+
+/** Hide or restore a landing page. Archived pages stop rendering publicly and
+ *  drop out of the default admin list; nothing is deleted. */
+export async function setLandingArchivedAction(
+  slug: string,
+  archived: boolean,
+): Promise<{ success: boolean; error?: string }> {
+  const actor = await requireLandingManager();
+  const { svc } = actor;
+  const { data: existing } = await svc
+    .from("landing_pages")
+    .select("program_id, programs(slug)")
+    .eq("slug", slug)
+    .maybeSingle<{ program_id: string | null; programs: unknown }>();
+  if (!existing) return { success: false, error: "Landing page not found." };
+  assertLandingPageInActorProgram(actor, existing);
+  const { error } = await svc
+    .from("landing_pages")
+    .update({ archived_at: archived ? new Date().toISOString() : null })
+    .eq("slug", slug);
+  if (error) {
+    console.error("[setLandingArchivedAction] failed:", error);
+    return { success: false, error: archived ? "Failed to archive landing page." : "Failed to restore landing page." };
+  }
+  revalidatePath("/dashboard/admin/landing");
+  revalidatePath(`/bcc/${slug}`);
+  const programSlug = embeddedProgramSlug(existing.programs);
+  if (programSlug) revalidatePath(`/${programSlug}/${slug}`);
+  return { success: true };
 }

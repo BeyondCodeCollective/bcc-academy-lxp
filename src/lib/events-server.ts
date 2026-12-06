@@ -24,6 +24,7 @@ export async function getEventBySlug(slug: string, preferredProgramId: string | 
     .from("events")
     .select(`${EVENT_COLUMNS}, programs(name)`)
     .eq("slug", slug)
+    .is("archived_at", null)
     .order("created_at", { ascending: true })
     .limit(10);
   const rows = (data ?? []) as unknown as (EventRow & { programs: { name: string } | null })[];
@@ -41,6 +42,7 @@ export async function getEventForLanding(eventSlug: string, programSlug: string 
     .select(`${EVENT_COLUMNS}, programs(name, slug)`)
     .eq("slug", eventSlug)
     .neq("status", "draft")
+    .is("archived_at", null)
     .limit(10);
   const rows = (data ?? []) as unknown as (EventRow & { programs: { name: string; slug: string } | null })[];
   const hit = (programSlug && rows.find((e) => e.programs?.slug === programSlug)) || rows[0];
