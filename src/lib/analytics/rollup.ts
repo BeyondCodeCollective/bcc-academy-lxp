@@ -1,0 +1,123 @@
+import { isLearnerOnCourse } from "@/lib/programs/staff-cohort";
+
+// Pure aggregation for the nightly rollup (docs/analytics-rollups.md). The cron
+// fetches rows and passes them in; nothing here touches the database and no
+// learner id leaves this function: output is counts only.
+
+type Person = {
+  id: string;
+  role?: string | null;
+  is_test?: boolean | null;
+  is_staff?: boolean | null;
+  last_activity_at?: string | null;
+};
+
+export type RollupInput = {
+  /** program_id -> its course slugs (TS configs plus builder courses) */
+  slugsByProgram: Map<string, Set<string>>;
+  staffCohortSlugs: Set<string>;
+  people: Person[];
+  enrollments: { student_id: string; track_slug: string }[];
+  /** week_progress rows with video_watched_at set */
+  videos: { user_id: string; track_slug: string }[];
+  /** attendance rows checked in during the last 24h */
+  checkins: { student_id: string; track: string; program_id: string }[];
+  /** submissions submitted during the last 24h */
+  submissions: { student_id: string; track_slug: string; program_id: string }[];
+  /** every certificate issued (completion = certificate) */
+  completions: { student_id: string; track_slug: string; program_id: string }[];
+  now: number;
+};
+
+export type CourseRollup = {
+  program_id: string;
+  track_slug: string;
+  enrolled: number;
+  active_1d: number;
+  active_7d: number;
+  checkins_1d: number;
+  submissions_1d: number;
+  completions_total: number;
+};
+
+export type ProgramRollup = {
+  program_id: string;
+  total_accounts: number;
+  active_1d: number;
+  active_7d: number;
+  video_views_total: number;
+  checkins_1d: number;
+  submissions_1d: number;
+  completions_total: number;
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function buildRollups(i: RollupInput): { courses: CourseRollup[]; programs: ProgramRollup[] } {
+  const oneDayAgo = new Date(i.now - DAY_MS).toISOString();
+  const sevenDaysAgo = new Date(i.now - 7 * DAY_MS).toISOString();
+  const personById = new Map(i.people.map((p) => [p.id, p]));
+
+  // course key -> learners enrolled on it
+  const key = (programId: string, slug: string) => `${programId}\u0000${slug}`;
+  const membersByCourse = new Map<string, Set<string>>();
+  for (const e of i.enrollments) {
+    const p = personById.get(e.student_id);
+    if (!p || !isLearnerOnCourse(p, e.track_slug, i.staffCohortSlugs)) continue;
+    for (const [programId, slugs] of i.slugsByProgram) {
+      if (!slugs.has(e.track_slug)) continue;
+      const k = key(programId, e.track_slug);
+      let set = membersByCourse.get(k);
+      if (!set) { set = new Set(); membersByCourse.set(k, set); }
+      set.add(e.student_id);
+    }
+  }
+
+  const courses: CourseRollup[] = [];
+  const programs: ProgramRollup[] = [];
+  for (const [programId, slugs] of i.slugsByProgram) {
+    const programMembers = new Set<string>();
+    const programCourses: CourseRollup[] = [];
+    for (const slug of slugs) {
+      const members = membersByCourse.get(key(programId, slug)) ?? new Set<string>();
+      for (const m of members) programMembers.add(m);
+      const inCourse = (id: string) => members.has(id);
+      let active1d = 0, active7d = 0;
+      for (const id of members) {
+        const act = personById.get(id)?.last_activity_at;
+        if (act) { if (act >= oneDayAgo) active1d++; if (act >= sevenDaysAgo) active7d++; }
+      }
+      programCourses.push({
+        program_id: programId,
+        track_slug: slug,
+        enrolled: members.size,
+        active_1d: active1d,
+        active_7d: active7d,
+        checkins_1d: i.checkins.filter((r) => r.program_id === programId && r.track === slug && inCourse(r.student_id)).length,
+        submissions_1d: i.submissions.filter((r) => r.program_id === programId && r.track_slug === slug && inCourse(r.student_id)).length,
+        completions_total: i.completions.filter((r) => r.program_id === programId && r.track_slug === slug && inCourse(r.student_id)).length,
+      });
+    }
+    courses.push(...programCourses);
+
+    let active1d = 0, active7d = 0;
+    for (const id of programMembers) {
+      const act = personById.get(id)?.last_activity_at;
+      if (act) { if (act >= oneDayAgo) active1d++; if (act >= sevenDaysAgo) active7d++; }
+    }
+    let views = 0;
+    for (const w of i.videos) if (slugs.has(w.track_slug) && programMembers.has(w.user_id)) views++;
+    const sum = (f: (c: CourseRollup) => number) => programCourses.reduce((n, c) => n + f(c), 0);
+    programs.push({
+      program_id: programId,
+      total_accounts: programMembers.size,
+      active_1d: active1d,
+      active_7d: active7d,
+      video_views_total: views,
+      checkins_1d: sum((c) => c.checkins_1d),
+      submissions_1d: sum((c) => c.submissions_1d),
+      completions_total: sum((c) => c.completions_total),
+    });
+  }
+  return { courses, programs };
+}

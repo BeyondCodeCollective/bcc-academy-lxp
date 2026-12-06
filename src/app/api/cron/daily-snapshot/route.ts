@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getEveryProgramConfig } from "@/lib/programs";
-import { isLearnerOnCourse } from "@/lib/programs/staff-cohort";
+import { buildRollups, type RollupInput } from "@/lib/analytics/rollup";
 
 // Daily cron (Vercel) that records one learner snapshot per program into
 // `analytics_daily_snapshots`: learners, active (behavior) in 1d/7d, videos
@@ -9,7 +9,7 @@ import { isLearnerOnCourse } from "@/lib/programs/staff-cohort";
 // history could never be reconstructed after the fact — this accumulates it
 // from today forward with the same definitions the dashboards use.
 // Idempotent per day: re-runs upsert the same (snapshot_date, program_id) row.
-// Follow-up (needs a migration): add engaged / finished / certificates columns.
+// Also writes `analytics_course_daily` (one row per course); design in docs/analytics-rollups.md.
 //
 // Auth mirrors /api/warm: Vercel Cron sends `Authorization: Bearer <CRON_SECRET>`
 // when the env var is set; with no secret we accept all (preview/local).
@@ -32,7 +32,6 @@ export async function GET(request: Request) {
   const now = Date.now();
   const snapshotDate = new Date(now).toISOString().slice(0, 10); // UTC YYYY-MM-DD
   const oneDayAgo = new Date(now - DAY_MS).toISOString();
-  const sevenDaysAgo = new Date(now - 7 * DAY_MS).toISOString();
 
   // Canonical numbers, or the history is worthless. Before: total_accounts
   // counted admins/staff/tests, active_* was login recency, video_views_total
@@ -64,48 +63,35 @@ export async function GET(request: Request) {
     set.add(o.track_slug as string);
   }
 
-  const [{ data: enroll, error: eErr }, { data: students, error: sErr }, { data: progress, error: pErr }] =
-    await Promise.all([
-      svc.from("student_tracks").select("student_id, track_slug"),
-      svc.from("students").select("id, role, is_test, is_staff, last_activity_at"),
-      svc.from("week_progress").select("user_id, track_slug").not("video_watched_at", "is", null),
-    ]);
-  if (eErr || sErr || pErr) {
-    console.error("[cron/daily-snapshot] fetch failed", eErr ?? sErr ?? pErr);
-    return NextResponse.json({ ok: false, error: (eErr ?? sErr ?? pErr)?.message }, { status: 500 });
+  const [enrollR, studentsR, progressR, checkinsR, subsR, compR] = await Promise.all([
+    svc.from("student_tracks").select("student_id, track_slug"),
+    svc.from("students").select("id, role, is_test, is_staff, last_activity_at"),
+    svc.from("week_progress").select("user_id, track_slug").not("video_watched_at", "is", null),
+    svc.from("attendance").select("student_id, track, program_id").gte("checked_in_at", oneDayAgo),
+    svc.from("submissions").select("student_id, track_slug, program_id").gte("submitted_at", oneDayAgo),
+    svc.from("track_completions").select("student_id, track_slug, program_id"),
+  ]);
+  const fetchErr = [enrollR, studentsR, progressR, checkinsR, subsR, compR].find((r) => r.error)?.error;
+  if (fetchErr) {
+    console.error("[cron/daily-snapshot] fetch failed", fetchErr);
+    return NextResponse.json({ ok: false, error: fetchErr.message }, { status: 500 });
   }
-  // Learner-ness is per course (a staff cohort's learners are staff), so keep
-  // every person here and judge each enrollment below.
-  const staffCohortSlugs = new Set((overrides ?? []).filter((o) => o.staff_cohort).map((o) => o.track_slug as string));
-  const personById = new Map<string, NonNullable<typeof students>[number]>();
-  for (const st of students ?? []) personById.set(st.id as string, st);
+  // Learner-ness is per course (a staff cohort's learners are staff); the
+  // aggregation lives in lib/analytics/rollup.ts and emits counts only.
+  const { courses, programs: programRollups } = buildRollups({
+    slugsByProgram,
+    staffCohortSlugs: new Set((overrides ?? []).filter((o) => o.staff_cohort).map((o) => o.track_slug as string)),
+    people: (studentsR.data ?? []) as RollupInput["people"],
+    enrollments: (enrollR.data ?? []) as RollupInput["enrollments"],
+    videos: (progressR.data ?? []) as RollupInput["videos"],
+    checkins: (checkinsR.data ?? []) as RollupInput["checkins"],
+    submissions: (subsR.data ?? []) as RollupInput["submissions"],
+    completions: (compR.data ?? []) as RollupInput["completions"],
+    now,
+  });
 
-  type Agg = { total: number; active1d: number; active7d: number; views: number };
-  const byProgram = new Map<string, Agg>();
-  for (const [programId, slugs] of slugsByProgram) {
-    const members = new Set<string>();
-    for (const e of enroll ?? []) {
-      const p = personById.get(e.student_id as string);
-      if (p && slugs.has(e.track_slug as string) && isLearnerOnCourse(p, e.track_slug as string, staffCohortSlugs)) members.add(e.student_id as string);
-    }
-    let active1d = 0, active7d = 0;
-    for (const id of members) {
-      const act = personById.get(id)?.last_activity_at as string | null | undefined;
-      if (act) { if (act >= oneDayAgo) active1d++; if (act >= sevenDaysAgo) active7d++; }
-    }
-    let views = 0;
-    for (const w of progress ?? []) if (slugs.has(w.track_slug as string) && members.has(w.user_id as string)) views++;
-    byProgram.set(programId, { total: members.size, active1d, active7d, views });
-  }
-
-  const rows = Array.from(byProgram.entries()).map(([program_id, a]) => ({
-    snapshot_date: snapshotDate,
-    program_id,
-    total_accounts: a.total,
-    active_1d: a.active1d,
-    active_7d: a.active7d,
-    video_views_total: a.views,
-  }));
+  const rows = programRollups.map((r) => ({ snapshot_date: snapshotDate, ...r }));
+  const courseRows = courses.map((r) => ({ snapshot_date: snapshotDate, ...r }));
 
   if (rows.length > 0) {
     const { error: upErr } = await svc
@@ -117,5 +103,15 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ ok: true, snapshotDate, programs: rows.length });
+  if (courseRows.length > 0) {
+    const { error: cErr } = await svc
+      .from("analytics_course_daily")
+      .upsert(courseRows, { onConflict: "snapshot_date,program_id,track_slug" });
+    if (cErr) {
+      console.error("[cron/daily-snapshot] course upsert failed", cErr);
+      return NextResponse.json({ ok: false, error: cErr.message }, { status: 500 });
+    }
+  }
+
+  return NextResponse.json({ ok: true, snapshotDate, programs: rows.length, courses: courseRows.length });
 }
