@@ -6,7 +6,7 @@ import { bulkAssignTrack } from "./actions";
 import type { StudentTrackRow, InstructorTrackRow } from "./actions";
 import { Users, CaretDown as ChevronDown, Check, UserCheck, Trash as Trash2, UserPlus, Plus, CircleNotch as Loader2 } from "@phosphor-icons/react";
 import { Avatar } from "@/components/avatar";
-import { BackLink, buttonClass, fieldInput } from "@/components/ui";
+import { buttonClass, fieldInput } from "@/components/ui";
 import { PendingPeopleSection, StatusPill } from "./pending-people";
 import type { PendingPerson } from "@/lib/people-hub";
 import { AddPeoplePanel } from "./add-people-panel";
@@ -141,9 +141,6 @@ export function PeopleTab({
 
   return (
     <div className="space-y-6">
-      {!embedded && (
-        <BackLink href="/dashboard/admin" label="Admin" />
-      )}
       {/* Header */}
       {(!embedded || isManager) && (
       <div className="flex flex-wrap items-start justify-between gap-3">
