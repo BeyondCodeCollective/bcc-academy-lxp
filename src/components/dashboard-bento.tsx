@@ -175,7 +175,7 @@ function HeroCourseCard({
       </span>
 
       <div className="relative">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+        <p className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
           {program}
           {t.schedule && <span className="normal-case tracking-normal"> · {t.schedule}</span>}
         </p>
@@ -293,8 +293,8 @@ function CourseCard({
         {monogram(name)}
       </span>
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">{program}</p>
-        <p className="mt-1 text-[20px] font-bold leading-tight tracking-[-0.02em] text-ink">{name}</p>
+        <p className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">{program}</p>
+        <p className="mt-1 text-xl font-bold leading-tight tracking-[-0.02em] text-ink">{name}</p>
         {instructor && <p className="mt-0.5 text-xs text-ink-soft">with {instructor}</p>}
         {schedule && (
           <p className="mt-1.5 text-xs font-medium tabular-nums text-ink">{schedule}</p>

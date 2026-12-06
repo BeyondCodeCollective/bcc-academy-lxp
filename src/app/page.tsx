@@ -36,7 +36,7 @@ export default function HomePage() {
 
         {/* Statement, anchored bottom-left */}
         <div className="relative z-10 max-w-xl">
-          <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.32em] text-electric-green">
+          <p className="mb-5 font-mono text-micro uppercase tracking-[0.32em] text-electric-green">
             Beyond Code · For Everyone
           </p>
           <h1 className="font-display text-[clamp(3.25rem,9vw,8.5rem)] font-bold uppercase leading-[0.84] tracking-tight">

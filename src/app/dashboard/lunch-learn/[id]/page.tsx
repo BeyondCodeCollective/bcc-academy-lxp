@@ -36,7 +36,7 @@ export default async function LunchLearnDetailPage({
   return (
     <div className="mx-auto w-full max-w-2xl md:max-w-4xl px-4 sm:px-5 py-10 md:py-14">
       <header className="mb-8">
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint mb-3">
+        <p className="text-micro font-medium uppercase tracking-[0.18em] text-ink-faint mb-3">
           {new Date(recording.recorded_at).toLocaleDateString("en-US", {
             weekday: "long",
             month: "long",
@@ -64,7 +64,7 @@ export default async function LunchLearnDetailPage({
         </div>
       ) : (
         <div className="border border-rule-soft bg-paper-tint-soft p-6 text-center">
-          <p className="text-[14px] text-ink-soft">
+          <p className="text-sm text-ink-soft">
             This recording can&rsquo;t be embedded.
           </p>
           <a
@@ -80,7 +80,7 @@ export default async function LunchLearnDetailPage({
 
       {recording.description && (
         <div className="mt-8">
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint mb-3">
+          <p className="text-micro font-medium uppercase tracking-[0.18em] text-ink-faint mb-3">
             About this session
           </p>
           <p className="text-[15px] leading-[1.65] text-ink whitespace-pre-line">

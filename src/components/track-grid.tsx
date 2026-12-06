@@ -95,7 +95,7 @@ export function TrackGrid({ tracks }: { tracks: TrackState[] }) {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <p className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-faint">
+        <p className="shrink-0 text-micro font-semibold uppercase tracking-[0.18em] text-ink-faint">
           Your tracks
         </p>
         <div aria-hidden className="h-px flex-1 bg-rule" />
@@ -137,7 +137,7 @@ export function TrackGrid({ tracks }: { tracks: TrackState[] }) {
         <div className="space-y-8">
           {grouped.map((group) => (
             <section key={group.key} className="space-y-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-faint">
+              <p className="text-micro font-semibold uppercase tracking-[0.18em] text-ink-faint">
                 {group.label}
               </p>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

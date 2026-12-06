@@ -1120,7 +1120,7 @@ function SingleEventCard({ track }: { track: TrackConfig }) {
           {track.name}
         </h2>
       </div>
-      <p className="mt-0.5 text-[12px] text-ink-faint">
+      <p className="mt-0.5 text-xs text-ink-faint">
         with {track.instructor}
       </p>
     </Link>

@@ -111,7 +111,7 @@ export function NameCaptureOverlay({
           className="w-full max-w-md animate-[fadeIn_0.3s_ease-out] bg-white shadow-2xl"
         >
           <div className="p-6 sm:p-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-faint">
+            <p className="text-micro font-semibold uppercase tracking-[0.18em] text-ink-faint">
               Welcome
             </p>
             <h2 id="welcome-title" className="mt-3 text-2xl font-bold leading-tight text-ink">

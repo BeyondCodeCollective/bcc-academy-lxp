@@ -86,13 +86,13 @@ export function LunchLearnAdmin({ recordings, embedded }: { recordings: Recordin
       {!embedded && (
         <>
           <header className="mb-10">
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint mb-3">
+            <p className="text-micro font-medium uppercase tracking-[0.18em] text-ink-faint mb-3">
               Admin
             </p>
             <h1 className="text-2xl font-semibold text-ink tracking-[-0.02em]">
               Manage recordings
             </h1>
-            <p className="mt-2 text-[14px] text-ink-soft">
+            <p className="mt-2 text-sm text-ink-soft">
               Paste a Google Drive share URL after a Lunch &amp; Learn session.
               Make sure the Drive file is shared so staff can view it.
             </p>
@@ -101,7 +101,7 @@ export function LunchLearnAdmin({ recordings, embedded }: { recordings: Recordin
       )}
 
       {embedded && (
-        <p className="text-[14px] text-ink-soft mb-8">
+        <p className="text-sm text-ink-soft mb-8">
           Paste a Google Drive share URL after a Lunch &amp; Learn session.
           Make sure the Drive file is shared so staff can view it.
         </p>
@@ -188,7 +188,7 @@ export function LunchLearnAdmin({ recordings, embedded }: { recordings: Recordin
       </form>
 
       <section>
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint mb-4">
+        <p className="text-micro font-medium uppercase tracking-[0.18em] text-ink-faint mb-4">
           All recordings ({recordings.length})
         </p>
         {recordings.length === 0 ? (
@@ -205,8 +205,8 @@ export function LunchLearnAdmin({ recordings, embedded }: { recordings: Recordin
                 }`}
               >
                 <div className="min-w-0">
-                  <p className="text-[14px] font-medium text-ink truncate">{r.title}</p>
-                  <p className="text-[12px] text-ink-soft mt-0.5">
+                  <p className="text-sm font-medium text-ink truncate">{r.title}</p>
+                  <p className="text-xs text-ink-soft mt-0.5">
                     {r.presenter} ·{" "}
                     {new Date(r.recorded_at).toLocaleDateString("en-US", {
                       month: "short",
@@ -219,7 +219,7 @@ export function LunchLearnAdmin({ recordings, embedded }: { recordings: Recordin
                   <button
                     type="button"
                     onClick={() => startEdit(r)}
-                    className="px-2.5 py-1.5 text-[12px] font-medium text-ink-soft hover:bg-paper-tint-soft hover:text-ink"
+                    className="px-2.5 py-1.5 text-xs font-medium text-ink-soft hover:bg-paper-tint-soft hover:text-ink"
                   >
                     Edit
                   </button>
@@ -243,7 +243,7 @@ export function LunchLearnAdmin({ recordings, embedded }: { recordings: Recordin
 }
 
 const inputCls =
-  "w-full border border-rule-soft bg-paper px-3 py-2 text-[14px] text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none focus:ring-0";
+  "w-full border border-rule-soft bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none focus:ring-0";
 
 function Field({
   label,
@@ -256,7 +256,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="block text-[12px] font-medium text-ink-soft mb-1.5">
+      <span className="block text-xs font-medium text-ink-soft mb-1.5">
         {label}
         {required && <span className="text-red-500 ml-0.5">*</span>}
       </span>

@@ -1913,7 +1913,7 @@ export function HelpCenter({ signedIn }: { signedIn: boolean }) {
                 <div key={section.id}>
                   <button
                     onClick={() => toggleSection(section.id)}
-                    className="w-full flex items-center justify-between px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft hover:text-ink transition-colors"
+                    className="w-full flex items-center justify-between px-3 py-2 text-micro font-semibold uppercase tracking-[0.14em] text-ink-soft hover:text-ink transition-colors"
                     style={{ fontFamily: "var(--font-geist-mono)" }}
                   >
                     {section.title}

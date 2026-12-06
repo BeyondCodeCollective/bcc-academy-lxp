@@ -178,7 +178,7 @@ export function ReflectionForm({
               className="border border-rule-soft bg-neutral-50 p-3"
             >
               <p className="text-sm text-ink">{fb.comment}</p>
-              <p className="text-[11px] text-ink-faint mt-1">
+              <p className="text-micro text-ink-faint mt-1">
                 {fb.reviewer_name} &middot;{" "}
                 {new Date(fb.created_at).toLocaleDateString()}
               </p>

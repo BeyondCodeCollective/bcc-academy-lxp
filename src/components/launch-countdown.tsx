@@ -66,7 +66,7 @@ export function LaunchCountdown({
           <span className="tabular-nums block text-3xl font-bold leading-none tracking-tight text-ink sm:text-5xl">
             {String(value).padStart(2, "0")}
           </span>
-          <span className="mt-1.5 block text-[9px] font-semibold uppercase tracking-[0.14em] text-ink-faint sm:text-[11px]">
+          <span className="mt-1.5 block text-[9px] font-semibold uppercase tracking-[0.14em] text-ink-faint sm:text-micro">
             {label}
           </span>
         </div>

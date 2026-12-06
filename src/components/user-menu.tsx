@@ -102,7 +102,7 @@ export function UserMenu({
   const avatarNode = (size: "sm" | "md" | "lg") => {
     const cls =
       size === "sm"
-        ? "h-8 w-8 text-[11px]"
+        ? "h-8 w-8 text-micro"
         : size === "md"
           ? "h-9 w-9 text-xs"
           : "h-10 w-10 text-sm";

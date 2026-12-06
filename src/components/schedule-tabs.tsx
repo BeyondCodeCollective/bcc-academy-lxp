@@ -64,7 +64,7 @@ export function ScheduleTabs({
               type="button"
               onClick={() => setChoice(v)}
               aria-pressed={view === v}
-              className={`min-h-[30px] rounded-full px-3.5 text-[12px] font-semibold transition-colors ${
+              className={`min-h-[30px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
                 view === v
                   ? "bg-surface-elevated text-ink shadow-sm"
                   : "text-ink-faint hover:text-ink-soft"

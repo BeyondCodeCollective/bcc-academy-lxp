@@ -77,13 +77,13 @@ export function InstructorQueue({ flags, learners }: { flags: QueueFlag[]; learn
                   <p className="flex items-center gap-2 text-sm font-semibold text-ink">
                     <Flag size={14} className="text-amber-700" />
                     {f.learner}
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-micro font-medium text-amber-800">
                       {REASON_LABEL[f.reason] ?? f.reason}
                     </span>
                     {f.weekNumber != null && <span className="text-xs text-ink-faint">unit {f.weekNumber}</span>}
                   </p>
                   <p className="mt-1 text-sm text-ink-soft">{f.note}</p>
-                  <p className="mt-1 text-[11px] text-ink-faint">{new Date(f.createdAt).toLocaleString()}</p>
+                  <p className="mt-1 text-micro text-ink-faint">{new Date(f.createdAt).toLocaleString()}</p>
                 </div>
                 <button
                   type="button"

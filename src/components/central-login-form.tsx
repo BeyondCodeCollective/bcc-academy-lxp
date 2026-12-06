@@ -273,7 +273,7 @@ export function CentralLoginForm({
         {loading ? "Sending..." : compact ? "Sign in" : "Let's Go →"}
       </button>
 
-      <p className={`text-white/40 uppercase tracking-wider ${compact ? "text-[11px]" : "text-xs"}`}>
+      <p className={`text-white/40 uppercase tracking-wider ${compact ? "text-micro" : "text-xs"}`}>
           No password needed — we&rsquo;ll email you a link.
         </p>
         {captcha.widget}

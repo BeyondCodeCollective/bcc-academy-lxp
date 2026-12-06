@@ -59,7 +59,7 @@ export function PageHeader({
           {hasEyebrow && (
             <div className="flex items-center gap-2.5">
               {eyebrow && (
-                <p className={`text-[11px] font-semibold uppercase tracking-[0.16em] ${onField ? "text-white/60" : "text-ink-faint"}`}>
+                <p className={`text-micro font-semibold uppercase tracking-[0.16em] ${onField ? "text-white/60" : "text-ink-faint"}`}>
                   {eyebrow}
                 </p>
               )}
@@ -100,7 +100,7 @@ export function Section({
   return (
     <section className="space-y-4">
       <div className="flex items-baseline justify-between border-b border-rule pb-2.5">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+        <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
           {label}
         </h2>
         {count !== undefined && (

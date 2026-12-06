@@ -36,7 +36,7 @@ function Stat({
       <p className="text-3xl font-semibold leading-none text-ink tabular-nums">
         {value}
       </p>
-      <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+      <p className="mt-1.5 text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
         {label}
       </p>
       {hint && <p className="mt-0.5 text-xs text-ink-soft truncate">{hint}</p>}
@@ -75,7 +75,7 @@ export function MyProgressCard({
         <div className="flex shrink-0 items-center gap-3">
           {dayStreak > 0 && (
             <span
-              className="rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink"
+              className="rounded-full px-2.5 py-1 text-micro font-semibold uppercase tracking-[0.12em] text-ink"
               style={{ backgroundColor: "var(--highlight)" }}
             >
               {dayStreak} day{dayStreak === 1 ? "" : "s"}

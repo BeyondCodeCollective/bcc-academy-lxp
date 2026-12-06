@@ -174,7 +174,7 @@ export default async function PlatformMapPage() {
               <h2 className="flex items-baseline justify-between gap-2 text-[17px] font-bold tracking-tight text-ink">
                 {zone.name}
                 <span
-                  className="text-[11px] font-normal text-ink-faint tabular-nums"
+                  className="text-micro font-normal text-ink-faint tabular-nums"
                   style={{ fontFamily: "var(--font-geist-mono)" }}
                 >
                   {zone.pages.length} {zone.name === "Platform services" ? "services" : "pages"}
@@ -189,7 +189,7 @@ export default async function PlatformMapPage() {
                     <>
                       <span className="min-w-0">{page.name}</span>
                       <span
-                        className="ml-auto max-w-[46%] overflow-hidden text-ellipsis whitespace-nowrap text-[11px] text-ink-faint"
+                        className="ml-auto max-w-[46%] overflow-hidden text-ellipsis whitespace-nowrap text-micro text-ink-faint"
                         style={{ fontFamily: "var(--font-geist-mono)" }}
                       >
                         {page.route}

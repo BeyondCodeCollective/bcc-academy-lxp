@@ -18,10 +18,10 @@ export function FunnelChart({ title, stages, barClass = "bg-ink", caption }: Pro
   return (
     <div className="panel p-5">
       <div className="mb-4 flex items-baseline justify-between gap-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+        <p className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
           {title}
         </p>
-        {caption && <p className="text-[11px] tabular-nums text-ink-faint">{caption}</p>}
+        {caption && <p className="text-micro tabular-nums text-ink-faint">{caption}</p>}
       </div>
       {top === 0 ? (
         <p className="text-sm text-ink-faint">No data yet.</p>

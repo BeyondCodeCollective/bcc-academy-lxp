@@ -154,7 +154,7 @@ export function Num({ value }: { value: number }) {
  *  Uppercase + tracked is for LABELS only — headlines and body stay sentence
  *  case. Use this string anywhere a component wrapper doesn't already apply it. */
 export const microLabel =
-  "text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint";
+  "text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint";
 
 /**
  * ONE segmented sub-nav — the pill control (gray track, white active pill).
@@ -209,7 +209,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-faint transition-colors hover:text-ink-soft"
+      className="inline-flex items-center gap-1.5 text-micro font-medium text-ink-faint transition-colors hover:text-ink-soft"
     >
       <ArrowLeft size={11} weight="bold" aria-hidden />
       {label}
@@ -222,13 +222,13 @@ export type SaveState = "idle" | "saving" | "saved" | "error";
 
 export function SaveIndicator({ state }: { state: SaveState }) {
   if (state === "idle") return null;
-  if (state === "saving") return <span className="text-[11px] text-ink-faint">Saving…</span>;
+  if (state === "saving") return <span className="text-micro text-ink-faint">Saving…</span>;
   if (state === "saved") {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] text-success-text">
+      <span className="inline-flex items-center gap-1 text-micro text-success-text">
         <Check size={11} aria-hidden /> Saved
       </span>
     );
   }
-  return <span className="text-[11px] text-danger-text">Save failed</span>;
+  return <span className="text-micro text-danger-text">Save failed</span>;
 }

@@ -258,7 +258,7 @@ html {
 @theme inline {
   /* Fourth type step, below DESIGN.md's 12px caption. The admin had 169
      arbitrary `text-[Npx]` sizes across 9 different values (9, 10, 11, 12, 13,
-     14, 15, 17px); `text-[11px]` alone appeared 78 times, which is a token
+     14, 15, 17px); `text-micro` alone appeared 78 times, which is a token
      asking to be named. One step, documented in DESIGN.md, replaces the 9/10/11
      px spread — nothing in the product goes below 11px now. */
   --text-micro: 0.6875rem; /* 11px */

@@ -167,7 +167,7 @@ export default function TutorPage() {
             <Send size={18} />
           </button>
         </form>
-        <p className="mx-auto mt-2 max-w-xl text-center text-[11px] text-ink-soft">
+        <p className="mx-auto mt-2 max-w-xl text-center text-micro text-ink-soft">
           AI can make mistakes. Double-check anything important.
         </p>
       </div>

@@ -111,7 +111,7 @@ export function HoldingView({
         )}
         <div className="relative flex min-h-[280px] flex-col justify-end p-6 sm:min-h-[340px] sm:p-8">
           <span
-            className="mb-4 inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#1a1a1a]"
+            className="mb-4 inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-micro font-bold uppercase tracking-[0.14em] text-[#1a1a1a]"
             style={{ background: "var(--signal)" }}
           >
             <CalendarCheck size={13} weight="bold" aria-hidden />
@@ -134,7 +134,7 @@ export function HoldingView({
 
       {/* Countdown */}
       <div className="panel p-6 sm:p-8">
-        <p className="mb-4 text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-faint">
+        <p className="mb-4 text-center text-micro font-semibold uppercase tracking-[0.18em] text-ink-faint">
           {hasDate ? "Countdown to kickoff" : "Starting soon"}
         </p>
         {hasDate ? (

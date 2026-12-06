@@ -29,7 +29,7 @@ export function PairedBarChart({ title, beforeLabel, nowLabel, scaleMax, rows }:
   return (
     <div className="panel p-5">
       <p className="text-sm font-medium text-ink leading-snug">{title}</p>
-      <p className="mt-1 text-[11px] text-ink-faint">
+      <p className="mt-1 text-micro text-ink-faint">
         {beforeLabel} <span className="text-ink-faint">→</span> {nowLabel}
       </p>
       <div className="mt-5 space-y-4">
@@ -47,7 +47,7 @@ export function PairedBarChart({ title, beforeLabel, nowLabel, scaleMax, rows }:
                 <span className="mx-1.5 font-normal text-ink-faint">→</span>
                 {row.now.toFixed(2)}
                 <span
-                  className={`ml-2 font-sans text-[11px] font-medium tabular-nums ${
+                  className={`ml-2 font-sans text-micro font-medium tabular-nums ${
                     row.delta >= 0 ? "text-ink" : "text-ink-faint"
                   }`}
                 >
