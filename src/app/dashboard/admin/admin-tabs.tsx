@@ -19,6 +19,8 @@ import type { Student } from "@/lib/types";
 import { isStorageUrl, isUploadedVideo } from "@/lib/storage-utils";
 import { type CohortRow, type StudentRow, type AdminTrackConfig, type AdminSession, type AdminWeek, type SessionContentMap, buildInitialWeeks, applyContentMap, tagSessionResources, getTrackIcon } from "./admin-shared";
 import { AdminTopTabs } from "./admin-top-tabs";
+import { HiddenCourses } from "./course-row-actions";
+import type { HiddenCourse } from "@/lib/programs/course-rows";
 import { StudentWorkTab } from "./student-work-tab";
 import { PeopleTab } from "./people-tab";
 import { HomeTab } from "./home-tab";
@@ -54,7 +56,7 @@ export function AdminTabs({
   lunchLearnRecordings = [],
   insightsData = null,
   switchablePrograms = [],
-  hiddenCourseCount = 0,
+  hiddenCourses = [],
   analyticsData = null,
   analyticsCourse,
   locationsData = null,
@@ -118,7 +120,7 @@ export function AdminTabs({
   switchablePrograms?: { slug: string; name: string }[];
   /** Courses the CURRENT program owns that are hidden. Non-zero means the
    *  empty state is a hide/show state, not a program with no courses. */
-  hiddenCourseCount?: number;
+  hiddenCourses?: HiddenCourse[];
   /** Survey Insights narrowed to the open course's roster; null off the course Surveys view. */
   /** Auth surveys with ≥1 response from the open course's students; null off track tabs. */
   trackAnsweredSurveyIds?: string[] | null;
@@ -148,6 +150,7 @@ export function AdminTabs({
   // Survey Insights via the `insights` tab.
   const isDashboardless = tracks.length === 0 && cohorts.length === 0;
   // Nothing visible, but the program does own courses — they're just hidden.
+  const hiddenCourseCount = hiddenCourses.length;
   const allCoursesHidden = isDashboardless && hiddenCourseCount > 0;
   // Build tab list dynamically. The old "Program" Overview tab is gone —
   // it duplicated /dashboard/insights for super-admins and was a wasted
@@ -615,9 +618,9 @@ export function AdminTabs({
             title={allCoursesHidden ? "Every course here is hidden" : "No program selected"}
             subtitle={
               allCoursesHidden
-                ? `This program has ${hiddenCourseCount} ${hiddenCourseCount === 1 ? "course" : "courses"}, all currently hidden, so there's nothing to manage on this screen. Show one in Manage Courses to bring the admin home back.`
+                ? `This program has ${hiddenCourseCount} ${hiddenCourseCount === 1 ? "course" : "courses"}, all currently hidden, so there's nothing to manage on this screen. Show one below to bring the admin home back.`
                 : canSwitchPrograms(userRole)
-                  ? "This domain has no courses of its own. Open Manage Courses, or switch programs from your avatar menu."
+                  ? "This domain has no courses of its own. Switch programs from your avatar menu."
                   : "This domain doesn't have a learner dashboard. Contact a super-admin to switch programs."
             }
           />
@@ -628,14 +631,13 @@ export function AdminTabs({
              an all-hidden home program (2026-08-24). */}
           {canManageStudents(userRole) && (
             <div className="flex flex-wrap gap-2">
-              <a href="/dashboard/admin/programs" className={buttonClass("dark", "md")}>
-                Manage Courses
-                <span aria-hidden>&rarr;</span>
-              </a>
               <a href="/dashboard/admin/programs/new" className={buttonClass("secondary", "md")}>
                 New course
               </a>
             </div>
+          )}
+          {allCoursesHidden && canManageStudents(userRole) && (
+            <HiddenCourses programSlug={programSlug} courses={hiddenCourses} />
           )}
           {!canSwitchPrograms(userRole) && switchablePrograms.length > 0 && (
             <div className="space-y-2">
@@ -670,6 +672,8 @@ export function AdminTabs({
           students={students}
           tracks={tracks}
           userRole={userRole}
+          programSlug={programSlug}
+          hiddenCourses={hiddenCourses}
         />
       )}
 

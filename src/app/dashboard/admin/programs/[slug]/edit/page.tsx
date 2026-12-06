@@ -45,7 +45,7 @@ export default async function EditCoursePage({
   // data problem, and filing it under Catalyst is how a Black Girls Code course
   // came to be edited inside Catalyst's shell.
   const programSlug = await resolveHomeProgramSlug(slug);
-  if (!programSlug) redirect("/dashboard/admin/programs");
+  if (!programSlug) redirect("/dashboard/admin");
 
   // A program admin edits only courses in their own program(s). The server
   // actions enforce the same boundary; this keeps the page from rendering a
@@ -53,7 +53,7 @@ export default async function EditCoursePage({
   const actor = await requireManager();
   const allowedSlugs = await allowedProgramSlugsForActor(actor, actor.svc);
   if (allowedSlugs !== null && !allowedSlugs.includes(programSlug)) {
-    redirect("/dashboard/admin/programs");
+    redirect("/dashboard/admin");
   }
 
   // The admin shell — sidebar, program name, Manage menu, every program-scoped
@@ -73,9 +73,9 @@ export default async function EditCoursePage({
   const program = hasTsConfigSlug(programSlug)
     ? await getProgramWithOverrides(programSlug)
     : await fetchDynamicProgram(programSlug);
-  if (!program) redirect("/dashboard/admin/programs");
+  if (!program) redirect("/dashboard/admin");
   const track = program.tracks.find((t) => t.slug === slug);
-  if (!track) redirect("/dashboard/admin/programs");
+  if (!track) redirect("/dashboard/admin");
 
   // Pre-fill the schedule from the first dated numbered unit, if one exists.
   const firstDated = [...track.weekSummaries]

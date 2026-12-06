@@ -227,7 +227,7 @@ export async function updateProgramOrgAction(
   }
   if (!data?.length) return { success: false, error: "Program not found." };
 
-  revalidatePath("/dashboard/admin/programs", "page");
+  revalidatePath("/dashboard/admin/features", "page");
   revalidatePath("/dashboard/admin/organizations", "page");
   return { success: true };
 }

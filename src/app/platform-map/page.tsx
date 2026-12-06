@@ -90,7 +90,7 @@ const ZONES: Zone[] = [
       { name: "Engagement funnel", route: "?tab=analytics", href: "/dashboard/admin?tab=analytics" },
       { name: "Eventbrite registrations", route: "/admin/registrations", href: "/dashboard/admin/registrations" },
       { name: "Bulk one-click invites", route: "/admin/invites", href: "/dashboard/admin?tab=students" },
-      { name: "Manage Courses — live edits", route: "/admin/programs", href: "/dashboard/admin/programs" },
+      { name: "Manage Courses — live edits", route: "/admin", href: "/dashboard/admin" },
       { name: "Organizations — create an org, no deploy", route: "/admin/organizations", href: "/dashboard/admin/organizations" },
       { name: "Staff & cross-program access grants", route: "/admin/staff", href: "/dashboard/admin/staff" },
       { name: "Landing-page builder", route: "/admin/landing", href: "/dashboard/admin/landing" },

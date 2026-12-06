@@ -289,7 +289,7 @@ export async function saveLandingPageAction(
   // changes the moment a program is set or cleared.
   revalidatePath(`/bcc/${slug}`);
   if (wantedProgram) revalidatePath(`/${wantedProgram}/${slug}`);
-  if (course.created) revalidatePath("/dashboard/admin/programs");
+  if (course.created) revalidatePath("/dashboard/admin");
   return { success: true, slug, courseSlug: trackSlug, courseCreated: course.created };
 }
 

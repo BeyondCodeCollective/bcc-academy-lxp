@@ -294,7 +294,7 @@ export async function deleteCourseAction(
   }
 
   revalidateCourseSurfaces(trackSlug);
-  revalidatePath("/dashboard/admin/programs", "page");
+  revalidatePath("/dashboard/admin", "page");
   void programSlug;
   return { success: true };
 }

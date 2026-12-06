@@ -14,6 +14,8 @@ import { ManageMenu } from "./manage-menu";
 import { type StudentRow, type AdminTrackConfig } from "./admin-shared";
 import { AdminTopTabs } from "./admin-top-tabs";
 import { countLabel } from "@/lib/count-label";
+import { CourseRowActions, HiddenCourses } from "./course-row-actions";
+import type { HiddenCourse } from "@/lib/programs/course-rows";
 
 type HomeTabProps = {
   courseStats: { [x: string]: { total: number; active: number; fullAttendance: number | null; sessionsHeld: number; certificates?: number; }; };
@@ -23,6 +25,8 @@ type HomeTabProps = {
   students: StudentRow[];
   tracks: AdminTrackConfig[];
   userRole: string;
+  programSlug: string;
+  hiddenCourses: HiddenCourse[];
 };
 
 export function HomeTab({
@@ -33,6 +37,8 @@ export function HomeTab({
   students,
   tracks,
   userRole,
+  programSlug,
+  hiddenCourses,
 }: HomeTabProps) {
   const studentRoleIds = new Set(
     students.filter(isLearner).map((s) => s.id),
@@ -258,6 +264,10 @@ export function HomeTab({
                 <LinkPending className="ml-0" />
               </Link>
 
+              {isManager && (
+                <CourseRowActions programSlug={programSlug} trackSlug={t.slug} />
+              )}
+
               {/* One named action beats two mystery icons. The arrow was
                  decorative and the eye needed a tooltip to explain
                  itself; this says where it goes. */}
@@ -382,13 +392,8 @@ export function HomeTab({
       })()}
 
       {isManager && (
-        <p className="text-sm">
-          <Link href="/dashboard/admin/programs" className="font-medium text-primary hover:underline">
-            Manage hidden courses
-          </Link>
-        </p>
+        <HiddenCourses programSlug={programSlug} courses={hiddenCourses} />
       )}
     </div>
   );
-      
 }
