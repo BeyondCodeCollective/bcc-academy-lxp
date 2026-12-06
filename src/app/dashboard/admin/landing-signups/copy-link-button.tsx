@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { Copy, Check } from "@phosphor-icons/react";
+import { useOrigin } from "@/lib/use-origin";
 
-/** Copies a URL to the clipboard; the icon confirms for a beat. */
-export function CopyLinkButton({ url, title = "Copy link" }: { url: string; title?: string }) {
+/** Copies a link built from the host the admin is on; the icon confirms for a beat. */
+export function CopyLinkButton({ path, title = "Copy link" }: { path: string; title?: string }) {
   const [copied, setCopied] = useState(false);
+  const origin = useOrigin();
   return (
     <button
       type="button"
@@ -13,7 +15,7 @@ export function CopyLinkButton({ url, title = "Copy link" }: { url: string; titl
       aria-label={title}
       onClick={async () => {
         try {
-          await navigator.clipboard.writeText(url);
+          await navigator.clipboard.writeText(`${origin}${path}`);
           setCopied(true);
           setTimeout(() => setCopied(false), 1500);
         } catch {

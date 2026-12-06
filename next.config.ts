@@ -129,11 +129,14 @@ const nextConfig: NextConfig = {
       // being present is NOT evidence the media plays.
       "media-src 'self' https://*.supabase.co https://*.blob.vercel-storage.com https://images.pexels.com https://videos.pexels.com",
       `frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://zoom.us https://*.zoom.us https://www.eventbrite.com${hcaptcha}`,
+      // analytics.google.com (bare host, which *.analytics.google.com does not
+      // match) and stats.g.doubleclick.net: GA4 sends its collect pings there;
+      // the production console showed both blocked on every page.
       // www.google.com in connect-src: GA4 dual-sends events to
       // google.com/g/collect (consent-mode pings) alongside
       // *.google-analytics.com — the sweep's CSP tripwire caught these
       // being dropped on most dashboard pages.
-      `connect-src 'self' https://*.supabase.co https://*.resend.com https://va.vercel-scripts.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com${sentryIngest} https://zoom.us https://*.zoom.us wss://*.zoom.us https://www.eventbrite.com https://www.google.com https://www.facebook.com https://connect.facebook.net${hcaptcha}${__impeccableLiveDev}`,
+      `connect-src 'self' https://*.supabase.co https://*.resend.com https://va.vercel-scripts.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://stats.g.doubleclick.net https://*.googletagmanager.com${sentryIngest} https://zoom.us https://*.zoom.us wss://*.zoom.us https://www.eventbrite.com https://www.google.com https://www.facebook.com https://connect.facebook.net${hcaptcha}${__impeccableLiveDev}`,
       "report-uri /api/csp-report",
     ].join("; ");
 

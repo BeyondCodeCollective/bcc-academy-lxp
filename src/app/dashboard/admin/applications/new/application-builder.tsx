@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useOrigin } from "@/lib/use-origin";
 import {
   toSurveyQuestion,
   newDraftQuestion,
@@ -12,6 +13,7 @@ import { Field, fieldInput, buttonClass } from "@/components/ui";
 import { createApplicationAction } from "../actions";
 
 export function ApplicationBuilder() {
+  const origin = useOrigin();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [trackSlug, setTrackSlug] = useState("");
@@ -49,7 +51,7 @@ export function ApplicationBuilder() {
       <div className="rounded-lg border border-green-200 bg-green-50 p-5 space-y-3">
         <p className="text-sm font-semibold text-green-800">✓ Application created</p>
         <p className="font-mono text-sm text-green-700 break-all">
-          https://bccacademy.io/apply/{createdSlug}
+          {origin}/apply/{createdSlug}
         </p>
         <a
           href={`/dashboard/admin/applications/${createdSlug}`}
