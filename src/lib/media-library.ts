@@ -44,21 +44,58 @@ export async function listLibraryPhotos(svc: Svc): Promise<LibraryPhoto[]> {
 
 export const LIBRARY_PAGE_SIZE = 48;
 
-/** One page of the library for the admin grid, plus the total for paging. */
+/** Page size for the inline picker, smaller than the Media page so the first
+ *  paint stays light. */
+export const PICKER_PAGE_SIZE = 24;
+
+const THUMB_WIDTH = 480;
+
+/** A small rendition for grids. The library holds full-size originals (Death to
+ *  Stock files run past 1.5MB, Pexels rows were seeded at 940px at 2x), and
+ *  loading 48 of them is what made the page take about 10 s. Pexels takes
+ *  sizing in the query string; Supabase Storage serves resized copies from its
+ *  render endpoint. Anything else comes back unchanged. */
+export function libraryThumbUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    if (u.hostname === "images.pexels.com") {
+      u.search = `?auto=compress&cs=tinysrgb&w=${THUMB_WIDTH}`;
+      return u.toString();
+    }
+    const marker = "/storage/v1/object/public/";
+    if (u.hostname.endsWith(".supabase.co") && u.pathname.startsWith(marker)) {
+      u.pathname = `/storage/v1/render/image/public/${u.pathname.slice(marker.length)}`;
+      u.search = `?width=${THUMB_WIDTH}&quality=70`;
+      return u.toString();
+    }
+  } catch {
+    // not a URL: fall through
+  }
+  return url;
+}
+
+/** One page of the library, newest first, with an optional search over the
+ *  caption and tags. Also gives the total for paging. */
 export async function listLibraryPhotosPage(
   svc: Svc,
   page: number,
+  opts: { query?: string; pageSize?: number } = {},
 ): Promise<{ photos: LibraryPhoto[]; total: number; page: number; pages: number }> {
-  const { count } = await svc.from("media_library").select("id", { count: "exact", head: true });
+  const pageSize = opts.pageSize ?? LIBRARY_PAGE_SIZE;
+  // PostgREST's or() syntax treats , ( ) as separators and % as a wildcard.
+  const q = (opts.query ?? "").replace(/[,()%*"\\]/g, " ").trim().slice(0, 80);
+  const match = q ? `description.ilike.%${q}%,tags.cs.{"${q.toLowerCase()}"}` : null;
+
+  const countQuery = svc.from("media_library").select("id", { count: "exact", head: true });
+  const { count } = await (match ? countQuery.or(match) : countQuery);
   const total = count ?? 0;
-  const pages = Math.max(1, Math.ceil(total / LIBRARY_PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(total / pageSize));
   const safe = Math.min(Math.max(1, Math.floor(page) || 1), pages);
-  const from = (safe - 1) * LIBRARY_PAGE_SIZE;
-  const { data } = await svc
-    .from("media_library")
-    .select("*")
+  const from = (safe - 1) * pageSize;
+  const rowQuery = svc.from("media_library").select("*");
+  const { data } = await (match ? rowQuery.or(match) : rowQuery)
     .order("created_at", { ascending: false })
-    .range(from, from + LIBRARY_PAGE_SIZE - 1);
+    .range(from, from + pageSize - 1);
   return { photos: (data ?? []).map(rowToPhoto), total, page: safe, pages };
 }
 

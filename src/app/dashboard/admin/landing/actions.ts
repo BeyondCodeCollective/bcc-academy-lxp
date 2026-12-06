@@ -7,7 +7,7 @@ import { getEveryProgramConfig } from "@/lib/programs";
 import { humanizeSlug } from "@/lib/utils";
 import { embeddedProgramSlug } from "@/lib/landing-pages";
 import { validateLandingSlug } from "@/lib/landing-slug";
-import { listLibraryPhotos } from "@/lib/media-library";
+import { listLibraryPhotosPage, libraryThumbUrl, PICKER_PAGE_SIZE } from "@/lib/media-library";
 import type { ScheduleDay, LandingPartner, LandingSession, LandingSection } from "@/lib/landing-pages";
 import {
   requireManager,
@@ -375,14 +375,26 @@ export async function deleteLandingPageAction(
   return { success: true };
 }
 
-export type LibraryPickerPhoto = { id: string; url: string; description: string | null; tags: string[] };
+export type LibraryPickerPhoto = { id: string; url: string; thumbUrl: string; description: string | null };
+export type LibraryPickerPage = { photos: LibraryPickerPhoto[]; page: number; pages: number; total: number };
 
-/** The media library, for the hero picker. Loaded when the picker opens, not
- *  with the page. The photos are public images in the `landing` bucket. */
-export async function listLibraryPhotosAction(): Promise<LibraryPickerPhoto[]> {
+/** One page of the media library for the inline picker (landing and course
+ *  editors). Loaded when the picker opens and on each "Show more" or search,
+ *  never with the page. Thumbnails only; the full URL is what gets saved. */
+export async function listLibraryPhotosAction(page = 1, query = ""): Promise<LibraryPickerPage> {
   const { svc } = await requireLandingManager();
-  const photos = await listLibraryPhotos(svc);
-  return photos.map(({ id, url, description, tags }) => ({ id, url, description, tags }));
+  const res = await listLibraryPhotosPage(svc, page, { query, pageSize: PICKER_PAGE_SIZE });
+  return {
+    photos: res.photos.map((p) => ({
+      id: p.id,
+      url: p.url,
+      thumbUrl: libraryThumbUrl(p.url),
+      description: p.description,
+    })),
+    page: res.page,
+    pages: res.pages,
+    total: res.total,
+  };
 }
 
 /**

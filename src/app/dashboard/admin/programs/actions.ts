@@ -11,6 +11,8 @@ import { getProgramBySlug, getHomeProgramForTrack } from "@/lib/programs";
 import { toSlug } from "@/lib/programs/slug";
 import { easternToUtc } from "@/lib/utils";
 import { ensureLandingForCourse } from "@/lib/landing-pages";
+import { generateCoverGraphic } from "@/lib/course-import/hero";
+import type { CourseDraft } from "@/lib/course-import/parse";
 
 // Bust every cached surface that lists or renders course metadata so edits made
 // in Manage Courses (rename, hide/show, create) show up immediately. Without
@@ -411,6 +413,92 @@ export async function updateCourseAction(
   }
 
   revalidateCourseSurfaces(trackSlug);
+  return { success: true };
+}
+
+export type CoverResult =
+  | { success: true; url: string }
+  | { success: false; error: string };
+
+/** One cover illustration for an existing course, shown to the admin as a
+ *  preview. Nothing on the course changes here; saveGeneratedCoverAction does
+ *  that once the admin accepts. Each call is one paid image generation, so it
+ *  only ever runs from a click. */
+export async function generateCoverPreviewAction(
+  programSlug: string,
+  trackSlug: string,
+): Promise<CoverResult> {
+  // requireManager also refuses while previewing as a student.
+  const actor = await requireCourseManager();
+  const { svc } = actor;
+  await resolveProgramForActor(actor, svc, programSlug);
+  await assertTrackInActorProgram(actor, svc, trackSlug);
+
+  const { data: programRow } = await svc
+    .from("programs")
+    .select("id")
+    .eq("slug", programSlug)
+    .single<{ id: string }>();
+  if (!programRow) return { success: false, error: "Could not find that program." };
+
+  const { data: row } = await svc
+    .from("track_overrides")
+    .select("name, description")
+    .eq("program_id", programRow.id)
+    .eq("track_slug", trackSlug)
+    .maybeSingle<{ name: string | null; description: string | null }>();
+
+  // generateCoverGraphic reads only the name and description.
+  const draft = {
+    name: row?.name?.trim() || trackSlug.replace(/-/g, " "),
+    description: row?.description ?? "",
+  } as CourseDraft;
+
+  const url = await generateCoverGraphic(svc, draft, programSlug);
+  if (!url) {
+    return {
+      success: false,
+      error: "Cover generation is unavailable right now. Nothing was changed. Try again in a minute.",
+    };
+  }
+  return { success: true, url };
+}
+
+/** The admin accepted a generated cover: store it on the course. Only URLs
+ *  that generateCoverGraphic produced (the landing bucket's covers/ folder)
+ *  are accepted, so this can't be used to point a course at any address. */
+export async function saveGeneratedCoverAction(
+  programSlug: string,
+  trackSlug: string,
+  url: string,
+): Promise<UpdateCourseResult> {
+  const actor = await requireCourseManager();
+  const { svc } = actor;
+  await resolveProgramForActor(actor, svc, programSlug);
+  await assertTrackInActorProgram(actor, svc, trackSlug);
+
+  const publicBase = svc.storage.from("landing").getPublicUrl("covers/").data.publicUrl;
+  if (!url.startsWith(publicBase)) return { success: false, error: "That cover is not valid." };
+
+  const { data: programRow } = await svc
+    .from("programs")
+    .select("id")
+    .eq("slug", programSlug)
+    .single<{ id: string }>();
+  if (!programRow) return { success: false, error: "Could not find that program." };
+
+  const { error } = await svc
+    .from("track_overrides")
+    .upsert(
+      { program_id: programRow.id, track_slug: trackSlug, cover_image_url: url },
+      { onConflict: "program_id,track_slug" },
+    );
+  if (error) {
+    console.error("[saveGeneratedCoverAction] failed:", error);
+    return { success: false, error: "Could not save the cover." };
+  }
+  revalidateCourseSurfaces(trackSlug);
+  revalidatePath(`/dashboard/admin/programs/${trackSlug}/edit`);
   return { success: true };
 }
 
