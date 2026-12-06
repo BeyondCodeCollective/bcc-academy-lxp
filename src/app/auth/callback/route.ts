@@ -12,7 +12,7 @@ import { courseLandingPath, primaryTrack } from "@/lib/enrollment";
 import { completePendingSetup } from "@/lib/auth/deferred-setup";
 import { determineRole, isPrivilegedEmail, isStaffEmail, staffHomeProgramSlug } from "@/lib/auth/admins";
 import { resolveIsStaff } from "@/lib/auth/staff";
-import { subscribeToNewsletter } from "@/lib/mailchimp";
+import { enqueueContactSync } from "@/lib/contact-sync";
 import { sendStaffAccountNotification } from "@/lib/email";
 import { logActivityEvent } from "@/lib/analytics/log-event";
 
@@ -454,7 +454,7 @@ export async function GET(request: Request) {
         // Only on `!existing` so we don't fire on every login. Name is blank at
         // this stage; sendWelcomeEmail re-syncs it once onboarding captures it.
         if (!existing) {
-          after(() => subscribeToNewsletter({ email, programSlug: effectiveSlug }));
+          after(() => enqueueContactSync({ email, programSlug: effectiveSlug }));
         }
 
         const cookieOpts = { path: "/", httpOnly: false, sameSite: "lax" as const };

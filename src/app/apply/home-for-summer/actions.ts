@@ -45,8 +45,8 @@ export async function saveInterestSignup(input: {
 
   if (result.ok) {
     after(async () => {
-      const { subscribeToNewsletter } = await import("@/lib/mailchimp");
-      await subscribeToNewsletter({ email, programSlug: "catalyst" });
+      const { enqueueContactSync } = await import("@/lib/contact-sync");
+      await enqueueContactSync({ email, programSlug: "catalyst" });
     });
   }
   return result;

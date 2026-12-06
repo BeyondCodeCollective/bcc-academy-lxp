@@ -8,7 +8,7 @@ import { allowedProgramIds } from "@/lib/auth/program-access";
 import { getHomeProgramForTrack } from "@/lib/programs";
 import { assignableRoles, canAssignRole, canSwitchPrograms } from "@/lib/roles";
 import { isMasterEmail } from "@/lib/auth/admins";
-import { subscribeToNewsletter } from "@/lib/mailchimp";
+import { enqueueContactSync } from "@/lib/contact-sync";
 
 // Whether the acting user is a master (the only tier that may grant super_admin).
 // requireManager doesn't return the email, so resolve it once here.
@@ -200,7 +200,7 @@ export async function addStudentAction(data: {
 
   // Auto-subscribe staff-enrolled students to the Mailchimp newsletter. The
   // program allowlist (Catalyst / Beyond Code Centers / Forte) is enforced
-  // inside subscribeToNewsletter, so we just resolve the calling admin's slug.
+  // inside the mailchimp destination, so we just resolve the calling admin's slug.
   if (data.role === "student") {
     const { data: prog } = await svc
       .from("programs")
@@ -208,7 +208,7 @@ export async function addStudentAction(data: {
       .eq("id", programId)
       .maybeSingle();
     if (prog?.slug) {
-      after(() => subscribeToNewsletter({
+      after(() => enqueueContactSync({
         email: data.email,
         firstName: data.first_name,
         lastName: data.last_name,
