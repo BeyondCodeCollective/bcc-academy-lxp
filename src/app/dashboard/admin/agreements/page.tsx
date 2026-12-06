@@ -6,6 +6,7 @@ import { getProgram } from "@/lib/programs/server";
 import { getOnboardingChecklist } from "@/lib/onboarding/checklists";
 import { PageHeader } from "@/components/page-header";
 import { DataTable } from "@/components/ui";
+import { eventsTabs } from "../section-tabs";
 import { ManageMenu } from "../manage-menu";
 
 export const dynamic = "force-dynamic";
@@ -130,6 +131,7 @@ export default async function AgreementsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 sm:px-5 py-8 space-y-8">
+      {eventsTabs("agreements")}
       <PageHeader
         title="Participation Agreements"
         subtitle="Who has signed, by cohort"

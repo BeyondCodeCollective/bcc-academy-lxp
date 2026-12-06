@@ -3,6 +3,7 @@ import { getSessionContext } from "@/lib/auth/session";
 import { canManageRoles } from "@/lib/roles";
 import { listAccessGrants, listGrantablePrograms } from "../actions-access";
 import { PageHeader } from "@/components/page-header";
+import { accessTabs } from "../section-tabs";
 import { AccessGrantsClient } from "./access-grants-client";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export default async function ProgramAccessPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-8">
+      {accessTabs("access")}
       <PageHeader
         eyebrow="Access"
         title="Program access"

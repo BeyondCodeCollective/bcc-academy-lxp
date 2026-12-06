@@ -8,6 +8,7 @@ import { requireManager, allowedProgramIdsForActor } from "@/app/dashboard/admin
 import { formatEventWhen, type EventRow } from "@/lib/events";
 import { PageHeader } from "@/components/page-header";
 import { DataTable, buttonClass } from "@/components/ui";
+import { eventsTabs } from "../section-tabs";
 import { ManageMenu } from "../manage-menu";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +48,7 @@ export default async function AdminEventsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 sm:px-5 py-8 space-y-6">
+      {eventsTabs("events")}
       <PageHeader
         title="Events"
         subtitle={`${rows.length} event${rows.length === 1 ? "" : "s"} · attendees registered without accounts`}

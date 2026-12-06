@@ -3,6 +3,7 @@ import { getSessionContext } from "@/lib/auth/session";
 import { canManageRoles } from "@/lib/roles";
 import { PageHeader } from "@/components/page-header";
 import { ManageMenu } from "../manage-menu";
+import { accessTabs } from "../section-tabs";
 import { listOrganizations } from "./actions";
 import { CreateOrganizationForm } from "./create-organization-form";
 import { OrgBrandingEditor } from "./org-branding-editor";
@@ -18,6 +19,7 @@ export default async function OrganizationsPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12">
+      {accessTabs("organizations")}
       <PageHeader
         title="Organizations"
         subtitle="Each organization gets its own courses, staff, learners, and join link. No deploy needed."
