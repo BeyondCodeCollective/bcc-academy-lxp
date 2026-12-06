@@ -4,7 +4,6 @@ import { getSessionContext } from "@/lib/auth/session";
 import { canSwitchPrograms } from "@/lib/roles";
 import { createServiceClient } from "@/lib/supabase/server";
 import { FeatureToggles } from "./feature-toggles";
-import { SurveyLinksSection } from "./survey-links-section";
 import { getProgram } from "@/lib/programs/server";
 import { PageHeader } from "@/components/page-header";
 import { ManageMenu } from "../manage-menu";
@@ -90,24 +89,13 @@ export default async function FeaturesPage() {
     .is("facilitator_viewed_at", null);
 
 
-  // Survey configs for the current program
-  const surveyConfigs = (program.surveys ?? []).map((s) => ({ id: s.id, title: s.title }));
-
   return (
     <div className="mx-auto max-w-3xl px-5 py-10 space-y-12">
       <PageHeader
         title="Settings"
-        subtitle="Links, settings, and features for managing the platform."
+        subtitle="Program features you can switch on or off."
         actions={<ManageMenu />}
       />
-
-      {/* Survey & Form Links */}
-      <section className="space-y-4">
-        <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
-          Survey &amp; form links
-        </h2>
-        <SurveyLinksSection programSlug={program.slug} surveyConfigs={surveyConfigs} />
-      </section>
 
       {/* Program features (assessment + surveys, toggleable per program/track) */}
       <section className="space-y-4">

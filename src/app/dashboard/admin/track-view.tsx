@@ -26,6 +26,9 @@ import { type CohortRow, type StudentRow, type AdminTrackConfig, type AdminSessi
 import { UploadButton, VIDEO_ACCEPT, ResourceEditor } from "./resource-editor";
 import { StudentWorkTab } from "./student-work-tab";
 import { PeopleTab } from "./people-tab";
+import { AnnouncementsManager } from "./announcements-manager";
+import { ResourcesEditor } from "./resources/resources-editor";
+import type { CourseContent } from "@/lib/admin/course-content";
 
 type TrackViewProps = {
   activeTrack: AdminTrackConfig;
@@ -39,6 +42,7 @@ type TrackViewProps = {
   attendanceRates: { held: number; attended: Record<string, number>; } | null;
   cohorts: CohortRow[];
   courseEngagement: CourseEngagementProps | null;
+  courseContent: CourseContent | null;
   courseNeeds: { [x: string]: CourseSidebar; };
   deleteStudent: (id: string) => Promise<void>;
   engagementScores: { [x: string]: { total: number; attendance: number; submissions: number; reflections: number; videos: number; }; };
@@ -84,6 +88,7 @@ export function TrackView({
   attendanceRates,
   cohorts,
   courseEngagement,
+  courseContent,
   courseNeeds,
   deleteStudent,
   engagementScores,
@@ -372,6 +377,32 @@ export function TrackView({
             programSlug={programSlug}
             initial={activeTrack.officeHours ?? []}
           />
+          {courseContent && (
+            <AnnouncementsManager
+              key={`ann-${activeTrack.slug}`}
+              announcements={courseContent.announcements}
+              tracks={[{ slug: activeTrack.slug, name: activeTrack.name }]}
+              programSlug={programSlug}
+            />
+          )}
+          {/* Resources stay out of the way until this course (or its program)
+             actually has some; the /resources route redirects here. */}
+          {courseContent && courseContent.resources.length > 0 && (
+            <ResourcesEditor
+              key={`res-${activeTrack.slug}`}
+              programSlug={programSlug}
+              programName={activeTrack.name}
+              courses={[{ slug: activeTrack.slug, name: activeTrack.name }]}
+              initial={courseContent.resources.map((r) => ({
+                title: r.title,
+                description: r.description ?? "",
+                url: r.url ?? "",
+                category: r.category ?? "",
+                icon: r.icon ?? "",
+                trackSlug: r.track_slug ?? "",
+              }))}
+            />
+          )}
         </div>
       )}
 

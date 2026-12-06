@@ -18,6 +18,8 @@ import { getEveryProgramConfig, getHomeProgramForTrack, getJoinablePrograms } fr
 import { getHiddenTrackSlugs } from "@/lib/programs/hidden";
 import type { SurveyConfig } from "@/lib/programs/types";
 import { buildInsightsData } from "@/lib/analytics/insights-data";
+import { getLocationsData, type LocationsData } from "@/lib/admin/locations-data";
+import { getCourseContent, type CourseContent } from "@/lib/admin/course-content";
 import type { SurveyQuestion } from "@/components/survey-fields";
 import { fetchPendingPeople, type PendingPerson } from "@/lib/people-hub";
 import { getCourseEngagement, getCourseRosterStats } from "@/lib/course-engagement";
@@ -168,6 +170,8 @@ export default async function AdminPage({
   let lunchLearnRecordings: LunchLearnRow[] = [];
   let insightsData: InsightsData | null = null;
   let analyticsData: EngagementAnalytics | null = null;
+  let locationsData: LocationsData | null = null;
+  let courseContent: CourseContent | null = null;
   let coursesData: CoursesAnalytics | null = null;
   let courseEngagement: CourseEngagementProps | null = null;
   // Per-learner attendance for the open course's roster: sessions held once,
@@ -548,7 +552,7 @@ export default async function AdminPage({
     // other, so a tab that needs two of them paid two round trips of latency
     // before rendering. Each still runs only under the same condition it
     // always did; they just no longer queue behind each other.
-    const [unviewedRes, llRes, insightsRes, analyticsRes, coursesRes] = await Promise.all([
+    const [unviewedRes, llRes, insightsRes, analyticsRes, coursesRes, locationsRes, courseContentRes] = await Promise.all([
       isHomeTab && canAccessAdminPanel(userRole)
         ? svc
             .from("assessment_results")
@@ -570,6 +574,12 @@ export default async function AdminPage({
       canViewInsights(userRole) && needsCoursesData
         ? getCoursesAnalytics().catch(() => null)
         : Promise.resolve(null),
+      canViewInsights(userRole) && needsAnalyticsData
+        ? getLocationsData().catch(() => null)
+        : Promise.resolve(null),
+      canAccessAdminPanel(userRole) && activeTrackForFetch
+        ? getCourseContent(program.slug, activeTrackForFetch.slug).catch(() => null)
+        : Promise.resolve(null),
     ]);
 
     if (unviewedRes) unviewedAssessments = unviewedRes.count ?? 0;
@@ -577,6 +587,8 @@ export default async function AdminPage({
     if (insightsRes) insightsData = insightsRes;
     if (analyticsRes) analyticsData = analyticsRes;
     if (coursesRes) coursesData = coursesRes;
+    if (locationsRes) locationsData = locationsRes;
+    if (courseContentRes) courseContent = courseContentRes;
 
     // Scoping note for the three above: Survey Insights, Engagement and
     // Courses are all scoped to the CURRENT program (via programIds /
@@ -1008,6 +1020,8 @@ export default async function AdminPage({
         hiddenCourseCount={hiddenCourseCount}
         analyticsData={analyticsData}
         analyticsCourse={analyticsCourse}
+        locationsData={locationsData}
+        courseContent={courseContent}
         coursesData={coursesData}
         courseEngagement={courseEngagement}
         attendanceRates={attendanceRates}
