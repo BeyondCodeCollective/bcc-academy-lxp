@@ -2,7 +2,6 @@
 
 import { useState, useRef, useEffect } from "react";
 import { Send } from "lucide-react";
-import { useProgram } from "@/lib/programs/context";
 import { MAX_HISTORY_MESSAGES } from "@/lib/tutor/prompt";
 
 type Message = {
@@ -11,13 +10,13 @@ type Message = {
   content: string;
 };
 
-function welcomeMessageFor(programName: string): string {
-  return `Hey! I'm your AI study buddy for ${programName}. Ask me anything about this week's material — or anything from class you want to go deeper on.`;
-}
+// No program name: this page resolves the browsing program, which can differ
+// from the course the learner is enrolled in (Catalyst copy inside a Forte skin).
+const WELCOME =
+  "Hey! I'm your AI study buddy. Ask me anything about this week's material, or anything from class you want to go deeper on.";
 
 export default function TutorPage() {
-  const program = useProgram();
-  const welcome = welcomeMessageFor(program.name);
+  const welcome = WELCOME;
   const [messages, setMessages] = useState<Message[]>([
     { id: "welcome", role: "assistant", content: welcome },
   ]);
@@ -102,7 +101,7 @@ export default function TutorPage() {
         <div>
           <h1 className="text-lg font-semibold text-ink">AI Tutor</h1>
           <p className="text-xs text-ink-soft">
-            Your {program.name} study companion
+            Your study companion
           </p>
         </div>
         <button

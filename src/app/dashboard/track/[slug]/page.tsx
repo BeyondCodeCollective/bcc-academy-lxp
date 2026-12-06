@@ -680,7 +680,8 @@ export default async function TrackOverviewPage({
          a month calendar or a named list. */}
       {agendaRows.length > 0 && (
         <ScheduleTabs
-          rows={agendaRows}
+          selfPaced={!!track.selfPaced}
+          rows={track.selfPaced ? agendaRows.filter((r) => r.kind === "session") : agendaRows}
           events={calendarEvents}
           todayISO={todayISO}
           focus={calendarFocus}

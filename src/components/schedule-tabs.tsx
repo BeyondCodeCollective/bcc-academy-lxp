@@ -30,7 +30,11 @@ export function ScheduleTabs({
   events,
   todayISO,
   focus,
+  selfPaced = false,
 }: {
+  /** Self-paced: no calendar, no toggle, the whole week list. Dates on a
+   *  self-paced course are not a schedule the learner keeps. */
+  selfPaced?: boolean;
   rows: AgendaRow[];
   events: CalendarEvent[];
   todayISO: string;
@@ -46,12 +50,13 @@ export function ScheduleTabs({
   // viewer picks a view themselves.
   const isPhone = useSyncExternalStore(subscribePhone, getIsPhone, () => false);
   const [choice, setChoice] = useState<"calendar" | "list" | null>(null);
-  const view = choice ?? (isPhone ? "list" : "calendar");
+  const view = selfPaced ? "list" : (choice ?? (isPhone ? "list" : "calendar"));
 
   return (
     <section aria-label="Schedule" className="panel overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3">
         <h2 className="text-[15px] font-semibold text-ink">Schedule</h2>
+        {!selfPaced && (
         <div className="inline-flex rounded-full bg-paper-tint-soft p-0.5">
           {(["calendar", "list"] as const).map((v) => (
             <button
@@ -69,6 +74,7 @@ export function ScheduleTabs({
             </button>
           ))}
         </div>
+        )}
       </div>
 
       <div className="px-4 py-4">
@@ -79,6 +85,7 @@ export function ScheduleTabs({
             rows={rows}
             todayISO={todayISO}
             focusDate={focusDate}
+            showAll={selfPaced}
             focusNote={[focus?.kicker, focus?.time].filter(Boolean).join(" · ") || null}
           />
         )}
