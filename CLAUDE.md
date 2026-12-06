@@ -173,6 +173,7 @@ One-off production data fixes: small node scripts run with `node --env-file=.env
 - Recordings: `blob:` paths only. A presigned URL in `recording_url` dies within 7 days.
 - Live Zoom joins are gated to the session's calendar day and retire 30 min after scheduled end.
 - Courses are hidden, never deleted, when they have data.
+- Admin pages load only what is on screen: a count when only a number is needed, search or "show more" instead of a full list, and no learner names or emails sent to the browser unless they are shown.
 
 ---
 
