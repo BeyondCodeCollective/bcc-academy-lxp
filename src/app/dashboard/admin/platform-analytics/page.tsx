@@ -4,6 +4,7 @@ import { isMasterEmail } from "@/lib/auth/admins";
 import { getPlatformAnalytics } from "@/lib/analytics/platform";
 import { isRangePreset } from "@/lib/analytics/period";
 import { PageHeader } from "@/components/page-header";
+import { insightsTabs } from "../section-tabs";
 import { PlatformDashboard } from "./platform-dashboard";
 
 // Platform Analytics — the whole platform in one view, ignoring the program
@@ -30,6 +31,7 @@ export default async function PlatformAnalyticsPage({
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-8 sm:px-5">
+      {insightsTabs("analytics")}
       <PageHeader
         eyebrow="Master"
         title="Platform Analytics"

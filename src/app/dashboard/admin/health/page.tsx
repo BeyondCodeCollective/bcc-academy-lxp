@@ -10,6 +10,7 @@ import {
 } from "@/lib/sentinel/dismissals";
 import { describeSentinelError } from "@/lib/sentinel/describe-error";
 import { PageHeader } from "@/components/page-header";
+import { insightsTabs } from "../section-tabs";
 import { FindingsList } from "./findings-list";
 
 // Platform Health — the Sentinel's checks, run live on load. The nightly cron
@@ -45,6 +46,7 @@ export default async function PlatformHealthPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 sm:px-5 py-8 space-y-6">
+      {insightsTabs("health")}
       <PageHeader
         eyebrow="Sentinel"
         title="Platform Health"

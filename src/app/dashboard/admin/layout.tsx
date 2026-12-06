@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
 import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
 import { canManageRoles } from "@/lib/roles";
-import { getProgram } from "@/lib/programs/server";
 import { ManageMenuProvider } from "./manage-menu-context";
 import { manageGroupsFor } from "./manage-menu-items";
 import { AdminNotice } from "./admin-notice";
@@ -23,10 +22,7 @@ export default async function AdminLayout({
   if (ctx && (await isPreviewingAsStudent(role))) {
     redirect("/dashboard");
   }
-  const program = ctx ? await getProgram() : null;
-  const groups = ctx
-    ? manageGroupsFor({ role, isMaster: canManageRoles(ctx.userEmail) }, program?.slug)
-    : [];
+  const groups = ctx ? manageGroupsFor({ role, isMaster: canManageRoles(ctx.userEmail) }) : [];
   return (
     <ManageMenuProvider groups={groups}>
       <AdminNotice />

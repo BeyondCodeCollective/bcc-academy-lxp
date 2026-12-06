@@ -3,7 +3,8 @@ import { MVP_SUPPRESSION_REASON } from "@/lib/mvp/privacy";
 import Link from "next/link";
 import { LinkPending } from "@/components/link-pending";
 import { getSessionContext } from "@/lib/auth/session";
-import { canViewMvp } from "@/lib/roles";
+import { canManageRoles, canViewMvp } from "@/lib/roles";
+import { insightsTabs } from "../section-tabs";
 import { AdminTopTabs } from "../admin-top-tabs";  
 import { MvpDashboard } from "./mvp-dashboard";
 import { MvpHeader } from "./mvp-components/mvp-header";
@@ -51,6 +52,7 @@ export default async function MvpDashboardPage({ searchParams }: {
         }
         return <main className="mx-auto w-full max-w-7xl px-6 py-8">
             <AdminTopTabs current="mvp" showInsights isManager showMvp={role === "super_admin"} />
+            {insightsTabs("mvp", canManageRoles(context.userEmail))}
             <WorkspaceLayout navigation={
                 <nav aria-label="MVP workspace" className="flex w-max gap-1 rounded-xl border border-rule bg-white p-1">
                     <Link href="/dashboard/admin/mvp" className="flex min-h-10 items-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm text-ink-soft">Overview<LinkPending /></Link>
@@ -83,6 +85,7 @@ export default async function MvpDashboardPage({ searchParams }: {
         if (!(error instanceof Error) || error.message !== MVP_SUPPRESSION_REASON) throw error;
         return <main className="mx-auto max-w-7xl px-6 py-8">
             <AdminTopTabs current="mvp" showInsights isManager showMvp={role === "super_admin"} />
+            {insightsTabs("mvp", canManageRoles(context.userEmail))}
             <section className="panel mt-6 p-6" role="status">
                 <h1 className="text-xl font-semibold">Results withheld for privacy</h1>
                 <p className="my-3">{MVP_SUPPRESSION_REASON} Clear the location filter to broaden the selection.</p>
@@ -107,6 +110,7 @@ export default async function MvpDashboardPage({ searchParams }: {
     return (
         <main className={`mx-auto w-full px-6 py-8 ${isPrograms ? "max-w-7xl" : "max-w-[1600px]"}`}>
             <AdminTopTabs current="mvp" showInsights isManager showMvp={role === "super_admin"}/>
+            {insightsTabs("mvp", canManageRoles(context.userEmail))}
             <WorkspaceLayout navigation={
                 <nav aria-label="MVP workspace" className="flex w-max gap-1 rounded-xl border border-rule bg-white p-1">
                     <Link href={overviewHref} aria-current={!isPrograms ? "page" : undefined} className={`flex min-h-10 items-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm ${!isPrograms ? "bg-primary/10 font-semibold text-primary" : "text-ink-soft"}`}>Overview<LinkPending /></Link>
