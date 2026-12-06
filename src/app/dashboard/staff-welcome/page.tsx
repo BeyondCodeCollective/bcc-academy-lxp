@@ -25,7 +25,7 @@ export default async function StaffWelcomePage({
   return (
     <div className="mx-auto w-full max-w-xl px-4 sm:px-5 py-16">
       <div className="panel p-8">
-        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint">
+        <p className="text-micro font-medium uppercase tracking-[0.14em] text-ink-faint">
           Staff account
         </p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink">

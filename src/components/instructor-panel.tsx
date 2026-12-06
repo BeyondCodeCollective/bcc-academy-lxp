@@ -195,7 +195,7 @@ export function InstructorPanel({
     <section className="mb-8 panel overflow-hidden" aria-label="Instructor">
       <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint">Instructor</p>
+          <p className="text-micro font-medium uppercase tracking-[0.18em] text-ink-faint">Instructor</p>
           <p className="truncate text-sm font-semibold text-ink">{sessionTitle}</p>
         </div>
         <div className="flex items-center gap-1.5">
@@ -318,7 +318,7 @@ function EventCard({ ev }: { ev: InstructorEvent }) {
           <TerminalSquare size={13} className="text-ink-faint" /> {ev.command}
           {ev.exitCode !== 0 && <span className="text-amber-700">(didn&apos;t finish cleanly)</span>}
         </p>
-        {ev.preview && <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-[11px] leading-snug">{ev.preview}</pre>}
+        {ev.preview && <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-micro leading-snug">{ev.preview}</pre>}
       </div>
     );
   }

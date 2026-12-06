@@ -172,7 +172,7 @@ export default async function PlatformFeaturesPage() {
                   >
                     <span className="min-w-0">{feature.name}</span>
                     <span
-                      className="ml-auto whitespace-nowrap text-[11px] text-ink-faint"
+                      className="ml-auto whitespace-nowrap text-micro text-ink-faint"
                       style={{ fontFamily: "var(--font-geist-mono)" }}
                     >
                       {feature.tag}

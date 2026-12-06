@@ -175,7 +175,7 @@ export function CourseAgenda({
         <button
           type="button"
           onClick={() => setShowPast((v) => !v)}
-          className="mb-1 px-1 text-[12px] font-semibold text-ink-faint transition-colors hover:text-ink"
+          className="mb-1 px-1 text-xs font-semibold text-ink-faint transition-colors hover:text-ink"
         >
           {showPast
             ? "Hide earlier sessions"

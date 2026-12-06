@@ -9,7 +9,7 @@ export function InfoDot({ text }: { text: string }) {
         tabIndex={0}
         role="button"
         aria-label={text}
-        className="flex h-[15px] w-[15px] cursor-help items-center justify-center rounded-full border border-rule font-serif text-[11px] italic leading-none text-ink-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="flex h-[15px] w-[15px] cursor-help items-center justify-center rounded-full border border-rule font-serif text-micro italic leading-none text-ink-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         i
       </span>

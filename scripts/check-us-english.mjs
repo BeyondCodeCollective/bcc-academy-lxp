@@ -63,6 +63,9 @@ const RULES = [
   [/\b[Mm]ould(s|ed|ing|y)?\b/, "mold"],
   [/\b[Aa]luminium\b/, "aluminum"],
   [/\b[Ss]ulphur\b/, "sulfur"],
+  // Not spelling: fixed px font sizes ignore the sidebar text-size control,
+  // which scales rem. Use the rem-based text-micro step (same 11px by default).
+  [/text-\[11px\]/, "text-micro (rem, follows the text-size setting)"],
 ];
 
 function* walk(dir) {

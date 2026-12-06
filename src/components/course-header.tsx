@@ -49,7 +49,7 @@ export function CourseHeader({
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+        <p className="text-micro font-semibold uppercase tracking-[0.14em] text-ink-faint">
           {preStart ? `${eyebrow} · your seat is saved` : eyebrow}
         </p>
         <h1 className="text-2xl font-bold tracking-tight text-ink">{title}</h1>

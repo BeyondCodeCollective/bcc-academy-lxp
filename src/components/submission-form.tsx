@@ -315,7 +315,7 @@ export function SubmissionForm({
               className="border border-rule-soft bg-neutral-50 p-3"
             >
               <p className="text-sm text-ink">{fb.comment}</p>
-              <p className="text-[11px] text-ink-faint mt-1">
+              <p className="text-micro text-ink-faint mt-1">
                 {fb.reviewer_name} · {new Date(fb.created_at).toLocaleDateString()}
               </p>
             </div>
@@ -383,7 +383,7 @@ function AttachmentFields({
           </button>
         </div>
         {links.length === 0 && (
-          <p className="text-[11px] text-ink-faint">No links added yet</p>
+          <p className="text-micro text-ink-faint">No links added yet</p>
         )}
         <div className="space-y-2">
           {links.map((link, i) => (
@@ -435,7 +435,7 @@ function AttachmentFields({
           </label>
         </div>
         {files.length === 0 && (
-          <p className="text-[11px] text-ink-faint">No files uploaded yet</p>
+          <p className="text-micro text-ink-faint">No files uploaded yet</p>
         )}
         <div className="space-y-2">
           {files.map((file, i) => (

@@ -65,7 +65,7 @@ export function NextUpPanel({
           className="relative block px-5 py-5 transition-opacity hover:opacity-95 sm:px-6 sm:py-6"
         >
           {isLive ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-highlight px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-ink">
+            <span className="inline-flex items-center gap-2 rounded-full bg-highlight px-2.5 py-1 text-micro font-bold uppercase tracking-[0.1em] text-ink">
               <span
                 className="h-1.5 w-1.5 rounded-full bg-ink motion-safe:animate-pulse"
                 aria-hidden
@@ -73,12 +73,12 @@ export function NextUpPanel({
               {kicker}
             </span>
           ) : (
-            <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-paper/60">
+            <span className="block text-micro font-bold uppercase tracking-[0.14em] text-paper/60">
               {kicker}
             </span>
           )}
 
-          <span className="mt-3 block text-[27px] font-bold leading-[1.08] tracking-[-0.02em] text-paper sm:text-[30px]">
+          <span className="mt-3 block text-[27px] font-bold leading-[1.08] tracking-[-0.02em] text-paper sm:text-3xl">
             {headline}
           </span>
           {sub && (

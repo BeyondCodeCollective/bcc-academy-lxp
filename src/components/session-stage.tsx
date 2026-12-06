@@ -121,7 +121,7 @@ export function SessionStage({
       <div className="relative flex flex-col items-start gap-6 py-1 lg:flex-row lg:items-center">
         <div className="flex min-w-0 max-w-[620px] flex-col gap-4">
           {headline && (
-            <h2 className="font-display text-[30px] font-extrabold leading-[1.04] tracking-[-0.045em] text-white sm:text-[38px]">
+            <h2 className="font-display text-3xl font-extrabold leading-[1.04] tracking-[-0.045em] text-white sm:text-[38px]">
               {headline}
             </h2>
           )}

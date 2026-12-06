@@ -47,10 +47,10 @@ export function LineChart({
   return (
     <div className="panel p-5">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+        <p className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
           {title}
         </p>
-        {caption && <p className="text-[11px] tabular-nums text-ink-faint">{caption}</p>}
+        {caption && <p className="text-micro tabular-nums text-ink-faint">{caption}</p>}
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={title}>
         {/* horizontal gridlines + y labels at 0/50/100% of yMax */}
@@ -111,7 +111,7 @@ export function LineChart({
       {!single && (
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
           {series.map((s) => (
-            <li key={s.label} className="flex items-center gap-1.5 text-[11px] text-ink-soft">
+            <li key={s.label} className="flex items-center gap-1.5 text-micro text-ink-soft">
               <span
                 className="inline-block h-2 w-2 rounded-full"
                 style={{ backgroundColor: s.color }}

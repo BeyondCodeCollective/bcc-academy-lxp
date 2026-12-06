@@ -96,7 +96,7 @@ export function GenericApplyForm({
             {theme.eyebrow}
           </p>
         )}
-        <h1 className="text-[27px] font-bold leading-[1.08] tracking-[-0.02em] text-white sm:text-[30px]">
+        <h1 className="text-[27px] font-bold leading-[1.08] tracking-[-0.02em] text-white sm:text-3xl">
           {/* A question title ("Interested in Joining X?") stands on its own. */}
           {title.trim().endsWith("?") ? title : `Apply for ${title}`}
         </h1>

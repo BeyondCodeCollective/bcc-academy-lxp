@@ -25,7 +25,7 @@ export function LearningShift({ outcomes }: { outcomes: OutcomesData }) {
   return (
     <section className="space-y-4">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+        <p className="text-micro font-semibold uppercase tracking-[0.18em] text-ink-soft">
           What changed
         </p>
         <h2 className="mt-1 text-xl font-bold tracking-tight text-ink">{headline}</h2>
@@ -79,7 +79,7 @@ export function LearningShift({ outcomes }: { outcomes: OutcomesData }) {
                         style={{ width: `${pct(r.now)}%`, opacity: 0.85 }}
                       />
                     </div>
-                    <p className="text-[11px] text-ink-faint tabular-nums">
+                    <p className="text-micro text-ink-faint tabular-nums">
                       {g.beforeLabel} {r.before.toFixed(2)} → {g.nowLabel}{" "}
                       {r.now.toFixed(2)} ·{" "}
                       {r.beforeN != null && r.afterN != null && r.beforeN !== r.afterN
@@ -92,7 +92,7 @@ export function LearningShift({ outcomes }: { outcomes: OutcomesData }) {
           </ul>
 
           {g.isCrossSurvey && (
-            <p className="mt-3 text-[11px] text-ink-faint">
+            <p className="mt-3 text-micro text-ink-faint">
               Cohort-level: compares pre-survey respondents to post-survey
               respondents, not the same individuals paired.
             </p>

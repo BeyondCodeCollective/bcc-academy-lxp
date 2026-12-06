@@ -594,7 +594,7 @@ function LikertField({
               {scaleAnchors && !pointLabels && (
                 <div
                   aria-hidden="true"
-                  className="mt-1.5 flex justify-between text-[11px] text-ink-faint"
+                  className="mt-1.5 flex justify-between text-micro text-ink-faint"
                 >
                   <span>{scaleAnchors.low.replace(/^\d+ — /, "")}</span>
                   <span>{scaleAnchors.high.replace(/^\d+ — /, "")}</span>
@@ -644,7 +644,7 @@ function DualLikertField({
               <div className="flex flex-col md:flex-row gap-4">
                 {/* BEFORE column */}
                 <div className="flex-1">
-                  <p id={groupIdBefore} className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft mb-2">
+                  <p id={groupIdBefore} className="text-micro font-semibold uppercase tracking-wide text-ink-soft mb-2">
                     {question.beforeLabel}
                   </p>
                   <div role="radiogroup" aria-labelledby={groupIdBefore} className="flex justify-between">
@@ -670,7 +670,7 @@ function DualLikertField({
                     })}
                   </div>
                   {scaleAnchors && (
-                    <div aria-hidden="true" className="mt-1.5 flex justify-between text-[11px] text-ink-faint">
+                    <div aria-hidden="true" className="mt-1.5 flex justify-between text-micro text-ink-faint">
                       <span>{scaleAnchors.low}</span>
                       <span>{scaleAnchors.high}</span>
                     </div>
@@ -683,7 +683,7 @@ function DualLikertField({
 
                 {/* RIGHT NOW column */}
                 <div className="flex-1">
-                  <p id={groupIdNow} className="text-[11px] font-semibold uppercase tracking-wide text-[#1D59FF] mb-2">
+                  <p id={groupIdNow} className="text-micro font-semibold uppercase tracking-wide text-[#1D59FF] mb-2">
                     {question.nowLabel}
                   </p>
                   <div role="radiogroup" aria-labelledby={groupIdNow} className="flex justify-between">
@@ -709,7 +709,7 @@ function DualLikertField({
                     })}
                   </div>
                   {scaleAnchors && (
-                    <div aria-hidden="true" className="mt-1.5 flex justify-between text-[11px] text-ink-faint">
+                    <div aria-hidden="true" className="mt-1.5 flex justify-between text-micro text-ink-faint">
                       <span>{scaleAnchors.low}</span>
                       <span>{scaleAnchors.high}</span>
                     </div>

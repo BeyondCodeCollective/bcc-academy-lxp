@@ -54,7 +54,7 @@ export function ApexEntry({
       <div className="space-y-4 pt-1">
         <div className="flex items-center gap-3">
           <span className="h-px flex-1 bg-white/10" aria-hidden />
-          <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/40">
+          <span className="font-mono text-micro uppercase tracking-[0.2em] text-white/40">
             New to BCC?
           </span>
           <span className="h-px flex-1 bg-white/10" aria-hidden />

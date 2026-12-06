@@ -106,7 +106,7 @@ export default async function HelpPage() {
           aria-label="On this page"
           className="hidden md:block md:sticky md:top-20 md:self-start"
         >
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint mb-4">
+          <p className="text-micro font-medium uppercase tracking-[0.18em] text-ink-faint mb-4">
             On this page
           </p>
           <ul className="space-y-2 border-l border-rule-soft">
@@ -125,7 +125,7 @@ export default async function HelpPage() {
 
         <div className="min-w-0">
           <header id="welcome" className="mb-12 md:mb-14 scroll-mt-24">
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint mb-3">
+            <p className="text-micro font-medium uppercase tracking-[0.18em] text-ink-faint mb-3">
               Help
             </p>
             <h1 className="text-4xl md:text-5xl font-semibold text-ink tracking-[-0.02em] leading-[0.95]">
@@ -197,7 +197,7 @@ export default async function HelpPage() {
                         <p className="text-[15px] font-medium text-ink truncate">
                           {inst.name}
                         </p>
-                        <p className="text-[12px] text-ink-soft mt-0.5">
+                        <p className="text-xs text-ink-soft mt-0.5">
                           {inst.track}
                         </p>
                       </div>
@@ -303,7 +303,7 @@ function Section({
 }) {
   return (
     <section id={id} className="scroll-mt-24">
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint mb-4">
+      <p className="text-micro font-medium uppercase tracking-[0.18em] text-ink-faint mb-4">
         {eyebrow}
       </p>
       {children}
@@ -314,7 +314,7 @@ function Section({
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[12px] text-ink-faint">{label}</dt>
+      <dt className="text-xs text-ink-faint">{label}</dt>
       <dd className="text-[15px] font-medium text-ink mt-1">{value}</dd>
     </div>
   );
@@ -339,7 +339,7 @@ function Steps({ items }: { items: React.ReactNode[] }) {
   return (
     <ol className="space-y-2">
       {items.map((item, i) => (
-        <li key={i} className="flex gap-3 text-[14px] leading-[1.55] text-ink-soft">
+        <li key={i} className="flex gap-3 text-sm leading-[1.55] text-ink-soft">
           <span className="text-ink-faint tabular-nums shrink-0">
             {String(i + 1).padStart(2, "0")}
           </span>

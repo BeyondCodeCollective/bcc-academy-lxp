@@ -222,7 +222,7 @@ export async function LandingView({
         >
           <div className={`flex items-center justify-between ${column}`}>
             <span
-              className="text-[11px] font-bold uppercase tracking-[0.2em]"
+              className="text-micro font-bold uppercase tracking-[0.2em]"
               style={{ color: `${INK}a6` }}
             >
               {page.headerLabel}
@@ -251,7 +251,7 @@ export async function LandingView({
             )}
             {page.eyebrow && (
               <p
-                className="mb-5 text-[11px] font-semibold uppercase tracking-[0.2em]"
+                className="mb-5 text-micro font-semibold uppercase tracking-[0.2em]"
                 style={{ color: accentText }}
               >
                 {page.eyebrow}
@@ -350,7 +350,7 @@ export async function LandingView({
             >
               {page.formLabel && (
                 <p
-                  className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.14em]"
+                  className="mb-2.5 text-micro font-medium uppercase tracking-[0.14em]"
                   style={{ color: `${INK}a6` }}
                 >
                   {page.formLabel}
@@ -474,7 +474,7 @@ export async function LandingView({
                 <div>
                   {page.instructor.role && (
                     <p
-                      className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+                      className="text-micro font-semibold uppercase tracking-[0.14em]"
                       style={{ color: accentText }}
                     >
                       {page.instructor.role}
@@ -549,7 +549,7 @@ export async function LandingView({
         {/* Footer */}
         {page.footerText && (
           <footer className={`${padX} py-4`} style={{ borderTop: `1px solid ${INK}0d` }}>
-            <p className={`text-[11px] ${column}`} style={{ color: `${INK}99` }}>
+            <p className={`text-micro ${column}`} style={{ color: `${INK}99` }}>
               {page.footerText}
             </p>
           </footer>
@@ -626,7 +626,7 @@ export async function LandingView({
             // label stands in for it (the header row itself is hidden there).
             // From md the label is back in the header row.
             <span
-              className="absolute left-5 top-5 text-[11px] font-bold uppercase tracking-[0.2em] text-white md:hidden"
+              className="absolute left-5 top-5 text-micro font-bold uppercase tracking-[0.2em] text-white md:hidden"
               style={{ textShadow: "0 1px 2px rgba(0,0,0,.35)" }}
             >
               {page.headerLabel}

@@ -44,7 +44,7 @@ export function CareerPathwayView({ pathway }: { pathway: CareerPathway }) {
             {pathway.description}
           </p>
           {pathway.status === "in-design" && (
-            <p className="mt-4 inline-flex rounded-full bg-paper-tint px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-soft">
+            <p className="mt-4 inline-flex rounded-full bg-paper-tint px-3 py-1 text-micro font-semibold uppercase tracking-[0.12em] text-ink-soft">
               In design — launching soon
             </p>
           )}
@@ -53,7 +53,7 @@ export function CareerPathwayView({ pathway }: { pathway: CareerPathway }) {
         {/* WEF signals */}
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="panel p-5">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+            <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
               Fastest-growing roles · WEF Future of Jobs
             </h2>
             <ul className="mt-3 space-y-2 text-sm text-ink">
@@ -69,7 +69,7 @@ export function CareerPathwayView({ pathway }: { pathway: CareerPathway }) {
             </ul>
           </div>
           <div className="panel p-5">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+            <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
               Fastest-growing skills · WEF Future of Jobs
             </h2>
             <ul className="mt-3 space-y-2 text-sm text-ink">
@@ -155,7 +155,7 @@ export function CareerPathwayView({ pathway }: { pathway: CareerPathway }) {
 
         {/* Capstone */}
         <section className="panel p-6 sm:p-7">
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+          <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
             Capstone
           </h2>
           <p className="mt-2 text-lg font-bold">{pathway.capstone.title}</p>
@@ -185,7 +185,7 @@ export function CareerPathwayView({ pathway }: { pathway: CareerPathway }) {
 
         {/* Other pathways */}
         <footer className="border-t border-rule pt-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+          <p className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
             Other career pathways
           </p>
           <div className="mt-3 flex flex-wrap gap-2">

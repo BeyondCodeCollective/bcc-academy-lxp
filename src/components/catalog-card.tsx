@@ -101,7 +101,7 @@ export function CatalogCard({
 
       <div className="mt-auto flex items-center justify-between gap-3 pt-6">
         {trailing ? (
-          <span className="text-[11px] text-ink-faint">{trailing}</span>
+          <span className="text-micro text-ink-faint">{trailing}</span>
         ) : (
           <span />
         )}
@@ -109,7 +109,7 @@ export function CatalogCard({
           {editHref && (
             <Link
               href={editHref}
-              className="relative z-10 inline-flex items-center gap-1 rounded-full border border-rule px-2.5 py-1 text-[11px] font-semibold text-ink-soft transition-colors hover:border-ink hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              className="relative z-10 inline-flex items-center gap-1 rounded-full border border-rule px-2.5 py-1 text-micro font-semibold text-ink-soft transition-colors hover:border-ink hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
             >
               <PencilSimple size={12} weight="bold" aria-hidden />
               Edit

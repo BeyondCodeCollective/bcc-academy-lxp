@@ -147,7 +147,7 @@ function ComparisonTable({
     <div className="mt-6 overflow-x-auto">
       <table className="w-full min-w-[34rem] border-collapse text-left text-sm leading-relaxed">
         <caption
-          className="pb-3 text-left text-[11px] uppercase tracking-[0.12em] text-ink-faint"
+          className="pb-3 text-left text-micro uppercase tracking-[0.12em] text-ink-faint"
           style={{ fontFamily: "var(--font-geist-mono)" }}
         >
           {caption}
@@ -197,7 +197,7 @@ export default async function PlatformBriefPage() {
           <h1 className="mt-3 text-5xl font-bold leading-[1.02] tracking-tight text-ink sm:text-6xl">
             Why we own the platform
           </h1>
-          <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-ink-soft">
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft">
             What BCC Academy does that a video channel can&rsquo;t, what it
             takes to launch new programs on it, and how Zoom powers the live
             experience today — with YouTube as a future option, not a
@@ -208,7 +208,7 @@ export default async function PlatformBriefPage() {
         {/* Executive summary */}
         <div className="panel mt-10 p-6">
           <p
-            className="text-[11px] uppercase tracking-[0.14em] text-ink-faint"
+            className="text-micro uppercase tracking-[0.14em] text-ink-faint"
             style={{ fontFamily: "var(--font-geist-mono)" }}
           >
             Executive summary
@@ -280,7 +280,7 @@ export default async function PlatformBriefPage() {
               </mark>
             </p>
             <footer
-              className="mt-3 text-[12px] text-ink-faint"
+              className="mt-3 text-xs text-ink-faint"
               style={{ fontFamily: "var(--font-geist-mono)" }}
             >
               Intake survey → attendance → submissions → post-survey →
@@ -411,7 +411,7 @@ export default async function PlatformBriefPage() {
         {/* Recommendation */}
         <div className="mt-14 rounded-xl bg-ink p-8 text-paper">
           <p
-            className="text-[11px] uppercase tracking-[0.14em] text-highlight"
+            className="text-micro uppercase tracking-[0.14em] text-highlight"
             style={{ fontFamily: "var(--font-geist-mono)" }}
           >
             Recommendation

@@ -18,7 +18,7 @@ export default function DashboardError({
   return (
     <div className="flex flex-1 items-center justify-center px-4 py-16">
       <div className="mx-auto max-w-md text-center">
-        <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-ink-faint mb-4">
+        <p className="text-micro font-mono uppercase tracking-[0.18em] text-ink-faint mb-4">
           Something went wrong
         </p>
         <h1 className="text-2xl font-bold text-ink mb-3">

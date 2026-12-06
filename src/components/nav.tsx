@@ -455,7 +455,7 @@ export function Nav({
                     {isDone ? (
                       <Check size={14} weight="bold" aria-hidden className="shrink-0 text-ink-faint" />
                     ) : (
-                      <span className="w-[14px] shrink-0 text-center text-[11px] tabular-nums text-ink-faint">
+                      <span className="w-[14px] shrink-0 text-center text-micro tabular-nums text-ink-faint">
                         {/* Extras (a kickoff) have no number — mark them with a dot. */}
                         {unitDisplay.get(ws.week)?.number ?? "·"}
                       </span>

@@ -79,7 +79,7 @@ export function OnboardingChecklist({
     <div className="mx-auto w-full max-w-2xl px-4 sm:px-5 py-8 space-y-6">
       {/* Header — short and flat, no gradient */}
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
+        <p className="text-micro font-bold uppercase tracking-[0.16em] text-primary">
           {eyebrow ?? "You're accepted"} · {doneCount} of {items.length} complete
         </p>
         <h1 className="mt-1.5 text-xl font-bold tracking-tight text-ink sm:text-2xl">{title}</h1>
@@ -101,7 +101,7 @@ export function OnboardingChecklist({
                   <span className="text-ink-faint">{idx + 1}.</span>
                   {item.label}
                   {item.completed && (
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-micro font-semibold text-primary">
                       Done
                     </span>
                   )}

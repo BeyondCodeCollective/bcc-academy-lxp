@@ -124,7 +124,7 @@ export function ResultsProfile({ result }: { result: ScoredOutput }) {
                       <p className="text-sm text-ink/70 leading-relaxed">{content.future}</p>
                     </div>
                   )}
-                  <p className="text-[11px] text-ink/40 italic leading-relaxed">
+                  <p className="text-micro text-ink/40 italic leading-relaxed">
                     Stages describe how the work grows, not your age — you can enter at any point.
                   </p>
                 </div>

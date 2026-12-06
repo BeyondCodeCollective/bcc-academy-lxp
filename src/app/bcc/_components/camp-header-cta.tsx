@@ -21,7 +21,7 @@ export function CampHeaderCta({ ink = "#1a1a1a" }: { ink?: string } = {}) {
   return (
     <a
       href="/dashboard"
-      className="text-[11px] font-medium uppercase tracking-[0.15em] transition-opacity hover:opacity-60"
+      className="text-micro font-medium uppercase tracking-[0.15em] transition-opacity hover:opacity-60"
       style={{ color: `${ink}a6` }}
     >
       Go to portal →

@@ -25,7 +25,7 @@ export const TONE_DOT: Record<StatusTone, string> = {
 export function StatusChip({ tone, children }: { tone: StatusTone; children: React.ReactNode }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONE_CHIP[tone]}`}
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-micro font-semibold ${TONE_CHIP[tone]}`}
     >
       {children}
     </span>

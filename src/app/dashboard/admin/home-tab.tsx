@@ -373,7 +373,7 @@ export function HomeTab({
               // something to act on, so they stay out of the way until asked for.
               <details className="group space-y-4">
                 <summary className="flex cursor-pointer list-none items-baseline justify-between border-b border-rule pb-2.5 [&::-webkit-details-marker]:hidden">
-                  <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+                  <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
                     Completed
                   </h2>
                   <span className="text-xs tabular-nums text-ink-faint">

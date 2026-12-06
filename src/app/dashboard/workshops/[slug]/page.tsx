@@ -98,7 +98,7 @@ export default async function WorkshopDetailPage({
 
       {/* Description */}
       <section className="space-y-3">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+        <h2 className="text-micro font-semibold uppercase tracking-[0.18em] text-ink-soft">
           About
         </h2>
         <p className="text-[15px] leading-relaxed text-ink">
@@ -108,14 +108,14 @@ export default async function WorkshopDetailPage({
 
       {/* Outcomes */}
       <section className="space-y-3">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+        <h2 className="text-micro font-semibold uppercase tracking-[0.18em] text-ink-soft">
           What participants learned
         </h2>
         <ul className="space-y-2">
           {workshop.outcomes.map((o, i) => (
             <li
               key={i}
-              className="flex gap-3 text-[14px] leading-relaxed text-ink"
+              className="flex gap-3 text-sm leading-relaxed text-ink"
             >
               <span
                 aria-hidden
@@ -137,7 +137,7 @@ export default async function WorkshopDetailPage({
           <h3 className="text-lg font-semibold text-ink">
             {workshop.capstone.title}
           </h3>
-          <p className="text-[14px] leading-relaxed text-ink-soft">
+          <p className="text-sm leading-relaxed text-ink-soft">
             {workshop.capstone.description}
           </p>
         </section>
@@ -146,14 +146,14 @@ export default async function WorkshopDetailPage({
       {/* Highlights */}
       {workshop.highlights && workshop.highlights.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+          <h2 className="text-micro font-semibold uppercase tracking-[0.18em] text-ink-soft">
             Highlights
           </h2>
           <ul className="space-y-2">
             {workshop.highlights.map((h, i) => (
               <li
                 key={i}
-                className="flex gap-3 text-[14px] leading-relaxed text-ink"
+                className="flex gap-3 text-sm leading-relaxed text-ink"
               >
                 <span
                   aria-hidden
@@ -170,7 +170,7 @@ export default async function WorkshopDetailPage({
       <div className="grid gap-6 sm:grid-cols-2">
         {workshop.tools && workshop.tools.length > 0 && (
           <section className="space-y-3">
-            <h2 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+            <h2 className="flex items-center gap-2 text-micro font-semibold uppercase tracking-[0.18em] text-ink-soft">
               <Wrench size={11} weight="bold" />
               Tools
             </h2>
@@ -178,7 +178,7 @@ export default async function WorkshopDetailPage({
               {workshop.tools.map((t) => (
                 <li
                   key={t}
-                  className="rounded-full border border-rule bg-white px-2.5 py-1 text-[12px] text-ink"
+                  className="rounded-full border border-rule bg-white px-2.5 py-1 text-xs text-ink"
                 >
                   {t}
                 </li>
@@ -189,7 +189,7 @@ export default async function WorkshopDetailPage({
 
         {workshop.partners.length > 0 && (
           <section className="space-y-3">
-            <h2 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+            <h2 className="flex items-center gap-2 text-micro font-semibold uppercase tracking-[0.18em] text-ink-soft">
               <Handshake size={11} weight="bold" />
               Partners
             </h2>
@@ -197,7 +197,7 @@ export default async function WorkshopDetailPage({
               {workshop.partners.map((p) => (
                 <li
                   key={p}
-                  className="rounded-full border border-rule bg-white px-2.5 py-1 text-[12px] text-ink"
+                  className="rounded-full border border-rule bg-white px-2.5 py-1 text-xs text-ink"
                 >
                   {p}
                 </li>

@@ -175,23 +175,23 @@ export function TrackCalendar({
               const inner = (
                 <>
                   <span className="text-xs font-bold tabular-nums text-white">{day}</span>
-                  <span className="hidden text-[11px] font-bold uppercase tracking-[0.1em] text-white/60 sm:block">
+                  <span className="hidden text-micro font-bold uppercase tracking-[0.1em] text-white/60 sm:block">
                     {focus.kicker}
                   </span>
-                  <span className="hidden text-[12px] font-semibold leading-snug text-white sm:block">
+                  <span className="hidden text-xs font-semibold leading-snug text-white sm:block">
                     {focus.title}
                   </span>
                   {focus.time && (
-                    <span className="hidden text-[11px] text-white/70 sm:block">{focus.time}</span>
+                    <span className="hidden text-micro text-white/70 sm:block">{focus.time}</span>
                   )}
                   <span className="mt-auto hidden sm:block">
                     {focus.href ? (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-paper px-2.5 py-1.5 text-[11px] font-bold text-ink">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-paper px-2.5 py-1.5 text-micro font-bold text-ink">
                         {focus.cta}
                         <ArrowRight size={11} weight="bold" aria-hidden />
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-white/70">
+                      <span className="inline-flex items-center gap-1 text-micro text-white/70">
                         <LockSimple size={11} weight="bold" aria-hidden />
                         Opens on the day
                       </span>
