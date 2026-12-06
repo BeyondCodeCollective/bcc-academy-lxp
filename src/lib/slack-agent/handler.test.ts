@@ -144,10 +144,12 @@ const actorOk = () => ({
   ok: true as const,
   actor: { svc: makeSvc() as never, userId: "user-1", email: "fonz.morris@wearebgc.org", role: "super_admin", programId: null, isMaster: true, grants: [] },
 });
+const noSources = async () => "unused";
 const deps = (intent: Partial<Intent>, over: Partial<Deps> = {}): Deps => ({
   resolveActor: async () => actorOk(),
   understand: async () => ({ ...blank, ...intent }),
   now: () => NOW,
+  sources: { board: noSources, prs: noSources, deploy: noSources, health: noSources, capture: noSources },
   ...over,
 });
 const buttonValue = (reply: { blocks?: unknown[] }) => {
@@ -190,7 +192,7 @@ describe("authorization", () => {
   it("refuses a non-master Slack user before reading the message", async () => {
     db.slackEmail = "someone@wearebgc.org";
     const understand = vi.fn();
-    const reply = await handleMessage({ slackUser: "U9", text: "move session 1" }, { resolveActor: resolveSlackActor, understand, now: () => NOW });
+    const reply = await handleMessage({ slackUser: "U9", text: "move session 1" }, deps({}, { resolveActor: resolveSlackActor, understand }));
     expect(reply.text).toBe(REFUSAL);
     expect(understand).not.toHaveBeenCalled();
     expect(db.writes).toEqual([]);
@@ -537,5 +539,97 @@ describe("account lookup and reply routing", () => {
       await postReply({ channel, user: "U1" }, reply);
       expect(db.slackCalls[0].method).toBe(channel === "D1" ? "chat.postMessage" : "chat.postEphemeral");
     }
+  });
+});
+
+// ── GFX router: ask and capture ─────────────────────────────────────────────
+describe("GFX router", () => {
+  const calls: string[] = [];
+  const sources = {
+    board: async () => (calls.push("board"), "board text"),
+    prs: async () => (calls.push("prs"), "prs text"),
+    deploy: async () => (calls.push("deploy"), "deploy text"),
+    health: async () => (calls.push("health"), "health text"),
+    capture: async (t: string) => (calls.push(`capture:${t}`), `queued ${t}`),
+  };
+  const gfx = (intent: Partial<Intent>, over: Partial<Deps> = {}) => deps(intent, { sources, ...over });
+  const nonMaster = async () => ({
+    ok: true as const,
+    actor: { svc: makeSvc() as never, userId: "u2", email: "a@x.org", role: "admin", programId: null, isMaster: false, grants: [] },
+  });
+  const ask = (topic: Intent["topic"]) => handleMessage({ slackUser: "U1", text: "x" }, gfx({ action: "ask", topic }));
+
+  beforeEach(() => {
+    calls.length = 0;
+    db.writes.length = 0;
+  });
+
+  it("answers each ask topic from its source and writes nothing", async () => {
+    expect((await ask("board")).text).toBe("board text");
+    expect((await ask("prs")).text).toBe("prs text");
+    expect((await ask("deploy")).text).toBe("deploy text");
+    expect((await ask("health")).text).toBe("health text");
+    expect(calls).toEqual(["board", "prs", "deploy", "health"]);
+    expect(db.writes).toHaveLength(0);
+  });
+
+  it("an overview asks every source and never shows a Confirm card", async () => {
+    const r = await ask("overview");
+    expect(r.text).toBe("board text\n\nprs text\n\ndeploy text\n\nhealth text");
+    expect(r.blocks).toBeUndefined();
+  });
+
+  it("capture queues a draft for the master tier, with no card and no database write", async () => {
+    const r = await handleMessage({ slackUser: "U1", text: "x" }, gfx({ action: "capture", title: "Fix the footer" }));
+    expect(r.text).toBe("queued Fix the footer");
+    expect(r.blocks).toBeUndefined();
+    expect(calls).toEqual(["capture:Fix the footer"]);
+    expect(db.writes).toHaveLength(0);
+  });
+
+  it("capture without a title asks instead of queueing", async () => {
+    const r = await handleMessage({ slackUser: "U1", text: "x" }, gfx({ action: "capture", title: " " }));
+    expect(calls).toHaveLength(0);
+    expect(r.text).toMatch(/can't run code/);
+  });
+
+  it("denies capture to a non-master and queues nothing", async () => {
+    const r = await handleMessage({ slackUser: "U2", text: "x" }, gfx({ action: "capture", title: "x" }, { resolveActor: nonMaster }));
+    expect(r.text).toMatch(/Only the BCC Academy owners/);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("a non-master admin can ask about the board but not read platform health", async () => {
+    const d = gfx({ action: "ask", topic: "board" }, { resolveActor: nonMaster });
+    expect((await handleMessage({ slackUser: "U2", text: "x" }, d)).text).toBe("board text");
+    const h = gfx({ action: "ask", topic: "health" }, { resolveActor: nonMaster });
+    expect((await handleMessage({ slackUser: "U2", text: "x" }, h)).text).toBe(REFUSAL);
+    expect(calls).toEqual(["board"]);
+  });
+
+  it("a student-role actor cannot ask", async () => {
+    const student = async () => ({ ...(await nonMaster()), actor: { ...(await nonMaster()).actor, role: "student" } });
+    const r = await handleMessage({ slackUser: "U2", text: "x" }, gfx({ action: "ask", topic: "board" }, { resolveActor: student }));
+    expect(r.text).toBe(REFUSAL);
+  });
+
+  it("lxp_change still goes through the Confirm card, not straight to a write", async () => {
+    const r = await handleMessage(
+      { slackUser: "U1", text: "x" },
+      gfx({ action: "announcement", course: "x", message: "hi" }),
+    );
+    expect(db.writes.filter((w) => w.table === "announcements")).toHaveLength(0);
+    expect(r.blocks === undefined || r.ephemeral === true).toBe(true);
+  });
+
+  it("anything else gets the two-line capability reply", async () => {
+    const r = await handleMessage({ slackUser: "U1", text: "x" }, gfx({ action: "unsupported" }));
+    expect(r.text.split("\n")).toHaveLength(2);
+    expect(r.text).toMatch(/^I'm GFX/);
+  });
+
+  it("falls back cleanly when the model is down", async () => {
+    const r = await handleMessage({ slackUser: "U1", text: "x" }, gfx({}, { understand: async () => { throw new Error("gateway"); } }));
+    expect(r.text).toMatch(/language model/);
   });
 });

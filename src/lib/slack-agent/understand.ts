@@ -5,13 +5,13 @@
 
 import { generateObject, jsonSchema } from "ai";
 import { aiModel } from "@/lib/ai/model";
-import { ACTION_KINDS, type Intent } from "./types";
+import { ACTION_KINDS, ASK_TOPICS, type Intent } from "./types";
 
 const SCHEMA = jsonSchema<Intent>({
   type: "object",
   additionalProperties: false,
   properties: {
-    action: { type: "string", enum: [...ACTION_KINDS, "unsupported"] },
+    action: { type: "string", enum: [...ACTION_KINDS, "ask", "capture", "unsupported"] },
     course: { type: ["string", "null"], description: "Course name as the person said it." },
     week: { type: ["integer", "null"], description: "Session or week number." },
     date: { type: ["string", "null"], description: "New session date as YYYY-MM-DD." },
@@ -24,19 +24,23 @@ const SCHEMA = jsonSchema<Intent>({
       enum: ["eyebrow", "headline", "subhead", "formLabel", "enrollCtaLabel", "secondaryCtaLabel", "footerText", "metaTitle", "metaDescription", null],
     },
     value: { type: ["string", "null"], description: "New copy, verbatim." },
+    topic: { type: ["string", "null"], enum: [...ASK_TOPICS, null], description: "For ask: board = work board status, prs = open pull requests and checks, deploy = latest production deployment, health = platform health checks, overview = a general status question." },
+    title: { type: ["string", "null"], description: "For capture: the work to queue or the reminder, in the person's words, under 120 characters." },
     clarification: { type: ["string", "null"], description: "A question to ask when something needed is missing or ambiguous." },
   },
-  required: ["action", "course", "week", "date", "time", "message", "emails", "landingPage", "field", "value", "clarification"],
+  required: ["action", "course", "week", "date", "time", "message", "emails", "landingPage", "field", "value", "topic", "title", "clarification"],
 });
 
-const SYSTEM = `You turn one Slack message from a BCC Academy admin into ONE action for the learning platform.
+const SYSTEM = `You are GFX, the front door for BCC Academy. You route one Slack message from an admin into ONE intent.
 
 Actions:
 - session_schedule: change one session's date and/or time. Needs course, week (session number) and a date and/or time.
 - announcement: post an announcement to a course. Needs course and message (verbatim wording).
 - allowlist_add: add email addresses to a course's signup allowlist. Needs course and emails.
 - landing_copy: change one line of text on a landing page. Needs landingPage, field and value.
-- unsupported: anything else (questions, small talk, deleting things, other edits).
+- ask: a read-only question about the work board, open pull requests or checks, the latest deployment, or platform health ("what needs me?", "is prod green?"). Set topic.
+- capture: the person wants work queued or a reminder kept ("start work on X", "remind me to X", "add X to the board"). Set title. This only adds a draft card; it never does the work.
+- unsupported: anything else (small talk, deleting things, other edits, asking you to run code, merge, send email or spend money).
 
 Rules:
 - Extract only what the message states. Never invent a course, date, session, email or wording.

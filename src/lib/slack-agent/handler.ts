@@ -14,8 +14,10 @@ import {
   hashValue,
   resultBlocks,
 } from "./proposal";
+import { liveSources, type Sources } from "./sources";
 import { understandMessage } from "./understand";
-import type { Intent, Prepared } from "./types";
+import { hasCapability } from "@/lib/roles";
+import type { Intent, Prepared, SlackActor } from "./types";
 
 export type Reply = { text: string; blocks?: unknown[]; ephemeral?: boolean };
 
@@ -23,19 +25,24 @@ export type Deps = {
   resolveActor: (slackUserId: string) => Promise<ActorResult>;
   understand: (text: string, today: string) => Promise<Intent>;
   now: () => number;
+  sources: Sources;
 };
 
 export const defaultDeps: Deps = {
   resolveActor: resolveSlackActor,
   understand: understandMessage,
   now: () => Date.now(),
+  sources: liveSources,
 };
 
 export const todayEastern = (now: number) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(now));
 
 const UNSUPPORTED =
-  "I can change a session's date or time, post a course announcement, add emails to a course allowlist, or edit landing page copy. Tell me which, with the course or page name.";
+  "I'm GFX. I can answer questions about the board, open PRs, deploys and platform health, queue work on the board, and make confirmed edits (session dates, announcements, allowlists, landing copy).\nI can't run code or touch repos from here: say \"start work on ...\" and I'll queue it for the local coordinator.";
+const CANNOT_RUN =
+  "I can't run code or touch repos from here. Say \"start work on ...\" and I'll queue it on the board for the local coordinator.";
+const MASTER_ONLY_CAPTURE = "Only the BCC Academy owners can queue work on the board. I can still answer questions about it.";
 const AI_DOWN = "I can't reach my language model right now, so I can't read requests. The admin works as usual; try me again in a few minutes.";
 
 /** Message text to a reply. Never writes to the database. */
@@ -56,6 +63,8 @@ export async function handleMessage(
     return { text: AI_DOWN };
   }
   if (intent.action === "unsupported") return { text: intent.clarification || UNSUPPORTED };
+  if (intent.action === "ask") return answerAsk(who.actor, intent, deps);
+  if (intent.action === "capture") return runCapture(who.actor, intent, deps);
   if (!mayRun(who.actor, intent.action)) return { text: REFUSAL };
 
   let prepared: Prepared;
@@ -77,6 +86,30 @@ export async function handleMessage(
     blocks: cardBlocks(prepared.proposal, token),
     ephemeral: true,
   };
+}
+
+/** Read-only. Never writes anything and never needs the Confirm card. */
+async function answerAsk(actor: SlackActor, intent: Intent, deps: Deps): Promise<Reply> {
+  // Non-master staff (only reachable if ALLOW_NON_MASTER is on) need admin-panel access.
+  if (!actor.isMaster && !hasCapability(actor.role, "access_admin_panel")) return { text: REFUSAL };
+  const s = deps.sources;
+  const topic = intent.topic ?? "overview";
+  if (topic === "board") return { text: await s.board() };
+  if (topic === "prs") return { text: await s.prs() };
+  if (topic === "deploy") return { text: await s.deploy() };
+  // Platform health reads the whole database through the service client, so it stays master-only.
+  if (topic === "health") return { text: actor.isMaster ? await s.health(actor.svc) : REFUSAL };
+  const parts = await Promise.all([s.board(), s.prs(), s.deploy(), actor.isMaster ? s.health(actor.svc) : Promise.resolve("")]);
+  return { text: parts.filter(Boolean).join("\n\n") };
+}
+
+/** Reversible: adds one draft card to the board Inbox. Master tier only. */
+async function runCapture(actor: SlackActor, intent: Intent, deps: Deps): Promise<Reply> {
+  if (!actor.isMaster) return { text: MASTER_ONLY_CAPTURE };
+  const title = (intent.title ?? "").trim().slice(0, 120);
+  if (!title) return { text: intent.clarification || CANNOT_RUN };
+  const note = `Queued from Slack by ${actor.email} on ${todayEastern(deps.now())}.`;
+  return { text: await deps.sources.capture(title, note) };
 }
 
 /** Confirm click. Returns the text that replaces the card. */

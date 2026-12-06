@@ -9,9 +9,12 @@ export type SlackActor = AdminActor & { svc: Svc; userId: string; email: string 
 export const ACTION_KINDS = ["session_schedule", "announcement", "allowlist_add", "landing_copy"] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 
+export const ASK_TOPICS = ["board", "prs", "deploy", "health", "overview"] as const;
+export type AskTopic = (typeof ASK_TOPICS)[number];
+
 /** What the model extracts from a message. Names and text only, never slugs or ids. */
 export type Intent = {
-  action: ActionKind | "unsupported";
+  action: ActionKind | "ask" | "capture" | "unsupported";
   course: string | null;
   week: number | null;
   date: string | null;
@@ -21,6 +24,10 @@ export type Intent = {
   landingPage: string | null;
   field: string | null;
   value: string | null;
+  /** `ask` only: which live source the question is about. */
+  topic?: AskTopic | null;
+  /** `capture` only: the work item, in the person's words. */
+  title?: string | null;
   /** Set when the model needs something it was not told. */
   clarification: string | null;
 };

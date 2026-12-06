@@ -1,9 +1,9 @@
-# Slack app manifest for the LXP agent. In Slack: api.slack.com/apps, Create New
+# Slack app manifest for GFX, the single Slack front door to BCC Academy. In Slack: api.slack.com/apps, Create New
 # App, From a manifest, paste this. Replace the two URLs if the portal is not
 # served at bccacademy.io.
 display_information:
-  name: BCC Academy Agent
-  description: Change BCC Academy data from Slack, with a confirm step.
+  name: GFX
+  description: Ask about the board, PRs, deploys and platform health, queue work, and change BCC Academy data with a confirm step.
   background_color: "#1D59FF"
 features:
   app_home:
@@ -11,7 +11,7 @@ features:
     messages_tab_enabled: true
     messages_tab_read_only_enabled: false
   bot_user:
-    display_name: BCC Academy Agent
+    display_name: GFX
     always_online: false
 oauth_config:
   scopes:

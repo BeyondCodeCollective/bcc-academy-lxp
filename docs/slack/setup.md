@@ -48,7 +48,7 @@ Apply `supabase/migrations/20261205200000_slack_change_claim_unique.sql` first. 
 3. Copy the Signing Secret from Basic Information.
 4. In Vercel (project `learning-portal`), add `SLACK_SIGNING_SECRET`, `SLACK_BOT_TOKEN`, `SLACK_TEAM_ID` and `SLACK_PROPOSAL_SECRET` as Sensitive production variables, then redeploy.
 5. In the app's Event Subscriptions page, Slack sends a challenge to the request URL. It shows Verified once the deploy is live with the secret set.
-6. Open the app in Slack (Apps, BCC Academy Agent), and send "hello". It should reply with what it can do.
+6. Open the app in Slack (Apps, GFX), and send "hello". It should reply with what it can do.
 7. Try a harmless change on a test course and check the row in `admin_access_log` (`action = 'slack_change'`, `resource` starts with `slack:`, `metadata.status` is `ok`, `failed` or `partial`). `partial` means the change threw partway: check the target in the admin before retrying.
 
 Keep the workspace invite-only. The agent trusts Slack's verified workspace email to identify you.
