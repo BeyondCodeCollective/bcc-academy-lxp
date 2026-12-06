@@ -61,4 +61,9 @@ describe("old admin routes go to their final page in one hop", () => {
     expect(await target(() => announcements())).toBe("/dashboard/admin");
     expect(await target(() => resources())).toBe("/dashboard/admin");
   });
+
+  it("the old learner-sidebar /dashboard/insights lands on Admin > Analytics", async () => {
+    const overview = (await import("../insights/page")).default;
+    expect(await target(() => overview())).toBe("/dashboard/admin?tab=analytics");
+  });
 });

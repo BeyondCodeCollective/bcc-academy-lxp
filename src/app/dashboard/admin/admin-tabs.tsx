@@ -53,6 +53,7 @@ export function AdminTabs({
   initialTrackView,
   initialStudentSubView,
   signupsPanel,
+  overviewPanel,
   lunchLearnRecordings = [],
   insightsData = null,
   switchablePrograms = [],
@@ -105,6 +106,7 @@ export function AdminTabs({
   initialStudentSubView?: string;
   /** Server-rendered Signups sub-view; set only while ?sub=signups is open. */
   signupsPanel?: React.ReactNode;
+  overviewPanel?: React.ReactNode;
   lunchLearnRecordings?:{ id: string; title: string; presenter: string; recording_url: string; description: string | null; recorded_at: string }[];
   insightsData?: InsightsData | null;
   analyticsData?: EngagementAnalytics | null;
@@ -153,7 +155,7 @@ export function AdminTabs({
   const hiddenCourseCount = hiddenCourses.length;
   const allCoursesHidden = isDashboardless && hiddenCourseCount > 0;
   // Build tab list dynamically. The old "Program" Overview tab is gone —
-  // it duplicated /dashboard/insights for super-admins and was a wasted
+  // it duplicated the Overview for super-admins and was a wasted
   // landing for managers. Admins now land directly on People (or first
   // track for instructors).
   const tabs = isDashboardless
@@ -784,6 +786,7 @@ export function AdminTabs({
           analyticsCourse={analyticsCourse}
           analyticsData={analyticsData}
           locationsData={locationsData}
+          overviewPanel={overviewPanel}
           isManager={isManager}
           userRole={userRole}
         />
@@ -802,8 +805,8 @@ export function AdminTabs({
       {/* Survey Insights — per-program survey management + cross-program
          response viewer. The Overview tab used to host the Pre/Post survey
          cards too; they were noisy there and properly belong here next to
-         the response data. The bare /dashboard/insights route hosts the
-         broader operational dashboard (engagement, attendance, alumni). */}
+         the response data. The Overview (students, alumni, phase,
+         track) now sits at the top of the Analytics tab. */}
       {tab === "insights" && (
         <InsightsTab
           insightsData={insightsData}

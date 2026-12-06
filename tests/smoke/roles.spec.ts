@@ -346,9 +346,10 @@ test.describe("super_admin role", () => {
     });
   });
 
-  test("can access /dashboard/insights", async ({ page, baseURL }) => {
+  test("/dashboard/insights lands on Admin > Analytics", async ({ page, baseURL }) => {
     await loginAs(page, baseURL, email!);
     await page.goto("/dashboard/insights");
+    await expect(page).toHaveURL(/\/dashboard\/admin\?tab=analytics/);
     await expect(page.getByText(/insights|analytics/i).first()).toBeVisible({
       timeout: 10_000,
     });

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { canViewInsights } from "@/lib/roles";
 import { buttonClass } from "@/components/ui";
 import { AnalyticsDashboard } from "./analytics-dashboard";
@@ -12,6 +13,8 @@ type AnalyticsTabProps = {
   analyticsCourse: string | undefined;
   analyticsData: EngagementAnalytics | null;
   locationsData?: LocationsData | null;
+  /** Server-rendered Overview strip; null for anyone but super-admins. */
+  overviewPanel?: ReactNode;
   isManager: boolean;
   userRole: string;
 };
@@ -20,12 +23,14 @@ export function AnalyticsTab({
   analyticsCourse,
   analyticsData,
   locationsData = null,
+  overviewPanel = null,
   isManager,
   userRole,
 }: AnalyticsTabProps) {
   return (
     <div className="space-y-6">
       <AdminTopTabs current="analytics" sub="analytics" showInsights={canViewInsights(userRole)} showMvp={userRole === "super_admin"} isManager={isManager} />
+      {overviewPanel}
       {analyticsData ? (
         <AnalyticsDashboard data={analyticsData} course={analyticsCourse} />
       ) : (

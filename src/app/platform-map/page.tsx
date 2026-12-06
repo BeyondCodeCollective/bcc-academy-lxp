@@ -64,7 +64,6 @@ const ZONES: Zone[] = [
       { name: "Course catalog", route: "/courses", href: "/dashboard/courses" },
       { name: "Pathway assessment + results", route: "/assessment", href: "/dashboard/assessment" },
       { name: "In-portal surveys", route: "/survey/[id]", href: "/dashboard/survey/comptia-security-pre" },
-      { name: "My analytics", route: "/insights", href: "/dashboard/insights" },
       { name: "Onboarding · guide · help", route: "/start · /guide", href: "/dashboard/start" },
       { name: "Resources · Settings", route: "/resources", href: "/dashboard/resources" },
     ],
