@@ -2,11 +2,22 @@
 
 Issue #1430, goal #1428. Dashboards (#1431) and board reports will read these tables instead of scanning enrollments, attendance and submissions on every page load. This change adds the schema and the nightly filler only. No dashboard moves onto it here.
 
-## Decisions for Fonz
+## Decisions taken
 
-1. **Who can read.** The migration lets anyone `current_user_is_staff()` selects (instructor, admin, super_admin) read every program's rollup rows through PostgREST. Rows are counts only, but an instructor or a one-program admin could read another program's totals with the browser key. Dashboards use the service client and scope in code, so nothing depends on this policy. Recommended: keep as is. Alternative: restrict to admin and super_admin.
-2. **Window definition.** The `*_1d` flow columns cover the 24 hours before the 06:00 UTC run, the same window as `active_1d`, not a calendar day. Simple and consistent, but "check-ins on Tuesday" means Monday 06:00 UTC to Tuesday 06:00 UTC. Recommended: keep. Alternative: calendar days in ET, which needs a timezone rule per program.
-3. **Backfill scope.** Only flows can be rebuilt (see Backfill). Stocks start on the first run. Recommended: backfill flows for the current and last cohort only. Say if you want all history.
+Read access is scoped per program (see Access). Flows count a UTC calendar day (see Measures). Backfill stays deferred (see Backfill plan).
+
+## Access
+
+RLS lets `authenticated` users select rollup rows through `current_user_can_read_rollup(program_id, track_slug)`, a SECURITY DEFINER helper in the migration that follows the app's tiers (`docs/access-control.md`). There is no write policy, so only the service role writes.
+
+| Who | Reads |
+|---|---|
+| `super_admin` (master is an email-gated super_admin) | every program |
+| `admin` | their home program (`students.program_id`), plus any whole-program `staff_program_access` grant |
+| `instructor` | programs where they hold `instructor_tracks`; course rows only for their own tracks |
+| `staff_program_access` grant | whole-program grant: the program and all its courses; track grant: that course only |
+
+Dashboards use the service client and scope in code, so the policy only matters for direct browser-key reads.
 
 ## Tables
 
@@ -22,9 +33,11 @@ Both tables carry the same measures. Program rows also keep `total_accounts` (di
 | `total_accounts` / `enrolled` | stock | learners enrolled now (students only, no staff or test; staff cohorts follow `isLearnerOnCourse`) |
 | `active_1d`, `active_7d` | stock | enrolled learners with `last_activity_at` in the window (behavior, never login) |
 | `video_views_total` | stock | week_progress rows with `video_watched_at` set, learners only (program rows only) |
-| `checkins_1d` | flow | attendance rows checked in during the last 24h |
-| `submissions_1d` | flow | submissions submitted during the last 24h |
+| `checkins_prev_day` | flow | attendance rows checked in during the previous UTC calendar day |
+| `submissions_prev_day` | flow | submissions submitted during the previous UTC calendar day |
 | `completions_total` | stock | certificates issued to date (completion = certificate) |
+
+**Flow day.** Programs have no timezone column, so flows use UTC. The cron runs at 06:00 UTC and a row's `snapshot_date` is the run date, so `*_prev_day` covers `[snapshot_date - 1 day, snapshot_date)` in UTC: a complete day, never a partial one. Stocks are as of the run. Reporting in ET would need a per-program timezone first.
 
 A program row's flows are the sum of its course rows. Its learner counts are distinct people, so they do not equal the sum of course `enrolled` for anyone on two courses.
 
@@ -32,7 +45,7 @@ A program row's flows are the sum of its course rows. Its learner counts are dis
 
 ## How it is filled
 
-`/api/cron/daily-snapshot` (06:00 UTC) fetches enrollments, students, week_progress, last-24h attendance and submissions, and all track_completions with the service client. `src/lib/analytics/rollup.ts` turns those rows into course and program rows, and the route upserts both tables, so a re-run on the same day overwrites instead of duplicating. The definitions are the ones the snapshot already used after the 2026-08-18 audit fix.
+`/api/cron/daily-snapshot` (06:00 UTC) fetches enrollments, students, week_progress, attendance and submissions from the previous UTC day, and all track_completions with the service client. `src/lib/analytics/rollup.ts` turns those rows into course and program rows, and the route upserts both tables, so a re-run on the same day overwrites instead of duplicating. The definitions are the ones the snapshot already used after the 2026-08-18 audit fix.
 
 Load is six reads once a night, trivial at 243 students. Past roughly 50k enrollments, move the aggregation into a SQL function and keep the same tables.
 
@@ -40,7 +53,7 @@ Load is six reads once a night, trivial at 243 students. Past roughly 50k enroll
 
 Stocks (`enrolled`, `active_*`) cannot be rebuilt: the platform keeps only each learner's last activity, which is why the snapshot table exists. They accumulate from the first run.
 
-Flows can be rebuilt from source: `checkins_1d` from `attendance.checked_in_at`, `submissions_1d` from `submissions.submitted_at`, `completions_total` from `track_completions.completed_at` (cumulative to each date). A one-off `scripts/backfill-analytics-rollups.mjs`, run with `node --env-file=.env.local` like `audit-data.mjs`, would write those rows with stock columns at 0 (marked by `enrolled = 0`). It is not written here: it is only worth doing once decision 3 is made.
+Flows can be rebuilt from source: `checkins_prev_day` from `attendance.checked_in_at`, `submissions_prev_day` from `submissions.submitted_at`, `completions_total` from `track_completions.completed_at` (cumulative to each date). A one-off `scripts/backfill-analytics-rollups.mjs`, run with `node --env-file=.env.local` like `audit-data.mjs`, would write those rows with stock columns at 0 (marked by `enrolled = 0`). Backfill stays deferred: no script is written or run in this change. Decide the scope when a report needs history.
 
 ## Questions it answers
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getEveryProgramConfig } from "@/lib/programs";
-import { buildRollups, type RollupInput } from "@/lib/analytics/rollup";
+import { buildRollups, previousUtcDay, type RollupInput } from "@/lib/analytics/rollup";
 
 // Daily cron (Vercel) that records one learner snapshot per program into
 // `analytics_daily_snapshots`: learners, active (behavior) in 1d/7d, videos
@@ -17,8 +17,6 @@ import { buildRollups, type RollupInput } from "@/lib/analytics/rollup";
 export const dynamic = "force-dynamic";
 export const preferredRegion = ["iad1"];
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (secret) {
@@ -31,7 +29,7 @@ export async function GET(request: Request) {
   const svc = createServiceClient();
   const now = Date.now();
   const snapshotDate = new Date(now).toISOString().slice(0, 10); // UTC YYYY-MM-DD
-  const oneDayAgo = new Date(now - DAY_MS).toISOString();
+  const flowDay = previousUtcDay(now); // flows = the full UTC day before this run
 
   // Canonical numbers, or the history is worthless. Before: total_accounts
   // counted admins/staff/tests, active_* was login recency, video_views_total
@@ -67,8 +65,8 @@ export async function GET(request: Request) {
     svc.from("student_tracks").select("student_id, track_slug"),
     svc.from("students").select("id, role, is_test, is_staff, last_activity_at"),
     svc.from("week_progress").select("user_id, track_slug").not("video_watched_at", "is", null),
-    svc.from("attendance").select("student_id, track, program_id").gte("checked_in_at", oneDayAgo),
-    svc.from("submissions").select("student_id, track_slug, program_id").gte("submitted_at", oneDayAgo),
+    svc.from("attendance").select("student_id, track, program_id, checked_in_at").gte("checked_in_at", flowDay.start).lt("checked_in_at", flowDay.end),
+    svc.from("submissions").select("student_id, track_slug, program_id, submitted_at").gte("submitted_at", flowDay.start).lt("submitted_at", flowDay.end),
     svc.from("track_completions").select("student_id, track_slug, program_id"),
   ]);
   const fetchErr = [enrollR, studentsR, progressR, checkinsR, subsR, compR].find((r) => r.error)?.error;
@@ -88,6 +86,7 @@ export async function GET(request: Request) {
     submissions: (subsR.data ?? []) as RollupInput["submissions"],
     completions: (compR.data ?? []) as RollupInput["completions"],
     now,
+    flowDay,
   });
 
   const rows = programRollups.map((r) => ({ snapshot_date: snapshotDate, ...r }));

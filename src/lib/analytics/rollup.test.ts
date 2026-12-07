@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildRollups, type RollupInput } from "./rollup";
+import { buildRollups, previousUtcDay, type RollupInput } from "./rollup";
 
 const NOW = Date.parse("2026-12-06T06:00:00Z");
 const P = "prog-1";
@@ -22,10 +22,15 @@ const base = (over: Partial<RollupInput> = {}): RollupInput => ({
     { student_id: "x1", track_slug: "b" },
   ],
   videos: [{ user_id: "s1", track_slug: "a" }, { user_id: "t1", track_slug: "a" }],
-  checkins: [{ student_id: "s1", track: "a", program_id: P }, { student_id: "t1", track: "a", program_id: P }],
-  submissions: [{ student_id: "s2", track_slug: "b", program_id: P }],
+  checkins: [
+    { student_id: "s1", track: "a", program_id: P, checked_in_at: "2026-12-05T18:00:00Z" },
+    { student_id: "t1", track: "a", program_id: P, checked_in_at: "2026-12-05T18:00:00Z" },
+    { student_id: "s2", track: "a", program_id: P, checked_in_at: "2026-12-06T02:00:00Z" },
+  ],
+  submissions: [{ student_id: "s2", track_slug: "b", program_id: P, submitted_at: "2026-12-05T00:00:00Z" }],
   completions: [{ student_id: "s1", track_slug: "a", program_id: P }],
   now: NOW,
+  flowDay: previousUtcDay(NOW),
   ...over,
 });
 
@@ -33,12 +38,19 @@ describe("buildRollups", () => {
   it("counts learners only, per course and per program", () => {
     const { courses, programs } = buildRollups(base());
     const a = courses.find((c) => c.track_slug === "a")!;
-    expect(a).toMatchObject({ enrolled: 2, active_1d: 1, active_7d: 2, checkins_1d: 1, completions_total: 1 });
-    expect(courses.find((c) => c.track_slug === "b")).toMatchObject({ enrolled: 1, submissions_1d: 1 });
+    expect(a).toMatchObject({ enrolled: 2, active_1d: 1, active_7d: 2, checkins_prev_day: 1, completions_total: 1 });
+    expect(courses.find((c) => c.track_slug === "b")).toMatchObject({ enrolled: 1, submissions_prev_day: 1 });
     expect(programs[0]).toMatchObject({
       total_accounts: 2, active_1d: 1, active_7d: 2, video_views_total: 1,
-      checkins_1d: 1, submissions_1d: 1, completions_total: 1,
+      checkins_prev_day: 1, submissions_prev_day: 1, completions_total: 1,
     });
+  });
+
+  it("counts flows for the previous UTC calendar day only", () => {
+    expect(previousUtcDay(NOW)).toEqual({ start: "2026-12-05T00:00:00.000Z", end: "2026-12-06T00:00:00.000Z" });
+    // s2's 02:00 UTC Dec 6 check-in falls on the run day, not the flow day.
+    const { courses } = buildRollups(base());
+    expect(courses.find((c) => c.track_slug === "a")!.checkins_prev_day).toBe(1);
   });
 
   it("emits no learner identifiers", () => {

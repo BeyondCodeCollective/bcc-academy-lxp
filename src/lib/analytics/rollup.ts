@@ -4,6 +4,8 @@ import { isLearnerOnCourse } from "@/lib/programs/staff-cohort";
 // fetches rows and passes them in; nothing here touches the database and no
 // learner id leaves this function: output is counts only.
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 type Person = {
   id: string;
   role?: string | null;
@@ -20,14 +22,23 @@ export type RollupInput = {
   enrollments: { student_id: string; track_slug: string }[];
   /** week_progress rows with video_watched_at set */
   videos: { user_id: string; track_slug: string }[];
-  /** attendance rows checked in during the last 24h */
-  checkins: { student_id: string; track: string; program_id: string }[];
-  /** submissions submitted during the last 24h */
-  submissions: { student_id: string; track_slug: string; program_id: string }[];
+  /** attendance rows; only those inside the flow day are counted */
+  checkins: { student_id: string; track: string; program_id: string; checked_in_at: string }[];
+  /** submissions; only those inside the flow day are counted */
+  submissions: { student_id: string; track_slug: string; program_id: string; submitted_at: string }[];
   /** every certificate issued (completion = certificate) */
   completions: { student_id: string; track_slug: string; program_id: string }[];
   now: number;
+  /** The UTC calendar day flows are counted for: [start, end) as ISO strings. */
+  flowDay: { start: string; end: string };
 };
+
+/** The full UTC day before `now`: what a 06:00 UTC run can count completely. */
+export function previousUtcDay(now: number): { start: string; end: string } {
+  const end = new Date(now);
+  end.setUTCHours(0, 0, 0, 0);
+  return { start: new Date(end.getTime() - DAY_MS).toISOString(), end: end.toISOString() };
+}
 
 export type CourseRollup = {
   program_id: string;
@@ -35,8 +46,8 @@ export type CourseRollup = {
   enrolled: number;
   active_1d: number;
   active_7d: number;
-  checkins_1d: number;
-  submissions_1d: number;
+  checkins_prev_day: number;
+  submissions_prev_day: number;
   completions_total: number;
 };
 
@@ -46,16 +57,17 @@ export type ProgramRollup = {
   active_1d: number;
   active_7d: number;
   video_views_total: number;
-  checkins_1d: number;
-  submissions_1d: number;
+  checkins_prev_day: number;
+  submissions_prev_day: number;
   completions_total: number;
 };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function buildRollups(i: RollupInput): { courses: CourseRollup[]; programs: ProgramRollup[] } {
   const oneDayAgo = new Date(i.now - DAY_MS).toISOString();
   const sevenDaysAgo = new Date(i.now - 7 * DAY_MS).toISOString();
+  const inDay = (ts: string) => ts >= i.flowDay.start && ts < i.flowDay.end;
+  const checkins = i.checkins.filter((r) => inDay(r.checked_in_at));
+  const submissions = i.submissions.filter((r) => inDay(r.submitted_at));
   const personById = new Map(i.people.map((p) => [p.id, p]));
 
   // course key -> learners enrolled on it
@@ -93,8 +105,8 @@ export function buildRollups(i: RollupInput): { courses: CourseRollup[]; program
         enrolled: members.size,
         active_1d: active1d,
         active_7d: active7d,
-        checkins_1d: i.checkins.filter((r) => r.program_id === programId && r.track === slug && inCourse(r.student_id)).length,
-        submissions_1d: i.submissions.filter((r) => r.program_id === programId && r.track_slug === slug && inCourse(r.student_id)).length,
+        checkins_prev_day: checkins.filter((r) => r.program_id === programId && r.track === slug && inCourse(r.student_id)).length,
+        submissions_prev_day: submissions.filter((r) => r.program_id === programId && r.track_slug === slug && inCourse(r.student_id)).length,
         completions_total: i.completions.filter((r) => r.program_id === programId && r.track_slug === slug && inCourse(r.student_id)).length,
       });
     }
@@ -114,8 +126,8 @@ export function buildRollups(i: RollupInput): { courses: CourseRollup[]; program
       active_1d: active1d,
       active_7d: active7d,
       video_views_total: views,
-      checkins_1d: sum((c) => c.checkins_1d),
-      submissions_1d: sum((c) => c.submissions_1d),
+      checkins_prev_day: sum((c) => c.checkins_prev_day),
+      submissions_prev_day: sum((c) => c.submissions_prev_day),
       completions_total: sum((c) => c.completions_total),
     });
   }
