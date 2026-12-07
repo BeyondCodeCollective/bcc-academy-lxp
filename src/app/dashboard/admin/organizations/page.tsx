@@ -41,7 +41,7 @@ export default async function OrganizationsPage() {
         {organizations.length === 0 ? (
           <p className="rounded-lg border border-rule bg-surface p-5 text-sm text-ink-soft">
             No organizations yet. The built-in programs (Catalyst, BGC, Forte,
-            Beyond Code Centers, Beyond the Game) are defined in code and aren't
+            Beyond Code Centers, Beyond the Game) are defined in code and aren&apos;t
             listed here.
           </p>
         ) : (
