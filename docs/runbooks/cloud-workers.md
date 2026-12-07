@@ -43,7 +43,7 @@ Finish by printing the PR URL and what is untested.
 ## Known limits found in the pilots
 
 - `gh pr ...`, `gh issue ...` and `gh project ...` fail because the cloud proxy blocks GraphQL. Use `gh api repos/BeyondCodeCollective/bcc-academy-lxp/...` (REST) instead: `pulls` to open a PR, `issues/<n>/comments` to comment, `issues/<n>/labels` to label. Adding a PR to project 1 needs GraphQL, so a cloud worker cannot do it. The coordinator or Fonz adds it afterward.
-- The PR-create command above was written from the REST docs, not copied from the pilot. The pilot PR #1535 body and branch do not record the command it used, so check it on the first real run.
+- The `gh api .../pulls -X POST ... -F draft=true` command above is verified: a cloud run used it to create pilot PR #1535 (`-f head=claude/cloud-pilot-draft -f base=main -f body="$BODY"`).
 - Repo hooks, user-level skills (`/humanizer`, `/impeccable`) and local MCP servers do not carry over. Only a committed `CLAUDE.md` and skills committed to the repo load. Put every rule the task needs in the prompt, and do not rely on global rules.
 - No `.env.local`, so nothing can reach Supabase, Resend or Vercel. Tests that need those will fail or skip.
 - Tasks have an hourly fire cap. Do not schedule more than a few runs in the same hour, and stagger crons.
