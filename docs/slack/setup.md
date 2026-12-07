@@ -34,6 +34,7 @@ To let program admins use it later, set `ALLOW_NON_MASTER` to `true` in `src/lib
 | `SLACK_BOT_TOKEN` | yes | Slack app, OAuth & Permissions, Bot User OAuth Token (`xoxb-...`). The existing Slack DMs use the same variable. |
 | `SLACK_TEAM_ID` | yes | Workspace id (`T...`). Events and clicks from any other workspace are ignored. |
 | `SLACK_PROPOSAL_SECRET` | yes | A long random string you generate (for example `openssl rand -base64 48`). It signs the data behind each Confirm button, separately from Slack's signing secret, so a leaked signing secret cannot forge a change. Never reuse another secret. |
+| `CLOUD_ROUTINE_FIRE_URL`, `CLOUD_ROUTINE_FIRE_TOKEN` | no | Enables the cloud task action. Steps in `docs/runbooks/gfx-cloud-tasks.md`. |
 
 Without all four, `/api/slack/events` and `/api/slack/interactions` return 503 and nothing else changes. The language model uses the same gateway settings as the rest of the platform (`src/lib/ai/model.ts`).
 

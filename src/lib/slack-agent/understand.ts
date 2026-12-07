@@ -16,7 +16,7 @@ const SCHEMA = jsonSchema<Intent>({
     week: { type: ["integer", "null"], description: "Session or week number." },
     date: { type: ["string", "null"], description: "New session date as YYYY-MM-DD." },
     time: { type: ["string", "null"], description: "New session start time, 24-hour HH:MM, Eastern." },
-    message: { type: ["string", "null"], description: "Announcement text, verbatim from the person." },
+    message: { type: ["string", "null"], description: "Announcement text, or for cloud_task the full request, verbatim from the person." },
     emails: { type: ["array", "null"], items: { type: "string" } },
     landingPage: { type: ["string", "null"], description: "Landing page name or slug as said." },
     field: {
@@ -38,6 +38,7 @@ Actions:
 - announcement: post an announcement to a course. Needs course and message (verbatim wording).
 - allowlist_add: add email addresses to a course's signup allowlist. Needs course and emails.
 - landing_copy: change one line of text on a landing page. Needs landingPage, field and value.
+- cloud_task: the person wants a longer job run for them in the cloud while their computer is off (research, a drafted report, a repo task described in plain English). Put the whole request in message, verbatim. Use this only when they ask for work to be run or started; questions are ask.
 - ask: a read-only question about the work board, open pull requests or checks, the latest deployment, or platform health ("what needs me?", "is prod green?"). Set topic.
 - capture: the person wants work queued or a reminder kept ("start work on X", "remind me to X", "add X to the board"). Set title. This only adds a draft card; it never does the work.
 - unsupported: anything else (small talk, deleting things, other edits, asking you to run code, merge, send email or spend money).
