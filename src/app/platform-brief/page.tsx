@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
 import { canAccessAdminPanel } from "@/lib/roles";
@@ -442,8 +443,8 @@ export default async function PlatformBriefPage() {
         >
           <span>Internal — prepared for board &amp; team</span>
           <span className="flex flex-wrap gap-x-8 gap-y-2">
-            <a href="/platform-map" className="hover:text-ink-soft">↳ The platform map</a>
-            <a href="/platform-features" className="hover:text-ink-soft">↳ The feature set</a>
+            <Link href="/platform-map" className="hover:text-ink-soft">↳ The platform map</Link>
+            <Link href="/platform-features" className="hover:text-ink-soft">↳ The feature set</Link>
           </span>
         </footer>
       </div>

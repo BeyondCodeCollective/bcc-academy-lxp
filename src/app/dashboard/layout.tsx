@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense, cache } from "react";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
@@ -250,12 +251,12 @@ export default async function DashboardLayout({
               <div className="flex flex-col items-center gap-1 sm:flex-row sm:justify-between">
                 <p>© 2026 Beyond Code Collective</p>
                 <nav className="flex items-center gap-4">
-                  <a href="/privacy" className="hover:text-ink">
+                  <Link href="/privacy" className="hover:text-ink">
                     Privacy
-                  </a>
-                  <a href="/terms" className="hover:text-ink">
+                  </Link>
+                  <Link href="/terms" className="hover:text-ink">
                     Terms
-                  </a>
+                  </Link>
                 </nav>
               </div>
             </footer>

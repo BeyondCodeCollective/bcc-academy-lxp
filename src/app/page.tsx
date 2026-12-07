@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ApexEntry } from "@/components/apex-entry";
 import { HeroVideo } from "@/components/hero-video";
 import { getJoinablePrograms } from "@/lib/programs";
@@ -69,12 +70,12 @@ export default function HomePage() {
         <footer className="flex flex-col items-center gap-2 px-6 pb-6 text-center text-xs text-white/40 sm:flex-row sm:justify-between sm:px-10 lg:px-16">
           <p>© 2026 Beyond Code Collective</p>
           <nav className="flex items-center gap-4">
-            <a href="/privacy" className="underline-offset-2 transition-colors hover:text-white hover:underline">
+            <Link href="/privacy" className="underline-offset-2 transition-colors hover:text-white hover:underline">
               Privacy
-            </a>
-            <a href="/terms" className="underline-offset-2 transition-colors hover:text-white hover:underline">
+            </Link>
+            <Link href="/terms" className="underline-offset-2 transition-colors hover:text-white hover:underline">
               Terms
-            </a>
+            </Link>
           </nav>
         </footer>
       </section>
