@@ -6,7 +6,7 @@ export type Svc = ReturnType<typeof createServiceClient>;
 /** The signed-in LXP person behind a Slack user, shaped like the admin's actor. */
 export type SlackActor = AdminActor & { svc: Svc; userId: string; email: string };
 
-export const ACTION_KINDS = ["session_schedule", "announcement", "allowlist_add", "landing_copy"] as const;
+export const ACTION_KINDS = ["session_schedule", "announcement", "allowlist_add", "landing_copy", "cloud_task"] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 
 export const ASK_TOPICS = ["board", "prs", "deploy", "health", "overview"] as const;

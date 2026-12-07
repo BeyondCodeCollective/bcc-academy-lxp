@@ -333,9 +333,101 @@ const landingCopy: ActionDef = {
   },
 };
 
+// ── 5. Cloud task (relay to a Claude cloud routine) ─────────────────────────
+// Fires the routine configured by CLOUD_ROUTINE_FIRE_URL / CLOUD_ROUTINE_FIRE_TOKEN.
+// The token is read only inside fire() and never logged, audited or shown.
+export const CLOUD_TASK_MAX = 600; // the Confirm token must fit Slack's 2000-char button value
+export const CLOUD_TASK_PER_HOUR = 5;
+const CLOUD_NOT_SET_UP = "Cloud tasks are not set up yet. An owner needs to add the routine settings in Vercel first.";
+const CLOUD_LIMIT = `I've already started ${CLOUD_TASK_PER_HOUR} cloud tasks in the last hour, which is the limit. Try again later.`;
+
+const cloudConfig = () => {
+  const url = process.env.CLOUD_ROUTINE_FIRE_URL;
+  const token = process.env.CLOUD_ROUTINE_FIRE_TOKEN;
+  return url && token && /^https:\/\//.test(url) ? { url, token } : null;
+};
+
+async function cloudFiresLastHour(svc: Svc, now = Date.now()): Promise<number> {
+  const { data } = await svc
+    .from("admin_access_log")
+    .select("id")
+    .eq("action", "slack_change")
+    .like("resource", "slack:cloud_task:%")
+    .gte("created_at", new Date(now - 3600_000).toISOString());
+  return (data as unknown[] | null)?.length ?? 0;
+}
+
+const cloudTask: ActionDef = {
+  kind: "cloud_task",
+  capability: "manage_students",
+  async prepare(actor, intent) {
+    if (!actor.isMaster) return { ok: false, ask: "Only the BCC Academy owners can start cloud tasks." };
+    if (!cloudConfig()) return { ok: false, ask: CLOUD_NOT_SET_UP };
+    const text = (intent.message ?? "").trim();
+    if (!text) return { ok: false, ask: "What should the cloud task do?" };
+    if (text.length > CLOUD_TASK_MAX) return { ok: false, ask: `Keep the request under ${CLOUD_TASK_MAX} characters.` };
+    if ((await cloudFiresLastHour(actor.svc)) >= CLOUD_TASK_PER_HOUR) return { ok: false, ask: CLOUD_LIMIT };
+    return {
+      ok: true,
+      proposal: {
+        kind: "cloud_task",
+        target: {},
+        proposed: { text },
+        before: null,
+        title: "Start a cloud task",
+        rows: [{ label: "Request", current: "(none)", next: text }],
+        note: "Runs in the cloud on the owner's Claude plan, so it counts toward the hourly run limit.",
+      },
+    };
+  },
+  async readCurrent() {
+    return null;
+  },
+  resourceFor: () => "routine",
+  describeValue: () => "nothing has changed",
+  async execute(actor, _t, p) {
+    if (!actor.isMaster) return { ok: false, error: "Only the owners can start cloud tasks.", notWritten: true };
+    const cfg = cloudConfig();
+    if (!cfg) return { ok: false, error: CLOUD_NOT_SET_UP, notWritten: true };
+    // The audit claim for this card is already inserted, so it counts itself.
+    if ((await cloudFiresLastHour(actor.svc)) > CLOUD_TASK_PER_HOUR) return { ok: false, error: CLOUD_LIMIT, notWritten: true };
+    let res: Response;
+    try {
+      res = await fetch(cfg.url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${cfg.token}`,
+          "Content-Type": "application/json",
+          "anthropic-version": "2023-06-01",
+          "anthropic-beta": "experimental-cc-routine-2026-04-01",
+        },
+        body: JSON.stringify({ text: p.text as string }),
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch {
+      // Generic on purpose: the request may have gone out, and nothing here may echo the URL or token.
+      return { ok: false, error: "The cloud routine did not answer, so I can't tell whether it started." };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `The cloud routine refused it (HTTP ${res.status}).`, notWritten: res.status >= 400 && res.status < 500 };
+    }
+    const body = (await res.json().catch(() => null)) as { claude_code_session_url?: unknown } | null;
+    const link = typeof body?.claude_code_session_url === "string" && /^https:\/\//.test(body.claude_code_session_url) ? body.claude_code_session_url : null;
+    return {
+      ok: true,
+      summary: link ? `Started the cloud task: ${link}` : "Started the cloud task. I don't have a run link for it.",
+      programId: null,
+      before: null,
+      after: { started: true, hasLink: !!link },
+      rowCount: 1,
+    };
+  },
+};
+
 export const ACTIONS: Record<ActionKind, ActionDef> = {
   session_schedule: sessionSchedule,
   announcement,
   allowlist_add: allowlistAdd,
   landing_copy: landingCopy,
+  cloud_task: cloudTask,
 };

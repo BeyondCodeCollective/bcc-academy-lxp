@@ -48,6 +48,8 @@ function makeSvc() {
       q.in = (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q);
       q.is = (c: string, v: unknown) => (filters.push((r) => (r[c] ?? null) === v), q);
       q.ilike = (c: string, v: string) => (filters.push((r) => likeMatch(String(r[c]), v)), q);
+      q.like = (c: string, v: string) => (filters.push((r) => String(r[c]).startsWith(v.replace(/%$/, ""))), q);
+      q.gte = (c: string, v: string) => (filters.push((r) => String(r[c] ?? "9") >= v), q);
       q.order = () => q;
       q.limit = (n: number) => ((lim = n), q);
       for (const m of ["insert", "update", "upsert", "delete"]) {
@@ -631,5 +633,88 @@ describe("GFX router", () => {
   it("falls back cleanly when the model is down", async () => {
     const r = await handleMessage({ slackUser: "U1", text: "x" }, gfx({}, { understand: async () => { throw new Error("gateway"); } }));
     expect(r.text).toMatch(/language model/);
+  });
+});
+
+describe("cloud task relay", () => {
+  const SECRET = "tok-SECRET-123";
+  const intent: Partial<Intent> = { action: "cloud_task", message: "Research three LMS competitors and write a one page summary." };
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("CLOUD_ROUTINE_FIRE_URL", "https://api.example.test/fire");
+    vi.stubEnv("CLOUD_ROUTINE_FIRE_TOKEN", SECRET);
+  });
+  const ok = (body: unknown = {}) => ({ ok: true, status: 200, json: async () => body });
+  const everything = (card: { text: string; blocks?: unknown[] }, res?: { text: string }) =>
+    JSON.stringify([card, res, db.writes, db.slackCalls]);
+
+  it("is master only", async () => {
+    db.slackEmail = "someone@wearebgc.org";
+    const reply = await handleMessage({ slackUser: "U9", text: "x" }, deps(intent, { resolveActor: resolveSlackActor }));
+    expect(reply.text).toBe(REFUSAL);
+    const nonMaster = { ok: true as const, actor: { ...actorOk().actor, isMaster: false } };
+    const r2 = await handleMessage({ slackUser: "U1", text: "x" }, deps(intent, { resolveActor: async () => nonMaster }));
+    expect(r2.text).toBe(REFUSAL);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("degrades gracefully when the env is unset", async () => {
+    vi.stubEnv("CLOUD_ROUTINE_FIRE_URL", "");
+    const reply = await handleMessage({ slackUser: "U1", text: "x" }, deps(intent));
+    expect(reply.text).toMatch(/not set up/);
+    expect(reply.blocks).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("fetches nothing until Confirm, then fires once and replies with the run link", async () => {
+    const d = deps(intent);
+    const card = await handleMessage({ slackUser: "U1", text: "x" }, d);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(db.writes).toEqual([]);
+    fetchMock.mockResolvedValue(ok({ claude_code_session_url: "https://claude.ai/code/session_1" }));
+    const res = await handleConfirm({ slackUser: "U1", value: buttonValue(card) }, d);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0];
+    expect(JSON.parse(init.body)).toEqual({ text: intent.message });
+    expect(res.text).toContain("https://claude.ai/code/session_1");
+    expect(auditFinal().metadata).toMatchObject({ status: "ok", kind: "cloud_task" });
+  });
+
+  it("acknowledges plainly when the API returns no link", async () => {
+    const d = deps(intent);
+    const card = await handleMessage({ slackUser: "U1", text: "x" }, d);
+    fetchMock.mockResolvedValue(ok({}));
+    const res = await handleConfirm({ slackUser: "U1", value: buttonValue(card) }, d);
+    expect(res.text).toMatch(/^Done\. Started the cloud task/);
+  });
+
+  it("never leaks the token into replies, cards, audit rows or Slack calls", async () => {
+    const d = deps(intent);
+    const card = await handleMessage({ slackUser: "U1", text: "x" }, d);
+    fetchMock.mockRejectedValue(new Error(`connect failed with Bearer ${SECRET}`));
+    const res = await handleConfirm({ slackUser: "U1", value: buttonValue(card) }, d);
+    expect(everything(card, res)).not.toContain(SECRET);
+    expect(everything(card, res)).not.toContain("api.example.test");
+  });
+
+  it("reports an API error, logs it as failed, and does not leak", async () => {
+    const d = deps(intent);
+    const card = await handleMessage({ slackUser: "U1", text: "x" }, d);
+    fetchMock.mockResolvedValue({ ok: false, status: 429, json: async () => ({ error: SECRET }) });
+    const res = await handleConfirm({ slackUser: "U1", value: buttonValue(card) }, d);
+    expect(res.text).toMatch(/refused it \(HTTP 429\)/);
+    expect(auditFinal().metadata).toMatchObject({ status: "failed" });
+    expect(everything(card, res)).not.toContain(SECRET);
+  });
+
+  it("stops at the hourly limit before any fetch", async () => {
+    db.tables.admin_access_log = Array.from({ length: 5 }, (_, i) => ({
+      action: "slack_change", resource: "slack:cloud_task:routine", created_at: new Date(Date.now() - 60_000 * i).toISOString(), metadata: { claim_id: `c${i}` },
+    }));
+    const reply = await handleMessage({ slackUser: "U1", text: "x" }, deps(intent));
+    expect(reply.text).toMatch(/limit/);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
