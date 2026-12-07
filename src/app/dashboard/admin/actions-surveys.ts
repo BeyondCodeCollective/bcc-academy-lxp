@@ -7,6 +7,7 @@ import { getProgram } from "@/lib/programs/server";
 import { resolveProgramScope } from "@/lib/programs/scope";
 import { deriveCohortLabel, SURVEY_COHORT_DEFAULTS } from "@/lib/surveys/cohort-labels";
 import { isParticipantCodedSurvey, withParticipantCode } from "@/lib/surveys/participant-code";
+import { studentJoin } from "@/lib/surveys/student-join";
 
 // Resolves the program_id scope for an insights query. Super-admins get the
 // BCC-wide view (no scope — undefined) unless they pass an explicit one;
@@ -770,7 +771,7 @@ export async function getDashboardSurveyResponses(
   let authQuery = svc
     .from("survey_responses")
     .select(
-      "responses, completed_at, program_id, participant_code, programs(slug, name), students(first_name, last_name, email, zip, date_of_birth)",
+      `responses, completed_at, program_id, participant_code, programs(slug, name), ${studentJoin(surveyType)}`,
     )
     .eq("survey_type", surveyType)
     .not("completed_at", "is", null);
@@ -872,7 +873,7 @@ export async function getDashboardAllSurveyResponses(
   let authQuery = svc
     .from("survey_responses")
     .select(
-      "survey_type, student_id, responses, completed_at, program_id, participant_code, programs(slug, name), students(first_name, last_name, email, zip, date_of_birth, is_test)",
+      `survey_type, student_id, responses, completed_at, program_id, participant_code, programs(slug, name), ${studentJoin(surveyTypes, ", is_test")}`,
     )
     .in("survey_type", surveyTypes)
     .not("completed_at", "is", null);
@@ -1058,7 +1059,7 @@ export async function getTrackSurveyResponses(
   let query = svc
     .from("survey_responses")
     .select(
-      "responses, completed_at, program_id, participant_code, programs(slug, name), students(first_name, last_name, email, zip, date_of_birth)",
+      `responses, completed_at, program_id, participant_code, programs(slug, name), ${studentJoin(surveyType)}`,
     )
     .eq("survey_type", surveyType)
     .in("student_id", enrolledIds)
