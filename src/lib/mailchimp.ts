@@ -73,3 +73,31 @@ export async function pushMailchimpContact({
     return { status: "retry", error: err instanceof Error ? err.message : String(err) };
   }
 }
+
+export type MailchimpCount =
+  | { status: "not_configured" }
+  | { status: "ok"; count: number }
+  | { status: "error"; error: string };
+
+/**
+ * Read-only: how many subscribed members the audience holds. Never throws, so
+ * the Sentinel can report "not configured" or an API error without failing.
+ */
+export async function fetchMailchimpMemberCount(): Promise<MailchimpCount> {
+  if (!API_KEY || !AUDIENCE_ID) return { status: "not_configured" };
+  const dc = API_KEY.split("-")[1];
+  if (!dc) return { status: "error", error: "API key missing datacenter suffix" };
+  try {
+    const res = await fetch(
+      `https://${dc}.api.mailchimp.com/3.0/lists/${AUDIENCE_ID}?fields=stats.member_count`,
+      { headers: { Authorization: `Bearer ${API_KEY}` } },
+    );
+    if (!res.ok) return { status: "error", error: `${res.status}: ${(await res.text()).slice(0, 200)}` };
+    const count = ((await res.json()) as { stats?: { member_count?: number } }).stats?.member_count;
+    return typeof count === "number"
+      ? { status: "ok", count }
+      : { status: "error", error: "no member_count in response" };
+  } catch (err) {
+    return { status: "error", error: err instanceof Error ? err.message : String(err) };
+  }
+}
