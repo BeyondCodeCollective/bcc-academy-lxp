@@ -152,6 +152,10 @@ Two-program staff use `staff_program_access` grants, not super_admin. "Preview a
 
 Feature branch → PR → GitHub → Vercel auto-deploy. Git hooks block direct commits to main. Never push directly with `vercel --prod`. The "smoke" check is non-required and usually red; merge once Vercel is green.
 
+**Cloud workers:** when the Mac and Orca are off, work runs as Claude cloud scheduled tasks that open draft PRs on `claude/` branches.
+See `docs/runbooks/cloud-workers.md` for the prompt template, hard rules, and limits (no GraphQL, so no `gh pr`; no hooks or user skills).
+Cloud workers never merge, never mark ready, never touch prod data or migrations.
+
 ### Project board
 
 All work is tracked on the GitHub Projects board "BCC Academy Work" (https://github.com/users/BeyondCodeCollective/projects/1). Columns: Inbox, In progress, Needs you (waiting on Fonz to review, decide or test), Shipped.
