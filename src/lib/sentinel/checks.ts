@@ -12,6 +12,7 @@ import type { createServiceClient } from "@/lib/supabase/server";
 import { meetingAutoRecording, meetingIdFromLink } from "@/lib/zoom-recordings";
 import { easternDayKey } from "@/lib/utils";
 import { zoomAttendanceMismatches } from "./zoom-attendance";
+import { contactCountRowsFor } from "./contact-count";
 
 type Svc = ReturnType<typeof createServiceClient>;
 
@@ -588,6 +589,21 @@ export async function runSentinelChecks(svc: Svc): Promise<SentinelFinding[]> {
     }
   } catch (err) {
     console.error("[sentinel] zoom attendance check failed", err);
+  }
+
+  // A failed read here must not take the whole audit down either.
+  try {
+    const contactRows = await contactCountRowsFor(svc);
+    if (contactRows.length) {
+      report(
+        "contact-sync-count",
+        "low",
+        "Supabase contacts and the Mailchimp audience disagree, or the sync outbox is backed up. Check the contact-sync cron and the outbox's dead rows.",
+        contactRows,
+      );
+    }
+  } catch (err) {
+    console.error("[sentinel] contact count check failed", err);
   }
 
   findings.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
