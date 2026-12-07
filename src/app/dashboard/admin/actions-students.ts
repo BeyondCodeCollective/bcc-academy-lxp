@@ -3,7 +3,9 @@
 import { after } from "next/server";
 
 import { revalidatePath } from "next/cache";
-import { requireManager, requireAdmin, assertStudentInActorProgram, resolveProgramForActor, allowedProgramIdsForActor, logAdminAccess } from "./actions-shared";
+import { requireManager, requireAdmin, assertStudentInActorProgram, resolveProgramForActor, allowedProgramIdsForActor, allowedTrackSlugsForActor, logAdminAccess } from "./actions-shared";
+import { loadAttendanceRoster, type AttendanceRosterPage } from "@/lib/attendance-roster";
+import { getStaffCohortSlugs } from "@/lib/programs/staff-cohort";
 import { loadAttendanceExportExtras, type ExportExtras } from "@/lib/admin/attendance-export";
 import { allowedProgramIds } from "@/lib/auth/program-access";
 import { getHomeProgramForTrack } from "@/lib/programs";
@@ -307,4 +309,21 @@ export async function getAttendanceExportExtras(
     rowCount: Object.keys(extras).length,
   });
   return extras;
+}
+
+// One page of an enrolled course's learners (names, emails) for the Attendance
+// grid. Same course boundary as Student work: instructors and scoped admins
+// only reach the courses they may manage. Read-only, so nothing to revalidate.
+export async function listAttendanceRoster(
+  programSlug: string,
+  track: string,
+  opts: { q?: string; offset?: number } = {},
+): Promise<AttendanceRosterPage> {
+  const actor = await requireAdmin();
+  const { svc } = actor;
+  await resolveProgramForActor(actor, svc, programSlug);
+  const allowed = await allowedTrackSlugsForActor(actor, svc);
+  if (allowed && !allowed.has(track)) return { rows: [], total: 0 };
+  const staffCohort = (await getStaffCohortSlugs(svc)).has(track);
+  return loadAttendanceRoster(svc, { track, staffCohort, q: opts.q, offset: opts.offset });
 }

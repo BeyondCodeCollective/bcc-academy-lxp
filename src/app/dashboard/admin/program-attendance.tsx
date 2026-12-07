@@ -6,7 +6,7 @@
 // the course (course-first hierarchy). Marking attendance happens inside the
 // course too (Students → Attendance).
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   type AttendanceRecord,
@@ -19,15 +19,18 @@ import {
 import { trackHasStarted } from "@/lib/utils";
 import { SectionHeadline } from "@/components/stats/section-headline";
 import { StatusChip } from "@/components/stats/status";
-import { DataTable, Num, fieldInput } from "@/components/ui";
+import { DataTable, Num, buttonClass, fieldInput } from "@/components/ui";
+import { listAttendanceRoster } from "./actions-students";
 
 type Props = {
+  programSlug: string;
+  /** Ids and roles only; names for the rows on screen load from the server. */
   students: StudentRow[];
   tracks: TrackLike[];
   enrollments: { student_id: string; track_slug: string }[];
 };
 
-export function ProgramAttendanceOverview({ students, tracks, enrollments }: Props) {
+export function ProgramAttendanceOverview({ programSlug, students, tracks, enrollments }: Props) {
   const startedTracks = useMemo(() => tracks.filter((t) => trackHasStarted(t)), [tracks]);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -179,6 +182,7 @@ export function ProgramAttendanceOverview({ students, tracks, enrollments }: Pro
       </DataTable>
 
       <AllSessionsMatrix
+        programSlug={programSlug}
         tracks={startedTracks}
         students={students}
         records={records}
@@ -194,11 +198,13 @@ export function ProgramAttendanceOverview({ students, tracks, enrollments }: Pro
  * ✓ = attended; · = absent. Totals close the loop both ways.
  */
 function AllSessionsMatrix({
+  programSlug,
   tracks,
   students,
   records,
   enrolledByStudent,
 }: {
+  programSlug: string;
   tracks: TrackLike[];
   students: StudentRow[];
   records: AttendanceRecord[];
@@ -224,16 +230,6 @@ function AllSessionsMatrix({
       .sort((a, b) => b.track.startDate.localeCompare(a.track.startDate));
   }, [tracks, records]);
 
-  const learners = useMemo(
-    () =>
-      students
-        .filter((st) => groups.some(({ track }) => enrolledByStudent.get(st.id)?.has(track.slug)))
-        .sort((a, b) =>
-          `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`),
-        ),
-    [students, groups, enrolledByStudent],
-  );
-
   // One course at a time behind a picker — stacking every grid reads as
   // clutter at program altitude. Defaults to the newest cohort (groups are
   // sorted newest first), which is the one being checked.
@@ -241,11 +237,14 @@ function AllSessionsMatrix({
   const selected =
     groups.find((g) => g.track.slug === selectedSlug) ?? groups[0] ?? null;
 
-  if (!selected || learners.length === 0) return null;
+  // Everyone enrolled in the selected course (ids only). Turnout counts use
+  // all of them; names are fetched for the rows on screen below.
+  const selectedIds = selected
+    ? students.filter((st) => enrolledByStudent.get(st.id)?.has(selected.track.slug)).map((st) => st.id)
+    : [];
+  const roster = useRosterPage(programSlug, selected?.track.slug ?? null, selectedIds.length);
 
-  const selectedLearners = learners.filter((st) =>
-    enrolledByStudent.get(st.id)?.has(selected.track.slug),
-  );
+  if (!selected || selectedIds.length === 0) return null;
 
   return (
     <div className="space-y-3">
@@ -272,24 +271,90 @@ function AllSessionsMatrix({
           </label>
         )}
       </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <input
+          type="search"
+          value={roster.q}
+          onChange={(e) => roster.setQ(e.target.value)}
+          placeholder="Search by name or email"
+          aria-label="Search learners"
+          className={`${fieldInput} w-full sm:w-64`}
+        />
+        <p className="text-xs text-ink-soft">
+          {roster.rows.length} of {roster.total} learner{roster.total === 1 ? "" : "s"}
+        </p>
+      </div>
       <MatrixTable
         groups={[selected]}
-        learners={selectedLearners}
+        learners={roster.rows}
+        turnoutIds={selectedIds}
         attended={attended}
         enrolledByStudent={enrolledByStudent}
       />
+      {roster.rows.length < roster.total && (
+        <button
+          type="button"
+          onClick={roster.showMore}
+          disabled={roster.loading}
+          className={buttonClass("secondary")}
+        >
+          {roster.loading ? "Loading" : "Show more"}
+        </button>
+      )}
     </div>
   );
+}
+
+/**
+ * Names for one course's grid, a page at a time and searchable. The browser
+ * holds ids for the whole course (counts need them) but only fetches names for
+ * the rows it shows.
+ */
+function useRosterPage(programSlug: string, track: string | null, enrolled: number) {
+  const [q, setQ] = useState("");
+  const [rows, setRows] = useState<StudentRow[]>([]);
+  const [total, setTotal] = useState(enrolled);
+  const [loading, setLoading] = useState(false);
+  const request = useRef(0);
+
+  const load = useCallback(
+    async (offset: number, query: string) => {
+      if (!track) return;
+      const id = ++request.current;
+      setLoading(true);
+      try {
+        const page = await listAttendanceRoster(programSlug, track, { q: query, offset });
+        if (id !== request.current) return;
+        setRows((prev) => (offset === 0 ? page.rows : [...prev, ...page.rows]));
+        setTotal(page.total);
+      } catch (err) {
+        console.error("Failed to load attendance roster:", err);
+      }
+      if (id === request.current) setLoading(false);
+    },
+    [programSlug, track],
+  );
+
+  // New course or new search starts over; typing waits a beat.
+  useEffect(() => {
+    const t = setTimeout(() => void load(0, q), q ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [load, q]);
+
+  return { q, setQ, rows, total, loading, showMore: () => void load(rows.length, q) };
 }
 
 function MatrixTable({
   groups,
   learners,
+  turnoutIds,
   attended,
   enrolledByStudent,
 }: {
   groups: { track: TrackLike; sessions: ReturnType<typeof expectedSessionsFor> }[];
   learners: StudentRow[];
+  /** Everyone enrolled, for the turnout row (rows on screen are only a page). */
+  turnoutIds: string[];
   attended: Set<string>;
   enrolledByStudent: Map<string, Set<string>>;
 }) {
@@ -421,13 +486,13 @@ function MatrixTable({
               </td>
               {groups.map(({ track, sessions }) =>
                 sessions.map((sess, i) => {
-                  const enrolledCount = learners.filter((st) =>
-                    enrolledByStudent.get(st.id)?.has(track.slug),
+                  const enrolledCount = turnoutIds.filter((id) =>
+                    enrolledByStudent.get(id)?.has(track.slug),
                   ).length;
-                  const went = learners.filter(
-                    (st) =>
-                      enrolledByStudent.get(st.id)?.has(track.slug) &&
-                      attended.has(`${st.id}|${track.slug}|${sess.week}|${sess.session}`),
+                  const went = turnoutIds.filter(
+                    (id) =>
+                      enrolledByStudent.get(id)?.has(track.slug) &&
+                      attended.has(`${id}|${track.slug}|${sess.week}|${sess.session}`),
                   ).length;
                   return (
                     <td
