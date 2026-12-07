@@ -7,7 +7,7 @@ import { AdminTabs } from "./admin-tabs";
 import { OverviewPanel } from "./overview-panel";
 import { requireManager, allowedTrackSlugsForActor } from "./actions-shared";
 import { computeCourseSignups, loadSignups, SignupsPanel } from "./landing-signups/signups-panel";
-import type { Student } from "@/lib/types";
+import type { StudentRow } from "./admin-shared";
 import { getProgram, getProgramWithOverrides, listDynamicPrograms, fetchDynamicProgram } from "@/lib/programs/server";
 import type { StudentTrackRow, SurveyStatsRow, InstructorTrackRow, PublicSurveyStatsRow, BCCSurveyResponse } from "./actions";
 import { getPublicSurveyStats, getPublicSurveyCountsByType } from "./actions";
@@ -163,7 +163,17 @@ export default async function AdminPage({
   const needsInsightsData = effectiveTab === "insights";
   const needsAnalyticsData = effectiveTab === "analytics";
   const needsCoursesData = effectiveTab === "course-progress";
-  let allStudents: Pick<Student, "id" | "first_name" | "last_name" | "email" | "role" | "is_staff" | "cohort_id" | "last_seen_at" | "last_activity_at" | "zip" | "state" | "date_of_birth">[] = [];
+  // Columns the roster needs on screen. Zip, state and date of birth are never
+  // loaded here: the one place that exports them fetches them on click
+  // (loadAttendanceExportExtras). The home tab only counts and ranks activity,
+  // so it skips names and emails too.
+  const rosterColumns = isHomeTab
+    ? "id, role, is_staff, cohort_id, last_activity_at"
+    : "id, first_name, last_name, email, role, is_staff, cohort_id, last_seen_at, last_activity_at";
+  // A course tab lists staff (for instructor assignment) plus the learners
+  // enrolled in the open course. The rest of the program roster is never sent.
+  const rosterCourseSlug = isTrackTab ? effectiveTab : null;
+  let allStudents: StudentRow[] = [];
   let allCohorts: { id: string; name: string; display_name: string | null; track_slug: string | null; start_date: string | null; total_weeks: number | null }[] = [];
   let studentTracks: StudentTrackRow[] = [];
   let instructorTracks: InstructorTrackRow[] = [];
@@ -232,7 +242,7 @@ export default async function AdminPage({
     // When this load fetches the roster anyway, the course stats are seeded
     // from those rows below instead of refetching students + student_tracks.
     const courseStatsPromise =
-      needsStudents && needsStudentTracks
+      !isHomeTab || (needsStudents && needsStudentTracks)
         ? null
         : eager(getCourseRosterStats(programTrackSlugs).catch(() => ({})));
     const trackLengthsPromise = needsEngagement ? eager(resolveTrackLengths()) : null;
@@ -334,6 +344,26 @@ export default async function AdminPage({
       // always fetched — they're cheap and used as nav metadata everywhere.
       // Survey stats, engagement scores, lunch_learns are skipped on tabs
       // that don't render them.
+      // Program members PLUS every super_admin: cross-program staff (e.g.
+      // someone running both Catalyst and Beyond Code Centers) should appear in
+      // each program's People tab, not only under the program their account
+      // happened to be created in. Course tabs load staff only here; the
+      // course's learners are added by enrollment below.
+      const rosterQuery = () => {
+        let q = svc
+          .from("students")
+          .select(rosterColumns)
+          .or(
+            programIds.length > 0
+              ? `program_id.in.(${programIds.join(",")}),role.eq.super_admin`
+              : "role.eq.super_admin",
+          )
+          // Internal QA logins never belong on a visitor-facing roster,
+          // attendance list, or risk view.
+          .eq("is_test", false);
+        if (rosterCourseSlug) q = q.neq("role", "student");
+        return q.order("created_at", { ascending: true });
+      };
       const [
         coreRes,
         publicStatsRes,
@@ -342,23 +372,8 @@ export default async function AdminPage({
       ] = await Promise.all([
       Promise.all([
         needsStudents
-          ? svc
-                  .from("students")
-                  .select("id, first_name, last_name, email, role, is_staff, cohort_id, last_seen_at, last_activity_at, zip, state, date_of_birth")
-                  // Program members PLUS every super_admin: cross-program staff
-                  // (e.g. someone running both Catalyst and Beyond Code Centers)
-                  // should appear in each program's People tab, not only under
-                  // the program their account happened to be created in.
-                  .or(
-                    programIds.length > 0
-                      ? `program_id.in.(${programIds.join(",")}),role.eq.super_admin`
-                      : "role.eq.super_admin",
-                  )
-                  // Internal QA logins never belong on a visitor-facing roster,
-                  // attendance list, or risk view.
-                  .eq("is_test", false)
-                  .order("created_at", { ascending: true })
-          : Promise.resolve({ data: [] as Pick<Student, "id" | "first_name" | "last_name" | "email" | "role" | "is_staff" | "cohort_id" | "last_seen_at" | "last_activity_at" | "zip" | "state" | "date_of_birth">[] }),
+          ? rosterQuery()
+          : Promise.resolve({ data: [] as StudentRow[] }),
         needsCohorts
           ? svc
               .from("cohorts")
@@ -430,7 +445,7 @@ export default async function AdminPage({
       myInstrTracksRes,
     ] = coreRes;
 
-    allStudents = (studentsResult.data ?? []) as Pick<Student, "id" | "first_name" | "last_name" | "email" | "role" | "is_staff" | "cohort_id" | "last_seen_at" | "last_activity_at" | "zip" | "state" | "date_of_birth">[];
+    allStudents = (studentsResult.data ?? []) as StudentRow[];
     allCohorts = cohortsResult.data || [];
     studentTracks = (studentTracksRes.data ?? []) as StudentTrackRow[];
     instructorTracks = (instructorTracksRes.data ?? []) as InstructorTrackRow[];
@@ -450,7 +465,9 @@ export default async function AdminPage({
       const missingIds = Array.from(
         new Set(
           [
-            ...studentTracks,
+            ...(rosterCourseSlug
+              ? studentTracks.filter((e) => e.track_slug === rosterCourseSlug)
+              : studentTracks),
             ...instructorTracks.filter((e) => trackSlugSet.has(e.track_slug)),
           ]
             .map((e) => e.student_id)
@@ -460,12 +477,12 @@ export default async function AdminPage({
       if (missingIds.length > 0) {
         const { data: extra } = await svc
           .from("students")
-          .select("id, first_name, last_name, email, role, is_staff, cohort_id, last_seen_at, last_activity_at, zip, state, date_of_birth")
+          .select(rosterColumns)
           .in("id", missingIds)
           .eq("is_test", false);
         allStudents = [
           ...allStudents,
-          ...((extra ?? []) as typeof allStudents),
+          ...((extra ?? []) as unknown as typeof allStudents),
         ];
       }
     }
@@ -641,7 +658,11 @@ export default async function AdminPage({
     // students.program_id points at another program) and reports a live Zoom
     // camp as "0 active". Same signals as getCourseEngagement, so the list and
     // the course Overview agree.
-    courseStats = courseStatsPromise
+    // Only the home course picker reads these stats, and a course tab no longer
+    // holds the whole roster to seed them from.
+    courseStats = !isHomeTab
+      ? {}
+      : courseStatsPromise
       ? await courseStatsPromise
       : await getCourseRosterStats(programTrackSlugs, new Date(), {
           enrollments: studentTracks,

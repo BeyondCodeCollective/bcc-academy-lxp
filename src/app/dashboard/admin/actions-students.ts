@@ -3,7 +3,8 @@
 import { after } from "next/server";
 
 import { revalidatePath } from "next/cache";
-import { requireManager, assertStudentInActorProgram, resolveProgramForActor } from "./actions-shared";
+import { requireManager, requireAdmin, assertStudentInActorProgram, resolveProgramForActor, allowedProgramIdsForActor, logAdminAccess } from "./actions-shared";
+import { loadAttendanceExportExtras, type ExportExtras } from "@/lib/admin/attendance-export";
 import { allowedProgramIds } from "@/lib/auth/program-access";
 import { getHomeProgramForTrack } from "@/lib/programs";
 import { assignableRoles, canAssignRole, canSwitchPrograms } from "@/lib/roles";
@@ -289,4 +290,21 @@ export async function createCohortAction(data: {
 
   revalidatePath("/dashboard/admin");
   return { success: true, cohort: cohort! };
+}
+
+// Demographic columns for the attendance CSV, fetched on click so they never
+// ride along with the page. Same audit trail as other exports.
+export async function getAttendanceExportExtras(
+  studentIds: string[],
+): Promise<Record<string, ExportExtras>> {
+  const actor = await requireAdmin();
+  const extras = await loadAttendanceExportExtras(actor.svc, studentIds, allowedProgramIdsForActor(actor));
+  logAdminAccess(actor.svc, {
+    actorUserId: actor.userId,
+    programId: actor.programId ?? null,
+    action: "export",
+    resource: "attendance_csv_demographics",
+    rowCount: Object.keys(extras).length,
+  });
+  return extras;
 }

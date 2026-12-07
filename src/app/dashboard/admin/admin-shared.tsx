@@ -33,7 +33,7 @@ export function trackLabel(slug: string | null): string {
   };
   return map[slug] ?? humanizeSlug(slug);
 }
-export type StudentRow = Pick<Student, "id" | "first_name" | "last_name" | "email" | "role" | "is_staff" | "cohort_id" | "last_seen_at" | "last_activity_at" | "zip" | "state" | "date_of_birth">;
+export type StudentRow = Pick<Student, "id" | "first_name" | "last_name" | "email" | "role" | "is_staff" | "cohort_id" | "last_seen_at" | "last_activity_at">;
 // Track config passed from server (subset of TrackConfig)
 export type AdminTrackConfig = {
   slug: string;
