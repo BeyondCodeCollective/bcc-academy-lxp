@@ -154,8 +154,9 @@ export default async function AdminPage({
   // The People tab (`students`) is search-first: it fetches one capped page
   // server-side below instead of the whole roster, so it is not listed here.
   const isPeopleTab = effectiveTab === "students";
-  const needsStudents = isTrackTab || effectiveTab === "student-work" || effectiveTab === "attendance" || effectiveTab === "home";
-  const needsStudentTracks = isTrackTab || effectiveTab === "student-work" || effectiveTab === "attendance" || effectiveTab === "home";
+  // Student work lists submissions through a paged action and needs no roster.
+  const needsStudents = isTrackTab || effectiveTab === "attendance" || effectiveTab === "home";
+  const needsStudentTracks = isTrackTab || effectiveTab === "attendance" || effectiveTab === "home";
   const isHomeTab = effectiveTab === "home";
   const needsInstructorTracks = isTrackTab;
   const needsCohorts = isHomeTab || isTrackTab || effectiveTab === "students";
@@ -167,8 +168,12 @@ export default async function AdminPage({
   // loaded here: the one place that exports them fetches them on click
   // (loadAttendanceExportExtras). The home tab only counts and ranks activity,
   // so it skips names and emails too.
+  // The Attendance overview counts from ids and roles alone; names for the
+  // grid rows on screen load through listAttendanceRoster.
   const rosterColumns = isHomeTab
     ? "id, role, is_staff, cohort_id, last_activity_at"
+    : effectiveTab === "attendance"
+    ? "id, role, is_staff"
     : "id, first_name, last_name, email, role, is_staff, cohort_id, last_seen_at, last_activity_at";
   // A course tab lists staff (for instructor assignment) plus the learners
   // enrolled in the open course. The rest of the program roster is never sent.

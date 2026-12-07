@@ -780,6 +780,7 @@ export function AdminTabs({
       {/* Standalone Analytics (from sidebar, all tracks) */}
       {tab === "attendance" && (
         <AttendanceOverviewTab
+          programSlug={programSlug}
           enrollments={enrollments}
           isManager={isManager}
           students={students}

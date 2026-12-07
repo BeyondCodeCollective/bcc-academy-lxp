@@ -13,3 +13,14 @@ describe("admin page roster select", () => {
     expect(src).not.toMatch(/rosterColumns\s*=[^;]*\b(zip|date_of_birth)\b/);
   });
 });
+
+describe("attendance and student-work tabs", () => {
+  const src = readFileSync(join(__dirname, "page.tsx"), "utf8");
+  it("loads ids and roles only for the Attendance overview", () => {
+    expect(src).toMatch(/effectiveTab === "attendance"\s*\?\s*"id, role, is_staff"/);
+  });
+  it("does not load a roster for the standalone Student work tab", () => {
+    expect(src).not.toMatch(/needsStudents = [^;]*student-work/);
+    expect(src).not.toMatch(/needsStudentTracks = [^;]*student-work/);
+  });
+});
