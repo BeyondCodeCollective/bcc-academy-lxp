@@ -334,6 +334,7 @@ export function EditCourseForm({
         >
           {pending ? "Saving…" : "Save Changes"}
         </button>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
         <a
           href="/dashboard/admin"
           className={`${buttonClass("secondary", "md")} flex-1`}

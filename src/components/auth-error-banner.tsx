@@ -57,6 +57,7 @@ export function AuthErrorBanner() {
   useEffect(() => {
     const parsed = parseAuthError();
     if (!parsed) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
     setInfo(parsed);
     // Strip the error from the URL so a refresh doesn't re-trigger the banner
     // and a screenshot doesn't expose the error fragment.

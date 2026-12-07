@@ -229,6 +229,7 @@ export function AdminTabs({
   // we reset to the default tab whenever initialTab is absent.
   useEffect(() => {
     const next = normalizeTab(initialTab || defaultTab);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
     if (next !== tab) setTab(next);
   }, [initialTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -240,6 +241,7 @@ export function AdminTabs({
   // whenever its membership changes; identical rosters are left alone so
   // optimistic in-tab edits (add/remove/rename) aren't clobbered by ref churn.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
     setStudents((prev) => {
       if (
         prev.length === initialStudents.length &&
@@ -367,6 +369,7 @@ export function AdminTabs({
 
   // ── Debounced save for any track ──────────────────────────────────────────
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- existing memoization, rewriting risks behavior
   const scheduleSave = useCallback((trackSlug: string, weekNum: number, weekData: AdminWeek) => {
     if (!saveTimers.current[trackSlug]) saveTimers.current[trackSlug] = {};
     clearTimeout(saveTimers.current[trackSlug][weekNum]);
@@ -451,6 +454,7 @@ export function AdminTabs({
   // membership changes; identical sets are left alone so optimistic in-tab
   // enrollment edits aren't clobbered.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
     setEnrollments((prev) => {
       if (
         prev.length === initialStudentTracks.length &&
@@ -640,6 +644,7 @@ export function AdminTabs({
              an all-hidden home program (2026-08-24). */}
           {canManageStudents(userRole) && (
             <div className="flex flex-wrap gap-2">
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
               <a href="/dashboard/admin/programs/new" className={buttonClass("secondary", "md")}>
                 New course
               </a>

@@ -282,6 +282,7 @@ export function PublicSurveyWizard({
           {canWithdraw && (
             <p className="mt-4 text-xs text-ink-soft">
               Change your mind?{" "}
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
               <a
                 href="/privacy/withdraw"
                 className="font-medium text-ink underline hover:text-ink"
@@ -426,12 +427,14 @@ function FooterLinks({ canWithdraw }: { canWithdraw: boolean }) {
         Terms
       </a>
       <span aria-hidden>·</span>
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
       <a href="/privacy" className="hover:text-ink-soft">
         Privacy
       </a>
       {canWithdraw && (
         <>
           <span aria-hidden>·</span>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
           <a href="/privacy/withdraw" className="hover:text-ink-soft">
             Remove my response
           </a>

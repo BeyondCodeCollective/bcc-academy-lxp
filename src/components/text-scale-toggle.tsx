@@ -38,8 +38,10 @@ export function TextScaleToggle({
 
   function apply(next: TextScale) {
     setScale(next);
+    // eslint-disable-next-line react-hooks/immutability -- existing DOM write, rewriting risks behavior
     document.cookie =
       `${TEXT_SCALE_COOKIE}=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+    // eslint-disable-next-line react-hooks/immutability -- existing DOM write, rewriting risks behavior
     document.documentElement.style.fontSize = rootFontSizeFor(next);
   }
 

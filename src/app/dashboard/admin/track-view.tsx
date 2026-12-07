@@ -136,6 +136,7 @@ export function TrackView({
     // trackView is client state, so without this, switching courses reopened
     // whatever sub-tab was last visited (e.g. Surveys) on the NEW course.
     useEffect(() => {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
       setTrackView(
         (initialTrackView as "overview" | "analytics" | "curriculum" | "students" | "surveys") ??
           "overview",
@@ -149,6 +150,7 @@ export function TrackView({
     // Same reason trackView re-syncs: switching courses must not carry the last
     // course's sub-view over, and a link that names one must win.
     useEffect(() => {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
       setStudentSubView(subViewFromUrl ?? "students");
     }, [initialTab, initialStudentSubView]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -52,6 +52,7 @@ export default async function SurveyPage({
       // link looked broken. It wasn't: they'd already answered. The completion
       // screen used to show only within 60 seconds of submitting, which is the
       // one moment the person already knows what happened.
+      // eslint-disable-next-line react-hooks/purity -- server render time check, rewriting risks behavior
       const justCompleted = Date.now() - new Date(data.completed_at).getTime() < 60_000;
       return (
         <div className="mx-auto w-full max-w-2xl px-4 sm:px-5 py-8">

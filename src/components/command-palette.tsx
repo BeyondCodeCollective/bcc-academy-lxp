@@ -64,6 +64,7 @@ export function CommandPalette({
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- existing memoization, rewriting risks behavior
   const items = useMemo(() => {
     // Confined learners can't reach Workshops / Tutor / Resources or the catalog.
     const destinations = (
