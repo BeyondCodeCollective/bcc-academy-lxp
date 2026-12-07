@@ -23,6 +23,7 @@ export function PushToggle() {
   // Check current subscription status on mount
   useEffect(() => {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
       setState("unsupported");
       return;
     }

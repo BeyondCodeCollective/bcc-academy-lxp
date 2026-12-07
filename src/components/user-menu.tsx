@@ -272,6 +272,7 @@ export function UserMenu({
                 <span>Admin panel</span>
               </Link>
             )}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
             <a
               href="/dashboard/settings"
               role="menuitem"

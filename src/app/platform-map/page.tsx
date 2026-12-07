@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
 import { canAccessAdminPanel } from "@/lib/roles";
@@ -225,8 +226,8 @@ export default async function PlatformMapPage() {
           style={{ fontFamily: "var(--font-geist-mono)" }}
         >
           <span>bccacademy.io · links open the live product in a new tab</span>
-          <a href="/platform-features" className="hover:text-ink-soft">↳ The feature set</a>
-          <a href="/platform-brief" className="hover:text-ink-soft">↳ The strategy brief</a>
+          <Link href="/platform-features" className="hover:text-ink-soft">↳ The feature set</Link>
+          <Link href="/platform-brief" className="hover:text-ink-soft">↳ The strategy brief</Link>
         </footer>
       </div>
     </div>

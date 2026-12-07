@@ -12,6 +12,7 @@ export const test = base.extend({
         return route.abort("blockedbyclient");
       },
     );
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- Playwright fixture use(), not a React hook
     await use(context);
   },
 });

@@ -106,6 +106,7 @@ export function ReadAloudButton({
 
   useEffect(() => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
     setSupported(true);
 
     // Voices load asynchronously — fire the event or poll until available.
