@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { hasCapability } from "@/lib/roles";
 import { getProgramBySlug } from "@/lib/programs";
+import { findCourseProgram } from "@/lib/programs/course-program";
 import { toSlug } from "@/lib/programs/slug";
 import { easternToUtc } from "@/lib/utils";
 import { ensureLandingForCourse } from "@/lib/landing-pages";
@@ -14,10 +15,6 @@ import { parseCourseDraft, COURSE_TIMEZONE, type CourseDraft } from "@/lib/cours
 import { generateCourseDraft } from "@/lib/course-import/generate";
 import { resolveHeroPhoto, generateCoverGraphic } from "@/lib/course-import/hero";
 import { toSurveyQuestion, type DraftQuestion } from "@/lib/application-questions";
-
-// Same three programs the manual builder allows — they're the ones that surface
-// on the bccacademy.io hub. See COURSE_PROGRAM_SLUGS in ./actions.ts.
-const COURSE_PROGRAM_SLUGS = ["catalyst", "beyond-code-centers", "atg", "bgc", "forte"] as const;
 
 type Actor = {
   svc: ReturnType<typeof createServiceClient>;
@@ -177,9 +174,6 @@ export async function createCourseFromDraftAction(params: {
   const { programSlug } = params;
   let { draft } = params;
 
-  if (!(COURSE_PROGRAM_SLUGS as readonly string[]).includes(programSlug)) {
-    return { success: false, error: "Invalid program." };
-  }
   if (!draft.name?.trim()) return { success: false, error: "Course name is required." };
   if (!draft.instructor?.trim())
     return { success: false, error: "Instructor is required." };
@@ -201,14 +195,10 @@ export async function createCourseFromDraftAction(params: {
     draft = { ...draft, startDate: [...draft.sessions.map((s) => s.date)].sort()[0] };
   }
 
-  const { data: programRow } = await svc
-    .from("programs")
-    .select("id")
-    .eq("slug", programSlug)
-    .single<{ id: string }>();
-  if (!programRow) {
-    return { success: false, error: `Could not find the ${programSlug} program.` };
-  }
+  // The programs table is the registry: an unknown slug is rejected here, and
+  // the actor check below decides whether this admin may file into it.
+  const programRow = await findCourseProgram(svc, programSlug);
+  if (!programRow) return { success: false, error: "Invalid program." };
 
   // A plain admin can only create inside their own program; super-admins roam.
   if (!hasCapability(role, "switch_programs") && actorProgramId !== programRow.id) {
@@ -221,7 +211,9 @@ export async function createCourseFromDraftAction(params: {
   const slug = toSlug(draft.name);
   if (!slug) return { success: false, error: "Could not derive a slug from the course name." };
 
-  if (getProgramBySlug(programSlug).tracks.some((t) => t.slug === slug)) {
+  // Dynamic orgs have no TS config (getProgramBySlug falls back to Catalyst),
+  // so only built-in programs compare against TS tracks.
+  if (!programRow.isDynamic && getProgramBySlug(programSlug).tracks.some((t) => t.slug === slug)) {
     return { success: false, error: `A course with this name already exists (slug: ${slug}).` };
   }
   const { data: existing } = await svc
