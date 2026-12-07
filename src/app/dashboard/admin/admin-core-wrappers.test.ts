@@ -45,7 +45,7 @@ vi.mock("next/cache", () => ({ revalidatePath: (p: string) => void st.revalidate
 vi.mock("next/server", () => ({ after: (fn: unknown) => void st.after.push(fn) }));
 vi.mock("@/lib/notifications", () => ({ notifyAnnouncement: vi.fn(), notifyFeedback: vi.fn() }));
 vi.mock("@/lib/push", () => ({ sendPushToTrack: vi.fn() }));
-vi.mock("@/lib/mailchimp", () => ({ subscribeToNewsletter: vi.fn() }));
+vi.mock("@/lib/contact-sync", () => ({ enqueueContactSync: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendCertificateEmail: vi.fn() }));
 vi.mock("@/lib/analytics/log-event", () => ({ logActivityEvent: vi.fn() }));
 vi.mock("@/lib/ta-changes", () => ({

@@ -30,7 +30,7 @@ vi.mock("@/lib/programs/server", () => ({
   fetchDynamicProgram: async () => null,
   resolveHomeProgramSlug: async () => null,
 }));
-vi.mock("@/lib/mailchimp", () => ({ subscribeToNewsletter: vi.fn() }));
+vi.mock("@/lib/contact-sync", () => ({ enqueueContactSync: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendStaffAccountNotification: vi.fn() }));
 vi.mock("@/lib/analytics/log-event", () => ({ logActivityEvent: vi.fn() }));
 

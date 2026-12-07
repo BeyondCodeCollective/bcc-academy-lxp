@@ -49,6 +49,10 @@
       "schedule": "0 14 * * *"
     },
     {
+      "path": "/api/cron/contact-sync",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/cron/signup-reminders",
       "schedule": "5 * * * *"
     }
