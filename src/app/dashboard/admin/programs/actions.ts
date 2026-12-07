@@ -45,12 +45,6 @@ export type CreateCourseResult =
     }
   | { success: false; error: string };
 
-// Programs a builder course can be filed under. Catalyst, ATG, and Beyond
-// Code Centers surface on the bccacademy.io hub (applyTrackOverrides); bgc
-// and forte are standalone programs whose admins create courses from their
-// own program context.
-const COURSE_PROGRAM_SLUGS = ["catalyst", "beyond-code-centers", "atg", "bgc", "forte"] as const;
-
 export async function createCourseAction(formData: {
   name: string;
   instructor: string;
@@ -84,13 +78,9 @@ export async function createCourseAction(formData: {
     return { success: false, error: `Could not find the ${programSlug} program. Please contact an engineer.` };
   }
 
-  // Admin-created organizations (is_dynamic) can hold courses too. They have no
-  // TS config, so they're absent from COURSE_PROGRAM_SLUGS by definition —
-  // authorize them off the DB flag instead of the hardcoded list.
+  // Admin-created organizations (is_dynamic) have no TS config. The program
+  // row itself is the authorization (resolveProgramForActor scoped the actor).
   const isDynamicOrg = programRow.is_dynamic === true;
-  if (!isDynamicOrg && !(COURSE_PROGRAM_SLUGS as readonly string[]).includes(programSlug)) {
-    return { success: false, error: "Invalid program." };
-  }
 
   // Uniqueness check: TS config tracks in the chosen program. Skipped for
   // dynamic orgs — getProgramBySlug() falls back to Catalyst for any slug it
