@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
 import { canManageStudents } from "@/lib/roles";
+import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
 import { PageHeader } from "@/components/page-header";
 import { listApplications, isAccepting } from "@/lib/applications";
 import { ManageMenu } from "../manage-menu";
@@ -15,6 +16,10 @@ export default async function ApplicationsPage() {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
   if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
+  // The layout redirects a previewer, but layout and page render concurrently and
+  // requireManager() below throws while previewing. Redirect here first so the
+  // refusal is a clean redirect, not a render error racing the layout's redirect.
+  if (await isPreviewingAsStudent(ctx.student?.role ?? "")) redirect("/dashboard");
 
   // Program admins see their own program's applications only; super-admins see
   // every program's.
