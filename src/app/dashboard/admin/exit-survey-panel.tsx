@@ -9,10 +9,13 @@ export function ExitSurveyPanel({
   trackSlug,
   programSlug,
   initialEnabled,
+  embedded = false,
 }: {
   trackSlug: string;
   programSlug: string;
   initialEnabled: boolean;
+  /** Render as a row inside the Settings card (no panel chrome). */
+  embedded?: boolean;
 }) {
   const [enabled, setEnabled] = useState(initialEnabled);
   const [error, setError] = useState("");
@@ -29,7 +32,7 @@ export function ExitSurveyPanel({
   }
 
   return (
-    <div className="panel-form p-4 sm:p-5">
+    <div className={embedded ? "mt-4 border-t border-rule-soft pt-4" : "panel-form p-4 sm:p-5"}>
       <label className="flex cursor-pointer items-start gap-3">
         <input
           type="checkbox"
