@@ -63,6 +63,9 @@ test.describe("admin journey", () => {
     for (const p of ["/dashboard/admin/programs/new", "/dashboard/admin/organizations", "/dashboard/admin/health", "/dashboard/admin/applications", "/dashboard/admin/invites"]) {
       await page.goto(p, { waitUntil: "domcontentloaded" }).catch(() => {});
       await expect.poll(() => new URL(page.url()).pathname, { message: `${p} must be refused while previewing`, timeout: 15000 }).not.toBe(p);
+      // The refusal is a redirect chain (admin page -> /dashboard -> the preview course). Let it land
+      // before the next goto, or that goto aborts the chain with net::ERR_ABORTED.
+      await page.waitForLoadState("networkidle");
     }
     // admin-only API is refused too
     const csv = await page.request.get("/api/insights/csv", { maxRedirects: 0 });
