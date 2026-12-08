@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Megaphone, Trash as Trash2, Plus, CircleNotch as Loader2, PaperPlaneTilt as Send } from "@phosphor-icons/react";
 import { createAnnouncement, deleteAnnouncement } from "./actions-misc";
 import { humanizeSlug } from "@/lib/utils";
+import { buttonClass } from "@/components/ui";
 
 type Announcement = {
   id: string;
@@ -87,6 +88,20 @@ export function AnnouncementsManager({ announcements: initial, tracks, programSl
     return `${Math.round(hours / 24)}d left`;
   };
 
+  // Nothing posted and no draft open: one quiet line, not a card.
+  if (announcements.length === 0 && !showForm) {
+    return (
+      <div className="flex items-center justify-between gap-3 px-1">
+        <p className="text-sm text-ink-faint">
+          <span className="font-medium text-ink-soft">Announcements</span> · None active
+        </p>
+        <button type="button" onClick={() => setShowForm(true)} className={buttonClass("ghost", "sm")}>
+          <Plus size={13} aria-hidden /> New announcement
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Header */}
@@ -101,10 +116,11 @@ export function AnnouncementsManager({ announcements: initial, tracks, programSl
           </p>
         </div>
         <button
+          type="button"
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-paper transition-colors hover:bg-ink-soft"
+          className={buttonClass("secondary", "sm")}
         >
-          <Plus size={16} />
+          <Plus size={13} aria-hidden />
           New announcement
         </button>
       </div>
@@ -182,12 +198,7 @@ export function AnnouncementsManager({ announcements: initial, tracks, programSl
       )}
 
       {/* Announcements list */}
-      {announcements.length === 0 ? (
-        <div className="panel p-8 text-center">
-          <Megaphone size={32} className="mx-auto text-ink-faint mb-3" />
-          <p className="text-sm text-ink-faint">No active announcements.</p>
-        </div>
-      ) : (
+      {announcements.length === 0 ? null : (
         <div className="space-y-2">
           {announcements.map((a) => (
             <div key={a.id} className="panel flex items-start gap-3 p-4">
