@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isValidTrackSlug } from "@/lib/tracks/slug";
 import { createClient, createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { canAccessAdminPanel, canSwitchPrograms } from "@/lib/roles";
 import { resolveTrackProgram } from "@/lib/programs/server";
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
   // attendance; admin role + program_id cross-check below already gate this.
   // Slug format check keeps absurd payloads (SQL strings, long blobs) out
   // of the DB.
-  if (!track || typeof track !== "string" || !/^[a-z0-9-]{1,64}$/.test(track)) {
+  if (!track || typeof track !== "string" || !isValidTrackSlug(track)) {
     return NextResponse.json({ error: "Invalid track slug" }, { status: 400 });
   }
   if (!week_number || typeof week_number !== "number") {

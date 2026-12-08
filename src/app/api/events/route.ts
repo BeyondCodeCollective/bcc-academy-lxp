@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isValidTrackSlug } from "@/lib/tracks/slug";
 import { createClient } from "@/lib/supabase/server";
 import { getProgramId } from "@/lib/programs/server";
 import { logActivityEvent, type ActivityEventType } from "@/lib/analytics/log-event";
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
     eventType,
     programId,
     trackSlug:
-      typeof body.trackSlug === "string" && /^[a-z0-9-]{1,64}$/.test(body.trackSlug) ? body.trackSlug : null,
+      isValidTrackSlug(body.trackSlug) ? body.trackSlug : null,
     metadata:
       body.metadata && typeof body.metadata === "object" && JSON.stringify(body.metadata).length <= 2000
         ? body.metadata
