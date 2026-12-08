@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
+import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
 import { canManageStudents, canSwitchPrograms } from "@/lib/roles";
 import { requireManager, allowedTrackSlugsForActor } from "../actions-shared";
 import { resolveTrackLengths } from "@/lib/programs/scope";
@@ -20,6 +21,9 @@ export default async function SignupsPage({
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
   if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
+  // Layout and page render concurrently; the require* call below throws while
+  // previewing. Redirect first so the refusal is a clean redirect, not a render error.
+  if (await isPreviewingAsStudent(ctx.student?.role ?? "")) redirect("/dashboard");
 
   // Registrations key on track_slug, not program, so a program admin's view is
   // "every course in my program". Super-admins see every course.

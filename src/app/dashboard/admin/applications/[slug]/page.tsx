@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
+import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
 import { canManageStudents } from "@/lib/roles";
 import { PageHeader } from "@/components/page-header";
 import { getApplicationBySlug, isAccepting, rowToSubmission } from "@/lib/applications";
@@ -20,6 +21,9 @@ export default async function ApplicationReviewPage({
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
   if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
+  // Layout and page render concurrently; the require* call below throws while
+  // previewing. Redirect first so the refusal is a clean redirect, not a render error.
+  if (await isPreviewingAsStudent(ctx.student?.role ?? "")) redirect("/dashboard");
 
   const { slug } = await params;
   const app = await getApplicationBySlug(slug);

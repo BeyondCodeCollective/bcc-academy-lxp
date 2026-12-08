@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
+import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
 import { canManageStudents } from "@/lib/roles";
 import { PageHeader } from "@/components/page-header";
 import { embeddedProgramSlug } from "@/lib/landing-pages";
@@ -32,6 +33,9 @@ export default async function LandingPagesListPage({
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
   if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
+  // Layout and page render concurrently; the require* call below throws while
+  // previewing. Redirect first so the refusal is a clean redirect, not a render error.
+  if (await isPreviewingAsStudent(ctx.student?.role ?? "")) redirect("/dashboard");
 
   // Program admins see their own program's pages only; super-admins see
   // everything, platform (/bcc/) pages included.

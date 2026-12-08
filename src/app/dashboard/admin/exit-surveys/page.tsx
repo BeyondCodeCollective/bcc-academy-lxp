@@ -1,4 +1,6 @@
 import { notFound, redirect } from "next/navigation";
+import { getSessionContext } from "@/lib/auth/session";
+import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
 import { Download, LockSimple } from "@phosphor-icons/react/dist/ssr";
 import { requireAdmin, allowedTrackSlugsForActor } from "@/app/dashboard/admin/actions-shared";
 import { PageHeader } from "@/components/page-header";
@@ -29,6 +31,10 @@ export default async function ExitSurveyResultsPage({
   const { track } = await searchParams;
   // No course picked: send them to the admin home, which is the course picker.
   if (!track) redirect("/dashboard/admin");
+  // Layout and page render concurrently; the require* call below throws while
+  // previewing. Redirect first so the refusal is a clean redirect, not a render error.
+  const ctx = await getSessionContext();
+  if (ctx && (await isPreviewingAsStudent(ctx.student?.role ?? ""))) redirect("/dashboard");
   const actor = await requireAdmin();
   const allowed = await allowedTrackSlugsForActor(actor, actor.svc);
   if (allowed && !allowed.has(track)) notFound();
