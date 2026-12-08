@@ -108,12 +108,12 @@ describe("preview as student blocks mutations", () => {
   it.each(["admin", "instructor", "super_admin"])("%s previewing is blocked", async (role) => {
     st.student = { role, program_id: "progA", email: "x@example.test" };
     st.preview = "some-track";
-    await expect(requireCapability("access_admin_panel")).rejects.toThrow("Exit student preview");
+    await expect(requireCapability("access_admin_panel")).rejects.toThrow("REDIRECT:/dashboard");
   });
 
   it("multi-course preview cookie also blocks", async () => {
     st.preview = "t1,t2";
-    await expect(requireAdmin()).rejects.toThrow("Exit student preview");
+    await expect(requireAdmin()).rejects.toThrow("REDIRECT:/dashboard");
   });
 
   it("an empty or comma-only preview cookie does not block", async () => {
@@ -130,7 +130,7 @@ describe("preview as student blocks mutations", () => {
   it("the master is also blocked while previewing (real restriction)", async () => {
     st.student = { role: "super_admin", program_id: null, email: "fonz.morris@wearebgc.org" };
     st.preview = "t";
-    await expect(requireAdmin()).rejects.toThrow("Exit student preview");
+    await expect(requireAdmin()).rejects.toThrow("REDIRECT:/dashboard");
   });
 });
 

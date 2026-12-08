@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
-import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
 import { canManageStudents } from "@/lib/roles";
 import { requireManager, allowedProgramSlugsForActor } from "../../../actions-shared";
 import {
@@ -36,9 +35,6 @@ export default async function EditCoursePage({
   if (!ctx) redirect("/");
   const role = ctx.student?.role ?? "";
   if (!canManageStudents(role)) redirect("/dashboard/admin?notice=no-access");
-  // Layout and page render concurrently; the require* call below throws while
-  // previewing. Redirect first so the refusal is a clean redirect, not a render error.
-  if (await isPreviewingAsStudent(role)) redirect("/dashboard");
 
   // Every course is editable. Resolve the course's home program: TS-config
   // courses know their home; builder courses carry it on their track_overrides
