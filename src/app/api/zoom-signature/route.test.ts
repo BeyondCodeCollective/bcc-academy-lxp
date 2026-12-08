@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   enrolled: true,
   upserts: [] as Record<string, unknown>[],
   afterTasks: [] as (() => Promise<void>)[],
+  boundSlugs: [] as string[],
+  role: "admin",
 }));
 
 vi.mock("next/server", async (orig) => ({
@@ -27,7 +29,12 @@ vi.mock("@/lib/auth/active-enrollment", () => ({
 }));
 vi.mock("@/lib/auth/admins", () => ({ isStaffEmail: () => false }));
 vi.mock("@/lib/analytics/log-event", () => ({ logActivityEvent: async () => {} }));
-vi.mock("@/lib/zoom-binding", () => ({ isMeetingBoundToLearnerTrack: async () => false }));
+vi.mock("@/lib/zoom-binding", () => ({
+  isMeetingBoundToLearnerTrack: async (_svc: unknown, _uid: string, slug: string) => {
+    mocks.boundSlugs.push(slug);
+    return false;
+  },
+}));
 vi.mock("@/lib/utils", async (orig) => ({
   ...(await orig<typeof import("@/lib/utils")>()),
   // Pin "today" to unit 2 so the test doesn't depend on the clock.
@@ -44,7 +51,7 @@ vi.mock("@/lib/supabase/server", () => ({
         select: () => q,
         eq: () => q,
         maybeSingle: async () => {
-          if (table === "students") return { data: { id: "admin-1", first_name: "A", last_name: "B", role: "admin" } };
+          if (table === "students") return { data: { id: "admin-1", first_name: "A", last_name: "B", role: mocks.role } };
           if (table === "student_tracks") {
             return { data: mocks.enrolled ? { student_id: "admin-1", program_id: "field-ready-prog" } : null };
           }
@@ -61,6 +68,8 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { POST } from "./route";
+
+const LONG_SLUG = "introduction-to-ai-fluency-agents-skills-and-harnesses-for-executive-action";
 
 const req = () =>
   new NextRequest("http://localhost/api/zoom-signature", {
@@ -92,6 +101,8 @@ describe("POST /api/zoom-signature attendance", () => {
     mocks.enrolled = true;
     mocks.upserts = [];
     mocks.afterTasks = [];
+    mocks.boundSlugs = [];
+    mocks.role = "admin";
   });
 
   it("records an admin browsing another program who is enrolled in a staff-cohort track", async () => {
@@ -118,5 +129,18 @@ describe("POST /api/zoom-signature attendance", () => {
     mocks.enrolled = false;
     await joinAndFlush();
     expect(mocks.upserts).toEqual([]);
+  });
+
+  it("passes a 75-character track slug through to the meeting binding check", async () => {
+    expect(LONG_SLUG).toHaveLength(75);
+    mocks.role = "student";
+    const res = await POST(
+      new NextRequest("http://localhost/api/zoom-signature", {
+        method: "POST",
+        body: JSON.stringify({ meetingNumber: "88027082586", trackSlug: LONG_SLUG }),
+      }),
+    );
+    expect(mocks.boundSlugs).toEqual([LONG_SLUG]);
+    expect(res.status).toBe(403);
   });
 });

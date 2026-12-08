@@ -6,6 +6,8 @@
 // at a time, in a hosted lab it controls, with the learner talking rather than
 // typing, and a human facilitator one flag away.
 
+import { isValidTrackSlug } from "@/lib/tracks/slug";
+
 export type InstructorMessage = { role: "user" | "assistant"; content: string };
 
 export const MAX_HISTORY_MESSAGES = 60;
@@ -99,7 +101,7 @@ export type ParsedInstructorRequest =
 export function parseInstructorRequest(body: unknown): ParsedInstructorRequest {
   if (typeof body !== "object" || body === null) return { ok: false, error: "Expected a JSON object." };
   const b = body as { trackSlug?: unknown; weekNumber?: unknown; voice?: unknown; messages?: unknown };
-  if (typeof b.trackSlug !== "string" || !/^[a-z0-9-]{1,64}$/.test(b.trackSlug)) {
+  if (!isValidTrackSlug(b.trackSlug)) {
     return { ok: false, error: "Missing track." };
   }
   const weekNumber = Number(b.weekNumber);
