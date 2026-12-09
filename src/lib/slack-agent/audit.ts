@@ -17,10 +17,12 @@ type Entry = {
   resource: string;
   slackUserId: string;
   before: unknown;
+  /** Where the click came from. Defaults to "slack". */
+  via?: "slack" | "web";
 };
 
 const meta = (actor: SlackActor, e: Entry, status: string, extra: Record<string, unknown> = {}) => ({
-  via: "slack",
+  via: e.via ?? "slack",
   claim_id: e.claimId,
   status,
   kind: e.kind,

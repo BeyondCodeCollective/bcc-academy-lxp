@@ -6,8 +6,10 @@ export type Svc = ReturnType<typeof createServiceClient>;
 /** The signed-in LXP person behind a Slack user, shaped like the admin's actor. */
 export type SlackActor = AdminActor & { svc: Svc; userId: string; email: string };
 
-export const ACTION_KINDS = ["session_schedule", "announcement", "allowlist_add", "landing_copy", "cloud_task"] as const;
+export const ACTION_KINDS = ["session_schedule", "announcement", "allowlist_add", "landing_copy", "cloud_task", "course_field", "course_visibility"] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
+/** Only the web edit chat routes to these two; the Slack prompt does not offer them. */
+export const WEB_ONLY_KINDS: readonly ActionKind[] = ["course_field", "course_visibility"];
 
 export const ASK_TOPICS = ["board", "prs", "deploy", "health", "overview"] as const;
 export type AskTopic = (typeof ASK_TOPICS)[number];

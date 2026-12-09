@@ -5,13 +5,13 @@
 
 import { generateObject, jsonSchema } from "ai";
 import { aiModel } from "@/lib/ai/model";
-import { ACTION_KINDS, ASK_TOPICS, type Intent } from "./types";
+import { ACTION_KINDS, ASK_TOPICS, WEB_ONLY_KINDS, type Intent } from "./types";
 
 const SCHEMA = jsonSchema<Intent>({
   type: "object",
   additionalProperties: false,
   properties: {
-    action: { type: "string", enum: [...ACTION_KINDS, "ask", "capture", "unsupported"] },
+    action: { type: "string", enum: [...ACTION_KINDS.filter((k) => !WEB_ONLY_KINDS.includes(k)), "ask", "capture", "unsupported"] },
     course: { type: ["string", "null"], description: "Course name as the person said it." },
     week: { type: ["integer", "null"], description: "Session or week number." },
     date: { type: ["string", "null"], description: "New session date as YYYY-MM-DD." },

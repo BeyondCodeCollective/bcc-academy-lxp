@@ -10,6 +10,7 @@ import {
   cardBlocks,
   cardFallbackText,
   decodeToken,
+  type Token,
   encodeToken,
   hashValue,
   resultBlocks,
@@ -121,27 +122,34 @@ export async function handleConfirm(
   if (!token) return { text: "That request is no longer valid. Nothing was changed." };
   if (token.u !== args.slackUser) return { text: "Only the person who asked can confirm this. Nothing was changed." };
   if (deps.now() > token.e) return { text: "That request expired after 15 minutes. Ask me again. Nothing was changed." };
-  const action = ACTIONS[token.k];
-  if (!action) return { text: "That request is no longer valid. Nothing was changed." };
+  if (!ACTIONS[token.k]) return { text: "That request is no longer valid. Nothing was changed." };
 
   // Authorization is checked again at click time, not trusted from the card.
   const who = await deps.resolveActor(args.slackUser);
   if (!who.ok) return { text: who.reply };
   if (!mayRun(who.actor, token.k)) return { text: REFUSAL };
 
+  return { text: await runConfirmed(who.actor, token, args.slackUser, "slack") };
+}
+
+/**
+ * Steps 1 to 3 of a confirm: re-read, stale check, audit claim, execute, finalize.
+ * Shared by the Slack button and the web edit chat. The caller has already
+ * checked the token, who clicked it and mayRun. Returns the text to show.
+ */
+export async function runConfirmed(actor: SlackActor, token: Token, userRef: string, via: "slack" | "web"): Promise<string> {
+  const action = ACTIONS[token.k];
   // Phase 1, read only: nothing has been written, so "Nothing was changed" is true here.
   let current: unknown;
   try {
-    current = await action.readCurrent(who.actor, token.t, token.p);
+    current = await action.readCurrent(actor, token.t, token.p);
   } catch (e) {
     console.error("[slack-agent] confirm read failed:", e);
     const msg = e instanceof Error && /Not authorized/.test(e.message) ? "You don't have access to that." : "Something went wrong.";
-    return { text: `${msg} Nothing was changed.` };
+    return `${msg} Nothing was changed.`;
   }
   if (hashValue(current) !== token.h) {
-    return {
-      text: `This changed after I showed you the card, so I didn't apply it: ${action.describeValue(current)}. Ask me again to see the new state. Nothing was changed.`,
-    };
+    return `This changed after I showed you the card, so I didn't apply it: ${action.describeValue(current)}. Ask me again to see the new state. Nothing was changed.`;
   }
 
   // Phase 2, claim: the audit row is inserted BEFORE executing. The unique index
@@ -151,45 +159,42 @@ export async function handleConfirm(
     programId: (token.t.programId as string | null | undefined) ?? null,
     kind: token.k,
     resource: `slack:${token.k}:${action.resourceFor(token.t)}`,
-    slackUserId: args.slackUser,
+    slackUserId: userRef,
+    via,
     before: current,
   };
-  const claim = await claimChange(who.actor, entry);
+  const claim = await claimChange(actor, entry);
   if (claim === "duplicate") {
-    return { text: "This request was already confirmed, so I didn't run it a second time." };
+    return "This request was already confirmed, so I didn't run it a second time.";
   }
   if (claim === "error") {
-    return { text: "I couldn't write the audit record first, so I didn't apply anything. Nothing was changed. Try again in a minute, or use the admin." };
+    return "I couldn't write the audit record first, so I didn't apply anything. Nothing was changed. Try again in a minute, or use the admin.";
   }
 
   // Phase 3, execute. From here on "Nothing was changed" is only said when the
   // action itself reports it refused before writing.
   let res: Awaited<ReturnType<typeof action.execute>>;
   try {
-    res = await action.execute(who.actor, token.t, token.p);
+    res = await action.execute(actor, token.t, token.p);
   } catch (e) {
     console.error("[slack-agent] execute threw:", e);
-    const logged = await finalizeChange(who.actor, entry, {
+    const logged = await finalizeChange(actor, entry, {
       status: "partial",
       rowCount: null,
       error: e instanceof Error ? e.message : String(e),
     });
-    return {
-      text: `Something went wrong while applying this, and it may have gone through in full, in part, or not at all. Check ${action.resourceFor(token.t)} in the admin before asking me again.${logged ? "" : " The audit log update also failed, so tell an admin."}`,
-    };
+    return `Something went wrong while applying this, and it may have gone through in full, in part, or not at all. Check ${action.resourceFor(token.t)} in the admin before asking me again.${logged ? "" : " The audit log update also failed, so tell an admin."}`;
   }
   if (!res.ok) {
-    const logged = await finalizeChange(who.actor, entry, {
+    const logged = await finalizeChange(actor, entry, {
       status: "failed",
       rowCount: 0,
       error: res.error,
     });
-    return {
-      text: `Couldn't apply that: ${res.error}${res.notWritten ? " Nothing was changed." : ""}${logged ? "" : " The audit log update failed, so tell an admin."}`,
-    };
+    return `Couldn't apply that: ${res.error}${res.notWritten ? " Nothing was changed." : ""}${logged ? "" : " The audit log update failed, so tell an admin."}`;
   }
-  const logged = await finalizeChange(who.actor, entry, { status: "ok", rowCount: res.rowCount, after: res.after });
-  return { text: logged ? `Done. ${res.summary}` : `Done. ${res.summary} The audit log update failed, so tell an admin.` };
+  const logged = await finalizeChange(actor, entry, { status: "ok", rowCount: res.rowCount, after: res.after });
+  return logged ? `Done. ${res.summary}` : `Done. ${res.summary} The audit log update failed, so tell an admin.`;
 }
 
 // ── Slack transport helpers ─────────────────────────────────────────────────

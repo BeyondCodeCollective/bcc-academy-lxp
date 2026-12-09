@@ -4,6 +4,7 @@
 // a Payload adapter, see docs/slack/setup.md) add an entry here; nothing else
 // in the transport or confirm flow changes.
 
+import { revalidatePath } from "next/cache";
 import { postAnnouncement } from "@/lib/admin-core/announcements";
 import { addAllowedEmailsCore, readAllowlistMatches } from "@/lib/admin-core/allowlist";
 import {
@@ -333,6 +334,152 @@ const landingCopy: ActionDef = {
   },
 };
 
+// ── 6. Course name, description, professor or a session topic (web edit chat) ──
+export const COURSE_FIELDS = { name: "Course name", description: "Description", instructor: "Professor", week_topic: "Session topic" } as const;
+type CourseField = keyof typeof COURSE_FIELDS;
+export const COURSE_FIELD_MAX = 600;
+
+type CourseRow = { name: string | null; description: string | null; instructor: string | null; week_summaries: WeekSummary[] | null; updated_at: string | null };
+async function readCourseRow(svc: Svc, programId: string, trackSlug: string): Promise<CourseRow | null> {
+  const { data } = await svc
+    .from("track_overrides")
+    .select("name, description, instructor, week_summaries, updated_at")
+    .eq("program_id", programId)
+    .eq("track_slug", trackSlug)
+    .maybeSingle();
+  return (data as CourseRow | null) ?? null;
+}
+const courseValue = (r: CourseRow | null, field: CourseField, week?: number): string | null => {
+  if (!r) return null;
+  if (field === "week_topic") return r.week_summaries?.find((w) => w.week === week)?.topic ?? null;
+  return r[field] ?? null;
+};
+
+const courseField: ActionDef = {
+  kind: "course_field",
+  capability: "access_admin_panel",
+  async prepare(actor, intent) {
+    if (!intent.course) return { ok: false, ask: "Which course?" };
+    const field = intent.field as CourseField;
+    if (!(field in COURSE_FIELDS)) return { ok: false, ask: `Which one should I change? I can edit: ${Object.values(COURSE_FIELDS).join(", ")}.` };
+    const value = intent.value?.trim();
+    if (!value) return { ok: false, ask: `What should the new ${COURSE_FIELDS[field].toLowerCase()} be?` };
+    if (value.length > COURSE_FIELD_MAX) return { ok: false, ask: `Keep it under ${COURSE_FIELD_MAX} characters.` };
+    if (field === "week_topic" && !intent.week) return { ok: false, ask: "Which session number?" };
+    const course = await findCourse(actor.svc, intent.course);
+    if (!course.ok) return course;
+    const c = course.value;
+    try {
+      await assertTrackInActorProgram(actor, actor.svc, c.trackSlug);
+    } catch {
+      return { ok: false, ask: "You don't have access to that course." };
+    }
+    const row = await readCourseRow(actor.svc, c.programId, c.trackSlug);
+    if (field === "week_topic" && !row?.week_summaries?.some((w) => w.week === intent.week)) {
+      return { ok: false, ask: `${c.name} has no session ${intent.week} in its saved schedule, so I won't guess.` };
+    }
+    const before = courseValue(row, field, intent.week ?? undefined);
+    return {
+      ok: true,
+      proposal: {
+        kind: "course_field",
+        target: { programId: c.programId, programSlug: c.programSlug, trackSlug: c.trackSlug, courseName: c.name, field, week: intent.week ?? null },
+        proposed: { value },
+        before,
+        title: field === "week_topic" ? `${c.name}, session ${intent.week}` : c.name,
+        rows: [{ label: COURSE_FIELDS[field], current: show(before), next: value }],
+        note: "Learners see this on the course page as soon as you confirm.",
+      },
+    };
+  },
+  async readCurrent(actor, t) {
+    return courseValue(await readCourseRow(actor.svc, t.programId as string, t.trackSlug as string), t.field as CourseField, (t.week as number | null) ?? undefined);
+  },
+  resourceFor: (t) => `track_overrides:${t.trackSlug}:${t.field}`,
+  describeValue: (cur) => `it now reads "${show(cur as string | null)}"`,
+  async execute(actor, t, p) {
+    const field = t.field as CourseField;
+    const week = (t.week as number | null) ?? undefined;
+    const row = await readCourseRow(actor.svc, t.programId as string, t.trackSlug as string);
+    if (!row) return { ok: false, error: "That course is no longer there.", notWritten: true };
+    let patch: Parameters<typeof saveTrackOverviewCore>[2];
+    if (field === "week_topic") {
+      if (!row.week_summaries?.some((w) => w.week === week)) return { ok: false, error: "That session is no longer in the schedule.", notWritten: true };
+      patch = { week_summaries: row.week_summaries.map((w) => (w.week === week ? { ...w, topic: p.value as string } : w)) };
+    } else {
+      patch = { [field]: p.value as string };
+    }
+    try {
+      await saveTrackOverviewCore(actor, t.trackSlug as string, patch, t.programSlug as string, { expectedUpdatedAt: row.updated_at });
+    } catch (e) {
+      if (e instanceof StaleWriteError) {
+        return { ok: false, notWritten: true, error: `This changed after I showed you the card (${STALE_HINT}), so I didn't apply it. Ask me again to see the new state.` };
+      }
+      throw e;
+    }
+    return {
+      ok: true,
+      summary: `Updated the ${COURSE_FIELDS[field].toLowerCase()} on ${t.courseName}.`,
+      programId: t.programId as string,
+      before: courseValue(row, field, week),
+      after: p.value,
+      rowCount: 1,
+    };
+  },
+};
+
+// ── 7. Hide or show a course (web edit chat) ────────────────────────────────
+const isHidden = async (svc: Svc, programSlug: string, trackSlug: string) => {
+  const { data } = await svc.from("hidden_courses").select("track_slug").eq("program_slug", programSlug).eq("track_slug", trackSlug).limit(1);
+  return ((data as unknown[] | null)?.length ?? 0) > 0;
+};
+
+const courseVisibility: ActionDef = {
+  kind: "course_visibility",
+  capability: "manage_students",
+  async prepare(actor, intent) {
+    if (!intent.course) return { ok: false, ask: "Which course?" };
+    if (intent.value !== "hide" && intent.value !== "show") return { ok: false, ask: "Should I hide it or show it?" };
+    const course = await findCourse(actor.svc, intent.course);
+    if (!course.ok) return course;
+    const c = course.value;
+    try {
+      await assertTrackInActorProgram(actor, actor.svc, c.trackSlug);
+    } catch {
+      return { ok: false, ask: "You don't have access to that course." };
+    }
+    const hidden = await isHidden(actor.svc, c.programSlug, c.trackSlug);
+    if (hidden === (intent.value === "hide")) return { ok: false, ask: `${c.name} is already ${hidden ? "hidden" : "visible"}. Nothing to change.` };
+    return {
+      ok: true,
+      proposal: {
+        kind: "course_visibility",
+        target: { programId: c.programId, programSlug: c.programSlug, trackSlug: c.trackSlug, courseName: c.name },
+        proposed: { value: intent.value },
+        before: hidden,
+        title: c.name,
+        rows: [{ label: "Visibility", current: hidden ? "Hidden" : "Visible", next: hidden ? "Visible" : "Hidden" }],
+        note: "Reversible. Nothing is deleted.",
+      },
+    };
+  },
+  readCurrent: (actor, t) => isHidden(actor.svc, t.programSlug as string, t.trackSlug as string),
+  resourceFor: (t) => `hidden_courses:${t.trackSlug}`,
+  describeValue: (cur) => `the course is now ${cur ? "hidden" : "visible"}`,
+  async execute(actor, t, p) {
+    const hide = p.value === "hide";
+    const q = actor.svc.from("hidden_courses");
+    const { error } = hide
+      ? await q.upsert({ program_slug: t.programSlug, track_slug: t.trackSlug, hidden_at: new Date().toISOString(), hidden_by: actor.userId }, { onConflict: "program_slug,track_slug" })
+      : await q.delete().eq("program_slug", t.programSlug as string).eq("track_slug", t.trackSlug as string);
+    if (error) return { ok: false, error: hide ? "Failed to hide the course." : "Failed to show the course.", notWritten: true };
+    revalidatePath("/dashboard", "page");
+    revalidatePath("/dashboard/admin", "page");
+    revalidatePath(`/dashboard/track/${t.trackSlug}`, "page");
+    return { ok: true, summary: `${t.courseName} is now ${hide ? "hidden" : "visible"}.`, programId: t.programId as string, before: !hide, after: hide, rowCount: 1 };
+  },
+};
+
 // ── 5. Cloud task (relay to a Claude cloud routine) ─────────────────────────
 // Fires the routine configured by CLOUD_ROUTINE_FIRE_URL / CLOUD_ROUTINE_FIRE_TOKEN.
 // The token is read only inside fire() and never logged, audited or shown.
@@ -430,4 +577,6 @@ export const ACTIONS: Record<ActionKind, ActionDef> = {
   allowlist_add: allowlistAdd,
   landing_copy: landingCopy,
   cloud_task: cloudTask,
+  course_field: courseField,
+  course_visibility: courseVisibility,
 };
