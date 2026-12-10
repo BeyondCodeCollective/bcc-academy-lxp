@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireManager, resolveProgramForActor, allowedProgramIdsForActor } from "@/app/dashboard/admin/actions-shared";
 import { getProgramId } from "@/lib/programs/server";
-import { EVENT_OPTIONAL_QUESTIONS, EVENT_TIMEZONES } from "@/lib/events";
+import { EVENT_FORMATS, EVENT_OPTIONAL_QUESTIONS, EVENT_TIMEZONES } from "@/lib/events";
 import { promoteWaitlist } from "@/lib/events-waitlist";
 import { getLinkOrigin } from "@/lib/link-origin";
 
@@ -25,6 +25,13 @@ export type NewEventInput = {
   showRemainingSeats: boolean;
   hiddenQuestions: string[];
   status: "draft" | "open" | "closed";
+  // Directory fields (public listing and feed).
+  coverImageUrl: string;
+  organizerName: string;
+  format: "" | "virtual" | "in_person" | "hybrid";
+  categories: string; // comma separated
+  ageMin: string; // "" = none
+  ageMax: string;
   // Create only: the owning program. Empty = the program being browsed.
   programSlug?: string;
 };
@@ -46,6 +53,20 @@ function validate(input: NewEventInput): { ok: true; row: Record<string, unknown
     return { ok: false, error: "Attendees per registration must be between 1 and 10." };
   }
   if (!["draft", "open", "closed"].includes(input.status)) return { ok: false, error: "Pick a status." };
+  const coverImageUrl = (input.coverImageUrl ?? "").trim();
+  if (coverImageUrl && !/^https:\/\/[^\s]+$/i.test(coverImageUrl)) return { ok: false, error: "Cover image must be an https link." };
+  const format = input.format ?? "";
+  if (format && !EVENT_FORMATS.some((f) => f.value === format)) return { ok: false, error: "Pick a format." };
+  const ageOf = (raw: string) => (raw.trim() === "" ? null : Number(raw));
+  const ageMin = ageOf(input.ageMin ?? "");
+  const ageMax = ageOf(input.ageMax ?? "");
+  for (const a of [ageMin, ageMax]) {
+    if (a != null && (!Number.isInteger(a) || a < 0 || a > 120)) return { ok: false, error: "Ages must be whole numbers." };
+  }
+  if (ageMin != null && ageMax != null && ageMax < ageMin) return { ok: false, error: "Max age must be at least the min age." };
+  const categories = [
+    ...new Set((input.categories ?? "").split(",").map((c) => c.trim().slice(0, 60)).filter(Boolean)),
+  ].slice(0, 12);
   const startsAt = zonedToUtc(input.date, input.startTime, input.timezone);
   const endsAt = input.endTime ? zonedToUtc(input.date, input.endTime, input.timezone) : null;
   if (endsAt && endsAt <= startsAt) return { ok: false, error: "End time must be after the start time." };
@@ -66,6 +87,12 @@ function validate(input: NewEventInput): { ok: true; row: Record<string, unknown
       show_remaining_seats: input.showRemainingSeats,
       hidden_questions: input.hiddenQuestions.filter((k) => EVENT_OPTIONAL_QUESTIONS.some((q) => q.key === k)),
       status: input.status,
+      cover_image_url: coverImageUrl || null,
+      organizer_name: (input.organizerName ?? "").trim() || null,
+      format: format || null,
+      categories,
+      age_min: ageMin,
+      age_max: ageMax,
     },
   };
 }

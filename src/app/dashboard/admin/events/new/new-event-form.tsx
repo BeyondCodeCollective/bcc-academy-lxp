@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { buttonClass } from "@/components/ui";
-import { EVENT_OPTIONAL_QUESTIONS, EVENT_TIMEZONES } from "@/lib/events";
+import { EVENT_FORMATS, EVENT_OPTIONAL_QUESTIONS, EVENT_TIMEZONES } from "@/lib/events";
 import { createEvent, updateEvent, type NewEventInput } from "./actions";
 
 const INPUT_CLASS =
@@ -47,6 +47,12 @@ export function NewEventForm({
       showRemainingSeats: true,
       hiddenQuestions: [],
       status: "open",
+      coverImageUrl: "",
+      organizerName: "",
+      format: "",
+      categories: "",
+      ageMin: "",
+      ageMax: "",
       programSlug: defaultProgramSlug,
     },
   );
@@ -193,6 +199,54 @@ export function NewEventForm({
           </label>
           <input id="ev-join" type="url" value={v.joinUrl} onChange={(e) => set("joinUrl", e.target.value)} placeholder="https://zoom.us/j/..." className={INPUT_CLASS} />
         </div>
+        <fieldset className="sm:col-span-2 grid gap-4 sm:grid-cols-2">
+          <legend className={LABEL_CLASS}>Public directory listing</legend>
+          <div className="sm:col-span-2">
+            <label htmlFor="ev-cover" className={LABEL_CLASS}>
+              Cover image link
+            </label>
+            <input id="ev-cover" type="url" value={v.coverImageUrl} onChange={(e) => set("coverImageUrl", e.target.value)} placeholder="https://..." className={INPUT_CLASS} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {v.coverImageUrl.startsWith("https://") && <img src={v.coverImageUrl} alt="" className="mt-3 h-28 w-auto rounded-lg border border-rule object-cover" />}
+          </div>
+          <div>
+            <label htmlFor="ev-organizer" className={LABEL_CLASS}>
+              Organizer
+            </label>
+            <input id="ev-organizer" type="text" value={v.organizerName} onChange={(e) => set("organizerName", e.target.value)} className={INPUT_CLASS} />
+          </div>
+          <div>
+            <label htmlFor="ev-format" className={LABEL_CLASS}>
+              Format
+            </label>
+            <select id="ev-format" value={v.format} onChange={(e) => set("format", e.target.value as NewEventInput["format"])} className={INPUT_CLASS}>
+              <option value="">Not set</option>
+              {EVENT_FORMATS.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="ev-cats" className={LABEL_CLASS}>
+              Categories
+            </label>
+            <input id="ev-cats" type="text" value={v.categories} onChange={(e) => set("categories", e.target.value)} placeholder="Workshop, Career, Family" className={INPUT_CLASS} />
+          </div>
+          <div>
+            <label htmlFor="ev-age-min" className={LABEL_CLASS}>
+              Min age
+            </label>
+            <input id="ev-age-min" type="number" min={0} max={120} inputMode="numeric" value={v.ageMin} onChange={(e) => set("ageMin", e.target.value)} className={INPUT_CLASS} />
+          </div>
+          <div>
+            <label htmlFor="ev-age-max" className={LABEL_CLASS}>
+              Max age
+            </label>
+            <input id="ev-age-max" type="number" min={0} max={120} inputMode="numeric" value={v.ageMax} onChange={(e) => set("ageMax", e.target.value)} className={INPUT_CLASS} />
+          </div>
+        </fieldset>
         <div>
           <label htmlFor="ev-capacity" className={LABEL_CLASS}>
             Capacity (attendees)
