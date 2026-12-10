@@ -1,5 +1,9 @@
 import { notFound } from "next/navigation";
-import { formatEventWhen } from "@/lib/events";
+import { EVENT_FORMATS, formatEventWhen } from "@/lib/events";
+import { getProgram } from "@/lib/programs/server";
+import { EventDetailView } from "@/components/events/detail-view";
+import { ageLabel, isCanceledTitle, isPastEvent, type EventSeat } from "@/components/events/types";
+import { calendarLinks } from "@/components/events/calendar";
 import { currentProgramIdOrNull, getEventBySlug } from "@/lib/events-server";
 import { seatsTaken } from "@/lib/events-waitlist";
 import { RegisterForm } from "./register-form";
@@ -25,45 +29,61 @@ export default async function EventRegisterPage({
   if (!event || event.status === "draft") notFound();
 
   const when = formatEventWhen(event.starts_at, event.ends_at, event.timezone);
-  const spotsLeft = event.capacity == null ? null : Math.max(0, event.capacity - (await seatsTaken(event.id)));
-  const full = spotsLeft === 0 && !event.waitlist_enabled;
+  const left = event.capacity == null ? null : Math.max(0, event.capacity - (await seatsTaken(event.id)));
+  const full = left === 0 && !event.waitlist_enabled;
+  const canceled = isCanceledTitle(event.title);
+  const starts = new Date(event.starts_at);
+  const closed = event.status === "closed" || full;
+  const past = isPastEvent(event.starts_at, event.ends_at);
+  const badge = {
+    month: starts.toLocaleDateString("en-US", { month: "short", timeZone: event.timezone }),
+    day: starts.toLocaleDateString("en-US", { day: "numeric", timeZone: event.timezone }),
+  };
+  const program = await getProgram();
+  const seat: EventSeat =
+    event.status === "closed" || left == null || !(event.show_remaining_seats || left === 0)
+      ? { kind: "none" }
+      : left === 0
+        ? event.waitlist_enabled
+          ? { kind: "waitlist" }
+          : { kind: "full" }
+        : { kind: "left", n: left };
 
   return (
-    <div className="min-h-screen bg-neutral-50">
-      <div className="mx-auto w-full max-w-2xl px-5 pt-10 pb-6">
-        <p className="text-xs font-medium tracking-wide text-primary uppercase">{event.programName}</p>
-        <h1 className="mt-1 text-2xl font-bold text-ink sm:text-3xl">{event.title}</h1>
-        <dl className="mt-4 space-y-1 text-sm text-ink">
-          <div className="flex gap-2">
-            <dt className="w-16 shrink-0 text-ink-soft">When</dt>
-            <dd>{when}</dd>
-          </div>
-          {event.location && (
-            <div className="flex gap-2">
-              <dt className="w-16 shrink-0 text-ink-soft">Where</dt>
-              <dd>{event.location}</dd>
-            </div>
-          )}
-        </dl>
-        {event.description && <p className="mt-4 text-sm text-ink-soft whitespace-pre-line">{event.description}</p>}
-      </div>
-
-      {event.status === "closed" || full ? (
-        <div className="mx-auto w-full max-w-2xl px-5 pb-20">
-          <p className="rounded-lg border border-rule bg-white px-5 py-8 text-center text-sm text-ink-soft">
-            {full ? "This event is full." : "Registration for this event is closed."}
-          </p>
-        </div>
-      ) : (
+    <EventDetailView
+      d={{
+        skin: program.slug === "bgc" || /black girls code/i.test(event.programName) ? "bgc" : null,
+        orgLabel: event.programName,
+        title: event.title,
+        coverUrl: event.cover_image_url,
+        month: badge.month,
+        day: badge.day,
+        when,
+        where: event.location ?? (event.join_url ? "Online" : null),
+        isVirtual: event.format === "virtual" || (!event.location && Boolean(event.join_url)),
+        description: event.description,
+        organizer: event.organizer_name,
+        categories: event.categories ?? [],
+        ageLabel: ageLabel(event.age_min, event.age_max),
+        formatLabel: EVENT_FORMATS.find((f) => f.value === event.format)?.label ?? null,
+        seat,
+        maxPerRegistration: event.max_attendees_per_registration,
+        canceled,
+        past,
+        closed,
+        calendar: calendarLinks(event),
+      }}
+    >
+      {canceled || past || closed ? null : (
         <RegisterForm
           eventSlug={event.slug}
           eventTitle={event.title}
           maxAttendees={event.max_attendees_per_registration}
-          spotsLeft={spotsLeft}
+          spotsLeft={left}
           showSeats={event.show_remaining_seats}
           hiddenQuestions={event.hidden_questions ?? []}
         />
       )}
-    </div>
+    </EventDetailView>
   );
 }
