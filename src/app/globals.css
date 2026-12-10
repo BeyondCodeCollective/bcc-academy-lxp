@@ -535,3 +535,15 @@ h1 {
   background-repeat: repeat;
   background-size: 256px 256px;
 }
+
+/* Events skin for Black Girls Code. Scoped to the events surfaces via
+   data-events-skin so the shared --primary (BGC purple on the dashboard) and
+   every other program are untouched. Orange is a fill, never text on white:
+   --on-primary is near-black, which clears AA on this orange. */
+[data-events-skin="bgc"] {
+  --primary: #ff6b00;
+  --primary-hover: #e65f00;
+  --on-primary: #111111;
+  --events-hero: #ffb066;
+  --events-ink: #111111;
+}

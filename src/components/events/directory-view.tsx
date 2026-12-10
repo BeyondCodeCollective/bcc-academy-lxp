@@ -1,0 +1,195 @@
+import Link from "next/link";
+import { CalendarBlank, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
+import { EventCard } from "./event-card";
+import type { EventCardData } from "./types";
+
+// The events directory, presentation only. The page does the querying and
+// hands this plain data. Filters are one GET form: the time chips are submit
+// buttons (name=when), so they are real buttons with a pressed state, keep the
+// search terms, and need no JavaScript.
+
+export type DirectoryFilters = {
+  when: "upcoming" | "next7" | "next30" | "past";
+  q: string;
+  category: string;
+  format: string;
+};
+
+const CHIPS: { when: DirectoryFilters["when"]; label: string }[] = [
+  { when: "upcoming", label: "Upcoming" },
+  { when: "next7", label: "Next 7 days" },
+  { when: "next30", label: "Next 30 days" },
+  { when: "past", label: "Past" },
+];
+
+const FIELD =
+  "h-11 w-full rounded-lg border border-[var(--rule)] bg-white px-3 text-ink placeholder:text-ink-faint focus-visible:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]";
+
+export function EventsDirectoryView({
+  skin,
+  orgLabel,
+  intro,
+  filters,
+  categories,
+  formats,
+  events,
+  hasMore,
+  loadMoreHref,
+  clearHref,
+}: {
+  skin: string | null;
+  orgLabel: string;
+  intro: string;
+  filters: DirectoryFilters;
+  categories: string[];
+  formats: { value: string; label: string }[];
+  events: EventCardData[];
+  hasMore: boolean;
+  loadMoreHref: string;
+  clearHref: string;
+}) {
+  const isPast = filters.when === "past";
+  const filtered = Boolean(filters.q || filters.category || filters.format);
+  const sectionTitle = isPast ? "Past events" : filters.when === "next7" ? "Next 7 days" : filters.when === "next30" ? "Next 30 days" : "Upcoming events";
+  return (
+    <div data-events-directory data-events-skin={skin ?? undefined} className="min-h-screen bg-white text-ink">
+      <header className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))]">
+        <div className="mx-auto w-full max-w-7xl px-4 pt-12 pb-10 sm:px-6 sm:pt-16 sm:pb-14">
+          <p className="font-mono text-xs font-semibold tracking-[0.2em] text-[var(--events-ink,var(--ink))] uppercase">[ {orgLabel} ]</p>
+          <h1 className="mt-3 font-display text-4xl font-black text-[var(--events-ink,var(--ink))] sm:text-6xl">Events</h1>
+          <p className="mt-4 max-w-xl text-base text-[var(--events-ink,var(--ink))]/80 sm:text-lg">{intro}</p>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6">
+        <form method="get" action="/events" className="pt-8" role="search" aria-label="Find events">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <div>
+              <label htmlFor="ev-q" className="mb-1.5 block text-sm font-medium text-ink">
+                Search events
+              </label>
+              <div className="relative">
+                <MagnifyingGlass size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint" />
+                <input id="ev-q" type="search" name="q" defaultValue={filters.q} placeholder="Type a keyword" className={`${FIELD} pl-10`} />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="ev-format" className="mb-1.5 block text-sm font-medium text-ink">
+                Location
+              </label>
+              <select id="ev-format" name="format" defaultValue={filters.format} className={FIELD}>
+                <option value="">Online and in person</option>
+                {formats.map((f) => (
+                  <option key={f.value} value={f.value}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {categories.length > 0 ? (
+              <div>
+                <label htmlFor="ev-cat" className="mb-1.5 block text-sm font-medium text-ink">
+                  Category
+                </label>
+                <select id="ev-cat" name="category" defaultValue={filters.category} className={FIELD}>
+                  <option value="">All categories</option>
+                  {categories.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="hidden lg:block" />
+            )}
+            <div className="flex items-end gap-2">
+              {/* First submit button in the form: Enter in the search box lands here and keeps the time range. */}
+              <button
+                type="submit"
+                name="when"
+                value={filters.when}
+                className="inline-flex h-11 items-center justify-center rounded-lg bg-[var(--events-ink,var(--ink))] px-5 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              >
+                Search
+              </button>
+              {filtered && (
+                <Link
+                  href={clearHref}
+                  className="inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                >
+                  Clear filters
+                </Link>
+              )}
+            </div>
+          </div>
+
+          <div role="group" aria-label="Time range" className="mt-6 flex flex-wrap gap-2">
+            {CHIPS.map((c) => {
+              const on = c.when === filters.when;
+              return (
+                <button
+                  key={c.when}
+                  type="submit"
+                  name="when"
+                  value={c.when}
+                  aria-pressed={on}
+                  className={`inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${
+                    on
+                      ? "bg-primary text-[var(--on-primary,#fff)]"
+                      : "bg-paper-tint text-ink hover:bg-[color-mix(in_srgb,var(--ink)_14%,white)]"
+                  }`}
+                >
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
+        </form>
+
+        <h2 className="mt-10 font-display text-2xl font-bold text-ink" aria-live="polite">
+          {sectionTitle}
+        </h2>
+
+        {events.length === 0 ? (
+          <div className="mt-6 flex flex-col items-center rounded-2xl bg-paper-tint px-6 py-14 text-center">
+            <CalendarBlank size={36} weight="duotone" aria-hidden="true" className="text-ink" />
+            <p className="mt-3 font-display text-lg font-bold text-ink">
+              {filtered ? "No events match those filters" : isPast ? "No past events yet" : "Nothing scheduled right now"}
+            </p>
+            <p className="mt-1 max-w-sm text-sm text-ink-soft">
+              {filtered
+                ? "Try a different keyword, or clear the filters to see everything."
+                : isPast
+                  ? "Events show up here after they end."
+                  : "New events are added often. Check back soon."}
+            </p>
+            {filtered ? (
+              <Link href={clearHref} className="mt-5 inline-flex h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-[var(--on-primary,#fff)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]">
+                Clear filters
+              </Link>
+            ) : null}
+          </div>
+        ) : (
+          <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {events.map((e) => (
+              <EventCard key={e.key} e={e} orgLabel={orgLabel} />
+            ))}
+          </ul>
+        )}
+
+        {hasMore && (
+          <div className="mt-10 text-center">
+            <Link
+              href={loadMoreHref}
+              scroll={false}
+              className="inline-flex h-11 items-center rounded-lg bg-primary px-6 text-sm font-semibold text-[var(--on-primary,#fff)] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            >
+              Load more
+            </Link>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

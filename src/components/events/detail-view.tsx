@@ -1,0 +1,201 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { CalendarPlus, CalendarX, Clock, MapPin, VideoCamera, Info } from "@phosphor-icons/react/dist/ssr";
+import { Chip, EventCoverFallback, EventDateBadge, SeatState } from "./event-card";
+import { ShareButton } from "./share-button";
+import type { EventSeat } from "./types";
+
+// Event detail, presentation only. The registration form is passed in as
+// children and rendered below in #register, untouched.
+
+export type EventDetailData = {
+  skin: string | null;
+  orgLabel: string;
+  title: string;
+  coverUrl: string | null;
+  month: string;
+  day: string;
+  when: string;
+  where: string | null;
+  isVirtual: boolean;
+  description: string | null;
+  organizer: string | null;
+  categories: string[];
+  ageLabel: string | null;
+  formatLabel: string | null;
+  seat: EventSeat;
+  maxPerRegistration: number;
+  canceled: boolean;
+  past: boolean;
+  closed: boolean;
+  calendar: { google: string; ics: string } | null;
+};
+
+const LINK_BTN =
+  "inline-flex h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]";
+
+function Notice({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <p role="status" className="flex items-start gap-2.5 rounded-xl bg-paper-tint px-4 py-3 text-sm font-medium text-ink">
+      <span className="mt-0.5 shrink-0">{icon}</span>
+      <span>{children}</span>
+    </p>
+  );
+}
+
+export function EventDetailView({ d, children }: { d: EventDetailData; children?: ReactNode }) {
+  const registrable = !d.canceled && !d.past && !d.closed && d.seat.kind !== "full";
+  const WhereIcon = d.isVirtual ? VideoCamera : MapPin;
+  const chips = [...(d.ageLabel ? [d.ageLabel] : []), ...d.categories, ...(d.formatLabel ? [d.formatLabel] : [])];
+  return (
+    <div data-events-directory data-events-skin={d.skin ?? undefined} className="min-h-screen bg-white text-ink">
+      <div className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))]">
+        <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6">
+          <Link
+            href="/events"
+            className="inline-flex h-11 items-center font-mono text-xs font-semibold tracking-[0.15em] text-[var(--events-ink,var(--ink))] uppercase underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+          >
+            [ All {d.orgLabel} events ]
+          </Link>
+        </div>
+      </div>
+
+      <main className="mx-auto w-full max-w-6xl px-4 pt-8 pb-16 sm:px-6">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+          <div className="min-w-0">
+            <div className={`overflow-hidden rounded-2xl bg-paper-tint ${d.canceled ? "opacity-60 grayscale" : ""}`}>
+              {d.coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={d.coverUrl} alt="" className="h-auto max-h-[28rem] w-full object-contain" />
+              ) : (
+                <div className="aspect-[16/9]">
+                  <EventCoverFallback label={d.orgLabel} />
+                </div>
+              )}
+            </div>
+
+            {d.description && (
+              <section className="mt-8" aria-labelledby="about-heading">
+                <h2 id="about-heading" className="font-display text-xl font-bold">
+                  About this event
+                </h2>
+                <p className="mt-3 max-w-prose text-base leading-relaxed whitespace-pre-line text-ink-soft">{d.description}</p>
+              </section>
+            )}
+
+            <section className="mt-10" aria-labelledby="tickets-heading">
+              <h2 id="tickets-heading" className="font-display text-xl font-bold">
+                Tickets
+              </h2>
+              <div className="mt-3 flex items-center justify-between gap-4 border-t border-[var(--rule)] py-4">
+                <div>
+                  <p className="font-medium text-ink">General admission</p>
+                  <p className="mt-0.5 text-sm text-ink-soft">
+                    Up to {d.maxPerRegistration} {d.maxPerRegistration === 1 ? "person" : "people"} per registration.
+                  </p>
+                  {registrable && <SeatState seat={d.seat} className="mt-1.5" />}
+                </div>
+                <p className="font-display text-lg font-bold">Free</p>
+              </div>
+            </section>
+          </div>
+
+          <aside className="lg:sticky lg:top-6 lg:self-start">
+            <div className="flex items-start gap-3">
+              <EventDateBadge month={d.month} day={d.day} muted={d.canceled || d.past} />
+              <h1 className="min-w-0 font-display text-2xl leading-tight font-black sm:text-3xl">
+                {d.canceled && <span className="sr-only">Canceled: </span>}
+                {d.title}
+              </h1>
+            </div>
+
+            <div className="mt-5 space-y-2 text-base">
+              <p className="flex items-start gap-2.5">
+                <Clock size={20} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{d.when}</span>
+              </p>
+              {d.where && (
+                <p className="flex items-start gap-2.5">
+                  <WhereIcon size={20} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>{d.where}</span>
+                </p>
+              )}
+            </div>
+
+            <div className="mt-5 space-y-3">
+              {d.canceled && (
+                <Notice icon={<CalendarX size={20} weight="bold" aria-hidden="true" />}>This event was canceled.</Notice>
+              )}
+              {!d.canceled && d.past && (
+                <Notice icon={<Info size={20} weight="bold" aria-hidden="true" />}>This event has ended.</Notice>
+              )}
+              {!d.canceled && !d.past && d.closed && (
+                <Notice icon={<Info size={20} weight="bold" aria-hidden="true" />}>Registration for this event is closed.</Notice>
+              )}
+              {!d.canceled && !d.past && !d.closed && d.seat.kind === "full" && (
+                <Notice icon={<Info size={20} weight="bold" aria-hidden="true" />}>This event is full.</Notice>
+              )}
+              {!d.canceled && !d.past && !d.closed && d.seat.kind === "waitlist" && (
+                <Notice icon={<Info size={20} weight="bold" aria-hidden="true" />}>
+                  This event is full. Join the waitlist and we will email you if a spot opens.
+                </Notice>
+              )}
+              {registrable && (
+                <a
+                  href="#register"
+                  className="flex h-12 w-full items-center justify-center rounded-lg bg-primary px-5 text-base font-bold text-[var(--on-primary,#fff)] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                >
+                  {d.seat.kind === "waitlist" ? "Join the waitlist" : "Register for this event"}
+                </a>
+              )}
+            </div>
+
+            {d.calendar && !d.canceled && !d.past && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-5">
+                <a href={d.calendar.google} target="_blank" rel="noopener noreferrer" className={LINK_BTN}>
+                  <CalendarPlus size={18} weight="bold" aria-hidden="true" />
+                  Add to Google Calendar
+                </a>
+                <a href={d.calendar.ics} download="event.ics" className={LINK_BTN}>
+                  Download .ics
+                </a>
+              </div>
+            )}
+
+            {d.organizer && (
+              <section className="mt-8" aria-labelledby="org-heading">
+                <h2 id="org-heading" className="font-mono text-xs font-semibold tracking-[0.15em] text-ink-soft uppercase">
+                  Hosted by
+                </h2>
+                <p className="mt-1.5 text-base font-medium">{d.organizer}</p>
+              </section>
+            )}
+
+            {chips.length > 0 && (
+              <section className="mt-6" aria-labelledby="cats-heading">
+                <h2 id="cats-heading" className="font-mono text-xs font-semibold tracking-[0.15em] text-ink-soft uppercase">
+                  Categories
+                </h2>
+                <ul className="mt-2 flex flex-wrap gap-1.5">
+                  {chips.map((c) => (
+                    <Chip key={c}>{c}</Chip>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <div className="mt-6">
+              <ShareButton title={d.title} />
+            </div>
+          </aside>
+        </div>
+
+        {children && (
+          <section id="register" className="mt-14 scroll-mt-6 border-t border-[var(--rule)] pt-4" aria-label="Register">
+            {children}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
