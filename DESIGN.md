@@ -157,6 +157,9 @@ down; nothing in the app is larger than 24px:
 meta, chart axis labels. It exists because the admin had accumulated 169
 arbitrary `text-[Npx]` sizes across nine different values, 78 of them 11px: a
 de-facto token that was never named. Nothing in the product goes below 11px.
+Use `text-micro`, never an 11px arbitrary size: the sidebar text-size control scales rem
+only, so a px size stays fixed while its neighbors grow (#1498). The
+US English check fails on it.
 Marketing surfaces stop at Caption.
 
 Stat VALUES are exempt — a `StatCard` number, a donut center, or a countdown

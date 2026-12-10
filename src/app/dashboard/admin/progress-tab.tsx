@@ -30,6 +30,7 @@ export function ProgressTab({
 
   useEffect(() => {
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
     setData(null);
     getTrackProgress(trackSlug)
       .then((d) => {

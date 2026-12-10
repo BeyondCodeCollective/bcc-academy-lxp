@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Download, LockSimple } from "@phosphor-icons/react/dist/ssr";
 import { requireAdmin, allowedTrackSlugsForActor } from "@/app/dashboard/admin/actions-shared";
 import { PageHeader } from "@/components/page-header";
@@ -27,7 +27,8 @@ export default async function ExitSurveyResultsPage({
   searchParams: Promise<{ track?: string }>;
 }) {
   const { track } = await searchParams;
-  if (!track) notFound();
+  // No course picked: send them to the admin home, which is the course picker.
+  if (!track) redirect("/dashboard/admin");
   const actor = await requireAdmin();
   const allowed = await allowedTrackSlugsForActor(actor, actor.svc);
   if (allowed && !allowed.has(track)) notFound();

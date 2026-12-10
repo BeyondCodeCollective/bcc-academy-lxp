@@ -144,7 +144,7 @@ export function CourseEngagement({
     const signedIn = Math.max(0, totalLearners - status.neverLoggedIn);
     return (
       <section className="space-y-5">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+        <h2 className="text-micro font-semibold uppercase tracking-[0.18em] text-ink-soft">
           Engagement
         </h2>
         <div className="grid grid-cols-2 gap-3">
@@ -169,7 +169,7 @@ export function CourseEngagement({
 
   return (
     <section className="space-y-5">
-      <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+      <h2 className="text-micro font-semibold uppercase tracking-[0.18em] text-ink-soft">
         Engagement
       </h2>
 

@@ -44,6 +44,7 @@ class Database {
       },
       order: () => chain,
       limit: (cap: number) => { request.cap = cap; return chain; },
+      range: (from: number, to: number) => { request.cap = to - from + 1; return chain; },
       returns: () => chain,
       single: () => { request.single = true; return chain; },
       maybeSingle: () => { request.single = true; request.optional = true; return chain; },
@@ -477,7 +478,7 @@ describe("finalized attendance integration", () => {
     expect(result.programs[0].learnersNeedingCheckIn).toBe(1);
     const reads = db.requests.filter(r => r.table === "mvp_attendance_reviews");
     expect(reads.length).toBe(3);
-    expect(reads[0].filters).toEqual(expect.arrayContaining([["eq", "program_id", "p1"], ["eq", "track_slug", "alpha"], ["in", "student_id", ["u1"]]]));
+    expect(reads[0].filters).toEqual(expect.arrayContaining([["in", "program_id", ["p1"]], ["in", "track_slug", ["alpha"]]]));
   });
   it("uses corrections and ignores another program's review", async () => {
     setupReviews();
@@ -695,8 +696,9 @@ describe("learner status query integration", () => {
     const refreshed = await getMvpDashboardData({ programId: "p1", learnerStatus: "started" });
     expect(refreshed.programs[0]).toMatchObject({ totalParticipants: 1, started: 1, attendanceRate: 100 });
     expect(refreshed.kpiDataReview?.courses.flatMap(course => course.reasons).some(reason => reason.metric === "attendance")).toBe(false);
+    // Rosters are read once for every selected course and scoped to the program in memory.
     expect(db.requests.filter((request) => request.table === "student_tracks" && request.columns.includes("students!inner")).every((request) =>
-      request.filters.some(([op, key, value]) => op === "eq" && key === "program_id" && value === "p1"))).toBe(true);
+      request.filters.some(([op, key, value]) => op === "in" && key === "track_slug" && JSON.stringify(value) === '["alpha"]'))).toBe(true);
   });
   it("selects future enrollments and retains date-overlap semantics", async () => {
     configs[0].tracks[0] = { ...track("alpha"), startDate: "2026-11-01", weekSummaries: [{ week: 1, date: "2026-11-01" }] };
@@ -853,7 +855,7 @@ describe("MVP query access", () => {
     const result = await getMvpDashboardData({});
     expect(result.programs.map((row) => row.courseSlug)).toEqual(["alpha"]);
     expect(result.filterOptions.programs).toEqual([{ id: "p1", name: "One" }]);
-    expect(db.requests.filter((r) => r.table === "student_tracks").every((r) => r.filters.some(([, k, v]) => k === "track_slug" && v === "alpha"))).toBe(true);
+    expect(db.requests.filter((r) => r.table === "student_tracks").every((r) => r.filters.some(([op, k, v]) => op === "in" && k === "track_slug" && JSON.stringify(v) === '["alpha"]'))).toBe(true);
   });
   it("rejects an unauthorized program before reading its roster", async () => {
     mocks.session.mockResolvedValue({ userId: "actor", student: { role: "admin" } });
@@ -942,9 +944,7 @@ describe("MVP query totals and filters", () => {
     const pages = db.requests.filter((request) => request.table === "student_tracks" && request.columns.includes("students!inner"));
     expect(pages.length).toBeGreaterThan(1);
     expect(pages.every((request) => request.filters.some(([op, key, value]) =>
-      op === "eq" && key === "program_id" && value === "p1"))).toBe(true);
-    expect(pages.every((request) => request.filters.some(([op, key, value]) =>
-      op === "eq" && key === "track_slug" && value === "alpha"))).toBe(true);
+      op === "in" && key === "track_slug" && JSON.stringify(value) === '["alpha"]'))).toBe(true);
   });
 
   it("selects an overlapping offering but retains its full-period results", async () => {
@@ -991,7 +991,7 @@ describe("MVP query totals and filters", () => {
     for (const table of ["attendance", "session_content"]) {
       expect(scoped(table).length).toBeGreaterThan(0);
       expect(scoped(table).every((r) => !r.filters.some(([, key]) => key === "program_id"))).toBe(true);
-      expect(scoped(table).every((r) => r.filters.some(([op, key, value]) => op === "eq" && key === "track" && value === "twin"))).toBe(true);
+      expect(scoped(table).every((r) => r.filters.some(([op, key, value]) => op === "in" && key === "track" && JSON.stringify(value) === '["twin"]'))).toBe(true);
     }
     // Shared slugs identify the same course activity, not a separate cohort.
     // Only p2's eligible roster participates in its calculations.
@@ -1007,7 +1007,7 @@ describe("MVP query totals and filters", () => {
     expect(result.programs[0]).toMatchObject({ programId: "p1", courseSlug: "twin", totalParticipants: 1 });
     const other = await getMvpDashboardData({ programId: "p2", courseSlug: "twin" });
     expect(other.programs[0]).toMatchObject({ programId: "p2", courseSlug: "twin", totalParticipants: 2 });
-    expect(db.requests.filter((r) => r.table === "student_tracks").every((r) => r.filters.some(([op, key]) => op === "eq" && key === "program_id"))).toBe(true);
+    expect(db.requests.filter((r) => r.table === "student_tracks" && r.columns.includes("students!inner")).every((r) => r.filters.some(([op, key]) => op === "in" && key === "track_slug"))).toBe(true);
   });
   it("combines real calculations and deduplicates organization summaries", async () => {
     const result = await getMvpDashboardData({});
@@ -1113,7 +1113,6 @@ describe("MVP query totals and filters", () => {
     db.tables.student_tracks = [];
     const result = await getMvpDashboardData({ programId: "p1" });
     expect(result.programs[0]).toMatchObject({ totalParticipants: 0, started: 0, completed: 0, completionRate: null });
-    expect(db.requests.some((r) => r.table === "attendance" && r.columns.includes("checked_in_at"))).toBe(false);
   });
   it("excludes staff, test accounts and nonstudent roles", async () => {
     db.tables.student_tracks.push(...["is_staff", "is_test", "role"].map((flag, i) => ({ ...enrollment(`x${i}`, `excluded${i}`),
@@ -1135,13 +1134,12 @@ describe("MVP query pagination and failures", () => {
       expect(db.requests.filter((r) => r.table === table && r.filters.some(([op]) => op === "gt")).length).toBeGreaterThan(0);
     }
   });
-  it("batches attendance IDs in groups of at most 100", async () => {
+  it("reads attendance once for all selected courses instead of in roster batches", async () => {
     db.tables.student_tracks = Array.from({ length: 205 }, (_, i) => enrollment(`e${i}`, `u${i}`));
     await getMvpDashboardData({ programId: "p1" });
-    const batches = db.requests.filter((r) => r.table === "attendance" && r.columns.includes("checked_in_at") && !r.filters.some(([op]) => op === "gt"))
-      .map((r) => r.filters.find(([op, key]) => op === "in" && key === "student_id")![2] as string[]);
-    expect(batches.map((b) => b.length)).toEqual([100, 100, 5]);
-    expect(new Set(batches.flat()).size).toBe(205);
+    const reads = db.requests.filter((r) => r.table === "attendance" && r.columns.includes("checked_in_at") && !r.filters.some(([op]) => op === "gt"));
+    expect(reads).toHaveLength(1);
+    expect(reads[0].filters.some(([op, key]) => op === "in" && key === "student_id")).toBe(false);
   });
   it.each(["programs", "track_overrides", "student_tracks", "attendance", "session_content"])("throws on %s failures instead of showing zero", async (table) => {
     db.fail = (request) => request.table === table;
@@ -1252,15 +1250,7 @@ describe("attendance without matching course enrollment reproduction", () => {
       reason.message.startsWith("Attendance recorded without matching course enrollment"))).toHaveLength(1);
     expect(skipped.programs[0].attendanceOwnershipReason).toBeNull();
     const attendanceReads = db.requests.filter(request => request.table === "attendance" && request.columns.includes("checked_in_at"));
-    if (scenario === "empty course roster") expect(attendanceReads).toHaveLength(0);
-    else {
-      expect(attendanceReads.length).toBeGreaterThan(0);
-      for (const request of attendanceReads) {
-        const ids = request.filters.find(([op, key]) => op === "in" && key === "student_id")?.[2] as string[];
-        expect(ids).toBeDefined();
-        expect(ids).not.toContain(learnerId);
-      }
-    }
+    expect(attendanceReads.filter(request => !request.filters.some(([op]) => op === "gt"))).toHaveLength(1);
     // Control: changing only the synthetic enrollment makes the same check-in
     // visible. This is diagnostic, not a recommendation to backfill enrollment.
     db.tables.student_tracks.push(enrollment("historical-matching", learnerId));
@@ -1312,8 +1302,9 @@ describe("missing enrollment review safeguards", () => {
     expect((await getMvpDashboardData({ programId: "p1" })).programs[0].missingEnrollmentReason).toContain("Attendance recorded without");
   });
   it("fails visibly when the enrollment-gap audit cannot load", async () => {
-    db.fail = request => request.table === "attendance" && request.columns === "id, student_id";
-    await expect(getMvpDashboardData({ programId: "p1" })).rejects.toThrow("Unable to check attendance enrollment gaps");
+    orphan("o-fail");
+    db.fail = request => request.table === "students" && request.columns.includes("is_staff");
+    await expect(getMvpDashboardData({ programId: "p1" })).rejects.toThrow("Unable to verify attendance review eligibility");
   });
 });
 
@@ -1361,8 +1352,8 @@ describe("missing enrollment exclusions, duplicates and authorization", () => {
     const result = await getMvpDashboardData({});
     expect(gapReasons(result)).toHaveLength(1);
     expect(result.programs.map(row => row.programId)).toEqual(["p1"]);
-    expect(audits().length).toBeGreaterThan(0);
-    expect(audits().every(request => request.filters.some(([, key, value]) => key === "program_id" && value === "p1"))).toBe(true);
+    expect(db.requests.filter(request => request.table === "attendance").every(request =>
+      request.filters.some(([op, key, value]) => op === "in" && key === "track" && JSON.stringify(value) === '["alpha"]'))).toBe(true);
     expect(db.requests.filter(request => request.table === "students").some(request =>
       request.filters.some(([, key, value]) => key === "id" && Array.isArray(value) && value.includes("private-other")))).toBe(false);
   });

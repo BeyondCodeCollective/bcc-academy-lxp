@@ -71,7 +71,8 @@ test("instructor submission, owner permission, errors and sign-off refresh",asyn
  await loginAs(context,"student");
  expect(await replay()).toContain("Not authorized");
  await loginAs(context,"admin",{program:"atg",preview:"mass"});
- expect(await replay()).toContain("Exit student preview to make changes");
+ // Previewing is refused by a redirect and the action never runs.
+ expect(await replay()).not.toContain("Assigned program-owner sign-off is required");
  await context.clearCookies({name:"preview-as-student"});
  await loginAs(context,"admin",{program:"atg"});
  await load(page);

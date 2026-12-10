@@ -26,6 +26,9 @@ import { type CohortRow, type StudentRow, type AdminTrackConfig, type AdminSessi
 import { UploadButton, VIDEO_ACCEPT, ResourceEditor } from "./resource-editor";
 import { StudentWorkTab } from "./student-work-tab";
 import { PeopleTab } from "./people-tab";
+import { AnnouncementsManager } from "./announcements-manager";
+import { ResourcesEditor } from "./resources/resources-editor";
+import type { CourseContent } from "@/lib/admin/course-content";
 
 type TrackViewProps = {
   activeTrack: AdminTrackConfig;
@@ -39,6 +42,7 @@ type TrackViewProps = {
   attendanceRates: { held: number; attended: Record<string, number>; } | null;
   cohorts: CohortRow[];
   courseEngagement: CourseEngagementProps | null;
+  courseContent: CourseContent | null;
   courseNeeds: { [x: string]: CourseSidebar; };
   deleteStudent: (id: string) => Promise<void>;
   engagementScores: { [x: string]: { total: number; attendance: number; submissions: number; reflections: number; videos: number; }; };
@@ -84,6 +88,7 @@ export function TrackView({
   attendanceRates,
   cohorts,
   courseEngagement,
+  courseContent,
   courseNeeds,
   deleteStudent,
   engagementScores,
@@ -125,14 +130,15 @@ export function TrackView({
     const [readinessSending, setReadinessSending] = useState(false);
     const [readinessResult, setReadinessResult] = useState<string | null>(null);
     const [trackView, setTrackView] = useState<
-      "overview" | "analytics" | "curriculum" | "students" | "surveys"
-    >((initialTrackView as "overview" | "analytics" | "curriculum" | "students" | "surveys") ?? "overview");
+      "overview" | "analytics" | "curriculum" | "students" | "surveys" | "announcements"
+    >((initialTrackView as "overview" | "analytics" | "curriculum" | "students" | "surveys" | "announcements") ?? "overview");
     // Landing on a course must honor the URL's view (or default to Overview) —
     // trackView is client state, so without this, switching courses reopened
     // whatever sub-tab was last visited (e.g. Surveys) on the NEW course.
     useEffect(() => {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
       setTrackView(
-        (initialTrackView as "overview" | "analytics" | "curriculum" | "students" | "surveys") ??
+        (initialTrackView as "overview" | "analytics" | "curriculum" | "students" | "surveys" | "announcements") ??
           "overview",
       );
     }, [initialTab, initialTrackView]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -144,6 +150,7 @@ export function TrackView({
     // Same reason trackView re-syncs: switching courses must not carry the last
     // course's sub-view over, and a link that names one must win.
     useEffect(() => {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
       setStudentSubView(subViewFromUrl ?? "students");
     }, [initialTab, initialStudentSubView]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -192,7 +199,7 @@ export function TrackView({
 
       {/* Status line: what needs an admin, and what's next. One quiet line,
          closed by default; opens in place for the detail. */}
-      {hasStatus && (
+      {hasStatus && !launchReadiness[activeTrack.slug] && (
         <div className="panel overflow-hidden">
           <button
             type="button"
@@ -266,12 +273,14 @@ export function TrackView({
               <span className="flex items-center gap-2">
                 <span
                   className={`rounded-full px-2 py-0.5 text-micro font-medium ${
-                    redCount === 0
+                    redCount === 0 && sidebar.needs.length === 0
                       ? "bg-emerald-50 text-emerald-700"
                       : "bg-amber-50 text-amber-800"
                   }`}
                 >
-                  {redCount === 0 ? "All clear" : `${redCount} need${redCount === 1 ? "s" : ""} attention`}
+                  {redCount === 0 && sidebar.needs.length === 0
+                    ? "All clear"
+                    : `${redCount + sidebar.needs.length} need${redCount + sidebar.needs.length === 1 ? "s" : ""} attention`}
                 </span>
                 <ChevronDown
                   size={14}
@@ -327,6 +336,26 @@ export function TrackView({
                     )}
                   </div>
                 ))}
+                {sidebar.needs.map((n) => (
+                  <div key={n.label} className="flex items-start gap-3 px-4 py-2.5">
+                    <span aria-hidden className="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-500" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-ink">{n.label}</p>
+                      <p className="text-micro text-ink-faint">{n.detail}</p>
+                    </div>
+                  </div>
+                ))}
+                {sidebar.next && (
+                  <div className="px-4 py-2.5">
+                    <p className="text-sm text-ink">
+                      Next: {sidebar.next.title}, {sidebar.next.when} ({sidebar.next.away})
+                    </p>
+                    <p className="text-micro text-ink-faint">
+                      {sidebar.next.hasZoom ? "Zoom link set" : "No Zoom link yet"}
+                      {sidebar.next.autoRecord === "cloud" && " · auto-record on"}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -342,10 +371,11 @@ export function TrackView({
           { id: "curriculum", label: "Curriculum" },
           { id: "students", label: "Students" },
           { id: "surveys", label: "Surveys" },
+          ...(courseContent ? [{ id: "announcements", label: "Announcements" }] : []),
         ]}
         active={trackView}
         onSelect={(id) =>
-          setTrackView(id as "overview" | "analytics" | "curriculum" | "students" | "surveys")
+          setTrackView(id as "overview" | "analytics" | "curriculum" | "students" | "surveys" | "announcements")
         }
       />
 
@@ -359,12 +389,15 @@ export function TrackView({
             onLiveChange={(patch) =>
               setLiveTrackNames((prev) => ({ ...prev, [activeTrack.slug]: patch }))
             }
-          />
-          <ExitSurveyPanel
-            key={`exit-${activeTrack.slug}`}
-            trackSlug={activeTrack.slug}
-            programSlug={programSlug}
-            initialEnabled={!!activeTrack.exitSurveyEnabled}
+            settingsExtra={
+              <ExitSurveyPanel
+                key={`exit-${activeTrack.slug}`}
+                embedded
+                trackSlug={activeTrack.slug}
+                programSlug={programSlug}
+                initialEnabled={!!activeTrack.exitSurveyEnabled}
+              />
+            }
           />
           <OfficeHoursEditor
             key={`oh-${activeTrack.slug}`}
@@ -372,7 +405,34 @@ export function TrackView({
             programSlug={programSlug}
             initial={activeTrack.officeHours ?? []}
           />
+          {/* Resources stay out of the way until this course (or its program)
+             actually has some; the /resources route redirects here. */}
+          {courseContent && courseContent.resources.length > 0 && (
+            <ResourcesEditor
+              key={`res-${activeTrack.slug}`}
+              programSlug={programSlug}
+              programName={activeTrack.name}
+              courses={[{ slug: activeTrack.slug, name: activeTrack.name }]}
+              initial={courseContent.resources.map((r) => ({
+                title: r.title,
+                description: r.description ?? "",
+                url: r.url ?? "",
+                category: r.category ?? "",
+                icon: r.icon ?? "",
+                trackSlug: r.track_slug ?? "",
+              }))}
+            />
+          )}
         </div>
+      )}
+
+      {trackView === "announcements" && courseContent && (
+        <AnnouncementsManager
+          key={`ann-${activeTrack.slug}`}
+          announcements={courseContent.announcements}
+          tracks={[{ slug: activeTrack.slug, name: activeTrack.name }]}
+          programSlug={programSlug}
+        />
       )}
 
       {/* Analytics — this one course's numbers, in one place. The

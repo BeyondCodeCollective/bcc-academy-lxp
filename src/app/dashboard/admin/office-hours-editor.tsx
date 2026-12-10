@@ -41,10 +41,22 @@ export function OfficeHoursEditor({ trackSlug, programSlug, initial }: Props) {
   );
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  const update = (i: number, field: keyof OfficeHour, value: string) =>
+  // Unsaved edits. Keeps Save reachable after the last row is removed (an
+  // empty list still has to be saved to clear the schedule).
+  const [dirty, setDirty] = useState(false);
+
+  const update = (i: number, field: keyof OfficeHour, value: string) => {
+    setDirty(true);
     setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, [field]: value } : r)));
-  const add = () => setRows((prev) => [...prev, { ...BLANK }]);
-  const remove = (i: number) => setRows((prev) => prev.filter((_, idx) => idx !== i));
+  };
+  const add = () => {
+    setDirty(true);
+    setRows((prev) => [...prev, { ...BLANK }]);
+  };
+  const remove = (i: number) => {
+    setDirty(true);
+    setRows((prev) => prev.filter((_, idx) => idx !== i));
+  };
 
   async function save() {
     setState("saving");
@@ -63,12 +75,27 @@ export function OfficeHoursEditor({ trackSlug, programSlug, initial }: Props) {
     try {
       await saveTrackOverview(trackSlug, { office_hours: cleaned }, programSlug);
       setState("saved");
+      setDirty(false);
       router.refresh();
       setTimeout(() => setState("idle"), 2000);
     } catch (e) {
       console.error("[OfficeHoursEditor] save failed:", e);
       setState("error");
     }
+  }
+
+  // Nothing scheduled and nothing pending: one quiet line, not a card.
+  if (rows.length === 0 && !dirty) {
+    return (
+      <section className="flex items-center justify-between gap-3 px-1">
+        <p className="text-sm text-ink-faint">
+          <span className="font-medium text-ink-soft">Schedule</span> · No sessions yet
+        </p>
+        <button type="button" onClick={add} className={buttonClass("ghost", "sm")}>
+          <Plus size={13} aria-hidden /> Add
+        </button>
+      </section>
+    );
   }
 
   return (
@@ -84,16 +111,12 @@ export function OfficeHoursEditor({ trackSlug, programSlug, initial }: Props) {
             dial-in.
           </p>
         </div>
-        <button type="button" onClick={add} className={buttonClass("secondary", "sm")}>
+        <button type="button" onClick={add} className={buttonClass("ghost", "sm")}>
           <Plus size={13} aria-hidden /> Add
         </button>
       </div>
 
-      {rows.length === 0 ? (
-        <p className="panel px-4 py-6 text-center text-xs text-ink-faint">
-          No sessions yet. Add one to show it on the course overview.
-        </p>
-      ) : (
+      {rows.length > 0 && (
         <div className="space-y-3">
           {rows.map((r, i) => (
             <div key={i} className="panel-form space-y-3 p-4">
@@ -161,7 +184,7 @@ export function OfficeHoursEditor({ trackSlug, programSlug, initial }: Props) {
           type="button"
           onClick={save}
           disabled={state === "saving"}
-          className={buttonClass("primary", "sm")}
+          className={buttonClass("secondary", "sm")}
         >
           {state === "saving" ? "Saving…" : "Save schedule"}
         </button>

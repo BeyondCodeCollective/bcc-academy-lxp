@@ -1,4 +1,5 @@
 import { type NextRequest } from "next/server";
+import { MAX_TRACK_SLUG_LENGTH } from "@/lib/tracks/slug";
 
 /**
  * Returns a standalone HTML document that embeds the Zoom Meeting SDK
@@ -34,7 +35,7 @@ export async function GET(req: NextRequest) {
   const ue = encodeURIComponent(searchParams.get("ue") ?? "");
   // Attendance context — sanitized to safe charsets since they're interpolated
   // into the inline <script> below (same reflected-XSS guard as mn/pwd).
-  const ts = (searchParams.get("ts") ?? "").replace(/[^a-z0-9-]/g, "").slice(0, 64);
+  const ts = (searchParams.get("ts") ?? "").replace(/[^a-z0-9-]/g, "").slice(0, MAX_TRACK_SLUG_LENGTH);
   const wk = (searchParams.get("wk") ?? "").replace(/\D/g, "").slice(0, 4);
   const sn = (searchParams.get("sn") ?? "").replace(/\D/g, "").slice(0, 4);
 

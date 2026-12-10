@@ -1,6 +1,9 @@
 "use client";
 
-import { OverviewStat as Stat } from "./overview-stat";
+import { OverviewStat as Stat, hasPartialTotal } from "./overview-stat";
+import { buttonClass } from "@/components/ui";
+import { SurveyOutcomes } from "./survey-outcomes";
+import { ProgramParticipants } from "./program-participants";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -66,55 +69,83 @@ export function MvpOverview({ data: sourceData, initialSnapshot }: { data: MvpDa
     finally { setExporting(null); }
   }
 
-  return <div className="min-w-0 space-y-6 break-words [&_button]:font-bold" aria-busy={pending || refreshing}>
+  const [menuOpen, setMenuOpen] = useState(false);
+  const stats = [
+    { label: "Unique learners started", value: snapshot.summary.uniqueLearnersStarted, coverage: snapshot.summary.coverage?.uniqueLearnersStarted },
+    { label: "Learners with a course completion", value: snapshot.summary.uniqueLearnersCompleted, coverage: snapshot.summary.coverage?.uniqueLearnersCompleted },
+    { label: "Program participations started", value: snapshot.summary.programParticipationsStarted, coverage: snapshot.summary.coverage?.programParticipationsStarted },
+    { label: "Learner/program pairs with a completion", value: snapshot.summary.programParticipationsCompleted, coverage: snapshot.summary.coverage?.programParticipationsCompleted },
+    { label: "Upcoming enrollments", value: snapshot.summary.upcomingEnrollments, coverage: snapshot.summary.coverage?.upcomingEnrollments },
+  ];
+  const filtersApplied = Object.entries(data.appliedFilters).some(([, value]) => value && value !== "all");
+  const programName = data.appliedFilters.programId
+    ? data.filterOptions.programs.find(program => program.id === data.appliedFilters.programId)?.name ?? null : null;
+
+  return <div className="min-w-0 space-y-6 break-words" aria-busy={pending || refreshing}>
     <header className="flex flex-wrap items-start justify-between gap-4">
-      <div><p className="text-xs font-medium uppercase tracking-widest text-ink-soft">{snapshot.scopeLabel}</p>
-        <h1 className="mt-2 text-2xl font-semibold text-ink">Impact overview</h1>
-        <p className="mt-2 text-sm text-ink-soft">A shared view of participation, program performance, and learner outcomes.</p></div>
-      <div className="flex flex-wrap gap-2">
-        <button onClick={refresh} disabled={pending || refreshing || exporting !== null} className="min-h-11 rounded-full border border-rule bg-[#E5F701] px-4 text-sm font-bold text-primary disabled:opacity-50">{refreshing ? "Refreshing…" : "Refresh now"}</button>
-        <button disabled={exporting !== null || pending} onClick={() => download("csv")} className="min-h-11 rounded-full bg-primary px-4 text-sm font-bold text-white disabled:opacity-50">Export CSV</button>
-        <button disabled={exporting !== null || pending} onClick={() => download("pdf")} className="min-h-11 rounded-full bg-primary px-4 text-sm font-bold text-white disabled:opacity-50">PDF mini-report</button>
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-ink-soft">{snapshot.scopeLabel}</p>
+        <h1 className="mt-1 text-2xl font-semibold text-ink">Impact</h1>
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
+          <span>Last refreshed <time dateTime={snapshot.fetchedAt}>{new Date(snapshot.fetchedAt).toLocaleString("en-US", { timeZone: "America/New_York" })} ET</time></span>
+          <button type="button" onClick={refresh} disabled={pending || refreshing || exporting !== null} className="min-h-8 rounded px-2 font-medium text-primary hover:underline disabled:opacity-50">{refreshing ? "Refreshing…" : "Refresh now"}</button>
+        </p>
+      </div>
+      <div className="relative">
+        <button type="button" aria-expanded={menuOpen} aria-haspopup="true" disabled={exporting !== null || pending} onClick={() => setMenuOpen(open => !open)} className={`${buttonClass("dark")} min-h-11`}>Export</button>
+        {menuOpen && <div role="menu" className="absolute right-0 z-10 mt-2 w-48 rounded-lg border border-rule bg-white p-1 shadow-lg">
+          <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); download("csv"); }} className={`${buttonClass("ghost")} min-h-11 w-full justify-start`}>Export CSV</button>
+          <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); download("pdf"); }} className={`${buttonClass("ghost")} min-h-11 w-full justify-start`}>PDF mini-report</button>
+        </div>}
       </div>
     </header>
-    <p className="text-xs text-ink-soft">Last Refreshed: <time dateTime={snapshot.fetchedAt}>{new Date(snapshot.fetchedAt).toLocaleString("en-US", { timeZone: "America/New_York" })} ET</time></p>
     {exporting && <p role="status" className="text-sm text-ink-soft">Preparing {exporting.toUpperCase()} report…</p>}
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    <dl className="grid gap-4 md:grid-cols-3">
-      <Stat label="Unique learners started" value={snapshot.summary.uniqueLearnersStarted} coverage={snapshot.summary.coverage?.uniqueLearnersStarted} prominent />
-      <Stat label="Program participations started" value={snapshot.summary.programParticipationsStarted} coverage={snapshot.summary.coverage?.programParticipationsStarted} prominent />
-      <div className="rounded-lg border border-rule bg-white p-5 text-black"><dt className="text-sm text-primary-hover">Course portfolio</dt><dd className="mt-3 text-center text-4xl font-semibold tabular-nums text-black">{snapshot.portfolio}</dd>
-        <p className="mt-3 text-center text-xs">{snapshot.active} active · {snapshot.upcoming} starting soon · {snapshot.unknown} status unavailable</p></div>
-    </dl>
-    <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Stat label="Upcoming enrollments" value={snapshot.summary.upcomingEnrollments} coverage={snapshot.summary.coverage?.upcomingEnrollments} />
-      <Stat label="Learners with a course completion" value={snapshot.summary.uniqueLearnersCompleted} coverage={snapshot.summary.coverage?.uniqueLearnersCompleted} />
-      <Stat label="Learner/program pairs with a completion" value={snapshot.summary.programParticipationsCompleted} coverage={snapshot.summary.coverage?.programParticipationsCompleted} />
-      <Stat label="Courses with verified check-in flags" value={snapshot.flaggedCourses} />
-    </dl>
-    <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <OverviewStaffReview data={review.staffReview} kpiDataReview={review.kpiDataReview} />
-      <OverviewParticipation data={data.overviewParticipation} />
-    </div>
-    {/* Keep filters and performance together within the main content column. */}
-    <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8">
-    <section aria-label="Overview filters" className="min-w-0 space-y-3">
-      <MvpFilters filters={filters} options={data.filterOptions} onChange={setFilters} disabled={pending} panelHeading
-        actions={<button type="button" onClick={apply} disabled={pending || invalidDates} className="min-h-11 w-full rounded-lg bg-primary px-5 text-sm font-bold text-white disabled:opacity-50">Apply Filters</button>} />
-      {invalidDates && <p role="alert" className="text-sm text-red-700">Start date must not follow end date.</p>}
-      <p className="text-xs text-ink-soft">Applied program dates: {data.appliedFilters.startDate ?? "No start limit"} – {data.appliedFilters.endDate ?? "No end limit"}. Current-roster results across selected offerings.</p>
+
+    <section aria-label="Key numbers">
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {stats.map(stat => <Stat key={stat.label} {...stat} />)}
+      </dl>
+      <p className="mt-3 text-xs text-ink-soft">
+        {snapshot.portfolio} {snapshot.portfolio === 1 ? "course" : "courses"}: {snapshot.active} active, {snapshot.upcoming} starting soon, {snapshot.unknown} status unavailable.
+        {hasPartialTotal(stats) && " Partial total: a figure counts only courses with sufficient evidence, so the full total is not yet known."}
+      </p>
     </section>
-    <section className="panel w-full min-w-0 p-5 sm:p-6" aria-label="Program performance"><ProgramTable programs={data.programs} /></section>
-    </div>
-    <div className="grid w-full min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <section className="panel p-6"><h2 className="text-xl font-semibold">Who we serve</h2><p className="mt-2 text-sm text-ink-soft">Current age and self-reported household income. Internal use only.</p>
-        <div className="mt-6 grid gap-8 md:grid-cols-2">{data.demographics?.map(group => <Distribution key={group.id} label={group.label} groups={[...group.groups, { label: "Unknown / not reported", count: group.missingCount }]} />)}</div>
+
+    <OverviewStaffReview data={review.staffReview} kpiDataReview={review.kpiDataReview} />
+
+    <details className="rounded-lg border border-rule bg-white" open={filtersApplied || undefined}>
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+        <span>Filters{filtersApplied ? " (applied)" : ""}</span>
+        <span className="text-xs font-normal text-ink-soft">Program dates: {data.appliedFilters.startDate ?? "no start limit"} to {data.appliedFilters.endDate ?? "no end limit"}</span>
+      </summary>
+      <div className="border-t border-rule p-4">
+        <MvpFilters filters={filters} options={data.filterOptions} onChange={setFilters} disabled={pending} horizontal
+          actions={<button type="button" onClick={apply} disabled={pending || invalidDates} className={`${buttonClass("primary")} min-h-11`}>Apply filters</button>} />
+        {invalidDates && <p role="alert" className="mt-2 text-sm text-red-700">Start date must not follow end date.</p>}
+      </div>
+    </details>
+
+    <section aria-label="Program performance"><ProgramTable programs={data.programs} heading={programName ? `${programName} courses` : "Programs and courses"} /></section>
+
+    <div className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
+      <OverviewParticipation data={data.overviewParticipation} />
+      <section className="panel min-w-0 p-5"><h2 className="text-lg font-semibold">Who we serve</h2><p className="mt-1 text-sm text-ink-soft">Current age and self-reported household income. Internal use only.</p>
+        <div className="mt-5 grid gap-6 sm:grid-cols-2">{data.demographics?.map(group => <Distribution key={group.id} label={group.label} groups={[...group.groups, { label: "Unknown / not reported", count: group.missingCount }]} />)}</div>
         {!data.demographics?.length && <p className="mt-4 text-sm text-ink-soft">Demographic summaries unavailable.</p>}
-      </section>
-      <section className="panel p-6"><h2 className="text-xl font-semibold">Reported learner locations</h2><p className="mt-2 text-sm text-ink-soft">Self-reported profile locations, not verified cities.</p>
-        <div className="mt-6">{data.locations ? <Distribution label="Current learners" groups={[...data.locations.groups, { label: "Unknown / conflicting", count: data.locations.missingLocationLearners }]} /> : <p className="text-sm text-ink-soft">{data.metricDefinitions.find(item => item.key === "geographyPrivacy")?.unavailableReason ?? "Location summary unavailable."}</p>}</div>
+        <div className="mt-6 border-t border-rule pt-5"><h3 className="text-sm font-medium">Reported learner locations</h3><p className="mt-1 text-xs text-ink-soft">Self-reported profile locations, not verified cities.</p>
+          <div className="mt-4">{data.locations ? <Distribution label="Current learners" groups={[...data.locations.groups, { label: "Unknown / conflicting", count: data.locations.missingLocationLearners }]} /> : <p className="text-sm text-ink-soft">{data.metricDefinitions.find(item => item.key === "geographyPrivacy")?.unavailableReason ?? "Location summary unavailable."}</p>}</div></div>
       </section>
     </div>
+
+    <details className="rounded-lg border border-rule bg-white">
+      <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Survey outcomes by program</summary>
+      <div className="border-t border-rule px-4 pb-4"><SurveyOutcomes programs={data.programs} surveyOutcomes={data.surveyOutcomes} heading="Program survey outcomes" /></div>
+    </details>
+    <details className="rounded-lg border border-rule bg-white">
+      <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Participant activity</summary>
+      <div className="border-t border-rule p-4"><ProgramParticipants participants={data.participants} programSelected={Boolean(data.appliedFilters.programId)} loading={pending} /></div>
+    </details>
   </div>;
 }
 
@@ -123,7 +154,7 @@ function display(value: number | null | undefined) { return value == null || !Nu
 function Distribution({ label, groups }: { label: string; groups: { label: string; count: number | null }[] }) {
   const total = groups.some(group => group.count === null) ? null : groups.reduce((sum, group) => sum + (group.count ?? 0), 0);
   return <div><h3 className="text-sm font-medium">{label}</h3><p className="mt-1 text-xs text-ink-soft">{total === null ? "Total unavailable" : `${total} learners, including unknowns`}</p>
-    <ul className="mt-4 space-y-3">{groups.map(group => <li key={group.label} className="space-y-1"><div className="flex justify-between gap-3 text-xs"><span>{group.label}</span><span className="tabular-nums">{display(group.count)}</span></div>
+    <ul className="mt-3 space-y-2">{groups.map(group => <li key={group.label} className="space-y-1"><div className="flex justify-between gap-3 text-xs"><span>{group.label}</span><span className="tabular-nums">{display(group.count)}</span></div>
       {total !== null && <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-black/5"><div className="h-full rounded-full bg-primary" style={{ width: `${total && group.count !== null ? group.count / total * 100 : 0}%` }} /></div>}
     </li>)}</ul></div>;
 }

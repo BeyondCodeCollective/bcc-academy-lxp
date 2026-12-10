@@ -3,6 +3,7 @@ import { getSessionContext } from "@/lib/auth/session";
 import { canManageRoles } from "@/lib/roles";
 import { PageHeader } from "@/components/page-header";
 import { ManageMenu } from "../manage-menu";
+import { accessTabs } from "../section-tabs";
 import { listOrganizations } from "./actions";
 import { CreateOrganizationForm } from "./create-organization-form";
 import { OrgBrandingEditor } from "./org-branding-editor";
@@ -12,16 +13,17 @@ export default async function OrganizationsPage() {
   if (!ctx) redirect("/");
   // Master tier only (see requireMaster in ./actions). Email-gated, so this is
   // the platform owner and nobody else — not even other super-admins.
-  if (!canManageRoles(ctx.userEmail)) redirect("/dashboard/admin");
+  if (!canManageRoles(ctx.userEmail)) redirect("/dashboard/admin?notice=no-access");
 
   const organizations = await listOrganizations();
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12">
+      {accessTabs("organizations")}
       <PageHeader
         title="Organizations"
         subtitle="Each organization gets its own courses, staff, learners, and join link. No deploy needed."
-        actions={<ManageMenu isMaster />}
+        actions={<ManageMenu />}
       />
 
       <section className="space-y-4">
@@ -39,7 +41,7 @@ export default async function OrganizationsPage() {
         {organizations.length === 0 ? (
           <p className="rounded-lg border border-rule bg-surface p-5 text-sm text-ink-soft">
             No organizations yet. The built-in programs (Catalyst, BGC, Forte,
-            Beyond Code Centers, Beyond the Game) are defined in code and aren't
+            Beyond Code Centers, Beyond the Game) are defined in code and aren&apos;t
             listed here.
           </p>
         ) : (

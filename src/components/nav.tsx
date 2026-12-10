@@ -8,7 +8,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   House,
   ChatsCircle,
-  ChartBar,
   Question,
   List,
   X,
@@ -25,6 +24,9 @@ import { TextScaleToggle } from "@/components/text-scale-toggle";
 import { PushToggle } from "@/components/push-toggle";
 import { useReadAloud } from "@/components/assessment-a11y-bar";
 import { SidebarToggle } from "@/components/sidebar-toggle";
+import { RailExpandButton } from "@/components/rail-expand-button";
+import { NavRailSettings } from "@/components/nav-rail-settings";
+import { shouldUseRail } from "@/lib/nav-rail";
 import { setPreviewTrackSlug } from "@/app/dashboard/preview-actions";
 
 const UserMenu = dynamic(
@@ -228,9 +230,6 @@ export function Nav({
     ...(showResources
       ? [{ href: "/dashboard/resources", label: "Resources", icon: BookOpen }]
       : []),
-    ...(canSwitch
-      ? [{ href: "/dashboard/insights", label: "Overview", icon: ChartBar }]
-      : []),
   ];
 
   // Survey-specific responses live at /dashboard/admin?tab=insights and are
@@ -255,6 +254,40 @@ export function Nav({
           ? "border-primary bg-white/[0.08] text-white"
           : "border-transparent text-ink-soft hover:bg-white/[0.06] hover:text-white"
     }`;
+
+  const renderRailItem = ({ href, label, icon: Icon }: NavItem) => {
+    const active = isItemActive(href);
+    const cls = `nav-item rail-tip-host flex h-11 w-10 items-center justify-center rounded-lg text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+      active ? "bg-primary/[0.08] text-primary" : "text-ink-soft hover:bg-paper-tint hover:text-ink"
+    }`;
+    const tip = (
+      <span className="rail-tip" aria-hidden>
+        {label}
+      </span>
+    );
+    if (href === homeHref && homeExitsPreview) {
+      return (
+        <form key={href} action={setPreviewTrackSlug.bind(null, null)}>
+          <button type="submit" aria-label={`${label}, leave preview`} className={cls}>
+            <Icon size={20} weight="bold" aria-hidden />
+            {tip}
+          </button>
+        </form>
+      );
+    }
+    return (
+      <Link
+        key={href}
+        href={href}
+        aria-label={label}
+        aria-current={active ? "page" : undefined}
+        className={cls}
+      >
+        <Icon size={20} weight="bold" aria-hidden />
+        {tip}
+      </Link>
+    );
+  };
 
   const renderItem = ({ href, label, icon: Icon }: NavItem) => {
     const active = isItemActive(href);
@@ -334,6 +367,43 @@ export function Nav({
 
   const { enabled: readAloud, setEnabled: setReadAloud, speak, stop } = useReadAloud();
 
+  const readAloudButton = (
+    <button
+      type="button"
+      aria-pressed={readAloud}
+      aria-label={readAloud ? "Turn off read aloud" : "Turn on read aloud"}
+      onClick={() => {
+        if (readAloud) {
+          setReadAloud(false);
+          stop();
+        } else {
+          setReadAloud(true);
+          const heading = document.querySelector("main h1, h1")?.textContent ?? "";
+          const body = Array.from(document.querySelectorAll("main p, main li"))
+            .slice(0, 6)
+            .map((el) => el.textContent?.trim())
+            .filter(Boolean)
+            .join(". ");
+          speak([heading, body].filter(Boolean).join(". "));
+        }
+      }}
+      className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors ${
+        readAloud
+          ? "bg-accent text-white"
+          : lightShell
+            ? "text-ink-soft hover:bg-paper-tint hover:text-ink"
+            : "text-ink-faint hover:bg-paper-tint hover:text-ink"
+      }`}
+    >
+      {readAloud ? (
+        <SpeakerHigh size={14} weight="bold" aria-hidden />
+      ) : (
+        <SpeakerSlash size={14} weight="bold" aria-hidden />
+      )}
+      <span>{readAloud ? "Audio on" : "Audio"}</span>
+    </button>
+  );
+
   const sidebarFooter = (
     <div className="nav-collapsible mt-auto flex flex-col gap-1">
       {helpLink}
@@ -341,40 +411,7 @@ export function Nav({
       {/* Accessibility controls — always visible in sidebar */}
       <div className="flex items-center justify-between px-2 py-1.5">
         <TextScaleToggle compact tone={lightShell ? "light" : "dark"} />
-        <button
-          type="button"
-          aria-pressed={readAloud}
-          aria-label={readAloud ? "Turn off read aloud" : "Turn on read aloud"}
-          onClick={() => {
-            if (readAloud) {
-              setReadAloud(false);
-              stop();
-            } else {
-              setReadAloud(true);
-              const heading = document.querySelector("main h1, h1")?.textContent ?? "";
-              const body = Array.from(document.querySelectorAll("main p, main li"))
-                .slice(0, 6)
-                .map((el) => el.textContent?.trim())
-                .filter(Boolean)
-                .join(". ");
-              speak([heading, body].filter(Boolean).join(". "));
-            }
-          }}
-          className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors ${
-            readAloud
-              ? "bg-accent text-white"
-              : lightShell
-                ? "text-ink-soft hover:bg-paper-tint hover:text-ink"
-                : "text-ink-faint hover:bg-paper-tint hover:text-ink"
-          }`}
-        >
-          {readAloud ? (
-            <SpeakerHigh size={14} weight="bold" aria-hidden />
-          ) : (
-            <SpeakerSlash size={14} weight="bold" aria-hidden />
-          )}
-          <span>{readAloud ? "Audio on" : "Audio"}</span>
-        </button>
+        {readAloudButton}
       </div>
       {/* Push notifications toggle */}
       <div className="px-2 py-1.5">
@@ -455,7 +492,7 @@ export function Nav({
                     {isDone ? (
                       <Check size={14} weight="bold" aria-hidden className="shrink-0 text-ink-faint" />
                     ) : (
-                      <span className="w-[14px] shrink-0 text-center text-[11px] tabular-nums text-ink-faint">
+                      <span className="w-[14px] shrink-0 text-center text-micro tabular-nums text-ink-faint">
                         {/* Extras (a kickoff) have no number — mark them with a dot. */}
                         {unitDisplay.get(ws.week)?.number ?? "·"}
                       </span>
@@ -708,6 +745,10 @@ export function Nav({
 
   // ── Sidebar variants (admin-sidebar + student-sidebar) ──────────────────
 
+  const railMode =
+    lightShell &&
+    shouldUseRail(items.length, !!(curriculumNav || lunchLearnNav || adminNav));
+
   const sidebarLogo = lightShell ? (
     <div className="nav-brandrow flex items-center justify-between gap-1 pr-1">
       <Link
@@ -719,7 +760,7 @@ export function Nav({
           {programName}
         </span>
       </Link>
-      <SidebarToggle />
+      {railMode ? <RailExpandButton mode="collapse" /> : <SidebarToggle />}
     </div>
   ) : (
     <Link
@@ -757,6 +798,49 @@ export function Nav({
       {adminNav}
 
       {sidebarFooter}
+    </div>
+  );
+
+  const railBody = (
+    <div className="rail-body flex h-full flex-col items-center gap-4 p-2">
+      <Link
+        href={homeHref}
+        aria-label={programName}
+        className="rail-tip-host mt-1 flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-[15px] font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      >
+        {programName.trim().charAt(0).toUpperCase()}
+        <span className="rail-tip" aria-hidden>
+          {programName}
+        </span>
+      </Link>
+      <nav aria-label="Primary" className="flex flex-col items-center gap-1">
+        {items.map(renderRailItem)}
+      </nav>
+      <div className="mt-auto flex flex-col items-center gap-1">
+        <Link
+          href="/dashboard/help"
+          aria-label="Help"
+          aria-current={helpActive ? "page" : undefined}
+          className={`rail-tip-host flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            helpActive ? "text-ink" : "text-ink-soft hover:bg-paper-tint hover:text-ink"
+          }`}
+        >
+          <Question size={20} weight="bold" aria-hidden />
+          <span className="rail-tip" aria-hidden>
+            Help
+          </span>
+        </Link>
+        <NavRailSettings>
+          <div className="flex items-center justify-between px-2 py-1.5">
+            <TextScaleToggle compact tone="light" />
+            {readAloudButton}
+          </div>
+          <div className="px-2 py-1.5">
+            <PushToggle />
+          </div>
+        </NavRailSettings>
+        <RailExpandButton mode="expand" />
+      </div>
     </div>
   );
 
@@ -811,10 +895,16 @@ export function Nav({
     <>
       {/* Desktop sidebar (md+) — fixed to viewport */}
       <aside
-        className={`js-sidebar hidden md:flex md:fixed md:inset-y-0 md:left-0 md:z-30 md:w-60 md:flex-col overflow-y-auto ${lightShell ? "shell-light" : "nav-surface"}`}
+        className={`js-sidebar hidden md:flex md:fixed md:inset-y-0 md:left-0 md:flex-col ${
+          railMode ? "md:z-40 md:w-14" : "md:z-30 md:w-60 overflow-y-auto"
+        } ${lightShell ? "shell-light" : "nav-surface"}`}
         aria-label="Main navigation"
+        data-rail={railMode ? "true" : undefined}
       >
-        {sidebarBody}
+        {railMode && railBody}
+        <div className={railMode ? "rail-full flex min-h-0 flex-1 flex-col overflow-y-auto" : "contents"}>
+          {sidebarBody}
+        </div>
       </aside>
 
       {/* Mobile top bar */}

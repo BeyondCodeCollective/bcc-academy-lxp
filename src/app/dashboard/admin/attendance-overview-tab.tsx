@@ -8,6 +8,7 @@ import { type StudentRow, type AdminTrackConfig } from "./admin-shared";
 import { AdminTopTabs } from "./admin-top-tabs";
 
 type AttendanceOverviewTabProps = {
+  programSlug: string;
   enrollments: StudentTrackRow[];
   isManager: boolean;
   students: StudentRow[];
@@ -16,6 +17,7 @@ type AttendanceOverviewTabProps = {
 };
 
 export function AttendanceOverviewTab({
+  programSlug,
   enrollments,
   isManager,
   students,
@@ -31,6 +33,7 @@ export function AttendanceOverviewTab({
     <div className="space-y-6">
       <AdminTopTabs current="analytics" sub="attendance" showInsights={canViewInsights(userRole)} showMvp={userRole === "super_admin"} isManager={isManager} />
       <ProgramAttendanceOverview
+        programSlug={programSlug}
         students={students.filter((s) => isLearner(s) || staffCohortIds.has(s.id))}
         // Self-paced (VOD) courses have no sessions to attend — their
         // measure is watched-progress (course → Students → Progress), so

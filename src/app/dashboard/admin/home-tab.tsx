@@ -3,7 +3,7 @@
 import { LinkPending } from "@/components/link-pending";
 import Link from "next/link";
 import type { StudentTrackRow } from "./actions";
-import { canSwitchPrograms, canViewInsights } from "@/lib/roles";
+import { canViewInsights } from "@/lib/roles";
 import { isLearner } from "@/lib/analytics/engagement";
 import { Eye, ArrowRight } from "@phosphor-icons/react";
 import { HomeBand } from "@/components/home-band";
@@ -14,29 +14,31 @@ import { ManageMenu } from "./manage-menu";
 import { type StudentRow, type AdminTrackConfig } from "./admin-shared";
 import { AdminTopTabs } from "./admin-top-tabs";
 import { countLabel } from "@/lib/count-label";
+import { CourseRowActions, HiddenCourses } from "./course-row-actions";
+import type { HiddenCourse } from "@/lib/programs/course-rows";
 
 type HomeTabProps = {
   courseStats: { [x: string]: { total: number; active: number; fullAttendance: number | null; sessionsHeld: number; certificates?: number; }; };
   enrollments: StudentTrackRow[];
   isManager: boolean;
-  isMaster: boolean;
   liveTrackNames: { [x: string]: { name: string; instructor: string; }; };
-  programSlug: string;
   students: StudentRow[];
   tracks: AdminTrackConfig[];
   userRole: string;
+  programSlug: string;
+  hiddenCourses: HiddenCourse[];
 };
 
 export function HomeTab({
   courseStats,
   enrollments,
   isManager,
-  isMaster,
   liveTrackNames,
-  programSlug,
   students,
   tracks,
   userRole,
+  programSlug,
+  hiddenCourses,
 }: HomeTabProps) {
   const studentRoleIds = new Set(
     students.filter(isLearner).map((s) => s.id),
@@ -87,7 +89,7 @@ export function HomeTab({
       <AdminTopTabs
         current="courses"
         showInsights={canViewInsights(userRole)}
-        actions={isManager && <ManageMenu isMaster={isMaster} isSuper={canSwitchPrograms(userRole)} programSlug={programSlug} />}
+        actions={isManager && <ManageMenu />}
         isManager={isManager}
         showMvp={userRole === "super_admin"}
       />
@@ -262,6 +264,10 @@ export function HomeTab({
                 <LinkPending className="ml-0" />
               </Link>
 
+              {isManager && (
+                <CourseRowActions programSlug={programSlug} trackSlug={t.slug} />
+              )}
+
               {/* One named action beats two mystery icons. The arrow was
                  decorative and the eye needed a tooltip to explain
                  itself; this says where it goes. */}
@@ -367,7 +373,7 @@ export function HomeTab({
               // something to act on, so they stay out of the way until asked for.
               <details className="group space-y-4">
                 <summary className="flex cursor-pointer list-none items-baseline justify-between border-b border-rule pb-2.5 [&::-webkit-details-marker]:hidden">
-                  <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+                  <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
                     Completed
                   </h2>
                   <span className="text-xs tabular-nums text-ink-faint">
@@ -385,7 +391,9 @@ export function HomeTab({
         );
       })()}
 
+      {isManager && (
+        <HiddenCourses programSlug={programSlug} courses={hiddenCourses} />
+      )}
     </div>
   );
-      
 }

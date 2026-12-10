@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ApexEntry } from "@/components/apex-entry";
 import { HeroVideo } from "@/components/hero-video";
 import { getJoinablePrograms } from "@/lib/programs";
@@ -36,7 +37,7 @@ export default function HomePage() {
 
         {/* Statement, anchored bottom-left */}
         <div className="relative z-10 max-w-xl">
-          <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.32em] text-electric-green">
+          <p className="mb-5 font-mono text-micro uppercase tracking-[0.32em] text-electric-green">
             Beyond Code · For Everyone
           </p>
           <h1 className="font-display text-[clamp(3.25rem,9vw,8.5rem)] font-bold uppercase leading-[0.84] tracking-tight">
@@ -69,12 +70,12 @@ export default function HomePage() {
         <footer className="flex flex-col items-center gap-2 px-6 pb-6 text-center text-xs text-white/40 sm:flex-row sm:justify-between sm:px-10 lg:px-16">
           <p>© 2026 Beyond Code Collective</p>
           <nav className="flex items-center gap-4">
-            <a href="/privacy" className="underline-offset-2 transition-colors hover:text-white hover:underline">
+            <Link href="/privacy" className="underline-offset-2 transition-colors hover:text-white hover:underline">
               Privacy
-            </a>
-            <a href="/terms" className="underline-offset-2 transition-colors hover:text-white hover:underline">
+            </Link>
+            <Link href="/terms" className="underline-offset-2 transition-colors hover:text-white hover:underline">
               Terms
-            </a>
+            </Link>
           </nav>
         </footer>
       </section>

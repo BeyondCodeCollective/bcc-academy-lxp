@@ -19,9 +19,10 @@ export function CampHeaderCta({ ink = "#1a1a1a" }: { ink?: string } = {}) {
   if (!signedIn) return null;
 
   return (
+    // eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here
     <a
       href="/dashboard"
-      className="text-[11px] font-medium uppercase tracking-[0.15em] transition-opacity hover:opacity-60"
+      className="text-micro font-medium uppercase tracking-[0.15em] transition-opacity hover:opacity-60"
       style={{ color: `${ink}a6` }}
     >
       Go to portal →

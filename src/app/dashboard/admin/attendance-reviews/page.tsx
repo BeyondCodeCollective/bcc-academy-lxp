@@ -1,11 +1,8 @@
-import { loadAttendanceReviewOptions } from "@/lib/mvp/attendance-review-options";
-import { AttendanceReviewForm } from "./review-form";
+import { redirect } from "next/navigation";
 
-export default async function AttendanceReviewsPage() {
-  const options = await loadAttendanceReviewOptions();
-  return <main className="mx-auto max-w-3xl space-y-4 p-6">
-    <h1 className="text-2xl font-semibold">Attendance reviews</h1>
-    <p>Submit evidence for a delivered required session. A different assigned program owner signs off before it contributes to verified attendance.</p>
-    <AttendanceReviewForm options={options} />
-  </main>;
+// Retired (#1481, audit F14): nothing linked here and it had no views. The
+// review form still lives on the MVP learner evidence panel, and the data and
+// the actions that write it are untouched.
+export default function AttendanceReviewsPage() {
+  redirect("/dashboard/admin");
 }

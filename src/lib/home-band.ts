@@ -177,6 +177,9 @@ export function weekRail(sessions: ScheduledSession[], now: Date): RailDay[] {
 export function bandSentence(
   next: { session: ScheduledSession; live: boolean } | null,
   now: Date,
+  /** The Up next panel sits right below the band and names the same session,
+   *  so the band keeps only the verdict and leaves the event to the panel. */
+  panelNamesNext = false,
 ): { headline: string; sub: string } {
   if (!next) {
     return {
@@ -185,7 +188,9 @@ export function bandSentence(
     };
   }
   const { session, live } = next;
-  const sub = `${session.trackName} · ${session.unitLabel} · ${session.timeLabel}`;
+  const sub = panelNamesNext
+    ? ""
+    : `${session.trackName} · ${session.unitLabel} · ${session.timeLabel}`;
   if (live) return { headline: `${session.trackName} is live now.`, sub };
 
   const startKey = easternDayKey(new Date(session.startsAt));
@@ -199,7 +204,12 @@ export function bandSentence(
     (Date.parse(`${startKey}T12:00:00Z`) - Date.parse(`${todayKey}T12:00:00Z`)) / dayMs,
   );
   if (diff === 1) {
-    return { headline: `Nothing runs today.\nNext up is ${session.trackName}, tomorrow.`, sub };
+    return {
+      headline: panelNamesNext
+        ? "Nothing runs today."
+        : `Nothing runs today.\nNext up is ${session.trackName}, tomorrow.`,
+      sub,
+    };
   }
   const weekday = new Intl.DateTimeFormat("en-US", {
     timeZone: COHORT_TIME_ZONE,
@@ -208,5 +218,8 @@ export function bandSentence(
   if (diff < 7) {
     return { headline: `You're free until ${weekday}.`, sub };
   }
-  return { headline: `Nothing this week.\nNext up is ${session.trackName}.`, sub };
+  return {
+    headline: panelNamesNext ? "Nothing this week." : `Nothing this week.\nNext up is ${session.trackName}.`,
+    sub,
+  };
 }

@@ -135,6 +135,16 @@ describe("bandSentence", () => {
       .toBe("Nothing scheduled.");
   });
 
+  it("leaves the event to the Up next panel when one sits below", () => {
+    const tomorrow = new Date("2026-09-07T16:00:00Z");
+    const far = new Date("2026-08-20T16:00:00Z");
+    for (const now of [tomorrow, far]) {
+      const out = bandSentence(nextSession(sessions, now), now, true);
+      expect(out.headline).not.toMatch(/Security\+|Next up/);
+      expect(out.sub).toBe("");
+    }
+  });
+
   it("calls tomorrow tomorrow", () => {
     const now = new Date("2026-09-07T16:00:00Z"); // Mon
     expect(bandSentence(nextSession(sessions, now), now).headline)

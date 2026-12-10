@@ -63,7 +63,7 @@ export function StatCard({
         </p>
         {trend && (
           <span
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-micro font-semibold ${
               trend.good ? TREND_TONE.good : TREND_TONE.bad
             }`}
           >

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { getAllSubmissions, addFeedback } from "./actions";
-import type { AdminSubmissionRow } from "./actions";
+import { useState, useEffect, useRef } from "react";
+import { listSubmissions, getSubmissionDetail, addFeedback } from "./actions";
+import type { SubmissionListRow, SubmissionDetail } from "./actions";
 import { CaretDown as ChevronDown, ArrowSquareOut as ExternalLink, CircleNotch as Loader2, FileText, PaperPlaneTilt as Send, ChatCentered as MessageSquare, DownloadSimple } from "@phosphor-icons/react";
 import { buttonClass, fieldInput } from "@/components/ui";
 import { type AdminTrackConfig } from "./admin-shared";
@@ -25,25 +25,73 @@ export function StudentWorkTab({
     tracks.length === 1 ? tracks[0].slug : "all",
   );
   const [weekFilter, setWeekFilter] = useState<number | "all">("all");
-  const [submissions, setSubmissions] = useState<AdminSubmissionRow[]>([]);
+  const [submissions, setSubmissions] = useState<SubmissionListRow[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [details, setDetails] = useState<Record<string, SubmissionDetail | "loading" | "missing">>({});
+  // Drops responses from a filter the user has already moved off.
+  const requestId = useRef(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [feedbackText, setFeedbackText] = useState<Record<string, string>>({});
   const [sendingFeedback, setSendingFeedback] = useState<string | null>(null);
 
+  const filterArgs = {
+    track: trackFilter !== "all" ? trackFilter : undefined,
+    week: weekFilter !== "all" ? weekFilter : undefined,
+  };
+
   useEffect(() => {
+    const id = ++requestId.current;
     async function load() {
       setLoading(true);
       try {
-        const subs = await getAllSubmissions(programSlug, trackFilter !== "all" ? trackFilter : undefined);
-        setSubmissions(subs);
+        const page = await listSubmissions(programSlug, {
+          track: trackFilter !== "all" ? trackFilter : undefined,
+          week: weekFilter !== "all" ? weekFilter : undefined,
+        });
+        if (id !== requestId.current) return;
+        setSubmissions(page.rows);
+        setTotal(page.total);
       } catch (err) {
         console.error("Failed to load student work:", err);
       }
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
     load();
-  }, [programSlug, trackFilter]);
+  }, [programSlug, trackFilter, weekFilter]);
+
+  async function handleShowMore() {
+    const id = requestId.current;
+    setLoadingMore(true);
+    try {
+      const page = await listSubmissions(programSlug, { ...filterArgs, offset: submissions.length });
+      if (id === requestId.current) {
+        setSubmissions((prev) => [...prev, ...page.rows]);
+        setTotal(page.total);
+      }
+    } catch (err) {
+      console.error("Failed to load more student work:", err);
+    }
+    setLoadingMore(false);
+  }
+
+  async function toggleRow(subId: string) {
+    if (expandedId === subId) {
+      setExpandedId(null);
+      return;
+    }
+    setExpandedId(subId);
+    if (details[subId] && details[subId] !== "missing") return;
+    setDetails((prev) => ({ ...prev, [subId]: "loading" }));
+    try {
+      const d = await getSubmissionDetail(subId);
+      setDetails((prev) => ({ ...prev, [subId]: d ?? "missing" }));
+    } catch (err) {
+      console.error("Failed to load submission:", err);
+      setDetails((prev) => ({ ...prev, [subId]: "missing" }));
+    }
+  }
 
   async function handleSendFeedback(itemId: string) {
     const text = feedbackText[itemId]?.trim();
@@ -63,10 +111,6 @@ export function StudentWorkTab({
     }
     setSendingFeedback(null);
   }
-
-  const filteredSubmissions = submissions.filter((s) =>
-    weekFilter === "all" ? true : s.week_number === weekFilter
-  );
 
   const maxWeeks = Math.max(...tracks.map((t) => t.totalWeeks), 0);
 
@@ -113,9 +157,9 @@ export function StudentWorkTab({
         </div>
 
         <span className="text-xs text-ink-faint ml-auto">
-          {filteredSubmissions.length} result{filteredSubmissions.length !== 1 ? "s" : ""}
+          {submissions.length < total ? `${submissions.length} of ${total}` : `${total} result${total !== 1 ? "s" : ""}`}
         </span>
-        {!loading && filteredSubmissions.length > 0 && (
+        {!loading && submissions.length > 0 && (
           <a href={csvHref} className={buttonClass("secondary", "sm")}>
             <DownloadSimple size={12} aria-hidden />
             Download CSV
@@ -131,13 +175,13 @@ export function StudentWorkTab({
 
       {!loading && (
         <div className="space-y-2">
-          {filteredSubmissions.length === 0 && (
+          {submissions.length === 0 && (
             <p className="text-sm text-ink-faint py-8 text-center">No submissions yet</p>
           )}
-          {filteredSubmissions.map((sub) => (
+          {submissions.map((sub) => (
             <div key={sub.id} className="panel overflow-hidden">
               <button
-                onClick={() => setExpandedId(expandedId === sub.id ? null : sub.id)}
+                onClick={() => toggleRow(sub.id)}
                 className="flex w-full items-center justify-between px-4 py-3 hover:bg-paper-tint-soft transition-colors"
               >
                 <div className="flex items-center gap-3 text-left min-w-0">
@@ -160,9 +204,24 @@ export function StudentWorkTab({
               </button>
 
               {expandedId === sub.id && (() => {
+                const detail = details[sub.id];
+                if (!detail || detail === "loading") {
+                  return (
+                    <div className="flex items-center justify-center border-t border-rule-soft px-4 py-6">
+                      <Loader2 size={16} className="animate-spin text-ink-faint" />
+                    </div>
+                  );
+                }
+                if (detail === "missing") {
+                  return (
+                    <p className="border-t border-rule-soft px-4 py-4 text-sm text-ink-faint">
+                      Could not load this submission.
+                    </p>
+                  );
+                }
                 // Render answers in syllabus order, not jsonb key order
                 // (Postgres jsonb doesn't preserve insertion order).
-                const responses = sub.prompt_responses ?? {};
+                const responses = detail.prompt_responses ?? {};
                 const orderedPrompts =
                   tracks
                     .find((t) => t.slug === sub.track_slug)
@@ -181,17 +240,17 @@ export function StudentWorkTab({
                       <p className="text-sm text-ink whitespace-pre-wrap">{responses[prompt]}</p>
                     </div>
                   ))}
-                  {sub.description && (
+                  {detail.description && (
                     <div>
                       <p className="text-micro font-medium text-ink-faint uppercase tracking-wide mb-1">Description</p>
-                      <p className="text-sm text-ink">{sub.description}</p>
+                      <p className="text-sm text-ink">{detail.description}</p>
                     </div>
                   )}
-                  {sub.links.length > 0 && (
+                  {detail.links.length > 0 && (
                     <div>
                       <p className="text-micro font-medium text-ink-faint uppercase tracking-wide mb-1">Links</p>
                       <div className="space-y-1">
-                        {sub.links.map((link, i) => (
+                        {detail.links.map((link, i) => (
                           <a key={i} href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm text-ink hover:text-ink">
                             <ExternalLink size={12} className="shrink-0" />
                             {link.label || link.url}
@@ -200,11 +259,11 @@ export function StudentWorkTab({
                       </div>
                     </div>
                   )}
-                  {sub.files.length > 0 && (
+                  {detail.files.length > 0 && (
                     <div>
                       <p className="text-micro font-medium text-ink-faint uppercase tracking-wide mb-1">Files</p>
                       <div className="space-y-1">
-                        {sub.files.map((file, i) => (
+                        {detail.files.map((file, i) => (
                           <a key={i} href={file.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm text-ink hover:text-ink">
                             <FileText size={12} className="shrink-0" />
                             {file.part ? `Part ${file.part} · ${file.name}` : file.name}
@@ -243,6 +302,18 @@ export function StudentWorkTab({
               })()}
             </div>
           ))}
+          {submissions.length < total && (
+            <div className="flex justify-center pt-2">
+              <button
+                onClick={handleShowMore}
+                disabled={loadingMore}
+                className={buttonClass("secondary", "sm")}
+              >
+                {loadingMore && <Loader2 size={12} className="animate-spin" aria-hidden />}
+                Show more ({total - submissions.length} left)
+              </button>
+            </div>
+          )}
         </div>
       )}
 

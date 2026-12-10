@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { createServiceClient } from "@/lib/supabase/server";
 import { sendSignupNotification } from "@/lib/email";
-import { subscribeToNewsletter } from "@/lib/mailchimp";
+import { enqueueContactSync } from "@/lib/contact-sync";
 import { rateLimit } from "@/lib/rate-limit";
 import { promoteProfileFields, studentIdByEmail } from "@/lib/profile-promotion";
 import { PLATFORM_PUBLIC_SURVEYS } from "@/lib/surveys/platform";
@@ -105,7 +105,7 @@ export async function savePublicSurveyResponse(input: {
   // in the portal / Survey Insights.
   if (input.surveyType === "learn-more") {
     const [firstName, ...rest] = fullName.split(/\s+/);
-    await subscribeToNewsletter({
+    await enqueueContactSync({
       email,
       firstName: firstName || undefined,
       lastName: rest.join(" ") || undefined,

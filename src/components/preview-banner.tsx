@@ -34,7 +34,7 @@ export async function PreviewBanner() {
       <form action={setPreviewTrackSlug.bind(null, null)}>
         <button
           type="submit"
-          className="shrink-0 rounded-full border border-white/40 px-3 py-1 text-[12px] font-semibold transition-colors hover:bg-white/10"
+          className="shrink-0 rounded-full border border-white/40 px-3 py-1 text-xs font-semibold transition-colors hover:bg-white/10"
         >
           Exit preview
         </button>

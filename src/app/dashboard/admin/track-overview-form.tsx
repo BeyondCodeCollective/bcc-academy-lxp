@@ -1,8 +1,9 @@
 "use client";
 
-import { startTransition, useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { saveTrackOverview, type TrackOverviewPatch } from "./actions";
+import { saveTrackOverview } from "./actions";
+import type { TrackOverviewPatch } from "@/lib/admin-core/track-overview";
 import { Field, fieldInput, microLabel, SaveIndicator, type SaveState } from "@/components/ui";
 import { RichTextEditor } from "@/components/rich-text-editor";
 
@@ -25,6 +26,8 @@ type Props = {
   };
   programSlug: string;
   onLiveChange?: (patch: { name: string; instructor: string }) => void;
+  /** Extra rows for the Settings card (the exit-survey toggle saves on its own). */
+  settingsExtra?: ReactNode;
 };
 
 /**
@@ -33,7 +36,7 @@ type Props = {
  * Typing debounces at 150ms. Blur saves immediately + triggers a non-blocking
  * page refresh so the header/title reflects the new value.
  */
-export function TrackOverviewForm({ track, programSlug, onLiveChange }: Props) {
+export function TrackOverviewForm({ track, programSlug, onLiveChange, settingsExtra }: Props) {
   const router = useRouter();
   const [name, setName] = useState(track.name);
   const [instructor, setInstructor] = useState(track.instructor);
@@ -157,6 +160,7 @@ export function TrackOverviewForm({ track, programSlug, onLiveChange }: Props) {
       </div>
 
       <div className="panel-form p-4 sm:p-5">
+        <p className={`${microLabel} mb-3`}>Settings</p>
         <label className="flex cursor-pointer items-start gap-3">
           <input
             type="checkbox"
@@ -189,6 +193,7 @@ export function TrackOverviewForm({ track, programSlug, onLiveChange }: Props) {
             </span>
           </span>
         </label>
+        {settingsExtra}
       </div>
 
       {weekSummaries.length > 0 && (

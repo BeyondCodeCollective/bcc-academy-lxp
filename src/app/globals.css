@@ -247,6 +247,71 @@ html {
   }
 }
 
+/* Icon rail: a sidebar holding one or two items (nav.tsx sets data-rail) is
+   ~56px wide on its own, no user toggle needed. #dashboard-main follows via
+   :has() so the width is right in server HTML, with no post-hydration jump.
+   The caret expands it to the full sidebar for the session. */
+.rail-tip-host {
+  position: relative;
+}
+.rail-tip {
+  pointer-events: none;
+  position: absolute;
+  left: calc(100% + 0.5rem);
+  top: 50%;
+  z-index: 60;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  border-radius: 0.375rem;
+  background: var(--ink);
+  padding: 0.25rem 0.5rem;
+  font-size: var(--text-micro);
+  color: #fff;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease;
+}
+.rail-tip-host:hover .rail-tip,
+.rail-tip-host:focus-visible .rail-tip {
+  opacity: 1;
+  visibility: visible;
+}
+@media (min-width: 768px) {
+  html .js-sidebar[data-rail="true"] {
+    width: 3.5rem;
+  }
+  html:has(.js-sidebar[data-rail="true"]) #dashboard-main {
+    padding-left: 3.5rem;
+  }
+  html[data-nav-rail-open="true"] .js-sidebar[data-rail="true"] {
+    width: 15rem;
+  }
+  html[data-nav-rail-open="true"] .js-sidebar[data-rail="true"] .nav-collapsible {
+    pointer-events: auto;
+    opacity: 1;
+    visibility: visible;
+    width: auto;
+    overflow: visible;
+    white-space: normal;
+  }
+  html[data-nav-rail-open="true"] .js-sidebar[data-rail="true"] .nav-item {
+    justify-content: flex-start;
+    padding-left: 10px;
+    padding-right: 0.75rem;
+  }
+  html[data-nav-rail-open="true"] .js-sidebar[data-rail="true"] .nav-brandrow {
+    justify-content: space-between;
+    padding-right: 0.25rem;
+  }
+  html:not([data-nav-rail-open="true"]) .js-sidebar[data-rail="true"] .rail-full,
+  html[data-nav-rail-open="true"] .js-sidebar[data-rail="true"] .rail-body {
+    display: none;
+  }
+  html[data-nav-rail-open="true"]:has(.js-sidebar[data-rail="true"]) #dashboard-main {
+    padding-left: 15rem;
+  }
+}
+
 .scrollbar-hide {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -258,7 +323,7 @@ html {
 @theme inline {
   /* Fourth type step, below DESIGN.md's 12px caption. The admin had 169
      arbitrary `text-[Npx]` sizes across 9 different values (9, 10, 11, 12, 13,
-     14, 15, 17px); `text-[11px]` alone appeared 78 times, which is a token
+     14, 15, 17px); `text-micro` alone appeared 78 times, which is a token
      asking to be named. One step, documented in DESIGN.md, replaces the 9/10/11
      px spread — nothing in the product goes below 11px now. */
   --text-micro: 0.6875rem; /* 11px */

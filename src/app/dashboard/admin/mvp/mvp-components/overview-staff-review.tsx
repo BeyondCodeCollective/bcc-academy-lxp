@@ -9,47 +9,48 @@ const reasonLabels: Record<MvpAttentionReason, string> = {
   behind_expected_progress: "below the configured progress threshold after its deadline",
 };
 
+const summaryClass = "flex min-h-11 cursor-pointer items-center justify-between gap-3 py-2 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
+// Two quiet, collapsed notes: learner check-in flags, and one data-quality
+// count. Detail lives behind the summary so it never pushes the table down.
 export function OverviewStaffReview({ data, kpiDataReview }: { data: MvpDashboardData["staffReview"]; kpiDataReview?: MvpDashboardData["kpiDataReview"] }) {
   const courses = data?.flaggedCourses ?? [];
   const programCount = new Set(courses.map(course => course.programId)).size;
+  // Group identical gaps so fifteen courses read as two lines, not fifteen cards.
+  const gaps = new Map<string, string[]>();
+  for (const course of kpiDataReview?.courses ?? []) {
+    const name = [course.programName, course.courseName ?? course.courseSlug].filter(Boolean).join(" · ");
+    for (const reason of course.reasons) gaps.set(reason.message, [...(gaps.get(reason.message) ?? []), name]);
+  }
 
-  return <section className="panel min-w-0 p-5 sm:p-6" aria-label="Requires staff review">
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
-        <h2 className="text-xl font-semibold text-ink">Requires staff review</h2>
-        {data && <p className="mt-2 text-sm text-ink-soft">
-          {programCount} {programCount === 1 ? "program" : "programs"} · {courses.length} flagged {courses.length === 1 ? "course" : "courses"}
-        </p>}
-      </div>
-      {courses.length > 0 && <span className="rounded-md bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Attention</span>}
-    </header>
-    {courses.length > 0 ? <ul className="mt-5 space-y-3">
-      {courses.map(course => <li key={course.id} className="min-w-0 break-words rounded-lg border border-rule border-l-4 border-l-amber-500 bg-white p-4">
-        <h3 className="text-sm font-semibold text-[#1448CC]">{course.programName}</h3>
-        <p className="mt-1 text-xs text-ink-soft">{[course.cohortName, course.courseName ?? course.courseSlug].filter(Boolean).join(" · ")}</p>
-        <p className="mt-3 text-sm font-medium text-ink">{course.verifiedLearnerCount} {course.verifiedLearnerCount === 1 ? "learner" : "learners"} flagged</p>
-        <ul className="mt-2 space-y-2 text-sm text-ink">
-          {course.reasons.map(item => <li key={item.reason}>
-            {item.learnerCount} {item.learnerCount === 1 ? "learner" : "learners"} {reasonLabels[item.reason]}.
+  return <section className="divide-y divide-rule rounded-lg border border-rule bg-white px-4" aria-label="Notes for staff">
+    <details>
+      <summary className={summaryClass}>
+        <span>{data ? courses.length ? `${courses.length} flagged ${courses.length === 1 ? "course" : "courses"} across ${programCount} ${programCount === 1 ? "program" : "programs"} need a learner check-in` : "No verified learner check-in flags" : "Learner check-in review unavailable"}</span>
+        {courses.length > 0 && <span className="text-xs text-ink-soft">Show</span>}
+      </summary>
+      {courses.length > 0 && <ul className="space-y-3 pb-4 text-sm">
+        {courses.map(course => <li key={course.id} className="min-w-0 break-words">
+          <p className="font-medium text-ink">{course.programName} · {[course.cohortName, course.courseName ?? course.courseSlug].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1 text-ink-soft">{course.reasons.map(item => `${item.learnerCount} ${item.learnerCount === 1 ? "learner" : "learners"} ${reasonLabels[item.reason]}`).join("; ")}.{!course.evaluationComplete && " Evaluation incomplete."}</p>
+        </li>)}
+      </ul>}
+      {data && data.incompleteCourseCount > 0 && <p className="pb-4 text-xs text-ink-soft">Evaluation incomplete for {data.incompleteCourseCount} {data.incompleteCourseCount === 1 ? "course" : "courses"}.</p>}
+    </details>
+    {kpiDataReview && <details>
+      <summary className={summaryClass}>
+        <span>{kpiDataReview.courseCount === 0 ? "No data-quality gaps in this selection" : `${kpiDataReview.courseCount} ${kpiDataReview.courseCount === 1 ? "course has" : "courses have"} data gaps, so some totals are partial`}</span>
+        {kpiDataReview.courseCount > 0 && <span className="text-xs text-ink-soft">Show</span>}
+      </summary>
+      {kpiDataReview.courseCount > 0 && <div className="space-y-3 pb-4 text-sm">
+        <p className="text-xs text-ink-soft">Calculation or evidence gaps, separate from learner check-in flags. Ongoing courses may be awaiting completion rather than needing a correction.</p>
+        <ul className="space-y-3">
+          {[...gaps].map(([message, names]) => <li key={message} className="break-words">
+            <p className="text-ink">{message} <span className="text-ink-soft">({names.length})</span></p>
+            <p className="mt-1 text-xs text-ink-soft">{names.join(", ")}</p>
           </li>)}
         </ul>
-        {!course.evaluationComplete && <span className="mt-3 inline-block rounded bg-black/5 px-2 py-1 text-xs text-ink-soft">Evaluation incomplete</span>}
-      </li>)}
-    </ul> : <p className="mt-5 text-sm text-ink-soft">{data ? "No verified flags in this selection." : "Staff review unavailable."}</p>}
-    {data && data.incompleteCourseCount > 0 && <p className="mt-4 border-t border-rule pt-4 text-xs text-ink-soft">
-      Evaluation incomplete for {data.incompleteCourseCount} {data.incompleteCourseCount === 1 ? "course" : "courses"}.
-    </p>}
-    {kpiDataReview && <section className="mt-5 border-t border-rule pt-4" aria-label="KPI data review">
-      <h3 className="text-base font-semibold text-ink">KPI data review</h3>
-      <p className="mt-2 text-sm text-ink-soft">{kpiDataReview.courseCount} {kpiDataReview.courseCount === 1 ? "course needs" : "courses need"} data review.</p>
-      <p className="mt-2 text-xs text-ink-soft">These are calculation or evidence gaps, separate from learner check-in flags. Ongoing courses may be awaiting completion rather than requiring a data correction. Results from evaluable courses still contribute to the KPIs.</p>
-      {kpiDataReview.courses.length ? <ul className="mt-3 space-y-3">
-        {kpiDataReview.courses.map(course => <li key={course.id} className="break-words rounded-lg border border-amber-200 bg-amber-50 p-3">
-          <h4 className="text-sm font-semibold text-ink">{course.programName} · {course.courseName ?? course.courseSlug ?? "Course not specified"}</h4>
-          {course.cohortName && <p className="mt-1 text-xs text-ink-soft">{course.cohortName}</p>}
-          <ul className="mt-2 list-disc space-y-2 pl-4 text-sm text-ink">{course.reasons.map((reason, index) => <li key={`${reason.metric}:${index}`}>{reason.message}</li>)}</ul>
-        </li>)}
-      </ul> : <p className="mt-3 text-sm text-ink-soft">No KPI data gaps in this selection.</p>}
-    </section>}
+      </div>}
+    </details>}
   </section>;
 }

@@ -20,7 +20,7 @@ export default function AdminError({
   return (
     <div className="flex flex-1 items-center justify-center px-4 py-16">
       <div className="mx-auto max-w-md text-center">
-        <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-ink-faint mb-4">
+        <p className="text-micro font-mono uppercase tracking-[0.18em] text-ink-faint mb-4">
           Something went wrong
         </p>
         <h1 className="text-2xl font-bold text-ink mb-3">This admin page hit a snag</h1>
@@ -38,6 +38,7 @@ export default function AdminError({
           >
             Try again
           </button>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
           <a
             href="/dashboard/admin"
             className="inline-flex items-center gap-2 rounded-lg border border-rule px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-paper-tint"

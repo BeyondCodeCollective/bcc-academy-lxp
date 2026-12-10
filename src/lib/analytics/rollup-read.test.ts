@@ -1,0 +1,48 @@
+import { describe, it, expect, vi } from "vitest";
+import { readCourseRollup, readProgramRollup, rollupOrLive } from "./rollup-read";
+
+function fake(rows: Record<string, unknown>[] | null, error: unknown = null) {
+  const calls: [string, string][] = [];
+  const q: Record<string, unknown> = {};
+  q.eq = (c: string, v: string) => { calls.push([c, v]); return q; };
+  q.order = () => q;
+  q.limit = () => Promise.resolve({ data: rows, error });
+  const client = { from: () => ({ select: () => q }) };
+  return { client: client as never, calls };
+}
+
+describe("rollup-read", () => {
+  it("returns the latest course row with its date, scoped by program and course", async () => {
+    const { client, calls } = fake([{ snapshot_date: "2026-12-06", enrolled: 12, active_7d: "5", completions_total: 2 }]);
+    const r = await readCourseRollup(client, "p1", "a");
+    expect(r).toEqual({
+      asOf: "2026-12-06",
+      row: { enrolled: 12, active_1d: 0, active_7d: 5, checkins_prev_day: 0, submissions_prev_day: 0, completions_total: 2 },
+    });
+    expect(calls).toEqual([["program_id", "p1"], ["track_slug", "a"]]);
+  });
+
+  it("maps total_accounts to enrolled on program rows", async () => {
+    const { client } = fake([{ snapshot_date: "2026-12-06", total_accounts: 40, video_views_total: 9 }]);
+    const r = await readProgramRollup(client, "p1");
+    expect(r?.row.enrolled).toBe(40);
+    expect(r?.row.video_views_total).toBe(9);
+  });
+
+  it("is null when the table is empty or errors", async () => {
+    expect(await readCourseRollup(fake([]).client, "p", "a")).toBeNull();
+    expect(await readProgramRollup(fake(null, new Error("x")).client, "p")).toBeNull();
+  });
+
+  it("rollupOrLive uses the rollup and skips the live query when a row exists", async () => {
+    const live = vi.fn(async () => 1);
+    const out = await rollupOrLive(async () => ({ asOf: "2026-12-06", row: 7 }), live);
+    expect(out).toEqual({ value: 7, asOf: "2026-12-06" });
+    expect(live).not.toHaveBeenCalled();
+  });
+
+  it("rollupOrLive falls back to live when there is no row or the read throws", async () => {
+    expect(await rollupOrLive(async () => null, async () => 3)).toEqual({ value: 3, asOf: null });
+    expect(await rollupOrLive(async () => { throw new Error("rls"); }, async () => 4)).toEqual({ value: 4, asOf: null });
+  });
+});

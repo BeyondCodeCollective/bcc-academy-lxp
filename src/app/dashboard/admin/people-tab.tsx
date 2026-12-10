@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { bulkAssignTrack } from "./actions";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { bulkAssignTrack, matchingLearnerIds } from "./actions";
+import type { PeopleView } from "@/lib/people-search";
 import type { StudentTrackRow, InstructorTrackRow } from "./actions";
 import { Users, CaretDown as ChevronDown, Check, UserCheck, Trash as Trash2, UserPlus, Plus, CircleNotch as Loader2 } from "@phosphor-icons/react";
 import { Avatar } from "@/components/avatar";
-import { BackLink, buttonClass, fieldInput } from "@/components/ui";
+import { buttonClass, fieldInput } from "@/components/ui";
 import { PendingPeopleSection, StatusPill } from "./pending-people";
 import type { PendingPerson } from "@/lib/people-hub";
 import { AddPeoplePanel } from "./add-people-panel";
@@ -39,6 +40,7 @@ export function PeopleTab({
   viewSwitcher,
   pendingPeople = [],
   assignableRoles = [],
+  serverView = null,
 }: {
   students: StudentRow[];
   cohorts: CohortRow[];
@@ -67,11 +69,14 @@ export function PeopleTab({
   embedded?: boolean;
   viewSwitcher?: React.ReactNode;
   pendingPeople?: PendingPerson[];
+  /** Present on the cross-track People tab: search, filters and counts run on the server. */
+  serverView?: PeopleView | null;
 }) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState(embedded && !staffCohort ? "student" : "all");
+  const sv = serverView;
+  const [searchQuery, setSearchQuery] = useState(sv?.query.q ?? "");
+  const [roleFilter, setRoleFilter] = useState<string>(sv?.query.role ?? (embedded && !staffCohort ? "student" : "all"));
   const isRosterLearner = (s: { role?: string | null }) => !!staffCohort || s.role === "student";
-  const [trackFilter, setTrackFilter] = useState(initialTrackFilter ?? "all");
+  const [trackFilter, setTrackFilter] = useState(sv?.query.track ?? initialTrackFilter ?? "all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -82,8 +87,36 @@ export function PeopleTab({
   // Inline "New group" form — student row edit panel
 
   const router = useRouter();
+  const pathname = usePathname();
+  const [navPending, startNav] = useTransition();
+  const [selectingAll, setSelectingAll] = useState(false);
+  const [bulkNote, setBulkNote] = useState<string | null>(null);
 
-  const filtered = students.filter((s) => {
+  // Search-first: the server holds the roster. Typing (debounced), the role
+  // filter and the course filter all become URL params, and the page re-renders
+  // with one capped page of matches. Local state only mirrors what was typed so
+  // the input never fights the round trip.
+  function pushQuery(next: { q: string; role: string; track: string }) {
+    const params = new URLSearchParams({ tab: "students" });
+    if (next.q.trim()) params.set("q", next.q.trim());
+    if (next.role !== "all") params.set("role", next.role);
+    if (next.track !== "all") params.set("track", next.track);
+    startNav(() => router.replace(`${pathname}?${params.toString()}`, { scroll: false }));
+  }
+  const lastPushedQ = useRef(sv?.query.q ?? "");
+  useEffect(() => {
+    if (!sv || searchQuery.trim() === lastPushedQ.current) return;
+    const t = setTimeout(() => {
+      lastPushedQ.current = searchQuery.trim();
+      pushQuery({ q: searchQuery, role: roleFilter, track: trackFilter });
+    }, 300);
+    return () => clearTimeout(t);
+    // pushQuery only reads the three values listed here.
+  }, [searchQuery]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // With a server view the rows are already the matches; the client-side
+  // filter below only serves the per-course (embedded) roster.
+  const filtered = sv ? students : students.filter((s) => {
     const matchesSearch =
       !searchQuery ||
       `${s.first_name ?? ""} ${s.last_name ?? ""} ${s.email ?? ""}`
@@ -100,7 +133,7 @@ export function PeopleTab({
   // as the roster, or picking a cohort still shows everyone's pending rows mixed
   // together. Pending people have no account yet, so role only gates them by
   // "student" vs a specific staff role.
-  const filteredPending = pendingPeople.filter((p) => {
+  const filteredPending = sv ? pendingPeople : pendingPeople.filter((p) => {
     const matchesSearch =
       !searchQuery ||
       `${p.firstName} ${p.lastName} ${p.email}`.toLowerCase().includes(searchQuery.toLowerCase());
@@ -125,6 +158,27 @@ export function PeopleTab({
     return rows.filter((e) => e.student_id === studentId).length;
   }
 
+  // Bulk assign no longer depends on the roster being in the browser: pick
+  // rows from the results, or resolve the current text/course filter to every
+  // matching learner on the server.
+  async function selectAllMatching() {
+    setSelectingAll(true);
+    setBulkNote(null);
+    try {
+      const r = await matchingLearnerIds(programSlug, { q: searchQuery, track: trackFilter });
+      setBulkSelected((prev) => new Set([...prev, ...r.ids]));
+      setBulkNote(
+        r.truncated
+          ? `Selected the first ${r.cap} matching learners. Narrow the search to reach the rest.`
+          : `Selected ${r.ids.length} matching ${r.ids.length === 1 ? "learner" : "learners"}.`,
+      );
+    } catch (e) {
+      console.error("Select all matching failed:", e);
+      setBulkNote("Could not load the matching learners. Try again.");
+    }
+    setSelectingAll(false);
+  }
+
   async function handleBulkAssign() {
     if (bulkSelected.size === 0 || !bulkTrack) return;
     setBulkSaving(true);
@@ -141,9 +195,6 @@ export function PeopleTab({
 
   return (
     <div className="space-y-6">
-      {!embedded && (
-        <BackLink href="/dashboard/admin" label="Admin" />
-      )}
       {/* Header */}
       {(!embedded || isManager) && (
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -168,6 +219,17 @@ export function PeopleTab({
                   </select>
                   <ChevronDown size={12} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-ink-faint" />
                 </div>
+                {sv && (
+                  <button
+                    type="button"
+                    onClick={selectAllMatching}
+                    disabled={selectingAll}
+                    className={buttonClass("secondary", "sm")}
+                  >
+                    {selectingAll ? <Loader2 size={12} className="animate-spin" /> : <Users size={12} />}
+                    Select all matching
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleBulkAssign}
@@ -179,7 +241,7 @@ export function PeopleTab({
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setShowBulkAssign(false); setBulkSelected(new Set()); }}
+                  onClick={() => { setShowBulkAssign(false); setBulkSelected(new Set()); setBulkNote(null); }}
                   className={buttonClass("secondary", "sm")}
                 >
                   Cancel
@@ -230,6 +292,7 @@ export function PeopleTab({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by name or email…"
+            aria-label="Search people by name or email"
             className={`${fieldInput} flex-1 min-w-[200px]`}
           />
         )}
@@ -237,7 +300,10 @@ export function PeopleTab({
           <div className="relative">
             <select
               value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
+              onChange={(e) => {
+                setRoleFilter(e.target.value);
+                if (sv) pushQuery({ q: searchQuery, role: e.target.value, track: trackFilter });
+              }}
               className="appearance-none border border-rule bg-neutral-50 pl-3 pr-7 py-2 text-sm text-ink focus:border-ink-faint"
             >
               <option value="all">All roles</option>
@@ -252,7 +318,10 @@ export function PeopleTab({
           <div className="relative min-w-0">
             <select
               value={trackFilter}
-              onChange={(e) => setTrackFilter(e.target.value)}
+              onChange={(e) => {
+                setTrackFilter(e.target.value);
+                if (sv) pushQuery({ q: searchQuery, role: roleFilter, track: e.target.value });
+              }}
               className="max-w-[14rem] sm:max-w-none appearance-none border border-rule bg-neutral-50 pl-3 pr-7 py-2 text-sm text-ink focus:border-ink-faint"
             >
               <option value="all">All tracks</option>
@@ -270,17 +339,27 @@ export function PeopleTab({
          the program-wide header count, "N shown", and the Pending section's
          own count, which each measured a different population. */}
       {(() => {
-        const joined = filtered.filter((s) => isRosterLearner(s)).length;
-        const staff = filtered.length - joined;
-        const invited = filteredPending.filter((p) => p.inviteSent).length;
-        const allowlisted = filteredPending.length - invited;
+        // Server view: counts come from count queries over EVERYONE matching,
+        // not from the rows on screen.
+        const joined = sv ? sv.counts.joined : filtered.filter((s) => isRosterLearner(s)).length;
+        const staff = sv ? sv.counts.staff : filtered.length - joined;
+        const invited = sv ? sv.counts.invited : filteredPending.filter((p) => p.inviteSent).length;
+        const allowlisted = sv ? sv.counts.allowlisted : filteredPending.length - (invited);
         const parts = [
           `${joined} joined`,
           ...(invited > 0 ? [`${invited} invited`] : []),
           ...(allowlisted > 0 ? [`${allowlisted} allowlisted, not yet invited`] : []),
           ...(staff > 0 ? [`${staff} staff`] : []),
         ];
-        return <p className="text-sm text-ink-soft">{parts.join(" · ")}</p>;
+        return (
+          <p className="text-sm text-ink-soft" aria-live="polite">
+            {parts.join(" · ")}
+            {navPending && <span className="ml-2 text-ink-faint">Searching…</span>}
+            {bulkSelected.size > 0 && showBulkAssign && (
+              <span className="ml-2 text-ink">{bulkSelected.size} selected</span>
+            )}
+          </p>
+        );
       })()}
 
       {/* Roster — ONE list: account holders first, then pending people
@@ -628,6 +707,27 @@ export function PeopleTab({
           />
         )}
       </div>
+
+      {sv && (
+        <div className="space-y-1 text-sm text-ink-soft" aria-live="polite">
+          {sv.mode === "default" ? (
+            <p>
+              Showing staff and the {sv.recentCap} most recently active learners, {sv.shown} of {sv.total}{" "}
+              {sv.total === 1 ? "person" : "people"}. Search to find anyone else.
+            </p>
+          ) : sv.shown < sv.total ? (
+            <p>
+              Showing {sv.shown} of {sv.total} people. Refine your search to narrow the list.
+            </p>
+          ) : null}
+          {isManager && sv.pendingShown < sv.pendingTotal && (
+            <p>
+              Showing {sv.pendingShown} of {sv.pendingTotal} pending people. Refine your search to narrow the list.
+            </p>
+          )}
+          {bulkNote && showBulkAssign && <p className="text-ink">{bulkNote}</p>}
+        </div>
+      )}
     </div>
   );
 }

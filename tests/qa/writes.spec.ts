@@ -143,6 +143,7 @@ test.describe("phase A: create", () => {
   test("4.1 + 4.2 three parents race for the seats @A", async ({ browser }) => {
     const id = await eventId();
     const { data: ev } = await admin().from("events").select("capacity").eq("id", id).single();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely typed test fixture
     const seats = (ev as any)?.capacity as number | null;
     test.skip(!seats || seats >= 3, "needs an event with capacity below 3 to prove the waitlist");
     const ctxs = await Promise.all([1, 2, 3].map(() => phoneCtx(browser)));
@@ -163,7 +164,9 @@ test.describe("phase A: create", () => {
     await Promise.all(pages.map((p) => p.waitForLoadState("networkidle")));
     await pages[0].waitForTimeout(3000);
     const { data } = await admin().from("event_attendees").select("status, event_registrations(parent_email)").eq("event_id", id);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely typed test fixture
     const mine = (data ?? []).filter((r: any) => /^youngfonz\+qa[123]@/i.test(r.event_registrations?.parent_email ?? ""));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely typed test fixture
     const waitlisted = mine.filter((r: any) => /wait/i.test(r.status)).length;
     expect(mine.length).toBe(3);
     expect(mine.length - waitlisted).toBe(seats);
@@ -247,7 +250,9 @@ test.describe("phase B: use the accounts phase A created", () => {
   test("4.4 QR self check-in: wrong email then right email @B", async ({ browser }) => {
     const id = await eventId();
     const { data } = await admin().from("event_attendees").select("status, event_registrations(parent_email)").eq("event_id", id);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely typed test fixture
     const seated = (data ?? []).find((r: any) => !/wait/i.test(r.status) && /^youngfonz\+qa/i.test(r.event_registrations?.parent_email ?? ""));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely typed test fixture
     const email = (seated as any)?.event_registrations?.parent_email as string | undefined;
     test.skip(!email, "no seated +qa attendee; run phase A first");
     const actx = await browser.newContext({ baseURL: BASE });
@@ -314,6 +319,7 @@ test("4.3 staff tap marks a +qa attendee attended, second tap undoes", async ({ 
   test.setTimeout(150_000);
   const id = await eventId();
   const { data } = await admin().from("event_attendees").select("id, first_name, event_registrations(parent_email)").eq("event_id", id);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely typed test fixture
   const target = (data ?? []).find((r: any) => /^youngfonz\+qa/i.test(r.event_registrations?.parent_email ?? "")) as any;
   test.skip(!target, "no +qa attendee on the event; run phase A first");
   const row = async () => (await admin().from("event_attendees").select("status, checked_in_at").eq("id", target.id).single()).data;

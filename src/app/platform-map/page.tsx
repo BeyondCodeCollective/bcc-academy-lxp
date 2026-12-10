@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
 import { canAccessAdminPanel } from "@/lib/roles";
@@ -64,7 +65,6 @@ const ZONES: Zone[] = [
       { name: "Course catalog", route: "/courses", href: "/dashboard/courses" },
       { name: "Pathway assessment + results", route: "/assessment", href: "/dashboard/assessment" },
       { name: "In-portal surveys", route: "/survey/[id]", href: "/dashboard/survey/comptia-security-pre" },
-      { name: "My analytics", route: "/insights", href: "/dashboard/insights" },
       { name: "Onboarding · guide · help", route: "/start · /guide", href: "/dashboard/start" },
       { name: "Resources · Settings", route: "/resources", href: "/dashboard/resources" },
     ],
@@ -86,17 +86,17 @@ const ZONES: Zone[] = [
     blurb: "Staff run every program from here — no engineers.",
     pages: [
       { name: "Admin home — courses, people, attendance", route: "/admin", href: "/dashboard/admin" },
-      { name: "Survey Insights + CSV/PDF", route: "/admin/insights", href: "/dashboard/admin/insights" },
+      { name: "Survey Insights + CSV/PDF", route: "/admin/insights", href: "/dashboard/admin?tab=insights" },
       { name: "Engagement funnel", route: "?tab=analytics", href: "/dashboard/admin?tab=analytics" },
       { name: "Eventbrite registrations", route: "/admin/registrations", href: "/dashboard/admin/registrations" },
-      { name: "Bulk one-click invites", route: "/admin/invites", href: "/dashboard/admin/invites" },
-      { name: "Manage Courses — live edits", route: "/admin/programs", href: "/dashboard/admin/programs" },
+      { name: "Bulk one-click invites", route: "/admin/invites", href: "/dashboard/admin?tab=students" },
+      { name: "Manage Courses — live edits", route: "/admin", href: "/dashboard/admin" },
       { name: "Organizations — create an org, no deploy", route: "/admin/organizations", href: "/dashboard/admin/organizations" },
       { name: "Staff & cross-program access grants", route: "/admin/staff", href: "/dashboard/admin/staff" },
       { name: "Landing-page builder", route: "/admin/landing", href: "/dashboard/admin/landing" },
       { name: "Certificates — issue & email", route: "Students → Certificates", href: "/dashboard/admin" },
-      { name: "Allowlist", route: "/admin/allowlist", href: "/dashboard/admin/allowlist" },
-      { name: "Survey manager + viewer", route: "/admin/surveys", href: "/dashboard/admin/surveys" },
+      { name: "Allowlist", route: "/admin/allowlist", href: "/dashboard/admin?tab=students" },
+      { name: "Survey manager + viewer", route: "/admin/surveys", href: "/dashboard/admin?tab=insights" },
       { name: "Assessment results", route: "/admin/assessments", href: "/dashboard/admin/assessments" },
       { name: "Feature toggles · Resources", route: "/admin/features", href: "/dashboard/admin/features" },
     ],
@@ -174,7 +174,7 @@ export default async function PlatformMapPage() {
               <h2 className="flex items-baseline justify-between gap-2 text-[17px] font-bold tracking-tight text-ink">
                 {zone.name}
                 <span
-                  className="text-[11px] font-normal text-ink-faint tabular-nums"
+                  className="text-micro font-normal text-ink-faint tabular-nums"
                   style={{ fontFamily: "var(--font-geist-mono)" }}
                 >
                   {zone.pages.length} {zone.name === "Platform services" ? "services" : "pages"}
@@ -189,7 +189,7 @@ export default async function PlatformMapPage() {
                     <>
                       <span className="min-w-0">{page.name}</span>
                       <span
-                        className="ml-auto max-w-[46%] overflow-hidden text-ellipsis whitespace-nowrap text-[11px] text-ink-faint"
+                        className="ml-auto max-w-[46%] overflow-hidden text-ellipsis whitespace-nowrap text-micro text-ink-faint"
                         style={{ fontFamily: "var(--font-geist-mono)" }}
                       >
                         {page.route}
@@ -226,8 +226,8 @@ export default async function PlatformMapPage() {
           style={{ fontFamily: "var(--font-geist-mono)" }}
         >
           <span>bccacademy.io · links open the live product in a new tab</span>
-          <a href="/platform-features" className="hover:text-ink-soft">↳ The feature set</a>
-          <a href="/platform-brief" className="hover:text-ink-soft">↳ The strategy brief</a>
+          <Link href="/platform-features" className="hover:text-ink-soft">↳ The feature set</Link>
+          <Link href="/platform-brief" className="hover:text-ink-soft">↳ The strategy brief</Link>
         </footer>
       </div>
     </div>

@@ -55,6 +55,7 @@ export function CourseAgenda({
   todayISO,
   focusDate,
   focusNote,
+  showAll = false,
 }: {
   rows: AgendaRow[];
   todayISO: string;
@@ -62,6 +63,8 @@ export function CourseAgenda({
   focusDate?: string | null;
   /** Small line under the focus row's title: "Up next · 6:30 PM ET". */
   focusNote?: string | null;
+  /** Skip the "earlier sessions" fold: self-paced weeks are never past. */
+  showAll?: boolean;
 }) {
   const sorted = [...rows].sort(
     (a, b) =>
@@ -73,7 +76,7 @@ export function CourseAgenda({
   // the reader scroll past twenty finished sessions to find the next one. The
   // list leads with what's ahead; the past is one click away, not gone.
   const firstUpcoming = sorted.findIndex((r) => r.date >= todayISO);
-  const pastCount = firstUpcoming === -1 ? sorted.length : firstUpcoming;
+  const pastCount = showAll ? 0 : firstUpcoming === -1 ? sorted.length : firstUpcoming;
   const [showPast, setShowPast] = useState(false);
   const visible = showPast || pastCount === 0 ? sorted : sorted.slice(pastCount);
 
@@ -163,7 +166,7 @@ export function CourseAgenda({
     // No border/background of its own: ScheduleTabs is the bordered object,
     // and nesting a panel inside a panel drew a box inside a box.
     <div>
-      {firstUpcoming === -1 && (
+      {firstUpcoming === -1 && !showAll && (
         <p className="px-1 pb-3 text-[13px] text-ink-soft">
           Nothing is scheduled yet. Dates appear here as soon as they&apos;re set.
         </p>
@@ -172,7 +175,7 @@ export function CourseAgenda({
         <button
           type="button"
           onClick={() => setShowPast((v) => !v)}
-          className="mb-1 px-1 text-[12px] font-semibold text-ink-faint transition-colors hover:text-ink"
+          className="mb-1 px-1 text-xs font-semibold text-ink-faint transition-colors hover:text-ink"
         >
           {showPast
             ? "Hide earlier sessions"

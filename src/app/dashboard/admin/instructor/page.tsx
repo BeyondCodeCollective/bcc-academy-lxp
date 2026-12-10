@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
 import { hasCapability } from "@/lib/roles";
@@ -33,7 +32,7 @@ export default async function InstructorQueuePage() {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
   const role = ctx.student?.role ?? "";
-  if (!isMasterEmail(ctx.userEmail) && !hasCapability(role, "facilitate_cohort")) redirect("/dashboard/admin");
+  if (!isMasterEmail(ctx.userEmail) && !hasCapability(role, "facilitate_cohort")) redirect("/dashboard/admin?notice=no-access");
 
   const svc = createServiceClient();
 
@@ -46,7 +45,6 @@ export default async function InstructorQueuePage() {
   if (tracks.length === 0) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 sm:px-5 py-8 space-y-6">
-        <Link href="/dashboard/admin/attendance-reviews" className="underline">Attendance reviews</Link>
         <PageHeader eyebrow="Instructor" title="AI tutor handoffs" subtitle="No course is in instructor mode yet." />
       </div>
     );
@@ -155,7 +153,6 @@ export default async function InstructorQueuePage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 sm:px-5 py-8 space-y-6">
-      <Link href="/dashboard/admin/attendance-reviews" className="underline">Attendance reviews</Link>
       <PageHeader
         eyebrow="Instructor"
         title="AI tutor handoffs"

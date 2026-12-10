@@ -72,7 +72,7 @@ export function SettingsForm({
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+        <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
           Email notifications
         </h2>
         <Panel className="px-4">
@@ -94,7 +94,7 @@ export function SettingsForm({
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+        <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
           Calendar subscription
         </h2>
         <Panel className="space-y-3 p-4">

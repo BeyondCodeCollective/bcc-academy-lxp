@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Field } from "@/components/ui";
 
 const html = (el: React.ReactElement) => renderToStaticMarkup(el);
+// eslint-disable-next-line react/no-children-prop -- test passes children as a prop on purpose
 const field = (label: string, child: React.ReactElement) => createElement(Field, { label, children: child });
 const attr = (markup: string, tag: string, name: string) =>
   new RegExp(`<${tag}[^>]*\\s${name}="([^"]*)"`).exec(markup)?.[1];

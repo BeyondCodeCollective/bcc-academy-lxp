@@ -41,7 +41,7 @@ export function ResourceLink({
     <>
       {name}
       {optional && (
-        <span className="ml-2 inline-block rounded-full border border-rule px-2 align-[1px] text-[11px] font-normal leading-[18px] text-ink-faint">
+        <span className="ml-2 inline-block rounded-full border border-rule px-2 align-[1px] text-micro font-normal leading-[18px] text-ink-faint">
           Optional
         </span>
       )}
@@ -50,7 +50,7 @@ export function ResourceLink({
   const lead = part ? (
     <span
       aria-hidden
-      className="grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.5px] border-ink text-[11px] font-semibold text-ink"
+      className="grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.5px] border-ink text-micro font-semibold text-ink"
     >
       {part}
     </span>

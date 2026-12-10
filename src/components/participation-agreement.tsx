@@ -151,7 +151,7 @@ export function ParticipationAgreementModal({
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-rule px-5 py-4 sm:px-7">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+            <p className="text-micro font-semibold uppercase tracking-[0.16em] text-primary">
               {cohort}
             </p>
             <h2 className="mt-0.5 text-lg font-bold text-ink">Participation Agreement</h2>
@@ -205,7 +205,7 @@ export function ParticipationAgreementModal({
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
                     <span>
                       <span className="block text-sm font-bold text-ink">{doc.title}</span>
-                      <span className="block text-[12px] leading-relaxed text-ink-soft">
+                      <span className="block text-xs leading-relaxed text-ink-soft">
                         {doc.lede}
                       </span>
                     </span>
@@ -213,7 +213,7 @@ export function ParticipationAgreementModal({
                   </summary>
                   <div className="space-y-2.5 border-t border-rule px-4 py-3">
                     {doc.paragraphs.map((para, i) => (
-                      <p key={i} className="text-[12px] leading-relaxed text-ink-soft">
+                      <p key={i} className="text-xs leading-relaxed text-ink-soft">
                         {para}
                       </p>
                     ))}
@@ -257,7 +257,7 @@ export function ParticipationAgreementModal({
           ))}
 
           <label className="mt-3 block">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+            <span className="text-micro font-semibold uppercase tracking-[0.14em] text-ink-faint">
               Full name (your signature)
             </span>
             <input

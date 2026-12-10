@@ -6,7 +6,8 @@ import { toSlug } from "@/lib/programs/slug";
 import { getEveryProgramConfig } from "@/lib/programs";
 import { humanizeSlug } from "@/lib/utils";
 import { embeddedProgramSlug } from "@/lib/landing-pages";
-import { listLibraryPhotos } from "@/lib/media-library";
+import { validateLandingSlug } from "@/lib/landing-slug";
+import { listLibraryPhotosPage, libraryThumbUrl, PICKER_PAGE_SIZE } from "@/lib/media-library";
 import type { ScheduleDay, LandingPartner, LandingSession, LandingSection } from "@/lib/landing-pages";
 import {
   requireManager,
@@ -89,8 +90,9 @@ export async function saveLandingPageAction(
   const actor = await requireLandingManager();
   const { svc } = actor;
 
-  const slug = toSlug(input.slug);
-  if (!slug) return { success: false, error: "A valid slug is required." };
+  const checked = validateLandingSlug(input.slug);
+  if (!checked.ok) return { success: false, error: checked.error };
+  const slug = checked.slug;
   if (!input.headline.trim()) return { success: false, error: "Headline is required." };
 
   // Boundary, before anything is written. The upsert is keyed on slug, so a
@@ -287,7 +289,7 @@ export async function saveLandingPageAction(
   // changes the moment a program is set or cleared.
   revalidatePath(`/bcc/${slug}`);
   if (wantedProgram) revalidatePath(`/${wantedProgram}/${slug}`);
-  if (course.created) revalidatePath("/dashboard/admin/programs");
+  if (course.created) revalidatePath("/dashboard/admin");
   return { success: true, slug, courseSlug: trackSlug, courseCreated: course.created };
 }
 
@@ -373,14 +375,26 @@ export async function deleteLandingPageAction(
   return { success: true };
 }
 
-export type LibraryPickerPhoto = { id: string; url: string; description: string | null; tags: string[] };
+export type LibraryPickerPhoto = { id: string; url: string; thumbUrl: string; description: string | null };
+export type LibraryPickerPage = { photos: LibraryPickerPhoto[]; page: number; pages: number; total: number };
 
-/** The media library, for the hero picker. Loaded when the picker opens, not
- *  with the page. The photos are public images in the `landing` bucket. */
-export async function listLibraryPhotosAction(): Promise<LibraryPickerPhoto[]> {
+/** One page of the media library for the inline picker (landing and course
+ *  editors). Loaded when the picker opens and on each "Show more" or search,
+ *  never with the page. Thumbnails only; the full URL is what gets saved. */
+export async function listLibraryPhotosAction(page = 1, query = ""): Promise<LibraryPickerPage> {
   const { svc } = await requireLandingManager();
-  const photos = await listLibraryPhotos(svc);
-  return photos.map(({ id, url, description, tags }) => ({ id, url, description, tags }));
+  const res = await listLibraryPhotosPage(svc, page, { query, pageSize: PICKER_PAGE_SIZE });
+  return {
+    photos: res.photos.map((p) => ({
+      id: p.id,
+      url: p.url,
+      thumbUrl: libraryThumbUrl(p.url),
+      description: p.description,
+    })),
+    page: res.page,
+    pages: res.pages,
+    total: res.total,
+  };
 }
 
 /**
@@ -426,4 +440,34 @@ export async function uploadLandingImageAction(
     return { success: false, error: "Upload failed. Please try again." };
   }
   return { success: true, url: svc.storage.from("landing").getPublicUrl(path).data.publicUrl };
+}
+
+/** Hide or restore a landing page. Archived pages stop rendering publicly and
+ *  drop out of the default admin list; nothing is deleted. */
+export async function setLandingArchivedAction(
+  slug: string,
+  archived: boolean,
+): Promise<{ success: boolean; error?: string }> {
+  const actor = await requireLandingManager();
+  const { svc } = actor;
+  const { data: existing } = await svc
+    .from("landing_pages")
+    .select("program_id, programs(slug)")
+    .eq("slug", slug)
+    .maybeSingle<{ program_id: string | null; programs: unknown }>();
+  if (!existing) return { success: false, error: "Landing page not found." };
+  assertLandingPageInActorProgram(actor, existing);
+  const { error } = await svc
+    .from("landing_pages")
+    .update({ archived_at: archived ? new Date().toISOString() : null })
+    .eq("slug", slug);
+  if (error) {
+    console.error("[setLandingArchivedAction] failed:", error);
+    return { success: false, error: archived ? "Failed to archive landing page." : "Failed to restore landing page." };
+  }
+  revalidatePath("/dashboard/admin/landing");
+  revalidatePath(`/bcc/${slug}`);
+  const programSlug = embeddedProgramSlug(existing.programs);
+  if (programSlug) revalidatePath(`/${programSlug}/${slug}`);
+  return { success: true };
 }

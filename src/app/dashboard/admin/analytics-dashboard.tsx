@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
 import type { EngagementAnalytics, EngagementLearner, EngagementTrends } from "./actions-analytics";
-import { getEngagementTrends } from "./actions-analytics";
+import { getEngagementTrends, getLearnerExportExtras, logLearnerReveal } from "./actions-analytics";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LearnerMaterials, WeekGrid } from "./week-grid";
 import { StatCard, type StatTrend } from "@/components/stats/stat-card";
@@ -113,6 +113,8 @@ export function AnalyticsDashboard({
   // scale), so an unfiltered wall is unusable. Match is case-insensitive across
   // both name and email.
   const [query, setQuery] = useState("");
+  // Names and emails stay collapsed until an admin asks; the reveal is logged.
+  const [revealed, setRevealed] = useState(false);
   // Track filter — "" = all tracks. A program-scoped export silently blends
   // every track together, so "export Security+ zips" came back partial with no
   // signal why. Scoping the table AND the CSV to one track fixes that at source.
@@ -236,6 +238,18 @@ export function AnalyticsDashboard({
           <h2 className={microLabel}>
             Per-learner activity ({isFiltered ? `${filtered.length} of ${learners.length}` : learners.length})
           </h2>
+          {!revealed ? (
+            <button
+              type="button"
+              onClick={() => {
+                setRevealed(true);
+                void logLearnerReveal(learners.length).catch(() => {});
+              }}
+              className={buttonClass("secondary", "sm")}
+            >
+              Show learners
+            </button>
+          ) : (
           <div className="flex flex-wrap items-center gap-2">
             {visibleCourses.length > 1 && (
               <select
@@ -259,14 +273,16 @@ export function AnalyticsDashboard({
             />
             <button
               type="button"
-              onClick={() => downloadEngagementCsv(filtered, data.programName, track, trackName, trackNames, hiddenSlugs)}
+              onClick={() => void downloadEngagementCsv(filtered, data.programName, track, trackName, trackNames, hiddenSlugs)}
               disabled={filtered.length === 0}
               className={buttonClass("secondary", "sm")}
             >
               Export CSV · {filtered.length}
             </button>
           </div>
+          )}
         </div>
+        {revealed && (
         <DataTable
           columns={[
             "Learner",
@@ -376,6 +392,7 @@ export function AnalyticsDashboard({
             </tr>
           )}
         </DataTable>
+        )}
         <p className="text-micro leading-relaxed text-ink-faint">
           &ldquo;Engaged&rdquo; = watched a video, attended a session, or submitted work.
           Logins-over-time, time-in-platform, and video&nbsp;% watched aren&rsquo;t tracked yet
@@ -419,7 +436,15 @@ function surveyTitle(type: string): string {
 
 // Client-side CSV of the (filtered) learner rows: lets staff hand off
 // engagement data without re-running the export scripts.
-function downloadEngagementCsv(learners: EngagementLearner[], programName: string, track: string, trackName: string | null, trackNames: Map<string, string>, hiddenSlugs: Set<string>) {
+async function downloadEngagementCsv(learners: EngagementLearner[], programName: string, track: string, trackName: string | null, trackNames: Map<string, string>, hiddenSlugs: Set<string>) {
+  // ZIP, state and birthday are not on the page; fetch them for this export only.
+  let extras: Awaited<ReturnType<typeof getLearnerExportExtras>>;
+  try {
+    extras = await getLearnerExportExtras(learners.map((l) => l.id));
+  } catch {
+    window.alert("Could not load ZIP, state and birthday, so the export was cancelled. Try again.");
+    return;
+  }
   const header = ["Name", "Email", "Courses", "ZIP", "State", "Birthday", "Age", "Signed up", "Last active", "Content opened", "Attended", "Submitted", "Surveys"];
   // Match the table: when a track is selected, export that track's counts, not
   // the learner's program-wide totals.
@@ -429,7 +454,7 @@ function downloadEngagementCsv(learners: EngagementLearner[], programName: strin
       .filter((slug) => !hiddenSlugs.has(slug))
       .map((slug) => trackNames.get(slug) ?? slug)
       .join("; ");
-    return [l.name, l.email, courses, l.zip, l.state, l.dateOfBirth, l.age, l.signedUp, l.lastActive, c.contentOpened, c.attended, c.submitted, l.surveys];
+    return [l.name, l.email, courses, extras[l.id]?.zip, extras[l.id]?.state, extras[l.id]?.date_of_birth, extras[l.id]?.age, l.signedUp, l.lastActive, c.contentOpened, c.attended, c.submitted, l.surveys];
   });
   // Name the file after the scope actually exported (program, or the selected
   // track) so a track-filtered download isn't mistaken for the whole program.

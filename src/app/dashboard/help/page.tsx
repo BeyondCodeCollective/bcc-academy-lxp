@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getProgram } from "@/lib/programs/server";
 import { resolveCurrentUser } from "@/lib/current-user";
 import { canAccessAdminPanel } from "@/lib/roles";
+import { helpCourseFacts } from "@/lib/programs/help-facts";
 import { getEnrolledTracks } from "@/lib/enrollment";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
@@ -60,13 +61,15 @@ export default async function HelpPage() {
   }
 
   const weeklyTracks = visibleTracks.filter((t) => t.type === "weekly");
-  const cohort = program.defaultCohort;
-  const startDate = formatCohortDate(cohort.startDate, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+  const courseFacts = helpCourseFacts(visibleTracks);
+  const startDate = courseFacts?.startDate
+    ? formatCohortDate(courseFacts.startDate, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : null;
 
   // Build instructor list from track configs — no hardcoded data.
   const instructorSet = new Map<string, { name: string; track: string }>();
@@ -88,12 +91,10 @@ export default async function HelpPage() {
     ...(weeklyTracks.length > 0
       ? [{ id: "rhythm", label: "Weekly rhythm" }]
       : []),
-    { id: "platform", label: "Using the platform" },
     ...(instructorList.length > 0
       ? [{ id: "instructors", label: "Instructors" }]
       : []),
     { id: "sessions", label: "Live sessions" },
-    { id: "expectations", label: "What we expect" },
     ...(isAdmin ? [{ id: "instructor-guide", label: "Instructor guide" }] : []),
   ];
 
@@ -105,7 +106,7 @@ export default async function HelpPage() {
           aria-label="On this page"
           className="hidden md:block md:sticky md:top-20 md:self-start"
         >
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint mb-4">
+          <p className="text-micro font-medium uppercase tracking-[0.18em] text-ink-faint mb-4">
             On this page
           </p>
           <ul className="space-y-2 border-l border-rule-soft">
@@ -124,7 +125,7 @@ export default async function HelpPage() {
 
         <div className="min-w-0">
           <header id="welcome" className="mb-12 md:mb-14 scroll-mt-24">
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint mb-3">
+            <p className="text-micro font-medium uppercase tracking-[0.18em] text-ink-faint mb-3">
               Help
             </p>
             <h1 className="text-4xl md:text-5xl font-semibold text-ink tracking-[-0.02em] leading-[0.95]">
@@ -140,8 +141,8 @@ export default async function HelpPage() {
             <Section id="cohort" eyebrow="Your program">
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
                 <Fact label="Program" value={program.name} />
-                <Fact label="Start date" value={startDate} />
-                <Fact label="Length" value={`${cohort.totalWeeks} weeks`} />
+                {startDate && <Fact label="Start date" value={startDate} />}
+                {courseFacts && <Fact label="Length" value={courseFacts.length} />}
                 <Fact
                   label="Your tracks"
                   value={visibleTracks.map((t) => t.shortName).join(", ") || "Not enrolled yet"}
@@ -179,26 +180,6 @@ export default async function HelpPage() {
               </Section>
             )}
 
-            <Section id="platform" eyebrow="Using the platform">
-              <ul className="border-y border-rule">
-                <PlatformRow
-                  title="Home"
-                  body="Your weekly view — current week, upcoming sessions, reflections, and any submissions due."
-                />
-                <PlatformRow
-                  title="Help"
-                  body="This page. Instructor contacts, session schedule, and how to get unstuck."
-                />
-                {isAdmin && (
-                  <PlatformRow
-                    title="Admin"
-                    body="Manage curriculum, students, attendance, surveys, and submissions."
-                    href="/dashboard/admin"
-                  />
-                )}
-              </ul>
-            </Section>
-
             {instructorList.length > 0 && (
               <Section id="instructors" eyebrow="Your instructors">
                 <ul className="border-y border-rule">
@@ -216,7 +197,7 @@ export default async function HelpPage() {
                         <p className="text-[15px] font-medium text-ink truncate">
                           {inst.name}
                         </p>
-                        <p className="text-[12px] text-ink-soft mt-0.5">
+                        <p className="text-xs text-ink-soft mt-0.5">
                           {inst.track}
                         </p>
                       </div>
@@ -244,24 +225,6 @@ export default async function HelpPage() {
                     <p className="text-[13px] tabular-nums text-ink-soft">
                       {t.sessionTimes.join(" · ")}
                     </p>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-
-            <Section id="expectations" eyebrow="What we expect from you">
-              <ul className="space-y-3 text-[15px] leading-[1.6] text-ink">
-                {[
-                  "Show up to live sessions — it's where most of the learning happens.",
-                  "Submit reflections each week, even if they're short. They tell us what's landing.",
-                  "Ask for help early. Message your instructor — don't get stuck silently.",
-                  "Be a good cohort-mate. Encouragement matters more than you'd think.",
-                ].map((line, i) => (
-                  <li key={i} className="flex gap-3">
-                    <span className="text-ink-faint tabular-nums">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span>{line}</span>
                   </li>
                 ))}
               </ul>
@@ -340,7 +303,7 @@ function Section({
 }) {
   return (
     <section id={id} className="scroll-mt-24">
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint mb-4">
+      <p className="text-micro font-medium uppercase tracking-[0.18em] text-ink-faint mb-4">
         {eyebrow}
       </p>
       {children}
@@ -351,32 +314,9 @@ function Section({
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[12px] text-ink-faint">{label}</dt>
+      <dt className="text-xs text-ink-faint">{label}</dt>
       <dd className="text-[15px] font-medium text-ink mt-1">{value}</dd>
     </div>
-  );
-}
-
-function PlatformRow({
-  title,
-  body,
-  href,
-}: {
-  title: string;
-  body: string;
-  href?: string;
-}) {
-  const Tag = href ? "a" : "div";
-  return (
-    <li className="border-b border-rule-soft last:border-0">
-      <Tag
-        {...(href ? { href } : {})}
-        className="block px-1 py-4 hover:bg-paper-tint-soft transition-colors"
-      >
-        <p className="text-[15px] font-medium text-ink">{title}</p>
-        <p className="text-[13px] text-ink-soft mt-1">{body}</p>
-      </Tag>
-    </li>
   );
 }
 
@@ -399,7 +339,7 @@ function Steps({ items }: { items: React.ReactNode[] }) {
   return (
     <ol className="space-y-2">
       {items.map((item, i) => (
-        <li key={i} className="flex gap-3 text-[14px] leading-[1.55] text-ink-soft">
+        <li key={i} className="flex gap-3 text-sm leading-[1.55] text-ink-soft">
           <span className="text-ink-faint tabular-nums shrink-0">
             {String(i + 1).padStart(2, "0")}
           </span>

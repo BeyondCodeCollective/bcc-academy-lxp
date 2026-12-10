@@ -3,12 +3,15 @@
 import { after } from "next/server";
 
 import { revalidatePath } from "next/cache";
-import { requireManager, assertStudentInActorProgram, resolveProgramForActor } from "./actions-shared";
+import { requireManager, requireAdmin, assertStudentInActorProgram, resolveProgramForActor, allowedProgramIdsForActor, allowedTrackSlugsForActor, logAdminAccess } from "./actions-shared";
+import { loadAttendanceRoster, type AttendanceRosterPage } from "@/lib/attendance-roster";
+import { getStaffCohortSlugs } from "@/lib/programs/staff-cohort";
+import { loadAttendanceExportExtras, type ExportExtras } from "@/lib/admin/attendance-export";
 import { allowedProgramIds } from "@/lib/auth/program-access";
 import { getHomeProgramForTrack } from "@/lib/programs";
 import { assignableRoles, canAssignRole, canSwitchPrograms } from "@/lib/roles";
 import { isMasterEmail } from "@/lib/auth/admins";
-import { subscribeToNewsletter } from "@/lib/mailchimp";
+import { enqueueContactSync } from "@/lib/contact-sync";
 
 // Whether the acting user is a master (the only tier that may grant super_admin).
 // requireManager doesn't return the email, so resolve it once here.
@@ -200,7 +203,7 @@ export async function addStudentAction(data: {
 
   // Auto-subscribe staff-enrolled students to the Mailchimp newsletter. The
   // program allowlist (Catalyst / Beyond Code Centers / Forte) is enforced
-  // inside subscribeToNewsletter, so we just resolve the calling admin's slug.
+  // inside the mailchimp destination, so we just resolve the calling admin's slug.
   if (data.role === "student") {
     const { data: prog } = await svc
       .from("programs")
@@ -208,7 +211,7 @@ export async function addStudentAction(data: {
       .eq("id", programId)
       .maybeSingle();
     if (prog?.slug) {
-      after(() => subscribeToNewsletter({
+      after(() => enqueueContactSync({
         email: data.email,
         firstName: data.first_name,
         lastName: data.last_name,
@@ -289,4 +292,38 @@ export async function createCohortAction(data: {
 
   revalidatePath("/dashboard/admin");
   return { success: true, cohort: cohort! };
+}
+
+// Demographic columns for the attendance CSV, fetched on click so they never
+// ride along with the page. Same audit trail as other exports.
+export async function getAttendanceExportExtras(
+  studentIds: string[],
+): Promise<Record<string, ExportExtras>> {
+  const actor = await requireAdmin();
+  const extras = await loadAttendanceExportExtras(actor.svc, studentIds, allowedProgramIdsForActor(actor));
+  logAdminAccess(actor.svc, {
+    actorUserId: actor.userId,
+    programId: actor.programId ?? null,
+    action: "export",
+    resource: "attendance_csv_demographics",
+    rowCount: Object.keys(extras).length,
+  });
+  return extras;
+}
+
+// One page of an enrolled course's learners (names, emails) for the Attendance
+// grid. Same course boundary as Student work: instructors and scoped admins
+// only reach the courses they may manage. Read-only, so nothing to revalidate.
+export async function listAttendanceRoster(
+  programSlug: string,
+  track: string,
+  opts: { q?: string; offset?: number } = {},
+): Promise<AttendanceRosterPage> {
+  const actor = await requireAdmin();
+  const { svc } = actor;
+  await resolveProgramForActor(actor, svc, programSlug);
+  const allowed = await allowedTrackSlugsForActor(actor, svc);
+  if (allowed && !allowed.has(track)) return { rows: [], total: 0 };
+  const staffCohort = (await getStaffCohortSlugs(svc)).has(track);
+  return loadAttendanceRoster(svc, { track, staffCohort, q: opts.q, offset: opts.offset });
 }

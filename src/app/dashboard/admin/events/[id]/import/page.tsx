@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
-import { canManageStudents, canManageRoles } from "@/lib/roles";
+import { canManageStudents } from "@/lib/roles";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireManager, allowedProgramIdsForActor } from "@/app/dashboard/admin/actions-shared";
 import { PageHeader } from "@/components/page-header";
@@ -15,7 +15,7 @@ const UUID_RE = /^[0-9a-f-]{36}$/i;
 export default async function ImportRegistrationsPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
@@ -34,7 +34,7 @@ export default async function ImportRegistrationsPage({ params }: { params: Prom
         title="Import registrations"
         subtitle={event.title}
         noWrap
-        actions={<ManageMenu isMaster={canManageRoles(ctx.userEmail)} />}
+        actions={<ManageMenu />}
       />
       <p className="text-sm text-ink-soft">
         Paste a Hivebrite registration export or this platform&apos;s roster CSV. One attendee per row; rows with the

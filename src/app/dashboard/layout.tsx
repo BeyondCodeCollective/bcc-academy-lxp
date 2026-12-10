@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense, cache } from "react";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
@@ -243,19 +244,19 @@ export default async function DashboardLayout({
           )}
           {children}
           {!isSurveyPage && !isImmersive && (
-            // pb-20 on phones: the staff "Preview as student" pill floats
-            // fixed bottom-right and sat directly on top of Privacy/Terms at
-            // phone widths. Desktop has room; mobile gets a spacer.
+            // pb-40 on phones: the staff "Preview as student" pill and the tutor
+            // bubble both float fixed bottom-right and stack over Privacy/Terms
+            // at phone widths. Desktop has room; mobile gets a spacer.
             <footer className="border-t border-rule px-6 py-6 pb-20 text-xs text-ink-soft sm:pb-6">
               <div className="flex flex-col items-center gap-1 sm:flex-row sm:justify-between">
                 <p>© 2026 Beyond Code Collective</p>
                 <nav className="flex items-center gap-4">
-                  <a href="/privacy" className="hover:text-ink">
+                  <Link href="/privacy" className="hover:text-ink">
                     Privacy
-                  </a>
-                  <a href="/terms" className="hover:text-ink">
+                  </Link>
+                  <Link href="/terms" className="hover:text-ink">
                     Terms
-                  </a>
+                  </Link>
                 </nav>
               </div>
             </footer>

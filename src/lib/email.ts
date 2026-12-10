@@ -2,7 +2,7 @@ import { Resend } from "resend";
 import type { ProgramConfig, TrackConfig } from "@/lib/programs/types";
 import { isTutorAvailable } from "@/lib/programs";
 import { buildGoogleCalendarUrl } from "@/lib/gcal";
-import { subscribeToNewsletter } from "@/lib/mailchimp";
+import { enqueueContactSync } from "@/lib/contact-sync";
 import { digestText, type Digest } from "@/lib/ta-changes";
 
 const resend = process.env.RESEND_API_KEY
@@ -978,7 +978,7 @@ export async function sendWelcomeEmail({
   // it (signup subscribed them with a blank name). Idempotent + program-gated.
   // Awaited: this helper already runs post-response (inside after()); a
   // `void` here was dropped with the lambda the same way as attendance was.
-  await subscribeToNewsletter({ email: to, firstName, programSlug: program.slug });
+  await enqueueContactSync({ email: to, firstName, programSlug: program.slug });
 
   if (!resend) {
     console.warn("[email] RESEND_API_KEY not set — skipping welcome email");

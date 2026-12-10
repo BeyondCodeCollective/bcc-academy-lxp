@@ -374,7 +374,7 @@ export function InsightsDashboard({ sections, programs, scope, pulseCourses = []
           <StatCard
             value={(isAllForms ? scopedFormCount : scopedCohortCount)}
             label={isAllForms ? "Forms answered" : "Cohorts"}
-            href={isAllForms ? "/dashboard/admin/surveys" : undefined}
+            href={isAllForms ? "/dashboard/admin?tab=insights" : undefined}
           />
         </div>
 

@@ -35,8 +35,12 @@ export async function requireCapability(capability: Capability) {
   if (!isMaster && !hasCapability(role, capability)) throw new Error("Not authorized");
   // A super-admin previewing as a student is treated as a student — block
   // admin mutations until they exit preview.
+  // Redirect rather than throw: admin pages call this during render, concurrently
+  // with the admin layout's own preview redirect, and a thrown error there races it
+  // (a render error instead of a clean refusal). redirect() still throws (NEXT_REDIRECT),
+  // so no code after this line runs, in a page, a server action or a route handler.
   if (await isPreviewingAsStudent(role)) {
-    throw new Error("Exit student preview to make changes.");
+    redirect("/dashboard");
   }
   // Cross-program grants (see lib/auth/program-access). Fetched here so every
   // downstream boundary check below sees the same picture.
@@ -109,7 +113,7 @@ export async function programIdFromSlug(
 }
 
 // Authorization context returned by requireCapability/requireAdmin/requireManager.
-type ActorContext = {
+export type ActorContext = {
   role: string;
   programId: string | null;
   isMaster?: boolean;
@@ -275,3 +279,5 @@ export async function assertTrackInActorProgram(
   if (!data?.program_id) throw new Error("Not authorized for this track");
   assertTrackAllowedIn(data.program_id);
 }
+
+export type AdminActor = ActorContext;

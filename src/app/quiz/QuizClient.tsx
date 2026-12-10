@@ -127,7 +127,7 @@ function HomeScreen({ onSelectAge }: { onSelectAge: (age: AgeGroup) => void }) {
               <p className="mt-6 md:mt-10 text-white/50 text-xs md:text-sm uppercase tracking-wider">
                 [ 2 minutes ] &middot; No wrong answers
               </p>
-              <p className="mt-3 text-white/30 text-[10px] md:text-[11px] leading-tight">
+              <p className="mt-3 text-white/30 text-[10px] md:text-micro leading-tight">
                 Results are AI-generated and for guidance only.
               </p>
             </motion.div>
@@ -529,7 +529,7 @@ function ResultsScreen({
           <p className="text-gray-400 text-xs mt-2 uppercase tracking-wider">*Based on student averages</p>
         </motion.div>
 
-        <p className="text-gray-400 text-[10px] md:text-[11px] leading-tight mb-6 md:mb-8 uppercase tracking-wider">
+        <p className="text-gray-400 text-[10px] md:text-micro leading-tight mb-6 md:mb-8 uppercase tracking-wider">
           Salary and timeline estimates are based on industry averages and are not guaranteed.
         </p>
 

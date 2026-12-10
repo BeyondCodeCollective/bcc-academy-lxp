@@ -25,15 +25,60 @@ export type PendingPerson = {
   inviteSent: boolean;
 };
 
+/** Whitespace tokens of a search string, lowercased. */
+function tokens(q: string): string[] {
+  return q.toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+export const PENDING_PAGE_CAP = 50;
+
 /**
- * Emails that are allowlisted or invited for the program's tracks but do NOT
- * yet have a student account. `studentEmails` is the set of existing account
- * emails (lowercased) to exclude.
+ * Search-first view of the pending pipeline: filtered by free text and course,
+ * stripped of anyone who already has an account, counted, and capped. The
+ * rollup itself still reads the two small allowlist/invite tables on the
+ * server (it has to, to merge one person across courses), but only the capped
+ * slice ever reaches the browser.
  */
-export async function fetchPendingPeople(
+export async function searchPendingPeople(
   trackSlugs: string[],
-  studentEmails: Set<string>,
-): Promise<PendingPerson[]> {
+  query: { q: string; track: string; role: string },
+  cap: number = PENDING_PAGE_CAP,
+): Promise<{ people: PendingPerson[]; total: number; invited: number; allowlisted: number }> {
+  // Pending people have no account yet, so only "all" or "student" can include them.
+  if (query.role !== "all" && query.role !== "student") {
+    return { people: [], total: 0, invited: 0, allowlisted: 0 };
+  }
+  const want = tokens(query.q);
+  const candidates = (await rollupPending(trackSlugs)).filter((p) => {
+    if (query.track !== "all" && !p.trackSlugs.includes(query.track)) return false;
+    const hay = `${p.firstName} ${p.lastName} ${p.email}`.toLowerCase();
+    return want.every((t) => hay.includes(t));
+  });
+  if (candidates.length === 0) return { people: [], total: 0, invited: 0, allowlisted: 0 };
+
+  // Anyone who already holds an account is no longer pending.
+  const svc = createServiceClient();
+  const have = new Set<string>();
+  const emails = candidates.map((p) => p.email);
+  const chunks: string[][] = [];
+  for (let i = 0; i < emails.length; i += 100) chunks.push(emails.slice(i, i + 100));
+  const found = await Promise.all(chunks.map((c) => svc.from("students").select("email").in("email", c)));
+  for (const r of found) {
+    for (const row of (r.data ?? []) as { email: string | null }[]) {
+      if (row.email) have.add(row.email.toLowerCase());
+    }
+  }
+  const pending = candidates.filter((p) => !have.has(p.email));
+  const invited = pending.filter((p) => p.inviteSent).length;
+  return {
+    people: pending.slice(0, cap),
+    total: pending.length,
+    invited,
+    allowlisted: pending.length - invited,
+  };
+}
+
+async function rollupPending(trackSlugs: string[]): Promise<PendingPerson[]> {
   if (trackSlugs.length === 0) return [];
   const svc = createServiceClient();
 
@@ -91,7 +136,6 @@ export async function fetchPendingPeople(
 
   const out: PendingPerson[] = [];
   for (const [email, e] of byEmail.entries()) {
-    if (studentEmails.has(email)) continue; // already has an account → not pending
     out.push({
       email,
       firstName: e.firstName,

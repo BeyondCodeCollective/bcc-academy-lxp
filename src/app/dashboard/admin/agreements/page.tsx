@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
-import { hasCapability, canManageRoles } from "@/lib/roles";
+import { hasCapability } from "@/lib/roles";
 import { getProgram } from "@/lib/programs/server";
 import { getOnboardingChecklist } from "@/lib/onboarding/checklists";
 import { PageHeader } from "@/components/page-header";
 import { DataTable } from "@/components/ui";
+import { eventsTabs } from "../section-tabs";
 import { ManageMenu } from "../manage-menu";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ type Section = { key: string; label: string; enrollees: Enrollee[] };
 export default async function AgreementsPage() {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!hasCapability(ctx.student?.role ?? "", "view_insights")) redirect("/dashboard/admin");
+  if (!hasCapability(ctx.student?.role ?? "", "view_insights")) redirect("/dashboard/admin?notice=no-access");
 
   const svc = createServiceClient();
   const program = await getProgram();
@@ -130,11 +131,12 @@ export default async function AgreementsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 sm:px-5 py-8 space-y-8">
+      {eventsTabs("agreements")}
       <PageHeader
         title="Participation Agreements"
         subtitle="Who has signed, by cohort"
         noWrap
-        actions={<ManageMenu isMaster={canManageRoles(ctx.userEmail)} />}
+        actions={<ManageMenu />}
       />
 
       {!hasAny ? (

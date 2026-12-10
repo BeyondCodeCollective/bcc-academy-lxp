@@ -14,8 +14,8 @@ const PHASE_OPTIONS = [
   { value: "other",      label: "Other" },
 ];
 
-// Programs that surface on the bccacademy.io hub. Must match COURSE_PROGRAM_SLUGS
-// in ../actions.ts.
+// Programs that surface on the bccacademy.io hub. The server action authorizes
+// by the programs table, not this list.
 const PROGRAM_OPTIONS = [
   { value: "catalyst",            label: "Catalyst" },
   { value: "beyond-code-centers", label: "Beyond Code Centers" },
@@ -143,8 +143,9 @@ export function CreateCourseForm({
           Manage this course →
         </button>
 
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
         <a
-          href="/dashboard/admin/programs"
+          href="/dashboard/admin"
           className={`${buttonClass("secondary", "md")} w-full`}
         >
           View all courses

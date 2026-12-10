@@ -25,6 +25,7 @@ import { DashboardBento } from "@/components/dashboard-bento";
 import { NextUpPanel } from "@/components/next-up-panel";
 import { touchpointCandidates, resolveTouchpoint } from "@/lib/course-touchpoint";
 import { isTutorAvailable } from "@/lib/programs";
+import { programHasResources } from "@/lib/resources";
 import { MyProgressCard, type MyProgressCardProps } from "@/components/my-progress-card";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { getLearnerProgress } from "@/lib/learner-progress";
@@ -863,6 +864,7 @@ async function DashboardContent({
 
   // Bento tiles for the learner home: weekly tracks ordered started-first
   // then by length, the active one becomes the hero.
+  const showResourcesTile = await programHasResources(program.slug, [...visibleSlugs], isAdmin);
   const bentoTracks = trackStates
     .filter(({ track }) => track.type !== "single-event")
     .sort((a, b) =>
@@ -906,7 +908,7 @@ async function DashboardContent({
   const bandSessions = scheduledSessions(bandTracks);
   const bandNext = nextSession(bandSessions, now);
   const bandRail = weekRail(bandSessions, now);
-  const { headline: bandHeadline, sub: bandSub } = bandSentence(bandNext, now);
+  const { headline: bandHeadline, sub: bandSub } = bandSentence(bandNext, now, !!nextUp);
 
   const bentoOtherCourses = otherProgramCourses.map((c) => ({
     trackSlug: c.track.slug,
@@ -938,7 +940,7 @@ async function DashboardContent({
             "en-US",
           )}`}
           headline={bandHeadline}
-          sub={bandSub || (bandTracks.length > 0 ? bandTracks.map((t) => t.name).join(" · ") : cohortName)}
+          sub={bandSub || (nextUp ? "" : bandTracks.length > 0 ? bandTracks.map((t) => t.name).join(" · ") : cohortName)}
           rail={bandRail}
           stats={[
             ...(bandTracks.length > 0
@@ -1012,7 +1014,9 @@ async function DashboardContent({
           otherCourses={bentoOtherCourses}
           programName={program.name}
           showTutor={isTutorAvailable(program)}
+          showResources={showResourcesTile}
           dedupeHref={nextUp?.href}
+          excludeHref={nextUp?.href}
         />
       ) : (
         trackStates.filter(({ track }) => track.type !== "single-event").length > 0 && (
@@ -1116,7 +1120,7 @@ function SingleEventCard({ track }: { track: TrackConfig }) {
           {track.name}
         </h2>
       </div>
-      <p className="mt-0.5 text-[12px] text-ink-faint">
+      <p className="mt-0.5 text-xs text-ink-faint">
         with {track.instructor}
       </p>
     </Link>

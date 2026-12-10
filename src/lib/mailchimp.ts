@@ -1,8 +1,9 @@
 import { createHash } from "crypto";
+import type { ContactPayload, DeliveryResult } from "@/lib/contact-sync/types";
 
-// Mailchimp newsletter sync. Mirrors the Resend pattern in email.ts: env-gated
-// at module level, never throws into the caller. A failed sync must never block
-// a student from getting into the portal.
+// Mailchimp destination adapter for the contact sync queue (src/lib/contact-sync).
+// Env-gated at module level and never throws: it reports a DeliveryResult so the
+// worker can retry. Callers enqueue; they do not call this directly.
 const API_KEY = process.env.MAILCHIMP_API_KEY;
 const AUDIENCE_ID = process.env.MAILCHIMP_AUDIENCE_ID;
 
@@ -12,39 +13,31 @@ const AUDIENCE_ID = process.env.MAILCHIMP_AUDIENCE_ID;
 // is not a real signup program.
 const SYNCED_PROGRAMS = new Set(["catalyst", "beyond-code-centers", "forte"]);
 
+export const mailchimpAccepts = (programSlug: string) => SYNCED_PROGRAMS.has(programSlug);
+
 /**
- * Subscribe a student to the Mailchimp newsletter audience.
+ * Subscribe a contact to the Mailchimp newsletter audience.
  *
- * Idempotent: uses PUT /members/{md5(email)} with `status_if_new`, so calling
- * it again for an existing subscriber updates their merge fields rather than
- * erroring on a duplicate. That lets us subscribe at signup (no name yet) and
- * re-call from the welcome email to backfill the name.
- *
- * Fire-and-forget — callers should `void` this and not await it on the hot path.
+ * Idempotent: uses PUT /members/{md5(email)} with `status_if_new`, so delivering
+ * again updates merge fields instead of erroring on a duplicate. That lets the
+ * queue deliver at signup (no name yet) and again from the welcome email to
+ * backfill the name.
  */
-export async function subscribeToNewsletter({
+export async function pushMailchimpContact({
   email,
   firstName,
   lastName,
   programSlug,
-}: {
-  email: string;
-  firstName?: string;
-  lastName?: string;
-  programSlug: string;
-}): Promise<void> {
+}: ContactPayload): Promise<DeliveryResult> {
+  if (!mailchimpAccepts(programSlug)) return { status: "skipped" };
   if (!API_KEY || !AUDIENCE_ID) {
-    console.warn("[mailchimp] MAILCHIMP_API_KEY/AUDIENCE_ID not set — skipping");
-    return;
+    console.warn("[mailchimp] MAILCHIMP_API_KEY/AUDIENCE_ID not set, skipping");
+    return { status: "skipped" };
   }
-  if (!SYNCED_PROGRAMS.has(programSlug)) return;
 
-  // Datacenter is the suffix of the API key, e.g. "abc123-us21" → "us21".
+  // Datacenter is the suffix of the API key, e.g. "abc123-us21" gives "us21".
   const dc = API_KEY.split("-")[1];
-  if (!dc) {
-    console.error("[mailchimp] API key missing datacenter suffix — skipping");
-    return;
-  }
+  if (!dc) return { status: "fail", error: "API key missing datacenter suffix" };
 
   const normalized = email.trim().toLowerCase();
   const hash = createHash("md5").update(normalized).digest("hex");
@@ -71,10 +64,40 @@ export async function subscribeToNewsletter({
         }),
       }
     );
-    if (!res.ok) {
-      console.error(`[mailchimp] subscribe failed (${res.status}):`, await res.text());
-    }
+    if (res.ok) return { status: "ok" };
+    const error = `${res.status}: ${(await res.text()).slice(0, 300)}`;
+    return res.status === 429 || res.status >= 500
+      ? { status: "retry", error }
+      : { status: "fail", error };
   } catch (err) {
-    console.error("[mailchimp] subscribe error:", err);
+    return { status: "retry", error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+export type MailchimpCount =
+  | { status: "not_configured" }
+  | { status: "ok"; count: number }
+  | { status: "error"; error: string };
+
+/**
+ * Read-only: how many subscribed members the audience holds. Never throws, so
+ * the Sentinel can report "not configured" or an API error without failing.
+ */
+export async function fetchMailchimpMemberCount(): Promise<MailchimpCount> {
+  if (!API_KEY || !AUDIENCE_ID) return { status: "not_configured" };
+  const dc = API_KEY.split("-")[1];
+  if (!dc) return { status: "error", error: "API key missing datacenter suffix" };
+  try {
+    const res = await fetch(
+      `https://${dc}.api.mailchimp.com/3.0/lists/${AUDIENCE_ID}?fields=stats.member_count`,
+      { headers: { Authorization: `Bearer ${API_KEY}` } },
+    );
+    if (!res.ok) return { status: "error", error: `${res.status}: ${(await res.text()).slice(0, 200)}` };
+    const count = ((await res.json()) as { stats?: { member_count?: number } }).stats?.member_count;
+    return typeof count === "number"
+      ? { status: "ok", count }
+      : { status: "error", error: "no member_count in response" };
+  } catch (err) {
+    return { status: "error", error: err instanceof Error ? err.message : String(err) };
   }
 }

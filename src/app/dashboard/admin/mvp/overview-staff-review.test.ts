@@ -19,10 +19,8 @@ function render(courses: MvpCourseStaffReview[], incompleteCourseCount = 0) {
 describe("Overview staff review", () => {
   it("highlights real course flags and distinguishes unique programs from courses", () => {
     const html = render([course, { ...course, id: "course-b", courseName: "Course B" }]);
-    expect(html).toContain("1 program · 2 flagged courses");
-    expect(html).toContain("Attention");
-    expect(html).toContain("text-[#1448CC]");
-    expect(html).toContain("border-l-amber-500");
+    expect(html).toContain("2 flagged courses across 1 program need a learner check-in");
+    expect(html).not.toContain("amber");
     expect(html).toContain("Fall cohort · Course A");
     expect(html).toContain("2 learners with two or more confirmed missed sessions");
     expect(html).not.toContain("consecutive");
@@ -40,27 +38,25 @@ describe("Overview staff review", () => {
   });
   it("keeps known flags visible alongside incomplete evaluations", () => {
     const html = render([{ ...course, evaluationComplete: false }], 1);
-    expect(html).toContain("2 learners flagged");
+    expect(html).toContain("Evaluation incomplete.");
     expect(html).toContain("Evaluation incomplete for 1 course");
   });
   it("does not confuse no flags with unavailable data", () => {
     const empty = render([]);
-    expect(empty).toContain("No verified flags in this selection");
-    expect(empty).not.toContain("Attention");
+    expect(empty).toContain("No verified learner check-in flags");
     const unavailable = renderToStaticMarkup(createElement(OverviewStaffReview, { data: undefined }));
-    expect(unavailable).toContain("Staff review unavailable");
-    expect(unavailable).not.toContain("No verified flags");
+    expect(unavailable).toContain("Learner check-in review unavailable");
+    expect(unavailable).not.toContain("No verified");
   });
 });
 
- it("shows course data gaps separately from verified learner flags", () => {
-  const html = renderToStaticMarkup(createElement(OverviewStaffReview, { data: undefined, kpiDataReview: {
-    courseCount: 1, courses: [{ id: "p:c", programId: "p", programName: "Example program", courseSlug: "c", courseName: "Example course", cohortName: null,
-      reasons: [{ metric: "started", message: "Started count unavailable: first-session mapping needed." }] }],
-  } }));
-  expect(html).toContain("KPI data review");
-  expect(html).toContain("1 course needs");
-  expect(html).toContain("first-session mapping needed");
+ it("collapses course data gaps into one count and groups repeated reasons", () => {
+  const gap = (id: string) => ({ id, programId: "p", programName: "Example program", courseSlug: id, courseName: `Course ${id}`, cohortName: null,
+    reasons: [{ metric: "started" as const, message: "Started count unavailable: first-session mapping needed." }] });
+  const html = renderToStaticMarkup(createElement(OverviewStaffReview, { data: undefined, kpiDataReview: { courseCount: 2, courses: [gap("a"), gap("b")] } }));
+  expect(html).toContain("2 courses have data gaps, so some totals are partial");
+  expect(html.match(/first-session mapping needed/g)).toHaveLength(1);
+  expect(html).toContain("(2)");
   expect(html).toContain("separate from learner check-in flags");
-  expect(html).not.toContain("1 learner flagged");
+  expect(html).not.toContain("amber");
 });

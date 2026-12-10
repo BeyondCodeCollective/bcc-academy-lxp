@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getProgram } from "@/lib/programs/server";
 import { isTutorAvailable } from "@/lib/programs";
 
@@ -8,6 +8,6 @@ export default async function TutorLayout({
   children: React.ReactNode;
 }) {
   const program = await getProgram();
-  if (!isTutorAvailable(program)) notFound();
+  if (!isTutorAvailable(program)) redirect("/dashboard");
   return <>{children}</>;
 }

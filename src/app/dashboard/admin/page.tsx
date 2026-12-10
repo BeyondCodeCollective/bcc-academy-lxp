@@ -4,10 +4,11 @@ import { resolveTrackLengths } from "@/lib/programs/scope";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
 import { AdminTabs } from "./admin-tabs";
+import { OverviewPanel } from "./overview-panel";
 import { requireManager, allowedTrackSlugsForActor } from "./actions-shared";
 import { computeCourseSignups, loadSignups, SignupsPanel } from "./landing-signups/signups-panel";
-import type { Student } from "@/lib/types";
-import { getProgram, getProgramWithOverrides, listDynamicPrograms } from "@/lib/programs/server";
+import type { StudentRow } from "./admin-shared";
+import { getProgram, getProgramWithOverrides, listDynamicPrograms, fetchDynamicProgram } from "@/lib/programs/server";
 import type { StudentTrackRow, SurveyStatsRow, InstructorTrackRow, PublicSurveyStatsRow, BCCSurveyResponse } from "./actions";
 import { getPublicSurveyStats, getPublicSurveyCountsByType } from "./actions";
 import { canAccessAdminPanel, canManageStudents, canSwitchPrograms, canViewInsights, assignableRoles } from "@/lib/roles";
@@ -16,10 +17,14 @@ import { getProgramGrants, allowedProgramIds, allowedTrackSlugs, getGrantedProgr
 import { PLATFORM_AUTH_SURVEYS, PLATFORM_PUBLIC_SURVEYS } from "@/lib/surveys/platform";
 import { getEveryProgramConfig, getHomeProgramForTrack, getJoinablePrograms } from "@/lib/programs";
 import { getHiddenTrackSlugs } from "@/lib/programs/hidden";
+import { hiddenCoursesFor, type HiddenCourse } from "@/lib/programs/course-rows";
 import type { SurveyConfig } from "@/lib/programs/types";
 import { buildInsightsData } from "@/lib/analytics/insights-data";
+import { getLocationsData, type LocationsData } from "@/lib/admin/locations-data";
+import { getCourseContent, type CourseContent } from "@/lib/admin/course-content";
 import type { SurveyQuestion } from "@/components/survey-fields";
-import { fetchPendingPeople, type PendingPerson } from "@/lib/people-hub";
+import { searchPendingPeople, type PendingPerson } from "@/lib/people-hub";
+import { parsePeopleQuery, searchPeople, peopleTrackScope, peopleVisibleTracks, PAGE_CAP, RECENT_LEARNER_CAP, type PeopleView } from "@/lib/people-search";
 import { getCourseEngagement, getCourseRosterStats } from "@/lib/course-engagement";
 import { loadExitSurveyCompletion } from "@/lib/exit-survey-results";
 import { examsForTrack } from "@/lib/exams";
@@ -62,7 +67,7 @@ function eager<T>(p: Promise<T>): Promise<T> {
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; view?: string; sub?: string; course?: string; session?: string }>;
+  searchParams: Promise<{ tab?: string; view?: string; sub?: string; course?: string; session?: string; q?: string; role?: string; track?: string }>;
 }) {
   // `sub` makes the Students sub-view (roster / attendance / progress / work /
   // certificates) addressable, so an analytics number can link straight to the
@@ -76,6 +81,9 @@ export default async function AdminPage({
     // since #824; the dimensions never read it, which is why the selector was
     // gated off in #825. The funnel reads it now.
     course: analyticsCourse,
+    q: peopleQ,
+    role: peopleRole,
+    track: peopleTrack,
   } = await searchParams;
   const [program, ctx] = await Promise.all([
     getProgram(),
@@ -143,16 +151,34 @@ export default async function AdminPage({
   // Home tab only needs id+role for enrollment-count filtering; tabs that
   // display student details need the full row. Similarly, student_tracks are
   // fetched as full rows only for tabs that manage individual enrollments.
-  const needsStudents = isTrackTab || effectiveTab === "students" || effectiveTab === "student-work" || effectiveTab === "attendance" || effectiveTab === "home";
-  const needsStudentTracks = isTrackTab || effectiveTab === "students" || effectiveTab === "student-work" || effectiveTab === "attendance" || effectiveTab === "home";
+  // The People tab (`students`) is search-first: it fetches one capped page
+  // server-side below instead of the whole roster, so it is not listed here.
+  const isPeopleTab = effectiveTab === "students";
+  // Student work lists submissions through a paged action and needs no roster.
+  const needsStudents = isTrackTab || effectiveTab === "attendance" || effectiveTab === "home";
+  const needsStudentTracks = isTrackTab || effectiveTab === "attendance" || effectiveTab === "home";
   const isHomeTab = effectiveTab === "home";
-  const needsInstructorTracks = isTrackTab || effectiveTab === "students";
+  const needsInstructorTracks = isTrackTab;
   const needsCohorts = isHomeTab || isTrackTab || effectiveTab === "students";
   const needsLunchLearns = effectiveTab === "lunch-learn";
   const needsInsightsData = effectiveTab === "insights";
   const needsAnalyticsData = effectiveTab === "analytics";
   const needsCoursesData = effectiveTab === "course-progress";
-  let allStudents: Pick<Student, "id" | "first_name" | "last_name" | "email" | "role" | "is_staff" | "cohort_id" | "last_seen_at" | "last_activity_at" | "zip" | "state" | "date_of_birth">[] = [];
+  // Columns the roster needs on screen. Zip, state and date of birth are never
+  // loaded here: the one place that exports them fetches them on click
+  // (loadAttendanceExportExtras). The home tab only counts and ranks activity,
+  // so it skips names and emails too.
+  // The Attendance overview counts from ids and roles alone; names for the
+  // grid rows on screen load through listAttendanceRoster.
+  const rosterColumns = isHomeTab
+    ? "id, role, is_staff, cohort_id, last_activity_at"
+    : effectiveTab === "attendance"
+    ? "id, role, is_staff"
+    : "id, first_name, last_name, email, role, is_staff, cohort_id, last_seen_at, last_activity_at";
+  // A course tab lists staff (for instructor assignment) plus the learners
+  // enrolled in the open course. The rest of the program roster is never sent.
+  const rosterCourseSlug = isTrackTab ? effectiveTab : null;
+  let allStudents: StudentRow[] = [];
   let allCohorts: { id: string; name: string; display_name: string | null; track_slug: string | null; start_date: string | null; total_weeks: number | null }[] = [];
   let studentTracks: StudentTrackRow[] = [];
   let instructorTracks: InstructorTrackRow[] = [];
@@ -168,6 +194,8 @@ export default async function AdminPage({
   let lunchLearnRecordings: LunchLearnRow[] = [];
   let insightsData: InsightsData | null = null;
   let analyticsData: EngagementAnalytics | null = null;
+  let locationsData: LocationsData | null = null;
+  let courseContent: CourseContent | null = null;
   let coursesData: CoursesAnalytics | null = null;
   let courseEngagement: CourseEngagementProps | null = null;
   // Per-learner attendance for the open course's roster: sessions held once,
@@ -179,6 +207,7 @@ export default async function AdminPage({
   > = {};
   let alumniEnrollments: { track_slug: string; email: string; source: string }[] = [];
   let pendingPeople: PendingPerson[] = [];
+  let peopleView: PeopleView | null = null;
   let unviewedAssessments: number | null = null;
   const surveyList = [
     ...Object.values(PLATFORM_AUTH_SURVEYS),
@@ -218,7 +247,7 @@ export default async function AdminPage({
     // When this load fetches the roster anyway, the course stats are seeded
     // from those rows below instead of refetching students + student_tracks.
     const courseStatsPromise =
-      needsStudents && needsStudentTracks
+      !isHomeTab || (needsStudents && needsStudentTracks)
         ? null
         : eager(getCourseRosterStats(programTrackSlugs).catch(() => ({})));
     const trackLengthsPromise = needsEngagement ? eager(resolveTrackLengths()) : null;
@@ -279,11 +308,11 @@ export default async function AdminPage({
     // get the BCC-wide view. Instructors have no insights access, so bounce them
     // off ?tab=insights entirely rather than showing an empty state.
     if (effectiveTab === "insights" && !canViewInsights(userRole)) {
-      redirect("/dashboard/admin");
+      redirect("/dashboard/admin?notice=no-access");
     }
 
     // No auto-redirect away from /dashboard/admin. The previous version
-    // bounced super-admins to /dashboard/insights, which meant clicking
+    // bounced super-admins to the old Overview page, which meant clicking
     // "Admin" in the sidebar appeared to do nothing whenever you were
     // already on Insights. AdminTabs' defaultTab handles landing inside
     // a useful tab (People for managers/super-admins, first track for
@@ -320,31 +349,36 @@ export default async function AdminPage({
       // always fetched — they're cheap and used as nav metadata everywhere.
       // Survey stats, engagement scores, lunch_learns are skipped on tabs
       // that don't render them.
+      // Program members PLUS every super_admin: cross-program staff (e.g.
+      // someone running both Catalyst and Beyond Code Centers) should appear in
+      // each program's People tab, not only under the program their account
+      // happened to be created in. Course tabs load staff only here; the
+      // course's learners are added by enrollment below.
+      const rosterQuery = () => {
+        let q = svc
+          .from("students")
+          .select(rosterColumns)
+          .or(
+            programIds.length > 0
+              ? `program_id.in.(${programIds.join(",")}),role.eq.super_admin`
+              : "role.eq.super_admin",
+          )
+          // Internal QA logins never belong on a visitor-facing roster,
+          // attendance list, or risk view.
+          .eq("is_test", false);
+        if (rosterCourseSlug) q = q.neq("role", "student");
+        return q.order("created_at", { ascending: true });
+      };
       const [
         coreRes,
         publicStatsRes,
-        engagementRes,
+        engagementResEarly,
         alumniRes,
       ] = await Promise.all([
       Promise.all([
         needsStudents
-          ? svc
-                  .from("students")
-                  .select("id, first_name, last_name, email, role, is_staff, cohort_id, last_seen_at, last_activity_at, zip, state, date_of_birth")
-                  // Program members PLUS every super_admin: cross-program staff
-                  // (e.g. someone running both Catalyst and Beyond Code Centers)
-                  // should appear in each program's People tab, not only under
-                  // the program their account happened to be created in.
-                  .or(
-                    programIds.length > 0
-                      ? `program_id.in.(${programIds.join(",")}),role.eq.super_admin`
-                      : "role.eq.super_admin",
-                  )
-                  // Internal QA logins never belong on a visitor-facing roster,
-                  // attendance list, or risk view.
-                  .eq("is_test", false)
-                  .order("created_at", { ascending: true })
-          : Promise.resolve({ data: [] as Pick<Student, "id" | "first_name" | "last_name" | "email" | "role" | "is_staff" | "cohort_id" | "last_seen_at" | "last_activity_at" | "zip" | "state" | "date_of_birth">[] }),
+          ? rosterQuery()
+          : Promise.resolve({ data: [] as StudentRow[] }),
         needsCohorts
           ? svc
               .from("cohorts")
@@ -395,19 +429,8 @@ export default async function AdminPage({
             return [] as PublicSurveyStatsRow[];
           })
         : Promise.resolve([] as PublicSurveyStatsRow[]),
-      needsEngagement
-        ? Promise.all([
-            // Scoped by track slug (globally unique), not program_id stamp —
-            // activity recorded under another program's id (apex-domain flows
-            // stamp Catalyst) still belongs to this program's courses.
-            svc.from("attendance").select("student_id, track, week_number").in("track", programTrackSlugs),
-            svc.from("submissions").select("student_id, track_slug, week_number").in("track_slug", programTrackSlugs).not("submitted_at", "is", null),
-            svc.from("reflections").select("student_id, track_slug, week_number").in("track_slug", programTrackSlugs).not("submitted_at", "is", null),
-            // Video is a did-the-work engagement signal (self-paced tracks have
-            // no attendance); tutor chat was ACTIVITY, not engagement, so it no
-            // longer feeds the score.
-            svc.from("week_progress").select("user_id, track_slug, week_number").in("track_slug", programTrackSlugs).not("video_watched_at", "is", null),
-          ])
+      needsEngagement && !isPeopleTab
+        ? fetchEngagementRows(svc, programTrackSlugs)
         : Promise.resolve(null),
       // Historical alumni (imported from Circle and similar). Only fetched
       // on the program overview tab where the metric and chart use it.
@@ -427,7 +450,7 @@ export default async function AdminPage({
       myInstrTracksRes,
     ] = coreRes;
 
-    allStudents = (studentsResult.data ?? []) as Pick<Student, "id" | "first_name" | "last_name" | "email" | "role" | "is_staff" | "cohort_id" | "last_seen_at" | "last_activity_at" | "zip" | "state" | "date_of_birth">[];
+    allStudents = (studentsResult.data ?? []) as StudentRow[];
     allCohorts = cohortsResult.data || [];
     studentTracks = (studentTracksRes.data ?? []) as StudentTrackRow[];
     instructorTracks = (instructorTracksRes.data ?? []) as InstructorTrackRow[];
@@ -447,7 +470,9 @@ export default async function AdminPage({
       const missingIds = Array.from(
         new Set(
           [
-            ...studentTracks,
+            ...(rosterCourseSlug
+              ? studentTracks.filter((e) => e.track_slug === rosterCourseSlug)
+              : studentTracks),
             ...instructorTracks.filter((e) => trackSlugSet.has(e.track_slug)),
           ]
             .map((e) => e.student_id)
@@ -457,12 +482,12 @@ export default async function AdminPage({
       if (missingIds.length > 0) {
         const { data: extra } = await svc
           .from("students")
-          .select("id, first_name, last_name, email, role, is_staff, cohort_id, last_seen_at, last_activity_at, zip, state, date_of_birth")
+          .select(rosterColumns)
           .in("id", missingIds)
           .eq("is_test", false);
         allStudents = [
           ...allStudents,
-          ...((extra ?? []) as typeof allStudents),
+          ...((extra ?? []) as unknown as typeof allStudents),
         ];
       }
     }
@@ -470,21 +495,59 @@ export default async function AdminPage({
       (r) => r.track_slug
     );
 
-    // People hub: allowlisted/invited emails with no account yet, for the
-    // current program's tracks. Only on the People tab.
-    // Managers only: instructors are view-only on their course's roster and
-    // can't act on invites/allowlists, so don't ship them the pending emails.
-    if (
-      effectiveTab === "students" &&
-      (canManageStudents(userRole) || isMasterEmail(actorEmail))
-    ) {
-      const studentEmails = new Set(
-        allStudents.map((s) => (s.email ?? "").toLowerCase()).filter(Boolean),
+    // People tab: search-first. One capped page of matches (plus count
+    // queries) is fetched here, scoped exactly as the old whole-roster
+    // filtering was, so the roster never reaches the browser. Enrollments and
+    // engagement are fetched for the people on screen only.
+    let engagementRes = engagementResEarly;
+    if (isPeopleTab) {
+      const peopleQuery = parsePeopleQuery(
+        { q: peopleQ, role: peopleRole, track: peopleTrack },
+        // Only courses the actor may see are valid filters (grant and
+        // instructor narrowing), so a hand-edited URL can't widen the scope.
+        peopleVisibleTracks(program.tracks.map((t) => t.slug), grantTrackScope, userRole === "instructor" ? myInstructorTracks : []),
       );
-      pendingPeople = await fetchPendingPeople(
-        program.tracks.map((t) => t.slug),
-        studentEmails,
+      const trackScope = peopleTrackScope(grantTrackScope, userRole === "instructor" ? myInstructorTracks : []);
+      const result = await searchPeople(
+        svc,
+        { programIds, programTrackSlugs, trackScope, actorId },
+        peopleQuery,
       );
+      allStudents = result.students;
+      studentTracks = result.studentTracks;
+      instructorTracks = result.instructorTracks;
+
+      // Pending (allowlisted/invited, no account) people follow the same
+      // rule: searchable, capped, counted. Managers only: instructors are
+      // view-only on their course's roster and can't act on invites.
+      const pending =
+        canManageStudents(userRole) || isMasterEmail(actorEmail)
+          ? await searchPendingPeople(
+              program.tracks.map((t) => t.slug),
+              peopleQuery,
+              // Same small default as the account rows when nothing is typed.
+              result.mode === "default" ? RECENT_LEARNER_CAP : undefined,
+            )
+          : { people: [] as PendingPerson[], total: 0, invited: 0, allowlisted: 0 };
+      pendingPeople = pending.people;
+      peopleView = {
+        query: peopleQuery,
+        mode: result.mode,
+        shown: result.students.length,
+        total: result.total,
+        pageCap: PAGE_CAP,
+        recentCap: RECENT_LEARNER_CAP,
+        pendingShown: pending.people.length,
+        pendingTotal: pending.total,
+        counts: { ...result.counts, invited: pending.invited, allowlisted: pending.allowlisted },
+      };
+      if (needsEngagement && result.students.length > 0) {
+        engagementRes = await fetchEngagementRows(
+          svc,
+          programTrackSlugs,
+          result.students.map((st) => st.id),
+        );
+      }
     }
     publicSurveyStats = publicStatsRes;
 
@@ -548,7 +611,7 @@ export default async function AdminPage({
     // other, so a tab that needs two of them paid two round trips of latency
     // before rendering. Each still runs only under the same condition it
     // always did; they just no longer queue behind each other.
-    const [unviewedRes, llRes, insightsRes, analyticsRes, coursesRes] = await Promise.all([
+    const [unviewedRes, llRes, insightsRes, analyticsRes, coursesRes, locationsRes, courseContentRes] = await Promise.all([
       isHomeTab && canAccessAdminPanel(userRole)
         ? svc
             .from("assessment_results")
@@ -570,6 +633,12 @@ export default async function AdminPage({
       canViewInsights(userRole) && needsCoursesData
         ? getCoursesAnalytics().catch(() => null)
         : Promise.resolve(null),
+      canViewInsights(userRole) && needsAnalyticsData
+        ? getLocationsData().catch(() => null)
+        : Promise.resolve(null),
+      canAccessAdminPanel(userRole) && activeTrackForFetch
+        ? getCourseContent(program.slug, activeTrackForFetch.slug).catch(() => null)
+        : Promise.resolve(null),
     ]);
 
     if (unviewedRes) unviewedAssessments = unviewedRes.count ?? 0;
@@ -577,12 +646,14 @@ export default async function AdminPage({
     if (insightsRes) insightsData = insightsRes;
     if (analyticsRes) analyticsData = analyticsRes;
     if (coursesRes) coursesData = coursesRes;
+    if (locationsRes) locationsData = locationsRes;
+    if (courseContentRes) courseContent = courseContentRes;
 
     // Scoping note for the three above: Survey Insights, Engagement and
     // Courses are all scoped to the CURRENT program (via programIds /
     // analyticsCourse), for super-admins too — no cross-program firehose, and
     // the cohort dropdown only lists this program's cohorts. The BCC-wide
-    // operational dashboard at /dashboard/insights is scoped separately, and
+    // Overview strip on Analytics is scoped separately, and
     // Insights uses the same assembly as the PDF export so screen and PDF
     // never drift.
 
@@ -592,7 +663,11 @@ export default async function AdminPage({
     // students.program_id points at another program) and reports a live Zoom
     // camp as "0 active". Same signals as getCourseEngagement, so the list and
     // the course Overview agree.
-    courseStats = courseStatsPromise
+    // Only the home course picker reads these stats, and a course tab no longer
+    // holds the whole roster to seed them from.
+    courseStats = !isHomeTab
+      ? {}
+      : courseStatsPromise
       ? await courseStatsPromise
       : await getCourseRosterStats(programTrackSlugs, new Date(), {
           enrollments: studentTracks,
@@ -683,6 +758,7 @@ export default async function AdminPage({
     // Which tracks the survey is FOR — those always list it, even at zero
     // responses, so an admin can watch a fresh survey fill in.
     appliesToTracks: s.appliesToTracks,
+    appliesToPrograms: s.appliesToPrograms,
   }));
 
   // Public surveys tied to a track (e.g. network-plus-post → Network+).
@@ -872,32 +948,28 @@ export default async function AdminPage({
   const hiddenSlugs = await hiddenSlugsPromise;
   const visibleTracks = ownTracks.filter((t) => !hiddenSlugs.has(t.slug));
 
-  // How many of THIS program's courses are hidden — drives the "every course is
-  // hidden" empty state instead of the "no program selected" picker.
+  // THIS program's hidden courses: feeds the Hidden list on the Courses tab and
+  // the "every course is hidden" empty state.
   //
   // It canNOT be derived from ownTracks/visibleTracks: getProgram() has ALREADY
-  // dropped hidden courses, so both lists arrive hidden-free and the difference
-  // is always 0 (which is also why the visibleTracks filter above is a no-op).
-  // Re-resolve the program unfiltered instead, and only when there's nothing
-  // left to show, so a normal admin home pays nothing for it.
-  //
-  // Guarded to statically-configured programs: getProgramBySlug falls back to
-  // Catalyst for an unknown slug, so an admin-created org would otherwise be
-  // told every course is hidden and handed Catalyst's count.
-  let hiddenCourseCount = 0;
-  if (
-    visibleTracks.length === 0 &&
-    getEveryProgramConfig().some((p) => p.slug === program.slug)
-  ) {
-    const unfiltered = await getProgramWithOverrides(program.slug);
-    const unfilteredOwn =
-      program.slug === "catalyst"
-        ? unfiltered.tracks.filter((t) => {
-            const home = getHomeProgramForTrack(t.slug);
-            return !home || home.slug === "catalyst";
-          })
-        : unfiltered.tracks;
-    hiddenCourseCount = unfilteredOwn.filter((t) => hiddenSlugs.has(t.slug)).length;
+  // dropped hidden courses. Re-resolve the program unfiltered instead, and only
+  // where it is shown. Static programs resolve through their config; an
+  // admin-created org through fetchDynamicProgram (getProgramBySlug would fall
+  // back to Catalyst for an unknown slug and hand back Catalyst's courses).
+  let hiddenCourses: HiddenCourse[] = [];
+  if (visibleTracks.length === 0 || (isHomeTab && canManageStudents(userRole))) {
+    const isStatic = getEveryProgramConfig().some((p) => p.slug === program.slug);
+    const full = isStatic
+      ? await getProgramWithOverrides(program.slug)
+      : await fetchDynamicProgram(program.slug);
+    if (full) {
+      hiddenCourses = hiddenCoursesFor(
+        program.slug,
+        full.tracks,
+        hiddenSlugs,
+        (slug) => getHomeProgramForTrack(slug)?.slug,
+      );
+    }
   }
 
   // A course-scoped grant confines someone to the named courses inside a
@@ -911,6 +983,24 @@ export default async function AdminPage({
   const tracks = userRole === "instructor" && myInstructorTracks.length > 0
     ? grantScopedTracks.filter((t) => myInstructorTracks.includes(t.slug))
     : grantScopedTracks;
+
+  // One row per course on Analytics > Surveys: how many surveys it carries and
+  // whether any need a login. Same assignment rule as the course Surveys tab
+  // (a survey lists under the courses or programs it names), plus the public
+  // surveys the course config lists. Counts come from the live course records.
+  const courseSurveySummary = tracks.map((t) => {
+    const home = t.companionOf ?? t.slug;
+    const authCount = surveyConfigs.filter((sv) => {
+      if (sv.skipForTracks?.includes(home)) return false;
+      if (!sv.appliesToTracks?.length && !sv.appliesToPrograms?.length) return false;
+      return (
+        (sv.appliesToTracks ?? []).some((x) => x === t.slug || x === home) ||
+        (sv.appliesToPrograms ?? []).includes(program.slug)
+      );
+    }).length;
+    const publicCount = program.tracks.find((x) => x.slug === t.slug)?.publicSurveys?.length ?? 0;
+    return { slug: t.slug, name: t.name, surveyCount: authCount + publicCount, loginRequired: authCount > 0 };
+  });
 
   // Instructors see only the PEOPLE in their own courses, not the whole
   // program roster. Without this, the People and Attendance tabs listed every
@@ -955,6 +1045,11 @@ export default async function AdminPage({
   const isCourseView = tracks.some((t) => t.slug === effectiveTab);
   if (isCourseView) courseNeeds[effectiveTab] = await getCourseSidebar(effectiveTab);
 
+  // Overview strip on Analytics: super-admins only (the old standalone
+  // Overview page was gated by canSwitchPrograms), so admins gain nothing new.
+  const overviewPanel: React.ReactNode =
+    effectiveTab === "analytics" && canSwitchPrograms(userRole) ? <OverviewPanel /> : null;
+
   // Signups sub-view of the course Students dropdown: rendered here (server)
   // because it reads four registration sources, then handed to the client view.
   // Managers only, same gate as the standalone Signups page.
@@ -988,6 +1083,7 @@ export default async function AdminPage({
         instructorTracks={instructorTracks}
         programSlug={program.slug}
         surveyConfigs={surveyConfigs}
+        courseSurveySummary={courseSurveySummary}
         trackPublicSurveys={trackPublicSurveys}
         trackAnsweredSurveyIds={trackAnsweredSurveyIds}
         trackEnrolledCount={trackEnrolledCount}
@@ -1002,21 +1098,59 @@ export default async function AdminPage({
         initialTrackView={initialTrackView}
         initialStudentSubView={initialStudentSubView}
         signupsPanel={signupsPanel}
+        overviewPanel={overviewPanel}
         lunchLearnRecordings={lunchLearnRecordings}
         insightsData={insightsData}
         switchablePrograms={switchablePrograms}
-        hiddenCourseCount={hiddenCourseCount}
+        hiddenCourses={hiddenCourses}
         analyticsData={analyticsData}
         analyticsCourse={analyticsCourse}
+        locationsData={locationsData}
+        courseContent={courseContent}
         coursesData={coursesData}
         courseEngagement={courseEngagement}
         attendanceRates={attendanceRates}
         pendingPeople={pendingPeople}
+        peopleView={peopleView}
         alumniEnrollments={alumniEnrollments}
         unviewedAssessments={unviewedAssessments ?? 0}
       />
     </div>
   );
+}
+
+type EngagementQueryResults = [
+  { data: unknown[] | null },
+  { data: unknown[] | null },
+  { data: unknown[] | null },
+  { data: unknown[] | null },
+];
+
+/**
+ * The four did-the-work signals behind the engagement score. `studentIds`
+ * narrows them to the people on screen (People tab); omitted, they cover the
+ * whole program (course tabs score a full roster).
+ */
+async function fetchEngagementRows(
+  svc: ReturnType<typeof createServiceClient>,
+  programTrackSlugs: string[],
+  studentIds?: string[],
+): Promise<EngagementQueryResults> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const only = (q: any, col: string): PromiseLike<{ data: unknown[] | null }> =>
+    studentIds ? q.in(col, studentIds) : q;
+  return Promise.all([
+    // Scoped by track slug (globally unique), not program_id stamp:
+    // activity recorded under another program's id (apex-domain flows
+    // stamp Catalyst) still belongs to this program's courses.
+    only(svc.from("attendance").select("student_id, track, week_number").in("track", programTrackSlugs), "student_id"),
+    only(svc.from("submissions").select("student_id, track_slug, week_number").in("track_slug", programTrackSlugs).not("submitted_at", "is", null), "student_id"),
+    only(svc.from("reflections").select("student_id, track_slug, week_number").in("track_slug", programTrackSlugs).not("submitted_at", "is", null), "student_id"),
+    // Video is a did-the-work engagement signal (self-paced tracks have
+    // no attendance); tutor chat was ACTIVITY, not engagement, so it no
+    // longer feeds the score.
+    only(svc.from("week_progress").select("user_id, track_slug, week_number").in("track_slug", programTrackSlugs).not("video_watched_at", "is", null), "user_id"),
+  ]);
 }
 
 /**

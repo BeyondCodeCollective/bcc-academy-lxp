@@ -72,7 +72,7 @@ export function UserMenu({
   const handleSwitchProgram = (slug: string) => {
     if (slug === currentProgramSlug) return;
     if (slug === "__bcc_surveys__") {
-      window.location.href = "/dashboard/admin/surveys";
+      window.location.href = "/dashboard/admin?tab=insights";
       return;
     }
     document.cookie = `program-override=${slug}; path=/; max-age=86400`;
@@ -102,7 +102,7 @@ export function UserMenu({
   const avatarNode = (size: "sm" | "md" | "lg") => {
     const cls =
       size === "sm"
-        ? "h-8 w-8 text-[11px]"
+        ? "h-8 w-8 text-micro"
         : size === "md"
           ? "h-9 w-9 text-xs"
           : "h-10 w-10 text-sm";
@@ -272,6 +272,7 @@ export function UserMenu({
                 <span>Admin panel</span>
               </Link>
             )}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
             <a
               href="/dashboard/settings"
               role="menuitem"

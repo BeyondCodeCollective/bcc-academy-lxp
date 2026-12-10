@@ -31,7 +31,7 @@ export default async function SurveyDashboardPage({
   if (!isSupabaseConfigured()) redirect("/dashboard");
   const { surveyId } = await params;
   const { returnTo, returnLabel, trackSlug } = await searchParams;
-  const backHref = returnTo ? decodeURIComponent(returnTo) : "/dashboard/admin/surveys";
+  const backHref = returnTo ? decodeURIComponent(returnTo) : "/dashboard/admin?tab=insights";
   // BackLink draws its own arrow, so the label is plain text.
   const backLabel = returnLabel ? decodeURIComponent(returnLabel) : "All surveys";
 
@@ -49,7 +49,7 @@ export default async function SurveyDashboardPage({
   // Admin and up: the responses themselves are scoped to the actor's program
   // server-side (resolveInsightsScope), so a program admin sees their own
   // program's answers and nobody else's.
-  if (!canViewInsights(student?.role ?? "student")) redirect("/dashboard/admin");
+  if (!canViewInsights(student?.role ?? "student")) redirect("/dashboard/admin?notice=no-access");
 
   const survey = findSurveyConfig(surveyId);
   const schema = getSurveySchema(surveyId);

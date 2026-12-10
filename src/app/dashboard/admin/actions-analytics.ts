@@ -1,7 +1,8 @@
 "use server";
 
 import { getStaffCohortSlugs, isLearnerOnCourse } from "@/lib/programs/staff-cohort";
-import { requireCapability } from "./actions-shared";
+import { requireCapability, logAdminAccess, allowedProgramIdsForActor, allowedTrackSlugsForActor } from "./actions-shared";
+import { loadLearnerExportExtras, type LearnerExportExtras } from "@/lib/admin/learner-export";
 import { getProgram, getProgramWithOverrides } from "@/lib/programs/server";
 import { resolveProgramScope } from "@/lib/programs/scope";
 import { getHiddenTrackSlugs } from "@/lib/programs/hidden";
@@ -15,30 +16,15 @@ import {
   formatPeriod,
 } from "@/lib/analytics/period";
 
-/** Whole-years age from a YYYY-MM-DD birth date, or null. */
-function ageFromDob(dob: string | null): number | null {
-  if (!dob || !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return null;
-  const [y, m, d] = dob.split("-").map(Number);
-  const now = new Date();
-  let age = now.getFullYear() - y;
-  const beforeBirthday =
-    now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d);
-  if (beforeBirthday) age -= 1;
-  return age >= 0 && age < 120 ? age : null;
-}
-
 // Program-level engagement analytics for the admin "Analytics" tab. Scoped to
 // the CURRENT program for every role (super-admins included) so the view always
 // reflects the program switcher — NOT the cross-program firehose that Survey
 // Insights shows. Computed live from base tables.
 
 export type EngagementLearner = {
+  id: string;
   email: string;
   name: string;
-  zip: string | null;
-  state: string | null;
-  dateOfBirth: string | null;
-  age: number | null;
   signedUp: string | null;
   lastActive: string | null;
   // Track slugs this learner is enrolled in (from student_tracks). Lets the
@@ -180,7 +166,7 @@ export async function getEngagementAnalytics(
   }
   const onAnyCourse = (p: { id: string; role: string; is_staff: boolean | null; is_test: boolean | null }) =>
     (slugsOf.get(p.id) ?? []).some((slug) => isLearnerOnCourse(p, slug, staffCohortSlugs));
-  const STUDENT_FIELDS = "id, first_name, last_name, email, created_at, last_seen_at, last_activity_at, zip, state, date_of_birth";
+  const STUDENT_FIELDS = "id, first_name, last_name, email, created_at, last_seen_at, last_activity_at";
   // Staff (BGC/BCC employees) are not learners — they only see Lunch & Learns,
   // so they must never inflate the activation funnel or the per-learner table.
   const [byProgram, byEnrollment] = await Promise.all([
@@ -205,9 +191,6 @@ export async function getEngagementAnalytics(
     created_at: string | null;
     last_seen_at: string | null;
     last_activity_at: string | null;
-    zip: string | null;
-    state: string | null;
-    date_of_birth: string | null;
   }[];
 
   // Course drill-down: keep only learners enrolled in the selected course.
@@ -387,12 +370,9 @@ export async function getEngagementAnalytics(
 
   const learners: EngagementLearner[] = studs
     .map((s) => ({
+      id: s.id,
       email: s.email,
       name: `${s.first_name ?? ""} ${s.last_name ?? ""}`.trim(),
-      zip: s.zip ?? null,
-      state: s.state ?? null,
-      dateOfBirth: s.date_of_birth ?? null,
-      age: ageFromDob(s.date_of_birth),
       signedUp: s.created_at ? s.created_at.slice(0, 10) : null,
       // Behavior only. last_seen_at is written at signup/login and made a
       // freshly-enrolled cohort read 100% active in a partner export.
@@ -664,4 +644,47 @@ export async function getEngagementTrends(
     attended: delta(aCur, aPrev),
     submitted: delta(sCur, sPrev),
   };
+}
+
+/**
+ * Audit trail for revealing the Engagement per-learner table (names and
+ * emails). The table starts collapsed; opening it writes one `view` row, the
+ * same trail exports leave in admin_access_log. Scoped to the program the
+ * page is showing, never one the caller posted.
+ */
+export async function logLearnerReveal(rowCount: number): Promise<void> {
+  const { svc, userId } = await requireCapability("view_insights");
+  const program = await getProgram();
+  const scope = await resolveProgramScope(program.slug);
+  logAdminAccess(svc, {
+    actorUserId: userId,
+    programId: scope.ids[0] ?? null,
+    action: "view",
+    resource: "engagement_learners",
+    rowCount: Number.isFinite(rowCount) ? Math.max(0, Math.floor(rowCount)) : 0,
+  });
+}
+
+// Zip, state, date of birth and age for the Analytics CSV. Fetched on click so
+// they never ride along with the page; scoped to the actor's programs and
+// courses and written to the access log like the other exports.
+export async function getLearnerExportExtras(
+  studentIds: string[],
+): Promise<Record<string, LearnerExportExtras>> {
+  const actor = await requireCapability("view_insights");
+  const slugs = await allowedTrackSlugsForActor(actor, actor.svc);
+  const extras = await loadLearnerExportExtras(
+    actor.svc,
+    studentIds,
+    allowedProgramIdsForActor(actor),
+    slugs ? Array.from(slugs) : null,
+  );
+  logAdminAccess(actor.svc, {
+    actorUserId: actor.userId,
+    programId: actor.programId ?? null,
+    action: "export",
+    resource: "engagement_csv_demographics",
+    rowCount: Object.keys(extras).length,
+  });
+  return extras;
 }

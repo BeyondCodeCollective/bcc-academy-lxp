@@ -333,8 +333,8 @@ function WhatIsBccAcademy() {
       <p className="text-muted mb-4">
         The platform is built on the idea that <strong>the student experience comes first</strong>.
         Every student sees a personalized dashboard based on their actual state — not a generic
-        home screen. If they need to complete onboarding, that's what they see. If they have
-        a pending survey, that's front and center.
+        home screen. If they need to complete onboarding, that&apos;s what they see. If they have
+        a pending survey, that&apos;s front and center.
       </p>
       <p className="text-muted">
         This documentation will help you navigate the platform based on your role.
@@ -364,14 +364,14 @@ function YourFirstLogin() {
             <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">2</span>
             <div>
               <p className="font-medium text-ink">Check your inbox</p>
-              <p className="text-sm text-muted">You'll receive an email with a sign-in link from your program's domain</p>
+              <p className="text-sm text-muted">You&apos;ll receive an email with a sign-in link from your program&apos;s domain</p>
             </div>
           </li>
           <li className="flex gap-4">
             <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">3</span>
             <div>
               <p className="font-medium text-ink">Click the link</p>
-              <p className="text-sm text-muted">You're signed in immediately — no password required</p>
+              <p className="text-sm text-muted">You&apos;re signed in immediately — no password required</p>
             </div>
           </li>
         </ol>
@@ -380,15 +380,15 @@ function YourFirstLogin() {
       <h3 className="text-xl font-bold text-ink mb-3">Troubleshooting</h3>
       <div className="space-y-4">
         <div className="border-l-4 border-primary pl-4">
-          <p className="font-medium text-ink">I didn't get the email</p>
-          <p className="text-muted text-sm">Check spam/promotions folders. If it's not there, try again — the platform will resend. If you still don't see it, contact your program admin to verify your email is on the allowlist.</p>
+          <p className="font-medium text-ink">I didn&apos;t get the email</p>
+          <p className="text-muted text-sm">Check spam/promotions folders. If it&apos;s not there, try again — the platform will resend. If you still don&apos;t see it, contact your program admin to verify your email is on the allowlist.</p>
         </div>
         <div className="border-l-4 border-primary pl-4">
-          <p className="font-medium text-ink">The link says "expired"</p>
+          <p className="font-medium text-ink">The link says &quot;expired&quot;</p>
           <p className="text-muted text-sm">Magic links expire after 24 hours for security. Request a fresh one from the login page.</p>
         </div>
         <div className="border-l-4 border-primary pl-4">
-          <p className="font-medium text-ink">It says "email not allowlisted"</p>
+          <p className="font-medium text-ink">It says &quot;email not allowlisted&quot;</p>
           <p className="text-muted text-sm">Your program restricts access to approved emails. Contact your admin to get added to the allowlist.</p>
         </div>
       </div>
@@ -408,7 +408,7 @@ function DashboardOverview() {
       <div className="grid gap-4 mb-6">
         <div className="bg-surface rounded-lg p-4">
           <p className="font-bold text-ink mb-1">Welcome video</p>
-          <p className="text-sm text-muted">First-time login? You'll see your program's welcome video with a custom message from the team.</p>
+          <p className="text-sm text-muted">First-time login? You&apos;ll see your program&apos;s welcome video with a custom message from the team.</p>
         </div>
         <div className="bg-surface rounded-lg p-4">
           <p className="font-bold text-ink mb-1">Pending survey</p>
@@ -423,19 +423,19 @@ function DashboardOverview() {
           <p className="text-sm text-muted">All your enrolled tracks with progress indicators and quick access.</p>
         </div>
         <div className="bg-surface rounded-lg p-4">
-          <p className="font-bold text-ink mb-1">What's New feed</p>
+          <p className="font-bold text-ink mb-1">What&apos;s New feed</p>
           <p className="text-sm text-muted">Announcements, instructor feedback, and upcoming office hours in one place.</p>
         </div>
       </div>
 
       <h3 className="text-xl font-bold text-ink mb-3">Track cards</h3>
       <p className="text-muted mb-4">
-        Each track you're enrolled in appears as a card showing:
+        Each track you&apos;re enrolled in appears as a card showing:
       </p>
       <ul className="space-y-2 mb-6">
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-          <span className="text-muted">Current week (e.g., "Week 3 of 12")</span>
+          <span className="text-muted">Current week (e.g., &quot;Week 3 of 12&quot;)</span>
         </li>
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
@@ -454,31 +454,31 @@ function JoiningATrack() {
   return (
     <>
       <p className="text-lg text-muted mb-6">
-        There are several ways to get enrolled in a track, depending on your program's setup.
+        There are several ways to get enrolled in a track, depending on your program&apos;s setup.
       </p>
 
       <h3 className="text-xl font-bold text-ink mb-3">Method 1: Invite link</h3>
       <p className="text-muted mb-4">
         Your admin may send you a track-specific join link. Click it, sign in (or create an account),
-        and you're automatically enrolled. This is the most common method.
+        and you&apos;re automatically enrolled. This is the most common method.
       </p>
 
       <h3 className="text-xl font-bold text-ink mb-3">Method 2: Dashboard enrollment</h3>
       <p className="text-muted mb-4">
         Some programs show available tracks directly on your dashboard. If you see a track card
-        with an "Enroll" button, you can join with one click — no separate link needed.
+        with an &quot;Enroll&quot; button, you can join with one click — no separate link needed.
       </p>
 
       <h3 className="text-xl font-bold text-ink mb-3">Method 3: Admissions funnel</h3>
       <p className="text-muted mb-4">
-        Competitive programs may require an application. You'll submit a form, and an admin will
-        review it. If accepted, you'll receive a magic link invite automatically.
+        Competitive programs may require an application. You&apos;ll submit a form, and an admin will
+        review it. If accepted, you&apos;ll receive a magic link invite automatically.
       </p>
 
       <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-        <p className="font-medium text-amber-900 mb-1">Can't see your track?</p>
+        <p className="font-medium text-amber-900 mb-1">Can&apos;t see your track?</p>
         <p className="text-sm text-amber-800">
-          Make sure you're logged in with the correct email. If you have multiple email addresses,
+          Make sure you&apos;re logged in with the correct email. If you have multiple email addresses,
           the track might be tied to a different one. Contact your program admin for help.
         </p>
       </div>
@@ -501,7 +501,7 @@ function CompletingWeeklyWork() {
             <span className="text-primary font-bold">1</span>
           </div>
           <div>
-            <p className="font-medium text-ink">Review the week's content</p>
+            <p className="font-medium text-ink">Review the week&apos;s content</p>
             <p className="text-sm text-muted">Objectives, session recordings, resources — everything you need for the week.</p>
           </div>
         </div>
@@ -511,7 +511,7 @@ function CompletingWeeklyWork() {
           </div>
           <div>
             <p className="font-medium text-ink">Submit your work</p>
-            <p className="text-sm text-muted">Upload files or paste links in response to the week's prompts. You can save drafts and come back.</p>
+            <p className="text-sm text-muted">Upload files or paste links in response to the week&apos;s prompts. You can save drafts and come back.</p>
           </div>
         </div>
         <div className="flex gap-4">
@@ -520,7 +520,7 @@ function CompletingWeeklyWork() {
           </div>
           <div>
             <p className="font-medium text-ink">Write your reflection</p>
-            <p className="text-sm text-muted">A short written response about what you learned. This helps instructors understand how you're doing.</p>
+            <p className="text-sm text-muted">A short written response about what you learned. This helps instructors understand how you&apos;re doing.</p>
           </div>
         </div>
         <div className="flex gap-4">
@@ -536,8 +536,8 @@ function CompletingWeeklyWork() {
 
       <h3 className="text-xl font-bold text-ink mb-3">Saving vs. submitting</h3>
       <p className="text-muted mb-4">
-        Your work auto-saves as you type. When you're ready, click "Submit" to finalize it.
-        Once submitted, you can still edit until the week closes — just click "Update submission."
+        Your work auto-saves as you type. When you&apos;re ready, click &quot;Submit&quot; to finalize it.
+        Once submitted, you can still edit until the week closes — just click &quot;Update submission.&quot;
       </p>
     </>
   );
@@ -548,12 +548,12 @@ function UsingTheAiTutor() {
     <>
       <p className="text-lg text-muted mb-6">
         Each program has its own AI tutor, customized to the curriculum and trained on the
-        specific content you're learning.
+        specific content you&apos;re learning.
       </p>
 
       <h3 className="text-xl font-bold text-ink mb-3">Accessing the tutor</h3>
       <p className="text-muted mb-4">
-        Look for the "AI Tutor" link in your track navigation or sidebar. Click it to open
+        Look for the &quot;AI Tutor&quot; link in your track navigation or sidebar. Click it to open
         a chat interface where you can ask questions about the curriculum.
       </p>
 
@@ -561,19 +561,19 @@ function UsingTheAiTutor() {
       <ul className="space-y-2 mb-6">
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-          <span className="text-muted">"Explain this week's concept in simpler terms"</span>
+          <span className="text-muted">&quot;Explain this week&apos;s concept in simpler terms&quot;</span>
         </li>
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-          <span className="text-muted">"Help me brainstorm ideas for my submission"</span>
+          <span className="text-muted">&quot;Help me brainstorm ideas for my submission&quot;</span>
         </li>
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-          <span className="text-muted">"Quiz me on what I should know after Week 4"</span>
+          <span className="text-muted">&quot;Quiz me on what I should know after Week 4&quot;</span>
         </li>
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-          <span className="text-muted">"Walk me through this coding problem step by step"</span>
+          <span className="text-muted">&quot;Walk me through this coding problem step by step&quot;</span>
         </li>
       </ul>
 
@@ -581,7 +581,7 @@ function UsingTheAiTutor() {
         <p className="font-medium text-ink mb-1">Your conversations count</p>
         <p className="text-sm text-muted">
           Every message you send to the AI tutor contributes to your engagement score.
-          Using the tutor regularly shows you're actively learning.
+          Using the tutor regularly shows you&apos;re actively learning.
         </p>
       </div>
     </>
@@ -614,7 +614,7 @@ function PathwayAssessment() {
 
       <h3 className="text-xl font-bold text-ink mb-3">Your results</h3>
       <p className="text-muted mb-4">
-        After completing all three modules, you'll see your:
+        After completing all three modules, you&apos;ll see your:
       </p>
       <ul className="space-y-2 mb-6">
         <li className="flex gap-3">
@@ -634,7 +634,7 @@ function PathwayAssessment() {
       <div className="bg-surface rounded-lg p-4">
         <p className="font-medium text-ink mb-1">Resume anytime</p>
         <p className="text-sm text-muted">
-          Your progress saves after each module. Close the tab and come back — you'll pick up exactly where you left off.
+          Your progress saves after each module. Close the tab and come back — you&apos;ll pick up exactly where you left off.
         </p>
       </div>
     </>
@@ -650,8 +650,8 @@ function CalendarSync() {
 
       <h3 className="text-xl font-bold text-ink mb-3">Subscribe to everything</h3>
       <p className="text-muted mb-4">
-        From your track page, look for the calendar icon or "Subscribe" button.
-        You'll get a URL you can add to Apple Calendar, Google Calendar, or Outlook.
+        From your track page, look for the calendar icon or &quot;Subscribe&quot; button.
+        You&apos;ll get a URL you can add to Apple Calendar, Google Calendar, or Outlook.
         All your sessions will appear automatically, and update if times change.
       </p>
 
@@ -710,7 +710,7 @@ function InstructorOverview() {
       <h3 className="text-xl font-bold text-ink mb-3">Accessing the admin panel</h3>
       <p className="text-muted">
         Log in to the platform, then navigate to <code className="bg-surface px-2 py-1 rounded text-sm">/dashboard/admin</code>.
-        You'll see tabs for Students, Attendance, Submissions, Reflections, and more.
+        You&apos;ll see tabs for Students, Attendance, Submissions, Reflections, and more.
         Each tab only loads when you click it, keeping the panel fast.
       </p>
     </>
@@ -722,7 +722,7 @@ function TakingAttendance() {
     <>
       <p className="text-lg text-muted mb-6">
         Attendance is tracked per session, not per week. If your track runs multiple
-        sessions in a week, you'll mark each one separately.
+        sessions in a week, you&apos;ll mark each one separately.
       </p>
 
       <h3 className="text-xl font-bold text-ink mb-3">How to mark attendance</h3>
@@ -731,14 +731,14 @@ function TakingAttendance() {
           <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">1</span>
           <div>
             <p className="font-medium text-ink">Go to the Attendance tab</p>
-            <p className="text-sm text-muted">In your admin panel, click "Attendance"</p>
+            <p className="text-sm text-muted">In your admin panel, click &quot;Attendance&quot;</p>
           </div>
         </li>
         <li className="flex gap-4">
           <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">2</span>
           <div>
             <p className="font-medium text-ink">Select the session</p>
-            <p className="text-sm text-muted">Choose which week and session you're marking</p>
+            <p className="text-sm text-muted">Choose which week and session you&apos;re marking</p>
           </div>
         </li>
         <li className="flex gap-4">
@@ -760,7 +760,7 @@ function TakingAttendance() {
       <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
         <p className="font-medium text-amber-900 mb-1">Self-paced tracks</p>
         <p className="text-sm text-amber-800">
-          Self-paced courses don't have attendance. Instead, you'll see a "Progress" tab
+          Self-paced courses don&apos;t have attendance. Instead, you&apos;ll see a &quot;Progress&quot; tab
           showing which recordings each student watched and which assignments they submitted.
         </p>
       </div>
@@ -772,13 +772,13 @@ function ReviewingSubmissions() {
   return (
     <>
       <p className="text-lg text-muted mb-6">
-        Student submissions include their responses to prompts plus any files or links they've attached.
+        Student submissions include their responses to prompts plus any files or links they&apos;ve attached.
         You can review everything from the Submissions tab.
       </p>
 
       <h3 className="text-xl font-bold text-ink mb-3">Viewing submissions</h3>
       <p className="text-muted mb-4">
-        In the Submissions tab, you'll see a list of all student work. You can filter by:
+        In the Submissions tab, you&apos;ll see a list of all student work. You can filter by:
       </p>
       <ul className="space-y-2 mb-6">
         <li className="flex gap-3">
@@ -787,11 +787,11 @@ function ReviewingSubmissions() {
         </li>
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-          <span className="text-muted">Week — focus on a specific week's submissions</span>
+          <span className="text-muted">Week — focus on a specific week&apos;s submissions</span>
         </li>
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-          <span className="text-muted">Student — see one student's work across all weeks</span>
+          <span className="text-muted">Student — see one student&apos;s work across all weeks</span>
         </li>
       </ul>
 
@@ -806,7 +806,7 @@ function ReviewingSubmissions() {
         </li>
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-          <span className="text-muted">The student's written responses</span>
+          <span className="text-muted">The student&apos;s written responses</span>
         </li>
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
@@ -830,12 +830,12 @@ function ReadingReflections() {
     <>
       <p className="text-lg text-muted mb-6">
         Weekly reflections give students a chance to process what they learned.
-        They're also a valuable signal for you about how students are doing.
+        They&apos;re also a valuable signal for you about how students are doing.
       </p>
 
       <h3 className="text-xl font-bold text-ink mb-3">Accessing reflections</h3>
       <p className="text-muted mb-4">
-        Click the "Reflections" tab in your admin panel. You'll see all student reflections,
+        Click the &quot;Reflections&quot; tab in your admin panel. You&apos;ll see all student reflections,
         filterable by track, week, or individual student.
       </p>
 
@@ -847,7 +847,7 @@ function ReadingReflections() {
         </div>
         <div className="bg-surface rounded-lg p-4">
           <p className="font-medium text-ink mb-1">Yellow flags</p>
-          <p className="text-sm text-muted">Vague responses, minimal effort, confusion about the week's objectives</p>
+          <p className="text-sm text-muted">Vague responses, minimal effort, confusion about the week&apos;s objectives</p>
         </div>
         <div className="bg-surface rounded-lg p-4">
           <p className="font-medium text-ink mb-1">Red flags</p>
@@ -858,7 +858,7 @@ function ReadingReflections() {
       <div className="bg-surface rounded-lg p-4">
         <p className="font-medium text-ink mb-1">Reflections affect engagement scores</p>
         <p className="text-sm text-muted">
-          Completing reflections contributes to a student's overall engagement score.
+          Completing reflections contributes to a student&apos;s overall engagement score.
           Students who skip reflections will show lower engagement even if they attend and submit work.
         </p>
       </div>
@@ -870,7 +870,7 @@ function PostingAnnouncements() {
   return (
     <>
       <p className="text-lg text-muted mb-6">
-        Announcements appear in students' "What's New" feeds and on the relevant track pages.
+        Announcements appear in students&apos; &quot;What&apos;s New&quot; feeds and on the relevant track pages.
         Use them for reminders, updates, or shoutouts.
       </p>
 
@@ -880,7 +880,7 @@ function PostingAnnouncements() {
           <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">1</span>
           <div>
             <p className="font-medium text-ink">Navigate to your track</p>
-            <p className="text-sm text-muted">From the admin home, click "Manage" on the relevant track</p>
+            <p className="text-sm text-muted">From the admin home, click &quot;Manage&quot; on the relevant track</p>
           </div>
         </li>
         <li className="flex gap-4">
@@ -903,7 +903,7 @@ function PostingAnnouncements() {
       <ul className="space-y-2 mb-6">
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-          <span className="text-muted">Student dashboard "What's New" feed</span>
+          <span className="text-muted">Student dashboard &quot;What&apos;s New&quot; feed</span>
         </li>
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
@@ -984,7 +984,7 @@ function AddingPeople() {
   return (
     <>
       <p className="text-lg text-muted mb-6">
-        The "Add People" interface is your one-stop shop for bringing new users into the platform.
+        The &quot;Add People&quot; interface is your one-stop shop for bringing new users into the platform.
         It combines allowlist management and invite sending in one place.
       </p>
 
@@ -1011,11 +1011,11 @@ function AddingPeople() {
         </li>
         <li className="flex gap-3">
           <span className="w-6 h-6 rounded-full bg-surface flex items-center justify-center text-sm font-bold shrink-0">2</span>
-          <span className="text-muted">Click "Send invites to all pending"</span>
+          <span className="text-muted">Click &quot;Send invites to all pending&quot;</span>
         </li>
         <li className="flex gap-3">
           <span className="w-6 h-6 rounded-full bg-surface flex items-center justify-center text-sm font-bold shrink-0">3</span>
-          <span className="text-muted">The system sends only to those who haven't joined yet — safe to re-run</span>
+          <span className="text-muted">The system sends only to those who haven&apos;t joined yet — safe to re-run</span>
         </li>
       </ol>
 
@@ -1023,7 +1023,7 @@ function AddingPeople() {
         <p className="font-medium text-ink mb-1">The pipeline view</p>
         <p className="text-sm text-muted">
           The People tab shows everyone at every stage: Allowlisted → Invited → Joined → Active.
-          You can see exactly who's still pending and remove people from the list if needed.
+          You can see exactly who&apos;s still pending and remove people from the list if needed.
         </p>
       </div>
     </>
@@ -1057,7 +1057,7 @@ function ManagingCohorts() {
         </li>
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-          <span className="text-muted">Quick link to view that cohort's students</span>
+          <span className="text-muted">Quick link to view that cohort&apos;s students</span>
         </li>
       </ul>
 
@@ -1080,11 +1080,11 @@ function SurveyInsights() {
   return (
     <>
       <p className="text-lg text-muted mb-6">
-        The Survey Insights tab shows response analytics for all your program's surveys —
+        The Survey Insights tab shows response analytics for all your program&apos;s surveys —
         intake forms, pre-surveys, post-surveys, and feedback forms.
       </p>
 
-      <h3 className="text-xl font-bold text-ink mb-3">What you'll see</h3>
+      <h3 className="text-xl font-bold text-ink mb-3">What you&apos;ll see</h3>
       <ul className="space-y-2 mb-6">
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
@@ -1106,7 +1106,7 @@ function SurveyInsights() {
 
       <h3 className="text-xl font-bold text-ink mb-3">Exporting data</h3>
       <p className="text-muted mb-4">
-        Need to analyze responses elsewhere? Click "Export CSV" to download all responses
+        Need to analyze responses elsewhere? Click &quot;Export CSV&quot; to download all responses
         for any survey. The export includes both enrolled students and public responses,
         with a column distinguishing them.
       </p>
@@ -1114,8 +1114,8 @@ function SurveyInsights() {
       <div className="bg-surface rounded-lg p-4">
         <p className="font-medium text-ink mb-1">Survey gating</p>
         <p className="text-sm text-muted">
-          Surveys marked as "required" block track access until completed.
-          You'll see which students are still pending in the insights view.
+          Surveys marked as &quot;required&quot; block track access until completed.
+          You&apos;ll see which students are still pending in the insights view.
         </p>
       </div>
     </>
@@ -1197,13 +1197,13 @@ function SelfPacedProgress() {
   return (
     <>
       <p className="text-lg text-muted mb-6">
-        Self-paced courses don't use attendance. Instead, you track student progress
-        through a grid showing engagement with each week's content.
+        Self-paced courses don&apos;t use attendance. Instead, you track student progress
+        through a grid showing engagement with each week&apos;s content.
       </p>
 
       <h3 className="text-xl font-bold text-ink mb-3">The progress grid</h3>
       <p className="text-muted mb-4">
-        For self-paced tracks, the "Progress" tab (replacing Attendance) shows:
+        For self-paced tracks, the &quot;Progress&quot; tab (replacing Attendance) shows:
       </p>
       <ul className="space-y-2 mb-6">
         <li className="flex gap-3">
@@ -1240,7 +1240,7 @@ function SelfPacedProgress() {
         <p className="font-medium text-ink mb-1">Running totals</p>
         <p className="text-sm text-muted">
           Each student row shows a count of weeks completed, so you can quickly see
-          who's ahead and who's falling behind.
+          who&apos;s ahead and who&apos;s falling behind.
         </p>
       </div>
     </>
@@ -1261,13 +1261,13 @@ function CreatingTracks() {
           <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">1</span>
           <div>
             <p className="font-medium text-ink">Go to Admin → Manage Courses</p>
-            <p className="text-sm text-muted">Or use the Program Builder if you're a super-admin</p>
+            <p className="text-sm text-muted">Or use the Program Builder if you&apos;re a super-admin</p>
           </div>
         </li>
         <li className="flex gap-4">
           <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">2</span>
           <div>
-            <p className="font-medium text-ink">Click "Create Track"</p>
+            <p className="font-medium text-ink">Click &quot;Create Track&quot;</p>
             <p className="text-sm text-muted">Fill in the basic info: name, description, duration</p>
           </div>
         </li>
@@ -1395,7 +1395,7 @@ function ContentGating() {
 
       <h3 className="text-xl font-bold text-ink mb-3">Date-based gating (drip release)</h3>
       <p className="text-muted mb-4">
-        Set a date for each week to unlock. Students can see what's coming but can't
+        Set a date for each week to unlock. Students can see what&apos;s coming but can&apos;t
         access it until the date passes. This is the default for cohort-paced tracks.
       </p>
 
@@ -1408,16 +1408,16 @@ function ContentGating() {
       <div className="bg-surface rounded-lg p-4 mb-6">
         <p className="font-medium text-ink mb-1">How to enable sequential gating</p>
         <p className="text-sm text-muted">
-          In the course editor, look for "Sequential week unlocking" toggle.
+          In the course editor, look for &quot;Sequential week unlocking&quot; toggle.
           Turn it on to require completion of prior weeks. This is a per-course setting —
           no code required.
         </p>
       </div>
 
-      <h3 className="text-xl font-bold text-ink mb-3">What counts as "complete"?</h3>
+      <h3 className="text-xl font-bold text-ink mb-3">What counts as &quot;complete&quot;?</h3>
       <p className="text-muted">
         For sequential unlocking, a week is considered complete when the student
-        submits the weekly work. Reflections and attendance don't block progression
+        submits the weekly work. Reflections and attendance don&apos;t block progression
         (though they do affect engagement scores).
       </p>
     </>
@@ -1444,7 +1444,7 @@ function Prerequisites() {
         <li className="flex gap-4">
           <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">2</span>
           <div>
-            <p className="font-medium text-ink">Find "Prerequisites"</p>
+            <p className="font-medium text-ink">Find &quot;Prerequisites&quot;</p>
             <p className="text-sm text-muted">Usually in the track settings section</p>
           </div>
         </li>
@@ -1459,7 +1459,7 @@ function Prerequisites() {
 
       <h3 className="text-xl font-bold text-ink mb-3">What students see</h3>
       <p className="text-muted">
-        If a student tries to access a track they haven't earned yet, they'll see a
+        If a student tries to access a track they haven&apos;t earned yet, they&apos;ll see a
         message explaining which prerequisite they need to complete, with a link to
         that track.
       </p>
@@ -1497,9 +1497,9 @@ function SurveysAndGates() {
 
       <h3 className="text-xl font-bold text-ink mb-3">Gating tracks with surveys</h3>
       <p className="text-muted mb-4">
-        When creating or editing a survey, toggle "Required" to make it a gate.
-        Students will see it on their dashboard with a clear "Required" badge,
-        and they can't access the track until it's done.
+        When creating or editing a survey, toggle &quot;Required&quot; to make it a gate.
+        Students will see it on their dashboard with a clear &quot;Required&quot; badge,
+        and they can&apos;t access the track until it&apos;s done.
       </p>
 
       <div className="bg-surface rounded-lg p-4">
@@ -1523,16 +1523,16 @@ function MultiProgram() {
 
       <h3 className="text-xl font-bold text-ink mb-3">Program isolation</h3>
       <p className="text-muted mb-4">
-        Each program's data is completely isolated:
+        Each program&apos;s data is completely isolated:
       </p>
       <ul className="space-y-2 mb-6">
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-          <span className="text-muted">Students in Program A cannot see Program B's tracks</span>
+          <span className="text-muted">Students in Program A cannot see Program B&apos;s tracks</span>
         </li>
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-          <span className="text-muted">Admins only see their own program's data</span>
+          <span className="text-muted">Admins only see their own program&apos;s data</span>
         </li>
         <li className="flex gap-3">
           <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
@@ -1597,7 +1597,7 @@ function RolesAndPermissions() {
       <h3 className="text-xl font-bold text-ink mb-3">Assigning roles</h3>
       <p className="text-muted">
         Roles are assigned when adding people or can be changed later from the admin panel.
-        You can only assign roles at or below your own level (admins can't create super-admins).
+        You can only assign roles at or below your own level (admins can&apos;t create super-admins).
       </p>
     </>
   );
@@ -1608,7 +1608,7 @@ function PreviewAsStudent() {
     <>
       <p className="text-lg text-muted mb-6">
         Super-admins can preview the platform exactly as a student sees it.
-        This isn't just hidden menus — it's a real restriction that blocks admin access.
+        This isn&apos;t just hidden menus — it&apos;s a real restriction that blocks admin access.
       </p>
 
       <h3 className="text-xl font-bold text-ink mb-3">How to use it</h3>
@@ -1616,7 +1616,7 @@ function PreviewAsStudent() {
         <li className="flex gap-4">
           <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">1</span>
           <div>
-            <p className="font-medium text-ink">Click "Preview as Student"</p>
+            <p className="font-medium text-ink">Click &quot;Preview as Student&quot;</p>
             <p className="text-sm text-muted">Usually in the admin header or user menu</p>
           </div>
         </li>
@@ -1624,14 +1624,14 @@ function PreviewAsStudent() {
           <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">2</span>
           <div>
             <p className="font-medium text-ink">Browse as a student</p>
-            <p className="text-sm text-muted">You'll see exactly what students see — no admin pages, no admin actions</p>
+            <p className="text-sm text-muted">You&apos;ll see exactly what students see — no admin pages, no admin actions</p>
           </div>
         </li>
         <li className="flex gap-4">
           <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">3</span>
           <div>
             <p className="font-medium text-ink">Exit preview</p>
-            <p className="text-sm text-muted">Click "Exit Preview" to return to admin mode</p>
+            <p className="text-sm text-muted">Click &quot;Exit Preview&quot; to return to admin mode</p>
           </div>
         </li>
       </ol>
@@ -1641,7 +1641,7 @@ function PreviewAsStudent() {
         <p className="text-sm text-amber-800">
           While in preview mode, you genuinely cannot access admin pages or perform admin actions.
           This is a security feature, not just cosmetic. If you try to visit an admin URL directly,
-          you'll be blocked.
+          you&apos;ll be blocked.
         </p>
       </div>
     </>
@@ -1653,7 +1653,7 @@ function DataPrivacy() {
     <>
       <p className="text-lg text-muted mb-6">
         BCC Academy is built with privacy and compliance in mind.
-        Here's what you need to know about data handling.
+        Here&apos;s what you need to know about data handling.
       </p>
 
       <h3 className="text-xl font-bold text-ink mb-3">GDPR compliance</h3>
@@ -1694,7 +1694,7 @@ function DataPrivacy() {
       <h3 className="text-xl font-bold text-ink mb-3">Handling withdrawal requests</h3>
       <p className="text-muted">
         When a student requests data withdrawal, the request is logged and routed to an admin.
-        You'll see it in the admin panel with instructions for processing. The student receives
+        You&apos;ll see it in the admin panel with instructions for processing. The student receives
         confirmation when complete.
       </p>
     </>
@@ -1913,7 +1913,7 @@ export function HelpCenter({ signedIn }: { signedIn: boolean }) {
                 <div key={section.id}>
                   <button
                     onClick={() => toggleSection(section.id)}
-                    className="w-full flex items-center justify-between px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft hover:text-ink transition-colors"
+                    className="w-full flex items-center justify-between px-3 py-2 text-micro font-semibold uppercase tracking-[0.14em] text-ink-soft hover:text-ink transition-colors"
                     style={{ fontFamily: "var(--font-geist-mono)" }}
                   >
                     {section.title}

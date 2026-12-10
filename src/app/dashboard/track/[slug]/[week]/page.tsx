@@ -147,7 +147,7 @@ export default async function TrackWeekPage({
       return (
         <div className="mx-auto w-full max-w-2xl px-4 sm:px-5 py-8">
           <div className="border border-rule bg-neutral-50 p-8 text-center">
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint mb-2">
+            <p className="text-micro font-medium uppercase tracking-[0.18em] text-ink-faint mb-2">
               {unitName}
             </p>
             <h1 className="text-2xl font-bold tracking-tight text-ink">
@@ -250,7 +250,7 @@ export default async function TrackWeekPage({
       return (
         <div className="mx-auto w-full max-w-2xl px-4 sm:px-5 py-8">
           <div className="border border-rule bg-neutral-50 p-8 text-center">
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint mb-2">
+            <p className="text-micro font-medium uppercase tracking-[0.18em] text-ink-faint mb-2">
               {unitName}
             </p>
             <h1 className="text-2xl font-bold tracking-tight text-ink">

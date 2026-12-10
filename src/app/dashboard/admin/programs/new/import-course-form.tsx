@@ -13,7 +13,7 @@ import { Field, fieldInput, buttonClass } from "@/components/ui";
 import { newDraftQuestion, type DraftQuestion } from "@/lib/application-questions";
 import { QuestionRowsEditor } from "@/components/application-questions";
 
-// Must match COURSE_PROGRAM_SLUGS in ../import-actions.ts.
+// Hub programs only. The server action authorizes by the programs table, not this list.
 const PROGRAM_OPTIONS = [
   { value: "catalyst", label: "Catalyst" },
   { value: "beyond-code-centers", label: "Beyond Code Centers" },

@@ -1,11 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { updateCourseAction, applyWeeklyScheduleAction } from "../../actions";
+import {
+  updateCourseAction,
+  applyWeeklyScheduleAction,
+  generateCoverPreviewAction,
+  saveGeneratedCoverAction,
+} from "../../actions";
 import { uploadLandingImageAction } from "../../../landing/actions";
 import type { UpdateCourseResult, ApplyScheduleResult } from "../../actions";
 import { Field, buttonClass, fieldInput } from "@/components/ui";
 import { compressImage } from "@/lib/compress-image";
+import { useLibraryPicker } from "@/components/library-picker";
 
 const PHASE_OPTIONS = [
   { value: "foundation", label: "Foundation" },
@@ -54,6 +60,44 @@ export function EditCourseForm({
   const [phase, setPhase] = useState(initialPhase);
   const [coverImageUrl, setCoverImageUrl] = useState(initialCoverImageUrl);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const { button: libraryButton, panel: libraryPanel } = useLibraryPicker();
+  // Generate cover: a candidate shown for review. Only "Use this cover" saves.
+  const [candidate, setCandidate] = useState<string | null>(null);
+  const [coverBusy, setCoverBusy] = useState<"generate" | "save" | null>(null);
+  const [coverError, setCoverError] = useState<string | null>(null);
+
+  async function generateCover() {
+    setCoverBusy("generate");
+    setCoverError(null);
+    try {
+      const res = await generateCoverPreviewAction(programSlug, trackSlug);
+      if (res.success) setCandidate(res.url);
+      else setCoverError(res.error);
+    } catch {
+      setCoverError("Cover generation is unavailable right now. Nothing was changed.");
+    } finally {
+      setCoverBusy(null);
+    }
+  }
+
+  async function acceptCover() {
+    if (!candidate) return;
+    setCoverBusy("save");
+    setCoverError(null);
+    try {
+      const res = await saveGeneratedCoverAction(programSlug, trackSlug, candidate);
+      if (res.success) {
+        setCoverImageUrl(candidate);
+        setCandidate(null);
+      } else {
+        setCoverError(res.error);
+      }
+    } catch {
+      setCoverError("Could not save the cover. Please try again.");
+    } finally {
+      setCoverBusy(null);
+    }
+  }
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -182,13 +226,13 @@ export function EditCourseForm({
       </Field>
 
       <Field label="Cover image" hint="shown on the learner dashboard card — leave empty for none">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
             placeholder="https://…/cover.jpg"
             value={coverImageUrl}
             onChange={(e) => setCoverImageUrl(e.target.value)}
-            className={fieldInput}
+            className={`${fieldInput} min-w-full sm:min-w-0 sm:flex-1`}
           />
           <label className={`${buttonClass("secondary", "sm")} shrink-0 cursor-pointer`}>
             {uploadingCover ? "Uploading…" : "Upload"}
@@ -217,7 +261,49 @@ export function EditCourseForm({
               }}
             />
           </label>
+          {libraryButton("cover")}
+          <button
+            type="button"
+            className={`${buttonClass("secondary", "sm")} shrink-0`}
+            disabled={coverBusy !== null}
+            onClick={generateCover}
+          >
+            {coverBusy === "generate" ? "Generating…" : candidate ? "Regenerate" : "Generate cover"}
+          </button>
         </div>
+        {libraryPanel("cover", setCoverImageUrl)}
+        {coverError && <p className="mt-2 text-xs text-red-600">{coverError}</p>}
+        {candidate && (
+          <div className="mt-3 space-y-2 rounded-lg border border-rule p-3">
+            <p className="text-xs text-ink-soft">
+              Preview only. The course keeps its current cover until you use this one.
+            </p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={candidate}
+              alt="Generated cover preview"
+              className="aspect-video w-full rounded-lg border border-rule object-cover"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className={buttonClass("primary", "sm")}
+                disabled={coverBusy !== null}
+                onClick={acceptCover}
+              >
+                {coverBusy === "save" ? "Saving…" : "Use this cover"}
+              </button>
+              <button
+                type="button"
+                className={buttonClass("secondary", "sm")}
+                disabled={coverBusy !== null}
+                onClick={() => setCandidate(null)}
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        )}
         {coverImageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -248,8 +334,9 @@ export function EditCourseForm({
         >
           {pending ? "Saving…" : "Save Changes"}
         </button>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
         <a
-          href="/dashboard/admin/programs"
+          href="/dashboard/admin"
           className={`${buttonClass("secondary", "md")} flex-1`}
         >
           Back to Courses

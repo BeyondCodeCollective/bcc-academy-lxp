@@ -1,86 +1,37 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Gear, CaretDown } from "@phosphor-icons/react";
 import { buttonClass } from "@/components/ui";
 
-// Program-config actions collapsed into one "Manage" dropdown so the admin
-// home leads with the course list + daily-ops toolbar instead of two pill rows.
-// Grouped: a flat ten-item list stopped scanning. `master` marks entry points
-// that sit with the platform owner (email-gated) — a second program is a
-// credential change, an organization is a whole new tenant, and Platform
-// health lists learner emails across every program.
-type Item = {
-  href: string;
-  label: string;
-  master?: boolean;
-  /** Page gates on switch_programs — a program admin would only be bounced. */
-  superOnly?: boolean;
-  /** Show only when the CURRENT program context is one of these slugs.
-   *  Practice exams currently exist only for Catalyst-hub courses — a Forte
-   *  admin has nothing behind the link and shouldn't see it. */
-  programs?: string[];
-};
+import { useManageGroups } from "./manage-menu-context";
+import { pickManageAlign } from "./manage-menu-align";
 
-const GROUPS: { label: string; items: Item[] }[] = [
-  {
-    label: "Content",
-    items: [
-      { href: "/dashboard/admin/programs", label: "Manage courses" },
-      { href: "/dashboard/admin/announcements", label: "Announcements" },
-      { href: "/dashboard/admin/landing", label: "Landing pages" },
-      { href: "/dashboard/admin/media", label: "Photo library", superOnly: true },
-      { href: "/dashboard/admin/resources", label: "Resources" },
-    ],
-  },
-  {
-    label: "People",
-    items: [
-      { href: "/dashboard/admin/applications", label: "Applications" },
-      { href: "/dashboard/admin/landing-signups", label: "Signups" },
-      { href: "/dashboard/admin/events", label: "Events" },
-      { href: "/dashboard/admin/locations", label: "Participant locations", programs: ["catalyst", "atg", "beyond-code-centers"] },
-      { href: "/dashboard/admin/agreements", label: "Participation agreements" },
-      { href: "/dashboard/admin/instructor", label: "AI tutor handoffs" },
-      { href: "/dashboard/admin/access", label: "Program access", master: true },
-    ],
-  },
-  {
-    label: "Platform",
-    items: [
-      { href: "/dashboard/admin/features", label: "Settings", superOnly: true },
-      { href: "/dashboard/admin/organizations", label: "Organizations", master: true },
-      { href: "/dashboard/admin/platform-analytics", label: "Platform analytics", master: true },
-      { href: "/dashboard/admin/health", label: "Platform health", master: true },
-    ],
-  },
-];
-
-export function ManageMenu({
-  isMaster = false,
-  isSuper = false,
-  programSlug,
-}: {
-  isMaster?: boolean;
-  /** super_admin: sees the cross-program entry points a program admin can't open. */
-  isSuper?: boolean;
-  /** Current program context; program-scoped items hide when absent. */
-  programSlug?: string;
-}) {
-  const groups = GROUPS.map((g) => ({
-    ...g,
-    items: g.items.filter(
-      (it) =>
-        (isMaster || !it.master) &&
-        (isSuper || isMaster || !it.superOnly) &&
-        (!it.programs || (programSlug ? it.programs.includes(programSlug) : false)),
-    ),
-  })).filter((g) => g.items.length > 0);
+// One menu for every admin page. The items are filtered once on the server by
+// the same capability checks the pages use (see manage-menu-items.ts) and handed
+// down through context from admin/layout.tsx, so the menu cannot differ by page.
+export function ManageMenu() {
+  const groups = useManageGroups();
   const [open, setOpen] = useState(false);
+  const [align, setAlign] = useState<"left" | "right">("left");
   const ref = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+
+  // The button sits at the left of the content on some pages and the right on
+  // others, so measure on open and hang the panel from whichever edge has room.
+  useLayoutEffect(() => {
+    if (!open || !ref.current || !panelRef.current) return;
+    setAlign(
+      pickManageAlign(
+        ref.current.getBoundingClientRect().left,
+        panelRef.current.offsetWidth,
+        document.documentElement.clientWidth,
+      ),
+    );
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -122,8 +73,9 @@ export function ManageMenu({
         // as three short lists instead of one viewport-height tower. On phones
         // the columns stack back up and the panel scrolls within 70vh.
         <div
+          ref={panelRef}
           role="menu"
-          className="absolute right-0 z-30 mt-1.5 max-h-[70vh] w-56 overflow-y-auto rounded-lg border border-rule bg-surface-elevated shadow-lg motion-safe:animate-[fadeIn_150ms_ease-out] sm:max-h-none sm:w-max sm:max-w-[calc(100vw-2rem)] sm:overflow-hidden"
+          className={`absolute ${align === "left" ? "left-0" : "right-0"} z-30 mt-1.5 max-h-[70vh] w-56 overflow-y-auto rounded-lg border border-rule bg-surface-elevated shadow-lg motion-safe:animate-[fadeIn_150ms_ease-out] sm:max-h-none sm:w-max sm:max-w-[calc(100vw-2rem)] sm:overflow-hidden`}
         >
           <div className="flex flex-col sm:flex-row">
             {groups.map((g, gi) => (

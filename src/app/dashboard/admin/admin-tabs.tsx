@@ -19,15 +19,21 @@ import type { Student } from "@/lib/types";
 import { isStorageUrl, isUploadedVideo } from "@/lib/storage-utils";
 import { type CohortRow, type StudentRow, type AdminTrackConfig, type AdminSession, type AdminWeek, type SessionContentMap, buildInitialWeeks, applyContentMap, tagSessionResources, getTrackIcon } from "./admin-shared";
 import { AdminTopTabs } from "./admin-top-tabs";
+import { HiddenCourses } from "./course-row-actions";
+import type { HiddenCourse } from "@/lib/programs/course-rows";
 import { StudentWorkTab } from "./student-work-tab";
+import type { PeopleView } from "@/lib/people-search";
 import { PeopleTab } from "./people-tab";
 import { HomeTab } from "./home-tab";
 import { TrackView } from "./track-view";
 import { AttendanceOverviewTab } from "./attendance-overview-tab";
 import { LunchLearnTab } from "./lunch-learn-tab";
+import type { LocationsData } from "@/lib/admin/locations-data";
+import type { CourseContent } from "@/lib/admin/course-content";
 import { AnalyticsTab } from "./analytics-tab";
 import { CourseProgressTab } from "./course-progress-tab";
 import { InsightsTab } from "./insights-tab";
+import type { CourseSurveyRow } from "./course-survey-links";
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -39,6 +45,7 @@ export function AdminTabs({
   instructorTracks: initialInstructorTracks = [],
   programSlug: initialProgramSlug,
   surveyConfigs,
+  courseSurveySummary,
   trackPublicSurveys = [],
   userRole = "admin",
   isMaster = false,
@@ -49,12 +56,15 @@ export function AdminTabs({
   initialTrackView,
   initialStudentSubView,
   signupsPanel,
+  overviewPanel,
   lunchLearnRecordings = [],
   insightsData = null,
   switchablePrograms = [],
-  hiddenCourseCount = 0,
+  hiddenCourses = [],
   analyticsData = null,
   analyticsCourse,
+  locationsData = null,
+  courseContent = null,
   coursesData = null,
   courseEngagement = null,
   attendanceRates = null,
@@ -63,6 +73,7 @@ export function AdminTabs({
   trackPulseLatest = null,
   trackSurveyRespondents = {},
   pendingPeople = [],
+  peopleView = null,
   alumniEnrollments = [],
   unviewedAssessments = 0,
   launchReadiness = {},
@@ -82,6 +93,7 @@ export function AdminTabs({
     appliesToTracks?: string[];
     appliesToPrograms?: string[];
   }[];
+  courseSurveySummary: CourseSurveyRow[];
   trackPublicSurveys?: { id: string; title: string; count: number }[];
   userRole?: string;
   isMaster?: boolean;
@@ -99,11 +111,14 @@ export function AdminTabs({
   initialStudentSubView?: string;
   /** Server-rendered Signups sub-view; set only while ?sub=signups is open. */
   signupsPanel?: React.ReactNode;
+  overviewPanel?: React.ReactNode;
   lunchLearnRecordings?:{ id: string; title: string; presenter: string; recording_url: string; description: string | null; recorded_at: string }[];
   insightsData?: InsightsData | null;
   analyticsData?: EngagementAnalytics | null;
   /** Shared Analytics course scope (?course=), applied to the funnel + table. */
   analyticsCourse?: string;
+  locationsData?: LocationsData | null;
+  courseContent?: CourseContent | null;
   coursesData?: CoursesAnalytics | null;
   courseEngagement?: CourseEngagementProps | null;
   /** Per-learner attendance for the open course — roster badge. */
@@ -112,7 +127,7 @@ export function AdminTabs({
   switchablePrograms?: { slug: string; name: string }[];
   /** Courses the CURRENT program owns that are hidden. Non-zero means the
    *  empty state is a hide/show state, not a program with no courses. */
-  hiddenCourseCount?: number;
+  hiddenCourses?: HiddenCourse[];
   /** Survey Insights narrowed to the open course's roster; null off the course Surveys view. */
   /** Auth surveys with ≥1 response from the open course's students; null off track tabs. */
   trackAnsweredSurveyIds?: string[] | null;
@@ -122,6 +137,8 @@ export function AdminTabs({
   /** survey id → distinct learners from this course who answered it. */
   trackSurveyRespondents?: Record<string, number>;
   pendingPeople?: PendingPerson[];
+  /** Server-side search state for the People tab (search-first). */
+  peopleView?: PeopleView | null;
   alumniEnrollments?: { track_slug: string; email: string; source: string }[];
   unviewedAssessments?: number;
   /** Pre-launch checks per track, present only for courses near their start
@@ -142,9 +159,10 @@ export function AdminTabs({
   // Survey Insights via the `insights` tab.
   const isDashboardless = tracks.length === 0 && cohorts.length === 0;
   // Nothing visible, but the program does own courses — they're just hidden.
+  const hiddenCourseCount = hiddenCourses.length;
   const allCoursesHidden = isDashboardless && hiddenCourseCount > 0;
   // Build tab list dynamically. The old "Program" Overview tab is gone —
-  // it duplicated /dashboard/insights for super-admins and was a wasted
+  // it duplicated the Overview for super-admins and was a wasted
   // landing for managers. Admins now land directly on People (or first
   // track for instructors).
   const tabs = isDashboardless
@@ -211,6 +229,7 @@ export function AdminTabs({
   // we reset to the default tab whenever initialTab is absent.
   useEffect(() => {
     const next = normalizeTab(initialTab || defaultTab);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
     if (next !== tab) setTab(next);
   }, [initialTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -222,6 +241,7 @@ export function AdminTabs({
   // whenever its membership changes; identical rosters are left alone so
   // optimistic in-tab edits (add/remove/rename) aren't clobbered by ref churn.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
     setStudents((prev) => {
       if (
         prev.length === initialStudents.length &&
@@ -349,6 +369,7 @@ export function AdminTabs({
 
   // ── Debounced save for any track ──────────────────────────────────────────
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- existing memoization, rewriting risks behavior
   const scheduleSave = useCallback((trackSlug: string, weekNum: number, weekData: AdminWeek) => {
     if (!saveTimers.current[trackSlug]) saveTimers.current[trackSlug] = {};
     clearTimeout(saveTimers.current[trackSlug][weekNum]);
@@ -433,6 +454,7 @@ export function AdminTabs({
   // membership changes; identical sets are left alone so optimistic in-tab
   // enrollment edits aren't clobbered.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
     setEnrollments((prev) => {
       if (
         prev.length === initialStudentTracks.length &&
@@ -582,8 +604,15 @@ export function AdminTabs({
   const activeTrack = tracks.find((t) => t.slug === tab);
   const activeWeeks = trackData[tab] ?? [];
 
+  const unknownTab = !!initialTab && normalizeTab(initialTab) !== initialTab;
+
   return (
     <div>
+      {unknownTab && (
+        <p role="status" className="mb-4 rounded-lg border border-rule bg-paper-tint-soft px-4 py-3 text-sm text-ink">
+          That course was not found or is hidden.
+        </p>
+      )}
       <div className="flex flex-col">
       <div className="min-w-0 flex-1">
 
@@ -602,9 +631,9 @@ export function AdminTabs({
             title={allCoursesHidden ? "Every course here is hidden" : "No program selected"}
             subtitle={
               allCoursesHidden
-                ? `This program has ${hiddenCourseCount} ${hiddenCourseCount === 1 ? "course" : "courses"}, all currently hidden, so there's nothing to manage on this screen. Show one in Manage Courses to bring the admin home back.`
+                ? `This program has ${hiddenCourseCount} ${hiddenCourseCount === 1 ? "course" : "courses"}, all currently hidden, so there's nothing to manage on this screen. Show one below to bring the admin home back.`
                 : canSwitchPrograms(userRole)
-                  ? "This domain has no courses of its own. Open Manage Courses, or switch programs from your avatar menu."
+                  ? "This domain has no courses of its own. Switch programs from your avatar menu."
                   : "This domain doesn't have a learner dashboard. Contact a super-admin to switch programs."
             }
           />
@@ -615,14 +644,14 @@ export function AdminTabs({
              an all-hidden home program (2026-08-24). */}
           {canManageStudents(userRole) && (
             <div className="flex flex-wrap gap-2">
-              <a href="/dashboard/admin/programs" className={buttonClass("dark", "md")}>
-                Manage Courses
-                <span aria-hidden>&rarr;</span>
-              </a>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
               <a href="/dashboard/admin/programs/new" className={buttonClass("secondary", "md")}>
                 New course
               </a>
             </div>
+          )}
+          {allCoursesHidden && canManageStudents(userRole) && (
+            <HiddenCourses programSlug={programSlug} courses={hiddenCourses} />
           )}
           {!canSwitchPrograms(userRole) && switchablePrograms.length > 0 && (
             <div className="space-y-2">
@@ -653,12 +682,12 @@ export function AdminTabs({
           courseStats={courseStats}
           enrollments={enrollments}
           isManager={isManager}
-          isMaster={isMaster}
           liveTrackNames={liveTrackNames}
-          programSlug={programSlug}
           students={students}
           tracks={tracks}
           userRole={userRole}
+          programSlug={programSlug}
+          hiddenCourses={hiddenCourses}
         />
       )}
 
@@ -675,6 +704,7 @@ export function AdminTabs({
           attendanceRates={attendanceRates}
           cohorts={cohorts}
           courseEngagement={courseEngagement}
+          courseContent={courseContent}
           courseNeeds={courseNeeds}
           deleteStudent={deleteStudent}
           engagementScores={engagementScores}
@@ -734,6 +764,7 @@ export function AdminTabs({
           onSetInstructorRole={setInstructorTrackRole}
           onStudentAdded={(s) => setStudents((prev) => [...prev, s])}
           pendingPeople={pendingPeople}
+          serverView={peopleView}
         />
         </div>
       )}
@@ -749,6 +780,7 @@ export function AdminTabs({
       {/* Standalone Analytics (from sidebar, all tracks) */}
       {tab === "attendance" && (
         <AttendanceOverviewTab
+          programSlug={programSlug}
           enrollments={enrollments}
           isManager={isManager}
           students={students}
@@ -767,6 +799,8 @@ export function AdminTabs({
         <AnalyticsTab
           analyticsCourse={analyticsCourse}
           analyticsData={analyticsData}
+          locationsData={locationsData}
+          overviewPanel={overviewPanel}
           isManager={isManager}
           userRole={userRole}
         />
@@ -785,13 +819,14 @@ export function AdminTabs({
       {/* Survey Insights — per-program survey management + cross-program
          response viewer. The Overview tab used to host the Pre/Post survey
          cards too; they were noisy there and properly belong here next to
-         the response data. The bare /dashboard/insights route hosts the
-         broader operational dashboard (engagement, attendance, alumni). */}
+         the response data. The Overview (students, alumni, phase,
+         track) now sits at the top of the Analytics tab. */}
       {tab === "insights" && (
         <InsightsTab
           insightsData={insightsData}
           isManager={isManager}
           userRole={userRole}
+          courseSurveySummary={courseSurveySummary}
         />
       )}
       </div>

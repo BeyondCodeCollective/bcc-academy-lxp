@@ -152,6 +152,10 @@ Two-program staff use `staff_program_access` grants, not super_admin. "Preview a
 
 Feature branch → PR → GitHub → Vercel auto-deploy. Git hooks block direct commits to main. Never push directly with `vercel --prod`. The "smoke" check is non-required and usually red; merge once Vercel is green.
 
+**Cloud workers:** when the Mac and Orca are off, work runs as Claude cloud scheduled tasks that open draft PRs on `claude/` branches.
+See `docs/runbooks/cloud-workers.md` for the prompt template, hard rules, and limits (no GraphQL, so no `gh pr`; no hooks or user skills).
+Cloud workers never merge, never mark ready, never touch prod data or migrations.
+
 ### Project board
 
 All work is tracked on the GitHub Projects board "BCC Academy Work" (https://github.com/users/BeyondCodeCollective/projects/1). Columns: Inbox, In progress, Needs you (waiting on Fonz to review, decide or test), Shipped.
@@ -173,6 +177,7 @@ One-off production data fixes: small node scripts run with `node --env-file=.env
 - Recordings: `blob:` paths only. A presigned URL in `recording_url` dies within 7 days.
 - Live Zoom joins are gated to the session's calendar day and retire 30 min after scheduled end.
 - Courses are hidden, never deleted, when they have data.
+- Admin pages load only what is on screen: a count when only a number is needed, search or "show more" instead of a full list, and no learner names or emails sent to the browser unless they are shown.
 
 ---
 

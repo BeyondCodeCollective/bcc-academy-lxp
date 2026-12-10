@@ -25,7 +25,7 @@ export function LearningShift({ outcomes }: { outcomes: OutcomesData }) {
   return (
     <section className="space-y-4">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+        <p className="text-micro font-semibold uppercase tracking-[0.18em] text-ink-soft">
           What changed
         </p>
         <h2 className="mt-1 text-xl font-bold tracking-tight text-ink">{headline}</h2>
@@ -40,65 +40,97 @@ export function LearningShift({ outcomes }: { outcomes: OutcomesData }) {
         </p>
       </div>
 
-      {outcomes.groups.map((g) => (
-        <div key={`${g.surveyId}-${g.label}`} className="panel p-5 sm:p-6">
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-sm font-semibold text-ink">{g.label}</p>
-            <p className="text-xs text-ink-faint">{g.surveyTitle}</p>
-          </div>
+      {/* Closed by default: the headline already says how it went, and each
+          row carries its group's average change. Open one to see its measures. */}
+      <div className="panel divide-y divide-rule overflow-hidden">
+        {outcomes.groups.map((g) => {
+          const mean = (f: (r: (typeof g.rows)[number]) => number) =>
+            g.rows.reduce((t, r) => t + f(r), 0) / (g.rows.length || 1);
+          const gd = mean((r) => r.delta);
+          const pct = (v: number) => Math.max(0, Math.min(100, (v / g.scaleMax) * 100));
+          const tone = (v: number) =>
+            v > 0 ? "text-primary" : v < 0 ? "text-red-600" : "text-ink-faint";
+          return (
+            <details key={`${g.surveyId}-${g.label}`} className="group">
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-paper-tint focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5 [&::-webkit-details-marker]:hidden">
+                <span
+                  aria-hidden
+                  className="text-ink-faint transition-transform group-open:rotate-90"
+                >
+                  ›
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-ink">{g.label}</span>
+                  <span className="block truncate text-micro text-ink-faint">{g.surveyTitle}</span>
+                </span>
+                <span className="w-16 shrink-0 sm:w-32">
+                  <Track before={pct(mean((r) => r.before))} now={pct(mean((r) => r.now))} />
+                </span>
+                <span className={`w-14 shrink-0 text-right text-sm font-semibold tabular-nums ${tone(gd)}`}>
+                  {gd > 0 ? "+" : ""}
+                  {gd.toFixed(2)}
+                </span>
+              </summary>
 
-          <ul className="space-y-3">
-            {[...g.rows]
-              // Biggest movers first — that's the story, and on a long
-              // statement list the tail is where nothing happened.
-              .sort((a, b) => b.delta - a.delta)
-              .map((r) => {
-                const pct = (v: number) => Math.max(0, Math.min(100, (v / g.scaleMax) * 100));
-                return (
-                  <li key={r.statement} className="space-y-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <span className="min-w-0 flex-1 text-sm text-ink">{r.statement}</span>
-                      <span
-                        className={`shrink-0 text-sm font-semibold tabular-nums ${
-                          r.delta > 0 ? "text-primary" : r.delta < 0 ? "text-red-600" : "text-ink-faint"
-                        }`}
-                      >
-                        {r.delta > 0 ? "+" : ""}
-                        {r.delta.toFixed(2)}
-                      </span>
-                    </div>
-                    {/* Before as a track, now as the fill: the gap between them
-                        IS the gain, so it reads without a legend. */}
-                    <div className="relative h-2 w-full rounded-full bg-paper-tint">
-                      <div
-                        className="absolute inset-y-0 left-0 rounded-full bg-ink-faint/40"
-                        style={{ width: `${pct(r.before)}%` }}
-                      />
-                      <div
-                        className="absolute inset-y-0 left-0 rounded-full bg-primary"
-                        style={{ width: `${pct(r.now)}%`, opacity: 0.85 }}
-                      />
-                    </div>
-                    <p className="text-[11px] text-ink-faint tabular-nums">
-                      {g.beforeLabel} {r.before.toFixed(2)} → {g.nowLabel}{" "}
-                      {r.now.toFixed(2)} ·{" "}
-                      {r.beforeN != null && r.afterN != null && r.beforeN !== r.afterN
-                        ? `n=${r.beforeN} before, ${r.afterN} after`
-                        : `n=${r.n}`}
-                    </p>
-                  </li>
-                );
-              })}
-          </ul>
-
-          {g.isCrossSurvey && (
-            <p className="mt-3 text-[11px] text-ink-faint">
-              Cohort-level: compares pre-survey respondents to post-survey
-              respondents, not the same individuals paired.
-            </p>
-          )}
-        </div>
-      ))}
+              <div className="border-t border-rule bg-paper-tint/40 px-4 py-3 sm:px-5">
+                <ul className="space-y-2">
+                  {[...g.rows]
+                    // Biggest movers first: that's the story, and on a long
+                    // statement list the tail is where nothing happened.
+                    .sort((a, b) => b.delta - a.delta)
+                    .map((r) => (
+                      <li key={r.statement} className="flex items-center gap-3">
+                        <span className="min-w-0 flex-1 text-sm text-ink">{r.statement}</span>
+                        <span
+                          className="hidden w-28 shrink-0 text-right text-micro text-ink-faint tabular-nums md:block"
+                          title={`${g.beforeLabel} ${r.before.toFixed(2)} to ${g.nowLabel} ${r.now.toFixed(2)}`}
+                        >
+                          {r.before.toFixed(2)} → {r.now.toFixed(2)} ·{" "}
+                          {r.beforeN != null && r.afterN != null && r.beforeN !== r.afterN
+                            ? `n=${r.beforeN}/${r.afterN}`
+                            : `n=${r.n}`}
+                        </span>
+                        <span className="w-16 shrink-0 sm:w-24">
+                          <Track before={pct(r.before)} now={pct(r.now)} />
+                        </span>
+                        <span className={`w-12 shrink-0 text-right text-sm font-semibold tabular-nums ${tone(r.delta)}`}>
+                          {r.delta > 0 ? "+" : ""}
+                          {r.delta.toFixed(2)}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+                <p className="mt-2 text-micro text-ink-faint">
+                  {g.beforeLabel} to {g.nowLabel}, with sample size (n) per measure.
+                </p>
+                {g.isCrossSurvey && (
+                  <p className="mt-1 text-micro text-ink-faint">
+                    Cohort-level: compares pre-survey respondents to post-survey
+                    respondents, not the same individuals paired.
+                  </p>
+                )}
+              </div>
+            </details>
+          );
+        })}
+      </div>
     </section>
+  );
+}
+
+// Before as a track, now as the fill: the gap between them IS the gain, so it
+// reads without a legend.
+function Track({ before, now }: { before: number; now: number }) {
+  return (
+    <span aria-hidden className="relative block h-1.5 w-full rounded-full bg-paper-tint">
+      <span
+        className="absolute inset-y-0 left-0 rounded-full bg-ink-faint/40"
+        style={{ width: `${before}%` }}
+      />
+      <span
+        className="absolute inset-y-0 left-0 rounded-full bg-primary"
+        style={{ width: `${now}%`, opacity: 0.85 }}
+      />
+    </span>
   );
 }

@@ -54,6 +54,7 @@ export async function runAxe(page: Page, label: string, info: TestInfo) {
     const res = await page.evaluate(async () => {
       // @ts-expect-error injected global
       const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely typed test fixture
       return r.violations.map((v: any) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length, example: v.nodes[0]?.target?.join(" ") }));
     });
     record("a11y", { label, project: info.project.name, url: page.url().replace(BASE, ""), violations: res });

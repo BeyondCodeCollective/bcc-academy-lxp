@@ -8,7 +8,9 @@ import {
   getDismissals,
   type SentinelDismissal,
 } from "@/lib/sentinel/dismissals";
+import { describeSentinelError } from "@/lib/sentinel/describe-error";
 import { PageHeader } from "@/components/page-header";
+import { insightsTabs } from "../section-tabs";
 import { FindingsList } from "./findings-list";
 
 // Platform Health — the Sentinel's checks, run live on load. The nightly cron
@@ -22,7 +24,7 @@ export default async function PlatformHealthPage() {
   if (!ctx) redirect("/");
   // Master-only: the findings list learner emails across every program, so
   // this sits with the platform owner, not super-admins.
-  if (!isMasterEmail(ctx.userEmail)) redirect("/dashboard/admin");
+  if (!isMasterEmail(ctx.userEmail)) redirect("/dashboard/admin?notice=no-access");
 
   let findings: SentinelFinding[] | null = null;
   let dismissals: SentinelDismissal[] = [];
@@ -39,11 +41,12 @@ export default async function PlatformHealthPage() {
     findings = filtered.visible;
     hiddenRows = filtered.hiddenRows;
   } catch (err) {
-    error = err instanceof Error ? err.message : String(err);
+    error = describeSentinelError(err);
   }
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 sm:px-5 py-8 space-y-6">
+      {insightsTabs("health")}
       <PageHeader
         eyebrow="Sentinel"
         title="Platform Health"

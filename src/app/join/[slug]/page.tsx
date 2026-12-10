@@ -145,10 +145,10 @@ export default async function JoinPage({
                           key={ws.week}
                           className="flex items-center gap-3 py-2"
                         >
-                          <span className="w-10 shrink-0 text-[11px] font-medium tabular-nums text-white/40">
+                          <span className="w-10 shrink-0 text-micro font-medium tabular-nums text-white/40">
                             Wk {ws.week}
                           </span>
-                          <span className="flex-1 text-[14px] text-white/80">
+                          <span className="flex-1 text-sm text-white/80">
                             {ws.topic}
                           </span>
                         </li>

@@ -3,7 +3,7 @@ import { CopyEventLink } from "./copy-event-link";
 import { notFound, redirect } from "next/navigation";
 import { ClipboardCheck, Download, QrCode } from "lucide-react";
 import { getSessionContext } from "@/lib/auth/session";
-import { canManageStudents, canManageRoles } from "@/lib/roles";
+import { canManageStudents } from "@/lib/roles";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireManager, allowedProgramIdsForActor } from "../../actions-shared";
 import { ATTENDEE_STATUS_LABEL, EVENT_COLUMNS, formatEventWhen, type EventRow } from "@/lib/events";
@@ -40,7 +40,7 @@ type AttendeeRow = {
 export default async function EventRosterPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
@@ -101,7 +101,7 @@ export default async function EventRosterPage({ params }: { params: Promise<{ id
             <Link href={`/dashboard/admin/events/${event.id}/survey`} className={buttonClass("secondary", "sm")}>
               Survey
             </Link>
-            <ManageMenu isMaster={canManageRoles(ctx.userEmail)} />
+            <ManageMenu />
           </div>
         }
       />

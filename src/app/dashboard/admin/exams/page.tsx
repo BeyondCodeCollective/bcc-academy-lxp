@@ -37,7 +37,7 @@ export default async function ExamScoresPage({
         `/api/switch-program?slug=catalyst&next=${encodeURIComponent(`/dashboard/admin/exams${examParam ? `?exam=${examParam}` : ""}`)}`,
       );
     }
-    redirect("/dashboard/admin");
+    redirect("/dashboard/admin?notice=no-access");
   }
 
   // ?exam= picks the practice exam; Network+ was the first and stays the default.

@@ -17,7 +17,7 @@ const UUID_RE = /^[0-9a-f-]{36}$/i;
 export default async function EventQrPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/");
-  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canManageStudents(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();

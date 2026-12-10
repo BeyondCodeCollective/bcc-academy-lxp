@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
 import { canAccessAdminPanel } from "@/lib/roles";
@@ -172,7 +173,7 @@ export default async function PlatformFeaturesPage() {
                   >
                     <span className="min-w-0">{feature.name}</span>
                     <span
-                      className="ml-auto whitespace-nowrap text-[11px] text-ink-faint"
+                      className="ml-auto whitespace-nowrap text-micro text-ink-faint"
                       style={{ fontFamily: "var(--font-geist-mono)" }}
                     >
                       {feature.tag}
@@ -189,8 +190,8 @@ export default async function PlatformFeaturesPage() {
           style={{ fontFamily: "var(--font-geist-mono)" }}
         >
           <span>bccacademy.io/platform-features</span>
-          <a href="/platform-map" className="hover:text-ink-soft">↳ The platform map</a>
-          <a href="/platform-brief" className="hover:text-ink-soft">↳ The strategy brief</a>
+          <Link href="/platform-map" className="hover:text-ink-soft">↳ The platform map</Link>
+          <Link href="/platform-brief" className="hover:text-ink-soft">↳ The strategy brief</Link>
         </footer>
       </div>
     </div>

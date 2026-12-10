@@ -4,10 +4,11 @@ import { getSessionContext } from "@/lib/auth/session";
 import { canSwitchPrograms, canManageRoles } from "@/lib/roles";
 import { createServiceClient } from "@/lib/supabase/server";
 import { FeatureToggles } from "./feature-toggles";
-import { SurveyLinksSection } from "./survey-links-section";
 import { getProgram } from "@/lib/programs/server";
 import { PageHeader } from "@/components/page-header";
 import { ManageMenu } from "../manage-menu";
+import { OrgTagEditor } from "./org-tag-editor";
+import { isOrg } from "@/lib/programs/org";
 
 const PROGRAM_LABELS: Record<string, string> = {
   catalyst:  "Catalyst",
@@ -20,7 +21,7 @@ const PROGRAM_LABELS: Record<string, string> = {
 export default async function FeaturesPage() {
   const ctx = await getSessionContext();
   if (!ctx) redirect("/login");
-  if (!canSwitchPrograms(ctx.student?.role ?? "")) redirect("/dashboard/admin");
+  if (!canSwitchPrograms(ctx.student?.role ?? "")) redirect("/dashboard/admin?notice=no-access");
 
   const svc = createServiceClient();
   const program = await getProgram();
@@ -82,6 +83,24 @@ export default async function FeaturesPage() {
     surveyTrackFlagsMap[row.track_slug as string] = row.survey_enabled as boolean;
   }
 
+  // Org tag per program (bcc or bgc). Master only: the editor is not shown to
+  // anyone else, and updateProgramOrgAction enforces it again server-side.
+  const canEditOrgs = canManageRoles(ctx.userEmail);
+  const orgTags = canEditOrgs
+    ? (
+        (
+          await svc
+            .from("programs")
+            .select("slug, name, org")
+            .order("name", { ascending: true })
+        ).data ?? []
+      ).map((r) => ({
+        slug: r.slug as string,
+        name: (r.name as string | null) ?? (r.slug as string),
+        org: isOrg(r.org) ? r.org : ("bcc" as const),
+      }))
+    : [];
+
   // Unviewed assessment count for the badge
   const { count: unviewedAssessments } = await svc
     .from("assessment_results")
@@ -90,24 +109,13 @@ export default async function FeaturesPage() {
     .is("facilitator_viewed_at", null);
 
 
-  // Survey configs for the current program
-  const surveyConfigs = (program.surveys ?? []).map((s) => ({ id: s.id, title: s.title }));
-
   return (
     <div className="mx-auto max-w-3xl px-5 py-10 space-y-12">
       <PageHeader
         title="Settings"
-        subtitle="Links, settings, and features for managing the platform."
-        actions={<ManageMenu isMaster={canManageRoles(ctx.userEmail)} />}
+        subtitle="Program features you can switch on or off."
+        actions={<ManageMenu />}
       />
-
-      {/* Survey & Form Links */}
-      <section className="space-y-4">
-        <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
-          Survey &amp; form links
-        </h2>
-        <SurveyLinksSection programSlug={program.slug} surveyConfigs={surveyConfigs} />
-      </section>
 
       {/* Program features (assessment + surveys, toggleable per program/track) */}
       <section className="space-y-4">
@@ -146,6 +154,8 @@ export default async function FeaturesPage() {
           />
         </div>
       </section>
+
+      {canEditOrgs && <OrgTagEditor programs={orgTags} canEdit />}
     </div>
   );
 }

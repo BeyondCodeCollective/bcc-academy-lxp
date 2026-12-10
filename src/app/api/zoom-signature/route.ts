@@ -1,5 +1,6 @@
 "use server";
 
+import { isValidTrackSlug } from "@/lib/tracks/slug";
 import { NextRequest, NextResponse, after } from "next/server";
 import crypto from "crypto";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
@@ -83,7 +84,7 @@ export async function POST(request: NextRequest) {
     if (!meetingNumber) throw new Error("missing meetingNumber");
     // Optional attendance context — used to auto-record presence below.
     const rawTrack = String(body.trackSlug ?? "");
-    if (/^[a-z0-9-]{1,64}$/.test(rawTrack)) trackSlug = rawTrack;
+    if (isValidTrackSlug(rawTrack)) trackSlug = rawTrack;
     weekNumber = Number.parseInt(String(body.weekNumber ?? ""), 10) || 0;
     sessionNumber = Number.parseInt(String(body.sessionNumber ?? ""), 10) || 1;
   } catch {

@@ -176,7 +176,7 @@ export function Breadcrumbs({
       aria-label="Breadcrumb"
       className={`print:hidden mx-auto w-full max-w-2xl md:max-w-5xl px-4 pt-5 sm:px-5${homeOnly ? " md:hidden" : ""}`}
     >
-      <ol className="flex flex-wrap items-center gap-1 text-[12px] text-ink-faint">
+      <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-faint">
         {trail.map((c, i) => (
           // Every crumb is an ancestor now, so every crumb with an href is a
           // link — there's no "current page" entry to render as dead text.

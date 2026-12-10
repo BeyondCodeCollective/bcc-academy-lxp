@@ -4,17 +4,20 @@ import { canViewInsights } from "@/lib/roles";
 import { InsightsDashboard } from "./insights/insights-dashboard";
 import type { InsightsData } from "./page";
 import { AdminTopTabs } from "./admin-top-tabs";
+import { CourseSurveyLinks, type CourseSurveyRow } from "./course-survey-links";
 
 type InsightsTabProps = {
   insightsData: InsightsData | null;
   isManager: boolean;
   userRole: string;
+  courseSurveySummary: CourseSurveyRow[];
 };
 
 export function InsightsTab({
   insightsData,
   isManager,
   userRole,
+  courseSurveySummary,
 }: InsightsTabProps) {
   return (
     <div className="space-y-6">
@@ -47,6 +50,14 @@ export function InsightsTab({
         </div>
       )}
 
+      {canViewInsights(userRole) && (
+        <section className="space-y-3">
+          <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
+            Surveys by course
+          </h2>
+          <CourseSurveyLinks rows={courseSurveySummary} />
+        </section>
+      )}
     </div>
   );
 }
