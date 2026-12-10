@@ -62,6 +62,12 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
     showRemainingSeats: event.show_remaining_seats,
     hiddenQuestions: event.hidden_questions ?? [],
     status: event.status,
+    coverImageUrl: event.cover_image_url ?? "",
+    organizerName: event.organizer_name ?? "",
+    format: event.format ?? "",
+    categories: (event.categories ?? []).join(", "),
+    ageMin: event.age_min == null ? "" : String(event.age_min),
+    ageMax: event.age_max == null ? "" : String(event.age_max),
   };
 
   return (

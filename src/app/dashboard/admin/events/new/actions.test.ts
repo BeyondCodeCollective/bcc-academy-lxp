@@ -47,6 +47,12 @@ const input: NewEventInput = {
   showRemainingSeats: true,
   hiddenQuestions: [],
   status: "open",
+  coverImageUrl: "",
+  organizerName: "",
+  format: "",
+  categories: "",
+  ageMin: "",
+  ageMax: "",
 };
 
 async function runAfter() {

@@ -21,10 +21,23 @@ export type EventRow = {
   show_remaining_seats: boolean;
   hidden_questions: string[];
   offer_window_hours: number;
+  cover_image_url: string | null;
+  organizer_name: string | null;
+  format: EventFormat | null;
+  categories: string[];
+  age_min: number | null;
+  age_max: number | null;
 };
 
+export type EventFormat = "virtual" | "in_person" | "hybrid";
+export const EVENT_FORMATS: { value: EventFormat; label: string }[] = [
+  { value: "virtual", label: "Virtual" },
+  { value: "in_person", label: "In person" },
+  { value: "hybrid", label: "Hybrid" },
+];
+
 export const EVENT_COLUMNS =
-  "id, program_id, slug, title, description, starts_at, ends_at, timezone, location, join_url, capacity, max_attendees_per_registration, status, waitlist_enabled, show_remaining_seats, hidden_questions, offer_window_hours";
+  "id, program_id, slug, title, description, starts_at, ends_at, timezone, location, join_url, capacity, max_attendees_per_registration, status, waitlist_enabled, show_remaining_seats, hidden_questions, offer_window_hours, cover_image_url, organizer_name, format, categories, age_min, age_max";
 
 /** Optional registration questions an admin can switch off per event. Names,
  *  email and date of birth are not listed: they are always asked. */
