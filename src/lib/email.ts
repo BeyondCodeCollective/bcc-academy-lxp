@@ -602,6 +602,24 @@ Questions? Reply to this email or contact info@bccacademy.io.`,
  * One email to the parent/guardian listing every attendee with their ticket
  * code and their own cancel link, plus calendar links. No portal, no login.
  */
+/** Sign-in button and typeable code, appended to an event email so one email confirms the spot and signs the person in. */
+export type EventSignIn = { url: string; code: string | null };
+
+function eventSignInHtml(signIn: EventSignIn | undefined): string {
+  if (!signIn) return "";
+  return `<div style="margin:28px 0 0;padding:20px;border:1px solid #1a1a1a;">
+      <p style="margin:0 0 12px;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#555;">Your dashboard</p>
+      <a href="${signIn.url}" style="display:inline-block;padding:12px 22px;background:#1D59FF;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;">Go to my dashboard</a>
+      ${signIn.code ? `<p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:#555;">Or enter this code on the sign-in page: <strong style="font-family:ui-monospace,Menlo,monospace;letter-spacing:0.12em;color:#1a1a1a;">${escapeHtml(signIn.code)}</strong></p>` : ""}
+      <p style="margin:12px 0 0;font-size:12px;line-height:1.5;color:#888;">The button and code work once and expire in an hour. If you did not register, ignore this email and nothing happens.</p>
+    </div>`;
+}
+
+function eventSignInText(signIn: EventSignIn | undefined): string {
+  if (!signIn) return "";
+  return `\nGo to my dashboard: ${signIn.url}${signIn.code ? `\nOr enter this code on the sign-in page: ${signIn.code}` : ""}\nThe link and code work once and expire in an hour. If you did not register, ignore this email.\n`;
+}
+
 export async function sendEventRegistrationEmail({
   to,
   parentFirstName,
@@ -614,6 +632,8 @@ export async function sendEventRegistrationEmail({
   joinUrl,
   attendees,
   origin,
+  dateTbc,
+  signIn,
 }: {
   to: string;
   parentFirstName: string;
@@ -626,15 +646,18 @@ export async function sendEventRegistrationEmail({
   joinUrl: string | null;
   attendees: { name: string; ticketCode: string; cancelUrl: string }[];
   origin: string;
+  /** Date not set yet: say "Date to be announced" and skip the calendar links. */
+  dateTbc?: boolean;
+  signIn?: EventSignIn;
 }): Promise<void> {
   if (!resend) {
     console.warn("[email] RESEND_API_KEY not set, skipping event registration email");
     return;
   }
   const esc = escapeHtml;
-  const when = formatEventWhen(eventStartUtc, eventTimezone);
+  const when = dateTbc ? "Date to be announced" : formatEventWhen(eventStartUtc, eventTimezone);
   const where = joinUrl ?? location;
-  const cal = eventCalendarLinks({
+  const cal = dateTbc ? null : eventCalendarLinks({
     origin,
     title: eventTitle,
     startUtc: eventStartUtc,
@@ -669,7 +692,7 @@ export async function sendEventRegistrationEmail({
     <p style="margin:24px 0 8px;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#999;">Attendees</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 28px;">${attendeeRows}</table>
     ${calRow}
-    <p style="margin:0;font-size:13px;line-height:1.5;color:#888;">Need to cancel a spot? Use the cancel link next to that attendee's name. The others keep theirs.</p>`;
+    <p style="margin:0;font-size:13px;line-height:1.5;color:#888;">Need to cancel a spot? Use the cancel link next to that attendee's name. The others keep theirs.</p>${eventSignInHtml(signIn)}`;
 
   const text = `Hi ${parentFirstName},
 
@@ -677,7 +700,7 @@ You're registered for ${eventTitle}.${when ? `\nWhen: ${when}` : ""}${location ?
 
 Attendees:
 ${attendees.map((a) => `- ${a.name} (ticket ${a.ticketCode}). Cancel: ${a.cancelUrl}`).join("\n")}
-${cal ? `\nAdd to Google Calendar: ${cal.google}\nAdd to Apple / iCal: ${cal.ics}\n` : ""}`;
+${cal ? `\nAdd to Google Calendar: ${cal.google}\nAdd to Apple / iCal: ${cal.ics}\n` : ""}${eventSignInText(signIn)}`;
 
   const { error } = await resend.emails.send({
     from: FROM_ADDRESS,
@@ -815,6 +838,8 @@ export async function sendEventWaitlistEmail({
   eventStartUtc,
   eventTimezone,
   attendees,
+  dateTbc,
+  signIn,
 }: {
   to: string;
   parentFirstName: string;
@@ -823,13 +848,15 @@ export async function sendEventWaitlistEmail({
   eventStartUtc: string;
   eventTimezone: string;
   attendees: { name: string; cancelUrl: string }[];
+  dateTbc?: boolean;
+  signIn?: EventSignIn;
 }): Promise<void> {
   if (!resend) {
     console.warn("[email] RESEND_API_KEY not set, skipping waitlist email");
     return;
   }
   const esc = escapeHtml;
-  const when = formatEventWhen(eventStartUtc, eventTimezone);
+  const when = dateTbc ? "Date to be announced" : formatEventWhen(eventStartUtc, eventTimezone);
   const rows = attendees
     .map(
       (a) => `<tr>
@@ -843,13 +870,13 @@ export async function sendEventWaitlistEmail({
     <p style="margin:0 0 24px;font-size:16px;line-height:1.5;color:#1a1a1a;"><strong>${esc(eventTitle)}</strong>${when ? ` (${esc(when)})` : ""} is full, so you're on the waitlist. If a spot opens, we'll email you a link to confirm it.</p>
     <p style="margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#999;">On the waitlist</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 28px;">${rows}</table>
-    <p style="margin:0;font-size:13px;line-height:1.5;color:#888;">Plans changed? Use the link next to a name to leave the waitlist.</p>`;
+    <p style="margin:0;font-size:13px;line-height:1.5;color:#888;">Plans changed? Use the link next to a name to leave the waitlist.</p>${eventSignInHtml(signIn)}`;
   const text = `Hi ${parentFirstName},
 
 ${eventTitle}${when ? ` (${when})` : ""} is full, so you're on the waitlist. If a spot opens, we'll email you a link to confirm it.
 
 On the waitlist:
-${attendees.map((a) => `- ${a.name}. Leave waitlist: ${a.cancelUrl}`).join("\n")}`;
+${attendees.map((a) => `- ${a.name}. Leave waitlist: ${a.cancelUrl}`).join("\n")}${eventSignInText(signIn)}`;
   const { error } = await resend.emails.send({
     from: FROM_ADDRESS,
     to,

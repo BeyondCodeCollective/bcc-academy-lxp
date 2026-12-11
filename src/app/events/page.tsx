@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import { getProgram, getProgramId } from "@/lib/programs/server";
 import { mergeOverlay } from "@/lib/events-overlay";
-import { brandForHeaders, programIdsForBrand } from "@/lib/programs/brand";
+import { brandForHeaders, eventsSkinForBrand, programIdsForBrand } from "@/lib/programs/brand";
+import { dateTbcIds, DATE_TBC_LABEL } from "@/lib/events-server";
 import { MARKETING_SLUG } from "@/lib/programs/marketing";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { EVENT_FORMATS, formatEventWhen, type EventRow } from "@/lib/events";
@@ -37,6 +38,14 @@ const INTRO: Record<string, string> = {
   bgc: "Workshops, webinars, and meetups for girls who want to build with technology.",
 };
 const DEFAULT_INTRO = "Workshops and events you can join. Pick one and save your spot.";
+const BCC_INTRO = "Free workshops, meetups, and career events from Beyond Code Collective. Pick one and you are in.";
+
+/** First sentence or two of the description, plain text, for card blurbs. */
+function blurbOf(description: string | null): string | null {
+  const text = (description ?? "").split(/\n\s*\n/)[0].replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  return text.length <= 140 ? text : `${text.slice(0, 137).replace(/\s+\S*$/, "")}...`;
+}
 
 function dateBadge(iso: string, timezone: string) {
   const d = new Date(iso);
@@ -62,6 +71,8 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
   // Local preview only: no-op unless EVENTS_OVERLAY_DIR is set outside production.
   const rows = brand === "bgc" ? mergeOverlay(dbRows, programId, filters).slice(0, filters.limit) : dbRows;
 
+  const tbc = await dateTbcIds(svc, rows.map((e) => e.id));
+
   // A landing page that hosts the event is the page to send parents to.
   const { data: landings } = rows.length
     ? await svc.from("landing_pages").select("slug, event_slug, programs(slug)").eq("published", true).is("archived_at", null).in("event_slug", rows.map((e) => e.slug))
@@ -75,7 +86,8 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
   const cards: EventCardData[] = rows.map((e) => {
     const left = e.capacity == null ? null : Math.max(0, e.capacity - (taken.get(e.id) ?? 0));
     const full = left === 0;
-    const badge = dateBadge(e.starts_at, e.timezone);
+    const isTbc = tbc.has(e.id);
+    const badge = isTbc ? { month: "Date", day: "TBA" } : dateBadge(e.starts_at, e.timezone);
     const formatLabel = EVENT_FORMATS.find((f) => f.value === e.format)?.label ?? null;
     return {
       key: e.id,
@@ -84,7 +96,9 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
       coverUrl: e.cover_image_url,
       month: badge.month,
       day: badge.day,
-      when: formatEventWhen(e.starts_at, e.ends_at, e.timezone),
+      weekday: isTbc ? null : new Date(e.starts_at).toLocaleDateString("en-US", { weekday: "short", timeZone: e.timezone }),
+      blurb: blurbOf(e.description),
+      when: isTbc ? DATE_TBC_LABEL : formatEventWhen(e.starts_at, e.ends_at, e.timezone),
       where: e.location ?? (e.join_url ? "Online" : null),
       formatLabel,
       categories: e.categories ?? [],
@@ -99,24 +113,24 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
               : { kind: "full" }
             : { kind: "left", n: left },
       canceled: isCanceledTitle(e.title),
-      past: isPast || e.status === "closed",
+      past: !isTbc && (isPast || e.status === "closed"),
     };
   });
 
   // Entry affordance for the BGC skin: Sign in, or "Go to my dashboard" when signed in.
   let signedIn = false;
   const bgcSkin = brand ? brand === "bgc" : program.slug === "bgc";
-  if (bgcSkin) {
+  if (bgcSkin || brand === "bcc") {
     const { data } = await (await createClient()).auth.getClaims();
     signedIn = Boolean(data?.claims?.sub);
   }
 
   return (
     <EventsDirectoryView
-      entry={bgcSkin ? { signedIn } : null}
-      skin={bgcSkin ? "bgc" : null}
+      entry={bgcSkin || brand === "bcc" ? { signedIn } : null}
+      skin={bgcSkin ? "bgc" : eventsSkinForBrand(brand)}
       orgLabel={brand === "bgc" ? "Black Girls Code" : (program.organization ?? program.name)}
-      intro={INTRO[program.slug] ?? DEFAULT_INTRO}
+      intro={INTRO[program.slug] ?? (brand === "bcc" ? BCC_INTRO : DEFAULT_INTRO)}
       filters={{ when: filters.when, q: filters.q ?? "", category: filters.category ?? "", format: filters.format ?? "" }}
       categories={categories}
       formats={EVENT_FORMATS}

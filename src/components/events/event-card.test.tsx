@@ -5,7 +5,7 @@ import type { EventCardData } from "./types";
 
 const base: EventCardData = {
   key: "a", href: "/events/a/register", title: "Rock, Paper, Python!", coverUrl: "https://x.public.blob.vercel-storage.com/a.webp",
-  month: "Dec", day: "12", when: "Saturday, December 12", where: null, formatLabel: "Virtual", categories: ["Technical Workshop"],
+  month: "Dec", day: "12", weekday: "Sat", blurb: null, when: "Saturday, December 12", where: null, formatLabel: "Virtual", categories: ["Technical Workshop"],
   ageLabel: "Ages 13-18", organizer: null, seat: { kind: "none" }, canceled: false, past: false,
 };
 

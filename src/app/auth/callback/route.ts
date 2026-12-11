@@ -294,7 +294,18 @@ export async function GET(request: Request) {
                 .select("track_slug")
                 .eq("student_id", user.id)
                 .limit(1);
-          if (!invRows?.length && !enrolledRows?.length) {
+          // Someone who registered for an event (the one-step form on the BCC
+          // front door) is admitted the same way: the link they just redeemed
+          // proves they own the inbox the registration was made with.
+          const { count: eventRegCount } =
+            invRows?.length || enrolledRows?.length
+              ? { count: 1 }
+              : await admin
+                  .from("event_registrations")
+                  .select("id", { count: "exact", head: true })
+                  .eq("parent_email", email)
+                  .neq("status", "canceled");
+          if (!invRows?.length && !enrolledRows?.length && !eventRegCount) {
             await supabase.auth.signOut();
             // Distinct from error=invite (a dead/scanner-consumed token): this
             // link WORKED, the email just isn't allowlisted/invited for this
