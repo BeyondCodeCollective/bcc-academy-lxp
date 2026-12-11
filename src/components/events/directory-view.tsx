@@ -3,6 +3,7 @@ import { bccFontClass } from "./bcc-font";
 import Link from "next/link";
 import { CalendarBlank, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
 import { EventCard } from "./event-card";
+import { BccFlyerCard } from "./bcc-flyer-card";
 import type { EventCardData } from "./types";
 
 // The events directory, presentation only. The page does the querying and
@@ -193,10 +194,13 @@ export function EventsDirectoryView({
             ) : null}
           </div>
         ) : (
-          <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {events.map((e) => (
-              <EventCard key={e.key} e={e} orgLabel={orgLabel} />
-            ))}
+          <ul
+            data-bcc-board={skin === "bcc" ? "" : undefined}
+            className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          >
+            {events.map((e, i) =>
+              skin === "bcc" ? <BccFlyerCard key={e.key} e={e} index={i} /> : <EventCard key={e.key} e={e} orgLabel={orgLabel} />,
+            )}
           </ul>
         )}
 

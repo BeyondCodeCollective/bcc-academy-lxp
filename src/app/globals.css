@@ -719,3 +719,75 @@ h1 {
   [data-events-skin="bcc"] .bcc-hdr-logo img { height: 22px; }
 }
 @media (min-width: 1280px) { [data-events-skin="bcc"] .bcc-hdr-strip-extra { display: block; } }
+
+/* BCC events board: the flyers from wearebcc.org (Flyers.module.css), one per event. */
+[data-events-skin="bcc"] {
+  --bcc-forest: rgb(25 63 15);
+  --bcc-peach-warm: rgb(255 210 184);
+}
+[data-events-skin="bcc"] [data-bcc-board] {
+  gap: 36px 28px;
+  padding: 20px 8px 28px;
+}
+[data-events-skin="bcc"] [data-bcc-flyer] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 22px;
+  border-radius: 2px;
+  box-shadow: 0 14px 24px -12px rgb(0 0 0 / 0.45);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 300ms var(--bcc-ease);
+}
+[data-events-skin="bcc"] [data-bcc-flyer]:hover,
+[data-events-skin="bcc"] [data-bcc-flyer]:focus-within {
+  transform: rotate(0deg) translateY(-6px);
+}
+[data-events-skin="bcc"] [data-bcc-flyer]:focus-within { outline: 2px solid var(--bcc-cobalt); outline-offset: 4px; }
+[data-events-skin="bcc"] [data-bcc-flyer][data-tone="peach"] { background: var(--bcc-peach-warm); color: #000; }
+[data-events-skin="bcc"] [data-bcc-flyer][data-tone="cobalt"] { background: var(--bcc-cobalt); color: var(--bcc-cream); }
+[data-events-skin="bcc"] [data-bcc-flyer][data-tone="lemon"] { background: var(--bcc-lemon); color: #000; }
+[data-events-skin="bcc"] [data-bcc-flyer][data-tone="forest"] { background: var(--bcc-forest); color: var(--bcc-cream); }
+[data-events-skin="bcc"] [data-bcc-flyer][data-muted] { filter: grayscale(0.85); opacity: 0.85; }
+[data-events-skin="bcc"] [data-bcc-flyer-photo] {
+  height: 150px;
+  overflow: hidden;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid currentColor;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+[data-events-skin="bcc"] [data-bcc-flyer-photo] img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+[data-events-skin="bcc"] [data-bcc-flyer-date] { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+[data-events-skin="bcc"] [data-bcc-flyer-date] span:first-child { font-size: 0.8125rem; line-height: 16px; text-transform: uppercase; letter-spacing: var(--bcc-tracking-mono); }
+[data-events-skin="bcc"] [data-bcc-flyer-date] span:last-child { font-size: 4rem; line-height: 0.88; }
+[data-events-skin="bcc"] [data-bcc-flyer-title] { margin: 0; font-size: 1.875rem; line-height: 0.98; color: inherit; }
+[data-events-skin="bcc"] [data-bcc-flyer-blurb] { margin: 0; font-size: 0.9375rem; line-height: 1.4; }
+[data-events-skin="bcc"] [data-bcc-flyer-facts] { margin: 0; padding: 0; list-style: none; font-size: 0.875rem; line-height: 1.45; }
+[data-events-skin="bcc"] [data-bcc-flyer-cta] {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 22px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-size: 1rem;
+  letter-spacing: var(--bcc-tracking-mono);
+  transition: background 200ms var(--bcc-ease), color 200ms var(--bcc-ease), border-color 200ms var(--bcc-ease);
+}
+[data-events-skin="bcc"] [data-bcc-flyer]:hover [data-bcc-flyer-cta],
+[data-events-skin="bcc"] [data-bcc-flyer]:focus-within [data-bcc-flyer-cta] { background: #000; border-color: #000; color: var(--bcc-cream); }
+@media (prefers-reduced-motion: reduce) {
+  [data-events-skin="bcc"] [data-bcc-flyer] { transition: none; }
+  [data-events-skin="bcc"] [data-bcc-flyer]:hover,
+  [data-events-skin="bcc"] [data-bcc-flyer]:focus-within { transform: rotate(var(--tilt, 0deg)); }
+}

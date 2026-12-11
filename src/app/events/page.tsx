@@ -39,6 +39,13 @@ const INTRO: Record<string, string> = {
 const DEFAULT_INTRO = "Workshops and events you can join. Pick one and save your spot.";
 const BCC_INTRO = "Free workshops, meetups, and career events from Beyond Code Collective. Pick one and you are in.";
 
+/** First sentence or two of the description, plain text, for card blurbs. */
+function blurbOf(description: string | null): string | null {
+  const text = (description ?? "").split(/\n\s*\n/)[0].replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  return text.length <= 140 ? text : `${text.slice(0, 137).replace(/\s+\S*$/, "")}...`;
+}
+
 function dateBadge(iso: string, timezone: string) {
   const d = new Date(iso);
   return {
@@ -86,6 +93,8 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
       coverUrl: e.cover_image_url,
       month: badge.month,
       day: badge.day,
+      weekday: isTbc ? null : new Date(e.starts_at).toLocaleDateString("en-US", { weekday: "short", timeZone: e.timezone }),
+      blurb: blurbOf(e.description),
       when: isTbc ? DATE_TBC_LABEL : formatEventWhen(e.starts_at, e.ends_at, e.timezone),
       where: e.location ?? (e.join_url ? "Online" : null),
       formatLabel,
