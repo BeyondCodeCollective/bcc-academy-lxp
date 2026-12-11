@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { brandForHeaders, programInBrand } from "@/lib/programs/brand";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getLinkOrigin } from "@/lib/link-origin";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
@@ -26,8 +28,9 @@ export async function GET(req: Request) {
   if (!/^[a-z0-9-]{1,64}$/.test(programSlug)) return json({ error: "program is required" }, 400);
 
   const svc = createServiceClient();
-  const { data: program } = await svc.from("programs").select("id").eq("slug", programSlug).maybeSingle<{ id: string }>();
-  if (!program) return json({ error: "Unknown program" }, 404);
+  const { data: program } = await svc.from("programs").select("id, org").eq("slug", programSlug).maybeSingle<{ id: string; org: string | null }>();
+  // A brand host only serves its own brand's programs; the apex serves any.
+  if (!program || !programInBrand(program.org, brandForHeaders(await headers()))) return json({ error: "Unknown program" }, 404);
 
   const filters = parseEventsQuery(sp);
   const origin = await getLinkOrigin();

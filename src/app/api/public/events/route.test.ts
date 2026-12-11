@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const st = vi.hoisted(() => ({
-  program: { id: "p1" } as { id: string } | null,
+  program: { id: "p1", org: "bgc" } as { id: string; org: string } | null,
   events: [] as Record<string, unknown>[],
   seats: [] as { event_id: string }[],
   rl: { ok: true } as { ok: true } | { ok: false; retryAfter: number },
+  host: "bccacademy.io",
 }));
+
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: st.host }) }));
 
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: () => st.rl, getClientIp: () => "1.1.1.1" }));
 vi.mock("@/lib/link-origin", () => ({ getLinkOrigin: async () => "https://bccacademy.io" }));
@@ -26,7 +29,8 @@ import { GET, OPTIONS } from "./route";
 const get = (qs: string) => GET(new Request(`https://bccacademy.io/api/public/events${qs}`));
 
 beforeEach(() => {
-  st.program = { id: "p1" };
+  st.program = { id: "p1", org: "bgc" };
+  st.host = "bccacademy.io";
   st.rl = { ok: true };
   st.seats = [{ event_id: "e1" }, { event_id: "e1" }];
   st.events = [
@@ -37,6 +41,23 @@ beforeEach(() => {
       offer_window_hours: 24, cover_image_url: null, organizer_name: "BGC", format: "virtual", categories: ["Family"], age_min: null, age_max: null,
     },
   ];
+});
+
+describe("GET /api/public/events brand scope", () => {
+  it("serves any program on the apex", async () => {
+    expect((await get("?program=bgc")).status).toBe(200);
+  });
+  it("serves a program on its own brand host", async () => {
+    st.host = "learn.wearebgc.org";
+    expect((await get("?program=bgc")).status).toBe(200);
+  });
+  it("404s a program owned by the other brand", async () => {
+    st.host = "learn.wearebcc.org";
+    expect((await get("?program=bgc")).status).toBe(404);
+    st.host = "learn.wearebgc.org";
+    st.program = { id: "p2", org: "bcc" };
+    expect((await get("?program=catalyst")).status).toBe(404);
+  });
 });
 
 describe("GET /api/public/events", () => {
