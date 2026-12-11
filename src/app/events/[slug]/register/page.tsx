@@ -1,12 +1,16 @@
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { EVENT_FORMATS, formatEventWhen } from "@/lib/events";
 import { getProgram } from "@/lib/programs/server";
 import { EventDetailView } from "@/components/events/detail-view";
 import { ageLabel, isCanceledTitle, isPastEvent, type EventSeat } from "@/components/events/types";
 import { calendarLinks } from "@/components/events/calendar";
-import { currentProgramIdOrNull, getEventBySlug } from "@/lib/events-server";
+import { currentProgramIdOrNull, dateTbcIds, DATE_TBC_LABEL, getEventBySlug } from "@/lib/events-server";
+import { brandForHeaders, eventsSkinForBrand } from "@/lib/programs/brand";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { seatsTaken } from "@/lib/events-waitlist";
 import { RegisterForm } from "./register-form";
+import { QuickRegisterForm } from "./quick-register-form";
 
 // Public event registration. Outside /dashboard/* so the proxy does not gate
 // it: a parent with no account registers one or more children here.
@@ -28,17 +32,24 @@ export default async function EventRegisterPage({
   const event = await getEventBySlug(slug, await currentProgramIdOrNull());
   if (!event || event.status === "draft") notFound();
 
-  const when = formatEventWhen(event.starts_at, event.ends_at, event.timezone);
+  const isTbc = (await dateTbcIds(createServiceClient(), [event.id])).has(event.id);
+  const brand = brandForHeaders(await headers());
+  const bcc = brand === "bcc";
+  const when = isTbc ? DATE_TBC_LABEL : formatEventWhen(event.starts_at, event.ends_at, event.timezone);
   const left = event.capacity == null ? null : Math.max(0, event.capacity - (await seatsTaken(event.id)));
   const full = left === 0 && !event.waitlist_enabled;
   const canceled = isCanceledTitle(event.title);
   const starts = new Date(event.starts_at);
   const closed = event.status === "closed" || full;
-  const past = isPastEvent(event.starts_at, event.ends_at);
-  const badge = {
-    month: starts.toLocaleDateString("en-US", { month: "short", timeZone: event.timezone }),
-    day: starts.toLocaleDateString("en-US", { day: "numeric", timeZone: event.timezone }),
-  };
+  const past = !isTbc && isPastEvent(event.starts_at, event.ends_at);
+  const badge = isTbc
+    ? { month: "Date", day: "TBA" }
+    : {
+        month: starts.toLocaleDateString("en-US", { month: "short", timeZone: event.timezone }),
+        day: starts.toLocaleDateString("en-US", { day: "numeric", timeZone: event.timezone }),
+      };
+  // The BCC header shows Sign in or the dashboard link, so it needs the session state.
+  const signedIn = bcc ? Boolean((await (await createClient()).auth.getClaims()).data?.claims?.sub) : false;
   const program = await getProgram();
   const seat: EventSeat =
     event.status === "closed" || left == null || !(event.show_remaining_seats || left === 0)
@@ -52,7 +63,9 @@ export default async function EventRegisterPage({
   return (
     <EventDetailView
       d={{
-        skin: program.slug === "bgc" || /black girls code/i.test(event.programName) ? "bgc" : null,
+        skin: bcc ? eventsSkinForBrand(brand) : program.slug === "bgc" || /black girls code/i.test(event.programName) ? "bgc" : null,
+        signedIn,
+        dateTbc: isTbc,
         orgLabel: event.programName,
         title: event.title,
         coverUrl: event.cover_image_url,
@@ -71,10 +84,18 @@ export default async function EventRegisterPage({
         canceled,
         past,
         closed,
-        calendar: calendarLinks(event),
+        calendar: isTbc ? null : calendarLinks(event),
       }}
     >
-      {canceled || past || closed ? null : (
+      {canceled || past || closed ? null : bcc ? (
+        <QuickRegisterForm
+          eventSlug={event.slug}
+          eventTitle={event.title}
+          when={when}
+          waitlist={left === 0}
+          signedInEmail={signedIn ? await sessionEmail() : null}
+        />
+      ) : (
         <RegisterForm
           eventSlug={event.slug}
           eventTitle={event.title}
@@ -86,4 +107,10 @@ export default async function EventRegisterPage({
       )}
     </EventDetailView>
   );
+}
+
+async function sessionEmail(): Promise<string | null> {
+  const { data } = await (await createClient()).auth.getClaims();
+  const email = data?.claims?.email;
+  return typeof email === "string" ? email.toLowerCase() : null;
 }

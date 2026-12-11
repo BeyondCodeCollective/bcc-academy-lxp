@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getProgramId } from "@/lib/programs/server";
 import { EVENT_COLUMNS, type EventRow } from "@/lib/events";
@@ -76,3 +77,18 @@ export async function listEventOptions(programIds: string[] | null): Promise<{ s
     programSlug: e.programs?.slug ?? null,
   }));
 }
+
+/**
+ * Ids of events flagged date_tbc ("Date to be announced"). The column comes from
+ * migration 20261211000000_events_date_tbc.sql; until that is applied the read
+ * errors, and every event is treated as dated. Kept out of EVENT_COLUMNS so a
+ * missing column can never break the main event query.
+ */
+export async function dateTbcIds(svc: SupabaseClient, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const { data, error } = await svc.from("events").select("id").in("id", ids).eq("date_tbc", true);
+  if (error) return new Set();
+  return new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
+}
+
+export const DATE_TBC_LABEL = "Date to be announced";

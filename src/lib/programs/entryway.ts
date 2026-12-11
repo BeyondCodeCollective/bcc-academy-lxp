@@ -1,3 +1,6 @@
+import { EVENTS_ENTRYWAY_BRANDS } from "./brand";
+import type { Org } from "./org";
+
 /**
  * Programs whose logged-out front door is the public events directory instead
  * of the marketing homepage. BGC's learn.wearebgc.org opens on /events.
@@ -13,6 +16,8 @@ const EVENTS_ENTRYWAY_PROGRAMS = new Set(["bgc"]);
 export function shouldServeEventsAtRoot(input: {
   pathname: string;
   programSlug: string;
+  /** Brand of the request host (learn.wearebcc.org => "bcc"), null on any other host. */
+  brand?: Org | null;
   signedIn: boolean;
   previewOverride: boolean;
 }): boolean {
@@ -20,6 +25,7 @@ export function shouldServeEventsAtRoot(input: {
     input.pathname === "/" &&
     !input.signedIn &&
     !input.previewOverride &&
-    EVENTS_ENTRYWAY_PROGRAMS.has(input.programSlug)
+    (EVENTS_ENTRYWAY_PROGRAMS.has(input.programSlug) ||
+      (input.brand != null && EVENTS_ENTRYWAY_BRANDS.has(input.brand)))
   );
 }

@@ -547,3 +547,247 @@ h1 {
   --events-hero: #ffb066;
   --events-ink: #111111;
 }
+
+/* Events skin for Beyond Code Collective: matches wearebcc.org (cobalt, electric
+   green, Special Gothic Condensed + GT America, square corners, mono labels) so
+   the handoff from the marketing site is unnoticeable. Scoped to the events
+   surfaces via data-events-skin, like the BGC skin above. Fonts are the same
+   files wearebcc.org serves. */
+@font-face {
+  font-family: "BCC Display";
+  src: url("/fonts/bcc/SpecialGothicCondensedOne-Regular.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "BCC Sans";
+  src: url("/fonts/bcc/GT-America-Standard-Regular.ttf") format("truetype");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+[data-events-skin="bcc"] {
+  /* Values copied from wearebcc.org src/v01/tokens.css (the live site). */
+  --bcc-cobalt: rgb(0 72 255);
+  --bcc-cream: rgb(255 253 247);
+  --bcc-cream-warm: rgb(254 249 237);
+  --bcc-lemon: rgb(229 247 1);
+  --bcc-gray-700: rgb(45 45 45);
+  --bcc-gray-600: rgb(57 57 57);
+  --bcc-gray-200: rgb(216 216 216);
+  --bcc-gray-100: rgb(236 236 236);
+  --bcc-tracking-mono: 0.04em;
+  --bcc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --primary: var(--bcc-cobalt);
+  --primary-hover: rgb(1 41 102); /* dark cobalt */
+  --on-primary: var(--bcc-cream);
+  --events-hero: var(--bcc-cream-warm); /* the site's events hero is the paper-warm surface */
+  --events-hero-ink: #000;
+  --events-ink: #000;
+  --events-green: var(--bcc-lemon);
+  --paper-tint: var(--bcc-gray-100);
+  --rule: #000;
+  --ink-soft: var(--bcc-gray-700);
+  --ink-faint: var(--bcc-gray-600);
+  background: var(--bcc-cream);
+  color: #000;
+  font-family: "BCC Sans", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+[data-events-skin="bcc"].bg-white { background: var(--bcc-cream); }
+/* Display: one-weight Special Gothic declared 400 to 700 so a bold never synthesises, as the site does. */
+[data-events-skin="bcc"] .font-display {
+  font-family: "BCC Display", "Arial Narrow", sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+  text-wrap: balance;
+}
+[data-events-skin="bcc"] .font-mono {
+  font-family: var(--bcc-mono, "Space Mono"), Menlo, "Courier New", monospace;
+  text-transform: uppercase;
+  letter-spacing: var(--bcc-tracking-mono);
+  font-weight: 500;
+}
+/* Site radii: 0, 2px buttons, 4px menus, 32px filter chips. Nothing else is rounded. */
+[data-events-skin="bcc"] :is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-md) { border-radius: 2px; }
+[data-events-skin="bcc"] .rounded-full { border-radius: 32px; }
+/* The events page headline: cobalt, --events-h1 clamp(4rem, 10vw, 9.75rem), leading 0.84. */
+[data-events-skin="bcc"] [data-events-directory-hero] h1 {
+  color: var(--bcc-cobalt);
+  font-size: clamp(4rem, 10vw, 9.75rem);
+  line-height: 0.84;
+}
+[data-events-skin="bcc"] h2.font-display { line-height: 0.9; }
+[data-events-skin="bcc"] h3.font-display { line-height: 1; letter-spacing: -0.01em; }
+/* Events are rows on the site: a black rule on top, cobalt 6% wash on hover. Cards drop their box. */
+[data-events-skin="bcc"] [data-events-card] {
+  box-shadow: none;
+  border: 0;
+  border-top: 1px solid #000;
+  border-radius: 0;
+  background: transparent;
+  transition: background-color 150ms linear;
+}
+[data-events-skin="bcc"] [data-events-card]:hover { background: color-mix(in srgb, var(--bcc-cobalt) 6%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  [data-events-skin="bcc"] [data-events-card] { transition: none; }
+}
+/* Primary action on the site is the ink button (black, cobalt on hover); lemon is the donate/yellow-bar color. */
+[data-events-skin="bcc"] [data-bcc-cta] {
+  min-height: 44px;
+  padding: 8px 24px;
+  background: #000;
+  color: var(--bcc-cream);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  font-family: var(--bcc-mono, "Space Mono"), Menlo, monospace;
+  font-size: 1rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--bcc-tracking-mono);
+  text-align: center;
+  transition: background-color 150ms linear;
+}
+[data-events-skin="bcc"] [data-bcc-cta]:hover { background: var(--bcc-cobalt); }
+[data-events-skin="bcc"] [data-bcc-cta]:active { transform: translateY(1px); }
+[data-events-skin="bcc"] ::selection { background: rgb(0 72 255 / 0.2); color: inherit; }
+[data-events-skin="bcc"] :is(button, a, input, textarea, select, summary):focus-visible { outline: 2px solid var(--bcc-cobalt); outline-offset: 2px; }
+/* Header, ported from wearebcc.org src/v01/sections/Header.module.css. */
+[data-events-skin="bcc"] .bcc-hdr-utility {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  height: 40px; padding: 0 clamp(20px, 2.8vw, 40px);
+  background: var(--bcc-lemon); color: #000;
+}
+[data-events-skin="bcc"] .bcc-hdr-campaign { display: none; font-size: 0.875rem; font-weight: 700; white-space: nowrap; }
+[data-events-skin="bcc"] .bcc-hdr-donate { display: inline-flex; align-items: center; height: 40px; margin-left: auto; text-decoration: none; }
+[data-events-skin="bcc"] .bcc-hdr-pill {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 16px; border-radius: 2px;
+  background: #000; color: var(--bcc-lemon); font-size: 0.875rem; font-weight: 700; transition: background-color 150ms linear;
+}
+[data-events-skin="bcc"] .bcc-hdr-donate:hover .bcc-hdr-pill { background: var(--bcc-cobalt); color: var(--bcc-cream); }
+[data-events-skin="bcc"] .bcc-hdr { position: relative; z-index: 40; background: var(--bcc-cream); border-bottom: 1px solid var(--bcc-gray-200); color: #000; }
+[data-events-skin="bcc"] .bcc-hdr-strip {
+  display: none; justify-content: space-between; gap: 4px 24px; padding: 8px clamp(20px, 2.8vw, 40px);
+  border-bottom: 1px solid var(--bcc-gray-200); color: var(--bcc-gray-700); font-size: 1rem;
+}
+[data-events-skin="bcc"] .bcc-hdr-strip-extra { display: none; text-align: right; }
+[data-events-skin="bcc"] .bcc-hdr-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 4px clamp(20px, 2.8vw, 40px); }
+[data-events-skin="bcc"] .bcc-hdr-logo { display: flex; align-items: center; min-height: 44px; min-width: 0; }
+[data-events-skin="bcc"] .bcc-hdr-logo img { width: auto; max-width: 100%; height: clamp(15px, 4.1vw, 22px); }
+[data-events-skin="bcc"] .bcc-hdr-nav { display: none; font-size: 1.0625rem; }
+[data-events-skin="bcc"] .bcc-hdr-nav > ul { display: flex; align-items: center; gap: 0 28px; list-style: none; margin: 0; padding: 0; }
+[data-events-skin="bcc"] .bcc-hdr-item { position: relative; }
+[data-events-skin="bcc"] .bcc-hdr-link { display: inline-flex; align-items: center; gap: 4px; padding: 16px 0; text-decoration: none; white-space: nowrap; }
+[data-events-skin="bcc"] .bcc-hdr-link:hover, [data-events-skin="bcc"] .bcc-hdr-item:hover > .bcc-hdr-link, [data-events-skin="bcc"] .bcc-hdr-item:focus-within > .bcc-hdr-link { color: var(--bcc-cobalt); }
+[data-events-skin="bcc"] .bcc-hdr-link[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
+[data-events-skin="bcc"] .bcc-hdr-caret { transition: transform 200ms var(--bcc-ease); }
+[data-events-skin="bcc"] .bcc-hdr-item:hover .bcc-hdr-caret, [data-events-skin="bcc"] .bcc-hdr-item:focus-within .bcc-hdr-caret { transform: rotate(180deg); }
+[data-events-skin="bcc"] .bcc-hdr-menu {
+  position: absolute; top: 100%; left: -14px; z-index: 60; display: flex; flex-direction: column; gap: 2px;
+  width: max-content; min-width: 17.5rem; max-width: 20rem; padding: 8px; margin: 0; list-style: none;
+  border: 1px solid #000; border-radius: 4px; background: var(--bcc-cream); box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.35);
+  visibility: hidden; opacity: 0; transform: translateY(6px);
+  transition: opacity 150ms linear, transform 200ms var(--bcc-ease), visibility 0s linear 200ms;
+}
+[data-events-skin="bcc"] .bcc-hdr-item:hover > .bcc-hdr-menu, [data-events-skin="bcc"] .bcc-hdr-item:focus-within > .bcc-hdr-menu { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+[data-events-skin="bcc"] .bcc-hdr-menulink { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 2px; color: #000; text-decoration: none; }
+[data-events-skin="bcc"] .bcc-hdr-menulink:hover, [data-events-skin="bcc"] .bcc-hdr-menulink:focus-visible { background: var(--bcc-lemon); }
+[data-events-skin="bcc"] .bcc-hdr-menutitle { font-size: 1.375rem; }
+[data-events-skin="bcc"] .bcc-hdr-menutext { color: var(--bcc-gray-700); font-family: "BCC Sans", "Helvetica Neue", Arial, sans-serif; font-size: 0.8125rem; letter-spacing: 0; line-height: 1.35; text-transform: none; }
+[data-events-skin="bcc"] .bcc-hdr-actions { display: flex; flex: none; align-items: center; gap: 8px; }
+[data-events-skin="bcc"] .bcc-hdr-cta { padding-inline: 12px; font-size: 1rem; }
+[data-events-skin="bcc"] .bcc-hdr-sub { display: flex; align-items: center; padding: 0 clamp(20px, 2.8vw, 40px); font-size: 1.0625rem; }
+[data-events-skin="bcc"] .bcc-hdr-sub ul { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; }
+[data-events-skin="bcc"] .bcc-hdr-sub a { display: inline-flex; align-items: center; min-height: 40px; padding-inline: 4px; text-decoration: none; }
+[data-events-skin="bcc"] .bcc-hdr-sub li:first-child a { margin-left: -4px; }
+[data-events-skin="bcc"] .bcc-hdr-sub a:hover { color: var(--bcc-cobalt); }
+[data-events-skin="bcc"] .bcc-hdr-sub a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
+@media (min-width: 560px) { [data-events-skin="bcc"] .bcc-hdr-campaign { display: block; margin-left: auto; } }
+@media (min-width: 1120px) {
+  [data-events-skin="bcc"] .bcc-hdr-utility { justify-content: center; gap: 16px; }
+  [data-events-skin="bcc"] .bcc-hdr-campaign { margin-left: 0; }
+  [data-events-skin="bcc"] .bcc-hdr-donate { margin-left: 0; }
+  [data-events-skin="bcc"] .bcc-hdr-strip { display: flex; }
+  [data-events-skin="bcc"] .bcc-hdr-bar { padding-block: 12px; }
+  [data-events-skin="bcc"] .bcc-hdr-nav { display: block; }
+  [data-events-skin="bcc"] .bcc-hdr-actions { gap: 12px; }
+  [data-events-skin="bcc"] .bcc-hdr-cta { padding-inline: 24px; }
+  [data-events-skin="bcc"] .bcc-hdr-sub { display: none; }
+  [data-events-skin="bcc"] .bcc-hdr-logo img { height: 22px; }
+}
+@media (min-width: 1280px) { [data-events-skin="bcc"] .bcc-hdr-strip-extra { display: block; } }
+
+/* BCC events board: the flyers from wearebcc.org (Flyers.module.css), one per event. */
+[data-events-skin="bcc"] {
+  --bcc-forest: rgb(25 63 15);
+  --bcc-peach-warm: rgb(255 210 184);
+}
+[data-events-skin="bcc"] [data-bcc-board] {
+  gap: 36px 28px;
+  padding: 20px 8px 28px;
+}
+[data-events-skin="bcc"] [data-bcc-flyer] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 22px;
+  border-radius: 2px;
+  box-shadow: 0 14px 24px -12px rgb(0 0 0 / 0.45);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 300ms var(--bcc-ease);
+}
+[data-events-skin="bcc"] [data-bcc-flyer]:hover,
+[data-events-skin="bcc"] [data-bcc-flyer]:focus-within {
+  transform: rotate(0deg) translateY(-6px);
+}
+[data-events-skin="bcc"] [data-bcc-flyer]:focus-within { outline: 2px solid var(--bcc-cobalt); outline-offset: 4px; }
+[data-events-skin="bcc"] [data-bcc-flyer][data-tone="peach"] { background: var(--bcc-peach-warm); color: #000; }
+[data-events-skin="bcc"] [data-bcc-flyer][data-tone="cobalt"] { background: var(--bcc-cobalt); color: var(--bcc-cream); }
+[data-events-skin="bcc"] [data-bcc-flyer][data-tone="lemon"] { background: var(--bcc-lemon); color: #000; }
+[data-events-skin="bcc"] [data-bcc-flyer][data-tone="forest"] { background: var(--bcc-forest); color: var(--bcc-cream); }
+[data-events-skin="bcc"] [data-bcc-flyer][data-muted] { filter: grayscale(0.85); opacity: 0.85; }
+[data-events-skin="bcc"] [data-bcc-flyer-photo] {
+  height: 150px;
+  overflow: hidden;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid currentColor;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+[data-events-skin="bcc"] [data-bcc-flyer-photo] img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+[data-events-skin="bcc"] [data-bcc-flyer-date] { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+[data-events-skin="bcc"] [data-bcc-flyer-date] span:first-child { font-size: 0.8125rem; line-height: 16px; text-transform: uppercase; letter-spacing: var(--bcc-tracking-mono); }
+[data-events-skin="bcc"] [data-bcc-flyer-date] span:last-child { font-size: 4rem; line-height: 0.88; }
+[data-events-skin="bcc"] [data-bcc-flyer-title] { margin: 0; font-size: 1.875rem; line-height: 0.98; color: inherit; }
+[data-events-skin="bcc"] [data-bcc-flyer-blurb] { margin: 0; font-size: 0.9375rem; line-height: 1.4; }
+[data-events-skin="bcc"] [data-bcc-flyer-facts] { margin: 0; padding: 0; list-style: none; font-size: 0.875rem; line-height: 1.45; }
+[data-events-skin="bcc"] [data-bcc-flyer-cta] {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 22px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-size: 1rem;
+  letter-spacing: var(--bcc-tracking-mono);
+  transition: background 200ms var(--bcc-ease), color 200ms var(--bcc-ease), border-color 200ms var(--bcc-ease);
+}
+[data-events-skin="bcc"] [data-bcc-flyer]:hover [data-bcc-flyer-cta],
+[data-events-skin="bcc"] [data-bcc-flyer]:focus-within [data-bcc-flyer-cta] { background: #000; border-color: #000; color: var(--bcc-cream); }
+@media (prefers-reduced-motion: reduce) {
+  [data-events-skin="bcc"] [data-bcc-flyer] { transition: none; }
+  [data-events-skin="bcc"] [data-bcc-flyer]:hover,
+  [data-events-skin="bcc"] [data-bcc-flyer]:focus-within { transform: rotate(var(--tilt, 0deg)); }
+}

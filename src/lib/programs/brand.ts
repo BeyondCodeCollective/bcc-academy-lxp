@@ -83,3 +83,17 @@ export function slugVisibleInBrand(programSlug: string | null | undefined, slugs
   if (slugs === null || brand === null) return true;
   return programSlug ? slugs.has(programSlug) : brand === "bcc";
 }
+
+/**
+ * Events skin per brand, switched on with `data-events-skin` (tokens in globals.css).
+ * BCC matches wearebcc.org so the handoff from the marketing site is unnoticeable.
+ * BGC's skin is still keyed off its program slug where it is applied, so it is not listed.
+ */
+const BRAND_EVENTS_SKINS: Partial<Record<Org, string>> = { bcc: "bcc" };
+
+export function eventsSkinForBrand(brand: Org | null): string | null {
+  return (brand && BRAND_EVENTS_SKINS[brand]) || null;
+}
+
+/** Brand whose logged-out front door is the events directory (see entryway.ts). */
+export const EVENTS_ENTRYWAY_BRANDS: ReadonlySet<Org> = new Set<Org>(["bcc"]);

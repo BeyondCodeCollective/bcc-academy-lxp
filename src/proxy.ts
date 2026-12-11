@@ -10,6 +10,7 @@ import {
   getProgramBySlug,
 } from "@/lib/programs";
 import { shouldServeEventsAtRoot } from "@/lib/programs/entryway";
+import { brandForHost } from "@/lib/programs/brand";
 import {
   buildStrictScriptPolicy,
   CSP_REPORT_ONLY_HEADER,
@@ -262,6 +263,7 @@ export async function proxy(request: NextRequest) {
     shouldServeEventsAtRoot({
       pathname: request.nextUrl.pathname,
       programSlug: program.slug,
+      brand: brandForHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host")),
       signedIn: Boolean(user),
       previewOverride: Boolean(previewOverride),
     })

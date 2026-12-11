@@ -14,6 +14,10 @@ export type EventCardData = {
   coverUrl: string | null;
   month: string;
   day: string;
+  /** Short weekday ('Tue'), or null when the date is not set. */
+  weekday: string | null;
+  /** One or two sentences for the BCC flyer card. */
+  blurb: string | null;
   when: string;
   where: string | null;
   formatLabel: string | null;
