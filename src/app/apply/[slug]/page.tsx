@@ -6,6 +6,7 @@
 import { notFound } from "next/navigation";
 import { getApplicationBySlug, isAccepting, activeQuestions } from "@/lib/applications";
 import { getLandingPage } from "@/lib/landing-pages";
+import { requireProgramIdInHostBrand } from "@/lib/programs/brand-server";
 import { GenericApplyForm } from "./apply-form";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const app = await getApplicationBySlug(slug);
   if (!app) return {};
+  await requireProgramIdInHostBrand(app.programId);
   return {
     title: `Apply — ${app.title} | BCC Academy`,
     description: app.description ?? `Application for ${app.title}.`,
@@ -32,6 +34,7 @@ export default async function GenericApplyPage({
   const { slug } = await params;
   const app = await getApplicationBySlug(slug);
   if (!app) notFound();
+  await requireProgramIdInHostBrand(app.programId);
 
   if (!isAccepting(app)) {
     return (

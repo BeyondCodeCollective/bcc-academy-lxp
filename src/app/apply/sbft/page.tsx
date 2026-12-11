@@ -1,3 +1,4 @@
+import { requireOrgInHostBrand } from "@/lib/programs/brand-server";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
@@ -8,7 +9,8 @@ export const metadata = {
 
 // Applications paused 2026-09-14 at the programs team's request (cohort starts
 // 9/26). To reopen, render <PublicApplyForm /> from ./public-apply-form again.
-export default function SbftApplyPage() {
+export default async function SbftApplyPage() {
+  await requireOrgInHostBrand("bgc");
   return (
     <div className="mx-auto w-full max-w-2xl px-4 sm:px-5 py-16">
       <div className="mb-8">

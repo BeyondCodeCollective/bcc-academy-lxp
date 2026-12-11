@@ -15,6 +15,7 @@ import { canAccessAdminPanel, canManageStudents, canSwitchPrograms, canViewInsig
 import { isMasterEmail } from "@/lib/auth/admins";
 import { getProgramGrants, allowedProgramIds, allowedTrackSlugs, getGrantedProgramSlugs } from "@/lib/auth/program-access";
 import { PLATFORM_AUTH_SURVEYS, PLATFORM_PUBLIC_SURVEYS } from "@/lib/surveys/platform";
+import { filterProgramsForViewer } from "@/lib/programs/brand-server";
 import { getEveryProgramConfig, getHomeProgramForTrack, getJoinablePrograms } from "@/lib/programs";
 import { getHiddenTrackSlugs } from "@/lib/programs/hidden";
 import { hiddenCoursesFor, type HiddenCourse } from "@/lib/programs/course-rows";
@@ -723,10 +724,10 @@ export default async function AdminPage({
   // menu would have offered them a switcher elsewhere.
   let switchablePrograms: { slug: string; name: string }[] = [];
   if (canSwitchPrograms(userRole)) {
-    switchablePrograms = [
+    switchablePrograms = await filterProgramsForViewer([
       ...getJoinablePrograms().map((p) => ({ slug: p.slug, name: p.name })),
       ...(await (dynamicProgramsPromise ?? listDynamicPrograms())),
-    ];
+    ]);
   } else if (canAccessAdminPanel(userRole) && actorId) {
     const granted = new Set(await getGrantedProgramSlugs(actorId));
     const { data: me } = await createServiceClient()
@@ -738,10 +739,10 @@ export default async function AdminPage({
       | { slug: string }
       | undefined;
     if (home?.slug) granted.add(home.slug);
-    switchablePrograms = [
+    switchablePrograms = await filterProgramsForViewer([
       ...getJoinablePrograms().map((p) => ({ slug: p.slug, name: p.name })),
       ...(await (dynamicProgramsPromise ?? listDynamicPrograms())),
-    ].filter((p) => granted.has(p.slug));
+    ]).then((ps) => ps.filter((p) => granted.has(p.slug)));
   }
 
   // Platform auth surveys (e.g. the Security+ midpoint check-in) live outside

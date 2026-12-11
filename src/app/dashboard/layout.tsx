@@ -38,6 +38,7 @@ import { isStaffResolved } from "@/lib/auth/staff";
 import { getHomeProgramForTrack } from "@/lib/programs";
 import { programHasResources } from "@/lib/resources";
 import { MARKETING_SLUG } from "@/lib/programs/marketing";
+import { filterProgramsForViewer, getViewerBrandSlugs } from "@/lib/programs/brand-server";
 import type { ProgramConfig, TrackConfig } from "@/lib/programs/types";
 import { trackHasStarted } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
@@ -73,6 +74,8 @@ async function resolveLearnerBrand(resolved: ProgramConfig): Promise<ProgramConf
   const ctx = await getSessionContext();
   if (!ctx?.userId) return resolved;
   const svc = createServiceClient();
+  // On a brand host, enrollment in the other brand's program never heals into it.
+  const brandSlugs = await getViewerBrandSlugs();
   const { data: rows } = await svc
     .from("student_tracks")
     .select("track_slug")
@@ -80,7 +83,7 @@ async function resolveLearnerBrand(resolved: ProgramConfig): Promise<ProgramConf
   for (const row of rows ?? []) {
     const slug = (row as { track_slug: string }).track_slug;
     const homeSlug = await resolveHomeProgramSlug(slug);
-    if (homeSlug && homeSlug !== MARKETING_SLUG) {
+    if (homeSlug && homeSlug !== MARKETING_SLUG && (brandSlugs === null || brandSlugs.has(homeSlug))) {
       return getProgramWithOverrides(homeSlug);
     }
   }
@@ -320,7 +323,7 @@ async function allSwitchablePrograms(): Promise<
       dnsReady: false,
     });
   }
-  return programs;
+  return filterProgramsForViewer(programs);
 }
 
 // The nav (Home) and the top bar (account menu) both ask; one lookup per request.
@@ -587,7 +590,7 @@ async function NavShell({ isSurveyPage: isSurvey }: { isSurveyPage: boolean }) {
   // lists ONLY the programs they were granted — that's the whole point of
   // grants: work in two programs without holding all of them.
   if (!canSwitch && grantSwitcherSlugs.length > 0) {
-    programs = getJoinablePrograms()
+    programs = (await filterProgramsForViewer(getJoinablePrograms()))
       .filter((p) => grantSwitcherSlugs.includes(p.slug))
       .map((p) => ({ slug: p.slug, name: p.name, domain: p.domain, dnsReady: p.dnsReady }));
     canSwitch = programs.length > 1;
@@ -949,10 +952,10 @@ async function Overlays({ isSurveyPage }: { isSurveyPage: boolean }) {
   // didn't, so retired courses kept piling up here (2026-07-13).
   const [hiddenTrackSlugs, overriddenPrograms, dynamicOrgPrograms] = await Promise.all([
     getHiddenTrackSlugs(),
-    Promise.all(getJoinablePrograms().map((p) => getProgramWithOverrides(p.slug))),
+    filterProgramsForViewer(getJoinablePrograms()).then((ps) => Promise.all(ps.map((p) => getProgramWithOverrides(p.slug)))),
     // Admin-created orgs (is_dynamic) have no TS config — resolve them so
     // their courses appear in the preview menu too.
-    listDynamicPrograms().then((orgs) =>
+    listDynamicPrograms().then(filterProgramsForViewer).then((orgs) =>
       Promise.all(orgs.map((o) => fetchDynamicProgram(o.slug))),
     ),
   ]);
