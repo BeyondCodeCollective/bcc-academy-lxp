@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getJoinablePrograms, getProgramBySlug, getTrackBySlug, getHomeProgramForTrack } from "@/lib/programs";
 import type { ProgramConfig } from "@/lib/programs";
 import { fetchDynamicProgram, getProgramWithOverrides, resolveHomeProgramSlug } from "@/lib/programs/server";
+import { getHostBrandSlugs } from "@/lib/programs/brand-server";
 import { JoinForm } from "./join-form";
 import type { Metadata } from "next";
 
@@ -40,6 +41,10 @@ export default async function JoinPage({
 }) {
   const { slug } = await params;
   const { track: trackParam } = await searchParams;
+  // Brand host: a program owned by the other brand 404s, so its existence is not revealed.
+  const brandSlugs = await getHostBrandSlugs();
+  const outOfBrand = (programSlug: string | undefined) =>
+    brandSlugs !== null && !!programSlug && !brandSlugs.has(programSlug);
 
   // Course short links: /join/<course-slug> forwards to the owning program's
   // join page with ?track= — a clean URL for emails and flyers
@@ -50,6 +55,7 @@ export default async function JoinPage({
     const isTsProgram = getJoinablePrograms().some((p) => p.slug === slug);
     if (!isTsProgram && !(await fetchDynamicProgram(slug))) {
       const home = await resolveHomeProgramSlug(slug);
+      if (outOfBrand(home ?? undefined)) notFound();
       if (home) redirect(`/join/${home}?track=${encodeURIComponent(slug)}`);
     }
   }
@@ -59,6 +65,7 @@ export default async function JoinPage({
   // front door — old /join links, QR codes, and the org-creation success card
   // all funnel there. Programs without a published landing page (or a ?track=
   // the landing page doesn't cover) keep this page, so nothing breaks.
+  if (outOfBrand(slug)) notFound();
   const landing = await getLandingPage(slug);
   if (landing && (!trackParam || landing.trackSlug === trackParam)) {
     redirect(`/bcc/${slug}`);
@@ -85,6 +92,7 @@ export default async function JoinPage({
   // /join/catalyst?track=ai-literacy used to read "Join Track · Catalyst"
   // when "Upskill Bahamas" is the actual owner.
   const trackHomeProgram = track ? getHomeProgramForTrack(track.slug) : undefined;
+  if (outOfBrand(trackHomeProgram?.slug)) notFound();
   const trackLabelProgram = trackHomeProgram ?? program;
 
   // Track-aware mode: when a real track is named, lead with what they're
