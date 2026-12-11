@@ -26,6 +26,7 @@ const FIELD =
   "h-11 w-full rounded-lg border border-[var(--rule)] bg-white px-3 text-ink placeholder:text-ink-faint focus-visible:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]";
 
 export function EventsDirectoryView({
+  entry,
   skin,
   orgLabel,
   intro,
@@ -37,6 +38,8 @@ export function EventsDirectoryView({
   loadMoreHref,
   clearHref,
 }: {
+  /** Sign-in affordance for programs where this page is the front door. */
+  entry: { signedIn: boolean } | null;
   skin: string | null;
   orgLabel: string;
   intro: string;
@@ -54,8 +57,18 @@ export function EventsDirectoryView({
   return (
     <div data-events-directory data-events-skin={skin ?? undefined} className="min-h-screen bg-white text-ink">
       <header className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))]">
-        <div className="mx-auto w-full max-w-7xl px-4 pt-12 pb-10 sm:px-6 sm:pt-16 sm:pb-14">
-          <p className="font-mono text-xs font-semibold tracking-[0.2em] text-[var(--events-ink,var(--ink))] uppercase">[ {orgLabel} ]</p>
+        <div className={`mx-auto w-full max-w-7xl px-4 ${entry ? "pt-6 sm:pt-8" : "pt-12 sm:pt-16"} pb-10 sm:px-6 sm:pb-14`}>
+          {entry && (
+            <div className="flex justify-end">
+              <Link
+                href={entry.signedIn ? "/dashboard" : "/login"}
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-[var(--events-ink,var(--ink))] px-4 text-sm font-semibold text-[var(--events-ink,var(--ink))] transition-colors hover:bg-[var(--events-ink,var(--ink))] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              >
+                {entry.signedIn ? "Go to my dashboard" : "Sign in"}
+              </Link>
+            </div>
+          )}
+          <p className={`font-mono text-xs font-semibold tracking-[0.2em] text-[var(--events-ink,var(--ink))] uppercase ${entry ? "mt-6 sm:mt-8" : ""}`}>[ {orgLabel} ]</p>
           <h1 className="mt-3 font-display text-4xl font-black text-[var(--events-ink,var(--ink))] sm:text-6xl">Events</h1>
           <p className="mt-4 max-w-xl text-base text-[var(--events-ink,var(--ink))]/80 sm:text-lg">{intro}</p>
         </div>

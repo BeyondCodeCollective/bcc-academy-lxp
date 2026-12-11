@@ -9,6 +9,7 @@ import {
   getProgramByDomain,
   getProgramBySlug,
 } from "@/lib/programs";
+import { shouldServeEventsAtRoot } from "@/lib/programs/entryway";
 import {
   buildStrictScriptPolicy,
   CSP_REPORT_ONLY_HEADER,
@@ -253,6 +254,24 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return applyProgramCookies(NextResponse.redirect(url));
+  }
+
+  // BGC's front door: a logged-out visit to "/" on learn.wearebgc.org is served
+  // the events directory. A rewrite, not a redirect, so the URL stays clean.
+  if (
+    shouldServeEventsAtRoot({
+      pathname: request.nextUrl.pathname,
+      programSlug: program.slug,
+      signedIn: Boolean(user),
+      previewOverride: Boolean(previewOverride),
+    })
+  ) {
+    requestHeaders.set("x-pathname", "/events");
+    const url = request.nextUrl.clone();
+    url.pathname = "/events";
+    return applyProgramCookies(
+      NextResponse.rewrite(url, { request: { headers: requestHeaders } }),
+    );
   }
 
   return applyProgramCookies(supabaseResponse);

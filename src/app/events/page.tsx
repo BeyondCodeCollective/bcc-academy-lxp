@@ -1,6 +1,6 @@
 import { getProgram, getProgramId } from "@/lib/programs/server";
 import { MARKETING_SLUG } from "@/lib/programs/marketing";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { EVENT_FORMATS, formatEventWhen, type EventRow } from "@/lib/events";
 import {
   DEFAULT_LIMIT,
@@ -96,8 +96,16 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
     };
   });
 
+  // Entry affordance for the BGC skin: Sign in, or "Go to my dashboard" when signed in.
+  let signedIn = false;
+  if (program.slug === "bgc") {
+    const { data } = await (await createClient()).auth.getClaims();
+    signedIn = Boolean(data?.claims?.sub);
+  }
+
   return (
     <EventsDirectoryView
+      entry={program.slug === "bgc" ? { signedIn } : null}
       skin={program.slug === "bgc" ? "bgc" : null}
       orgLabel={program.organization ?? program.name}
       intro={INTRO[program.slug] ?? DEFAULT_INTRO}
