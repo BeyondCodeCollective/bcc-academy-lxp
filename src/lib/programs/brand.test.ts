@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brandForHeaders, brandForHost, programIdsForBrand, programInBrand } from "./brand";
+import { brandForHeaders, brandForHost, brandFromParam, programIdsForBrand, programInBrand, registerUrlForBrand } from "./brand";
 import { scopeToPrograms } from "@/lib/events-directory";
 
 describe("brandForHost", () => {
@@ -71,5 +71,17 @@ describe("scopeToPrograms", () => {
     r = rec();
     scopeToPrograms(r.q, []);
     expect(r.calls).toEqual([["in", "program_id", []]]);
+  });
+});
+
+describe("feed brand helpers", () => {
+  it("brandFromParam accepts only known brands, case-insensitively", () => {
+    expect(brandFromParam("BGC")).toBe("bgc");
+    expect(brandFromParam(" bcc ")).toBe("bcc");
+    for (const v of ["", null, undefined, "atg", "bgc,bcc", "__proto__"]) expect(brandFromParam(v)).toBeNull();
+  });
+  it("registerUrlForBrand is absolute on the brand's learn host", () => {
+    expect(registerUrlForBrand("bcc", "code-night")).toBe("https://learn.wearebcc.org/events/code-night/register");
+    expect(registerUrlForBrand("bgc", "x")).toBe("https://learn.wearebgc.org/events/x/register");
   });
 });
