@@ -84,6 +84,8 @@ describe("feed brand helpers", () => {
   it("registerUrlForBrand is absolute on the brand's learn host", () => {
     expect(registerUrlForBrand("bcc", "code-night")).toBe("https://learn.wearebcc.org/events/code-night/register");
     expect(registerUrlForBrand("bgc", "x")).toBe("https://learn.wearebgc.org/events/x/register");
+  });
+});
 
 describe("confinedBrand (master exception)", () => {
   it("confines everyone but master to the host's brand", () => {
