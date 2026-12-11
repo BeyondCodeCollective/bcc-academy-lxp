@@ -100,6 +100,7 @@ export function scopeToPrograms<Q extends { eq(c: string, v: string): Q; in(c: s
 
 export type PublicEvent = {
   slug: string;
+  program: string;
   title: string;
   description: string;
   starts_at: string;
@@ -117,9 +118,10 @@ export type PublicEvent = {
 };
 
 /** The only shape that leaves the building. Built field by field, never spread from a row. */
-export function toPublicEvent(e: EventRow, taken: number, origin: string, registerPath?: string): PublicEvent {
+export function toPublicEvent(e: EventRow, taken: number, programSlug: string, registerUrl: string): PublicEvent {
   return {
     slug: e.slug,
+    program: programSlug,
     title: e.title,
     description: plainText(e.description),
     starts_at: e.starts_at,
@@ -133,7 +135,7 @@ export function toPublicEvent(e: EventRow, taken: number, origin: string, regist
     cover_image_url: e.cover_image_url,
     organizer_name: e.organizer_name,
     seats_left: e.capacity == null ? null : Math.max(0, e.capacity - taken),
-    register_url: `${origin}${registerPath ?? `/events/${e.slug}/register`}`,
+    register_url: registerUrl,
   };
 }
 

@@ -89,21 +89,22 @@ describe("text helpers", () => {
 
 describe("toPublicEvent", () => {
   it("returns exactly the public fields and no join link or ids", () => {
-    const e = toPublicEvent(row(), 4, "https://bccacademy.io");
+    const e = toPublicEvent(row(), 4, "catalyst", "https://learn.wearebcc.org/events/code-night/register");
     expect(Object.keys(e).sort()).toEqual(
       [
         "age_max", "age_min", "categories", "cover_image_url", "description", "ends_at", "format", "location",
-        "organizer_name", "register_url", "seats_left", "slug", "starts_at", "timezone", "title",
+        "organizer_name", "program", "register_url", "seats_left", "slug", "starts_at", "timezone", "title",
       ].sort(),
     );
     expect(e.seats_left).toBe(6);
-    expect(e.register_url).toBe("https://bccacademy.io/events/code-night/register");
+    expect(e.register_url).toBe("https://learn.wearebcc.org/events/code-night/register");
+    expect(e.program).toBe("catalyst");
     expect(e.description).toBe("Bring a laptop .");
     expect(JSON.stringify(e)).not.toMatch(/zoom|program_id|"id"/);
   });
   it("seats_left is null without capacity and never negative", () => {
-    expect(toPublicEvent(row({ capacity: null }), 3, "https://x").seats_left).toBeNull();
-    expect(toPublicEvent(row({ capacity: 2 }), 9, "https://x").seats_left).toBe(0);
+    expect(toPublicEvent(row({ capacity: null }), 3, "p", "https://x").seats_left).toBeNull();
+    expect(toPublicEvent(row({ capacity: 2 }), 9, "p", "https://x").seats_left).toBe(0);
   });
 });
 

@@ -7,13 +7,30 @@
 // bccacademy.io apex, previews, localhost) have no brand and stay unscoped.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Org } from "./org";
+import { isOrg, type Org } from "./org";
 
 /** Hostname (no port, lowercase) to brand. Only the two learn.* front doors are branded. */
 const BRAND_HOSTS: Record<string, Org> = {
   "learn.wearebcc.org": "bcc",
   "learn.wearebgc.org": "bgc",
 };
+
+/** Public learn.* origin per brand: where registration and sign-in live. */
+export const BRAND_ORIGINS: Record<Org, string> = {
+  bcc: "https://learn.wearebcc.org",
+  bgc: "https://learn.wearebgc.org",
+};
+
+/** Parses an untrusted `brand` query value; null when absent or not a known brand. */
+export function brandFromParam(raw: string | null | undefined): Org | null {
+  const v = (raw ?? "").trim().toLowerCase();
+  return isOrg(v) ? v : null;
+}
+
+/** Absolute registration URL for an event on its brand's learn host. */
+export function registerUrlForBrand(brand: Org, eventSlug: string): string {
+  return `${BRAND_ORIGINS[brand]}/events/${eventSlug}/register`;
+}
 
 /** Brand for a request host, or null when the host is not a brand front door. */
 export function brandForHost(host: string | null | undefined): Org | null {
