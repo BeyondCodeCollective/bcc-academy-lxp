@@ -2,6 +2,7 @@ import { BccSiteHeader } from "./bcc-site-header";
 import { bccFontClass } from "./bcc-font";
 import Link from "next/link";
 import { CalendarBlank, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
+import { BgcEventsHeader } from "./bgc-header";
 import { EventCard } from "./event-card";
 import { BccFlyerCard } from "./bcc-flyer-card";
 import type { EventCardData } from "./types";
@@ -26,7 +27,7 @@ const CHIPS: { when: DirectoryFilters["when"]; label: string }[] = [
 ];
 
 const FIELD =
-  "h-11 w-full rounded-lg border border-[var(--rule)] bg-white px-3 text-ink placeholder:text-ink-faint focus-visible:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]";
+  "h-11 w-full border border-[var(--rule)] bg-white px-3 text-ink placeholder:text-ink-faint focus-visible:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]";
 
 export function EventsDirectoryView({
   entry,
@@ -54,15 +55,18 @@ export function EventsDirectoryView({
   loadMoreHref: string;
   clearHref: string;
 }) {
+  const bgc = skin === "bgc";
+  const field = `${FIELD} ${bgc ? "rounded-full px-4" : "rounded-lg px-3"}`;
   const isPast = filters.when === "past";
   const filtered = Boolean(filters.q || filters.category || filters.format);
   const sectionTitle = isPast ? "Past events" : filters.when === "next7" ? "Next 7 days" : filters.when === "next30" ? "Next 30 days" : "Upcoming events";
   return (
-    <div data-events-directory data-events-skin={skin ?? undefined} className={`min-h-screen bg-white text-ink ${skin === "bcc" ? bccFontClass : ""}`}>
+    <div data-events-directory data-events-skin={skin ?? undefined} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${skin === "bcc" ? bccFontClass : ""}`}>
+      {bgc && <BgcEventsHeader entry={entry} />}
       {skin === "bcc" && <BccSiteHeader signedIn={Boolean(entry?.signedIn)} />}
       <header data-events-directory-hero className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]">
-        <div className={`mx-auto w-full max-w-7xl px-4 ${entry && skin !== "bcc" ? "pt-6 sm:pt-8" : "pt-12 sm:pt-16"} pb-10 sm:px-6 sm:pb-14`}>
-          {entry && skin !== "bcc" && (
+        <div className={`mx-auto w-full max-w-7xl px-4 ${entry && skin !== "bcc" && !bgc ? "pt-6 sm:pt-8" : bgc ? "pt-10 sm:pt-16" : "pt-12 sm:pt-16"} pb-10 sm:px-6 sm:pb-14`}>
+          {entry && skin !== "bcc" && !bgc && (
             <div className="flex justify-end">
               <Link
                 href={entry.signedIn ? "/dashboard" : "/login"}
@@ -77,30 +81,31 @@ export function EventsDirectoryView({
               <a href="https://www.wearebcc.org/en" className="hover:text-[var(--primary)]">Home</a> / <span aria-current="page">Events</span>
             </nav>
           ) : (
-            <p className={`font-mono text-xs font-semibold tracking-[0.2em] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] uppercase ${entry && skin !== "bcc" ? "mt-6 sm:mt-8" : ""}`}>[ {orgLabel} ]</p>
+            <p className={`font-mono text-xs font-semibold tracking-[0.2em] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] uppercase ${entry && !bgc ? "mt-6 sm:mt-8" : ""}`}>[ {orgLabel} ]</p>
           )}
-          <h1 className="mt-3 font-display text-4xl font-black text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] sm:text-6xl">Events</h1>
+          <h1 className={`mt-3 font-display font-black text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] ${bgc ? "text-5xl sm:text-7xl" : "text-4xl sm:text-6xl"}`}>Events</h1>
           <p className="mt-4 max-w-xl text-base text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]/80 sm:text-lg">{intro}</p>
         </div>
       </header>
+      {bgc && <div className="events-checker" aria-hidden="true" />}
 
       <main className="mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6">
-        <form method="get" action="/events" className="pt-8" role="search" aria-label="Find events">
+        <form method="get" action="/events" className={bgc ? "mt-8 rounded-2xl bg-white p-4 sm:p-6" : "pt-8"} role="search" aria-label="Find events">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
             <div>
               <label htmlFor="ev-q" className="mb-1.5 block text-sm font-medium text-ink">
                 Search events
               </label>
               <div className="relative">
-                <MagnifyingGlass size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint" />
-                <input id="ev-q" type="search" name="q" defaultValue={filters.q} placeholder="Type a keyword" className={`${FIELD} pl-10`} />
+                <MagnifyingGlass size={18} aria-hidden="true" className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-ink-faint ${bgc ? "left-4" : "left-3"}`} />
+                <input id="ev-q" type="search" name="q" defaultValue={filters.q} placeholder="Type a keyword" className={`${field} ${bgc ? "pl-11" : "pl-10"}`} />
               </div>
             </div>
             <div>
               <label htmlFor="ev-format" className="mb-1.5 block text-sm font-medium text-ink">
                 Location
               </label>
-              <select id="ev-format" name="format" defaultValue={filters.format} className={FIELD}>
+              <select id="ev-format" name="format" defaultValue={filters.format} className={field}>
                 <option value="">Online and in person</option>
                 {formats.map((f) => (
                   <option key={f.value} value={f.value}>
@@ -114,7 +119,7 @@ export function EventsDirectoryView({
                 <label htmlFor="ev-cat" className="mb-1.5 block text-sm font-medium text-ink">
                   Category
                 </label>
-                <select id="ev-cat" name="category" defaultValue={filters.category} className={FIELD}>
+                <select id="ev-cat" name="category" defaultValue={filters.category} className={field}>
                   <option value="">All categories</option>
                   {categories.map((c) => (
                     <option key={c} value={c}>
@@ -132,7 +137,7 @@ export function EventsDirectoryView({
                 type="submit"
                 name="when"
                 value={filters.when}
-                className="inline-flex h-11 items-center justify-center rounded-lg bg-[var(--events-ink,var(--ink))] px-5 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                className={`inline-flex h-11 items-center justify-center bg-[var(--events-ink,var(--ink))] text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${bgc ? "rounded-full px-6" : "rounded-lg px-5"}`}
               >
                 Search
               </button>
@@ -158,9 +163,13 @@ export function EventsDirectoryView({
                   value={c.when}
                   aria-pressed={on}
                   className={`inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${
-                    on
-                      ? "bg-primary text-[var(--on-primary,#fff)]"
-                      : "bg-paper-tint text-ink hover:bg-[color-mix(in_srgb,var(--ink)_14%,white)]"
+                    bgc
+                      ? on
+                        ? "bg-[var(--events-ink)] text-white"
+                        : "bg-white text-ink shadow-[inset_0_0_0_1.5px_var(--events-ink)] hover:bg-[var(--events-cream)]"
+                      : on
+                        ? "bg-primary text-[var(--on-primary,#fff)]"
+                        : "bg-paper-tint text-ink hover:bg-[color-mix(in_srgb,var(--ink)_14%,white)]"
                   }`}
                 >
                   {c.label}
@@ -170,12 +179,12 @@ export function EventsDirectoryView({
           </div>
         </form>
 
-        <h2 className="mt-10 font-display text-2xl font-bold text-ink" aria-live="polite">
+        <h2 className={`mt-10 font-display text-ink ${bgc ? "text-3xl font-black" : "text-2xl font-bold"}`} aria-live="polite">
           {sectionTitle}
         </h2>
 
         {events.length === 0 ? (
-          <div className="mt-6 flex flex-col items-center rounded-2xl bg-paper-tint px-6 py-14 text-center">
+          <div className={`mt-6 flex flex-col items-center rounded-2xl px-6 py-14 text-center ${bgc ? "bg-white" : "bg-paper-tint"}`}>
             <CalendarBlank size={36} weight="duotone" aria-hidden="true" className="text-ink" />
             <p className="mt-3 font-display text-lg font-bold text-ink">
               {filtered ? "No events match those filters" : isPast ? "No past events yet" : "Nothing scheduled right now"}
@@ -188,7 +197,7 @@ export function EventsDirectoryView({
                   : "New events are added often. Check back soon."}
             </p>
             {filtered ? (
-              <Link href={clearHref} className="mt-5 inline-flex h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-[var(--on-primary,#fff)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]">
+              <Link href={clearHref} className={`mt-5 inline-flex h-11 items-center bg-primary text-sm font-semibold text-[var(--on-primary,#fff)] ${bgc ? "rounded-full px-6" : "rounded-lg px-5"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]`}>
                 Clear filters
               </Link>
             ) : null}
@@ -199,7 +208,7 @@ export function EventsDirectoryView({
             className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
           >
             {events.map((e, i) =>
-              skin === "bcc" ? <BccFlyerCard key={e.key} e={e} index={i} /> : <EventCard key={e.key} e={e} orgLabel={orgLabel} />,
+              skin === "bcc" ? <BccFlyerCard key={e.key} e={e} index={i} /> : <EventCard key={e.key} e={e} orgLabel={orgLabel} bgc={bgc} />,
             )}
           </ul>
         )}
@@ -209,7 +218,7 @@ export function EventsDirectoryView({
             <Link
               href={loadMoreHref}
               scroll={false}
-              className="inline-flex h-11 items-center rounded-lg bg-primary px-6 text-sm font-semibold text-[var(--on-primary,#fff)] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              className={`events-cta inline-flex items-center bg-primary font-semibold text-[var(--on-primary,#fff)] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${bgc ? "h-12 rounded-full px-8 text-base" : "h-11 rounded-lg px-6 text-sm"}`}
             >
               Load more
             </Link>

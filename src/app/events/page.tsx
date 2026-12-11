@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { getProgram, getProgramId } from "@/lib/programs/server";
+import { mergeOverlay } from "@/lib/events-overlay";
 import { brandForHeaders, eventsSkinForBrand, programIdsForBrand } from "@/lib/programs/brand";
 import { dateTbcIds, DATE_TBC_LABEL } from "@/lib/events-server";
 import { MARKETING_SLUG } from "@/lib/programs/marketing";
@@ -63,10 +64,12 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
   const brand = brandForHeaders(await headers());
   const allPrograms = program.slug === MARKETING_SLUG;
   const programId = brand ? await programIdsForBrand(svc, brand) : allPrograms ? null : await getProgramId();
-  const [{ rows, taken, hasMore }, categories] = await Promise.all([
+  const [{ rows: dbRows, taken, hasMore }, categories] = await Promise.all([
     queryEvents(svc, programId, filters),
     listCategories(svc, programId),
   ]);
+  // Local preview only: no-op unless EVENTS_OVERLAY_DIR is set outside production.
+  const rows = brand === "bgc" ? mergeOverlay(dbRows, programId, filters).slice(0, filters.limit) : dbRows;
 
   const tbc = await dateTbcIds(svc, rows.map((e) => e.id));
 
@@ -116,16 +119,17 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
 
   // Entry affordance for the BGC skin: Sign in, or "Go to my dashboard" when signed in.
   let signedIn = false;
-  if (program.slug === "bgc" || brand === "bcc") {
+  const bgcSkin = brand ? brand === "bgc" : program.slug === "bgc";
+  if (bgcSkin || brand === "bcc") {
     const { data } = await (await createClient()).auth.getClaims();
     signedIn = Boolean(data?.claims?.sub);
   }
 
   return (
     <EventsDirectoryView
-      entry={program.slug === "bgc" || brand === "bcc" ? { signedIn } : null}
-      skin={program.slug === "bgc" ? "bgc" : eventsSkinForBrand(brand)}
-      orgLabel={program.organization ?? program.name}
+      entry={bgcSkin || brand === "bcc" ? { signedIn } : null}
+      skin={bgcSkin ? "bgc" : eventsSkinForBrand(brand)}
+      orgLabel={brand === "bgc" ? "Black Girls Code" : (program.organization ?? program.name)}
       intro={INTRO[program.slug] ?? (brand === "bcc" ? BCC_INTRO : DEFAULT_INTRO)}
       filters={{ when: filters.when, q: filters.q ?? "", category: filters.category ?? "", format: filters.format ?? "" }}
       categories={categories}

@@ -12,7 +12,7 @@ import {
   type AttendeeInput,
   type AttendeeSelectField,
 } from "@/lib/events";
-import { currentProgramIdOrNull, getEventBySlug } from "@/lib/events-server";
+import { currentProgramIdOrNull, getEventBySlug, getEventSourceUrl } from "@/lib/events-server";
 
 // Public (unauthenticated) event registration. One parent/guardian block, up
 // to the event's attendee limit. Writes event_registrations + event_attendees
@@ -55,6 +55,8 @@ export async function registerForEvent(input: {
   const event = await getEventBySlug(input.eventSlug, await currentProgramIdOrNull());
   if (!event) return { ok: false, error: "This event could not be found." };
   if (event.status !== "open") return { ok: false, error: "Registration for this event is closed." };
+  // Events still run in Hivebrite register there, never here.
+  if (await getEventSourceUrl(event.id)) return { ok: false, error: "Register for this event on its Hivebrite page." };
 
   const max = event.max_attendees_per_registration;
   if (input.attendees.length < 1) return { ok: false, error: "Add at least one attendee." };

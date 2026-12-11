@@ -5,10 +5,11 @@ import { getProgram } from "@/lib/programs/server";
 import { EventDetailView } from "@/components/events/detail-view";
 import { ageLabel, isCanceledTitle, isPastEvent, type EventSeat } from "@/components/events/types";
 import { calendarLinks } from "@/components/events/calendar";
-import { currentProgramIdOrNull, dateTbcIds, DATE_TBC_LABEL, getEventBySlug } from "@/lib/events-server";
+import { currentProgramIdOrNull, dateTbcIds, DATE_TBC_LABEL, getEventBySlug, getEventSourceUrl } from "@/lib/events-server";
 import { brandForHeaders, eventsSkinForBrand } from "@/lib/programs/brand";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { seatsTaken } from "@/lib/events-waitlist";
+import { overlayEventBySlug } from "@/lib/events-overlay";
 import { RegisterForm } from "./register-form";
 import { QuickRegisterForm } from "./quick-register-form";
 
@@ -29,8 +30,11 @@ export default async function EventRegisterPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const event = await getEventBySlug(slug, await currentProgramIdOrNull());
+  const event = (await getEventBySlug(slug, await currentProgramIdOrNull())) ?? overlayEventBySlug(slug, null);
   if (!event || event.status === "draft") notFound();
+  // Preview events still run in Hivebrite: link out, never take an LXP registration.
+  const externalUrl = "hivebrite" in event ? (event as { hivebrite: { registerUrl: string } }).hivebrite.registerUrl : await getEventSourceUrl(event.id);
+  const hivebrite = externalUrl ? { registerUrl: externalUrl } : null;
 
   const isTbc = (await dateTbcIds(createServiceClient(), [event.id])).has(event.id);
   const brand = brandForHeaders(await headers());
@@ -48,9 +52,10 @@ export default async function EventRegisterPage({
         month: starts.toLocaleDateString("en-US", { month: "short", timeZone: event.timezone }),
         day: starts.toLocaleDateString("en-US", { day: "numeric", timeZone: event.timezone }),
       };
-  // The BCC header shows Sign in or the dashboard link, so it needs the session state.
-  const signedIn = bcc ? Boolean((await (await createClient()).auth.getClaims()).data?.claims?.sub) : false;
   const program = await getProgram();
+  const bgcSkin = brand ? brand === "bgc" : program.slug === "bgc" || /black girls code/i.test(event.programName);
+  // The BCC and BGC headers show Sign in or the dashboard link, so they need the session state.
+  const signedIn = bcc || bgcSkin ? Boolean((await (await createClient()).auth.getClaims()).data?.claims?.sub) : false;
   const seat: EventSeat =
     event.status === "closed" || left == null || !(event.show_remaining_seats || left === 0)
       ? { kind: "none" }
@@ -63,7 +68,8 @@ export default async function EventRegisterPage({
   return (
     <EventDetailView
       d={{
-        skin: bcc ? eventsSkinForBrand(brand) : program.slug === "bgc" || /black girls code/i.test(event.programName) ? "bgc" : null,
+        skin: bgcSkin ? "bgc" : bcc ? eventsSkinForBrand(brand) : null,
+        entry: bgcSkin ? { signedIn } : null,
         signedIn,
         dateTbc: isTbc,
         orgLabel: event.programName,
@@ -87,7 +93,11 @@ export default async function EventRegisterPage({
         calendar: isTbc ? null : calendarLinks(event),
       }}
     >
-      {canceled || past || closed ? null : bcc ? (
+      {canceled || past || closed ? null : hivebrite ? (
+        <a href={hivebrite.registerUrl} className="events-cta flex h-12 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary">
+          Register on Hivebrite
+        </a>
+      ) : bcc ? (
         <QuickRegisterForm
           eventSlug={event.slug}
           eventTitle={event.title}

@@ -20,7 +20,18 @@ export function EventDateBadge({ month, day, muted }: { month: string; day: stri
   );
 }
 
-export function EventCoverFallback({ label }: { label: string }) {
+export function EventCoverFallback({ label, bgc }: { label: string; bgc?: boolean }) {
+  if (bgc) {
+    // Branded stand-in for an event with no cover: orange with the checker edge and the logo.
+    return (
+      <div className="relative flex h-full w-full flex-col items-center justify-center gap-2 bg-primary">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/bgc-logo.svg" alt="" width={56} height={56} className="h-14 w-14 brightness-0" />
+        <span className="font-mono text-xs font-semibold tracking-[0.3em] text-[var(--on-primary)] uppercase">[ {label} ]</span>
+        <div className="absolute inset-x-0 bottom-0 h-3 bg-white" style={{ backgroundImage: "conic-gradient(#111 25%, transparent 0 50%, #111 0 75%, transparent 0)", backgroundSize: "24px 24px" }} aria-hidden="true" />
+      </div>
+    );
+  }
   return (
     <div className="flex h-full w-full items-center justify-center bg-primary">
       <span className="font-mono text-sm font-semibold tracking-[0.3em] text-[var(--on-primary,#fff)] uppercase">[ {label} ]</span>
@@ -56,10 +67,10 @@ export function SeatState({ seat, className = "" }: { seat: EventSeat; className
 }
 
 export function Chip({ children }: { children: React.ReactNode }) {
-  return <li className="rounded-full bg-paper-tint px-2.5 py-1 text-xs leading-none font-medium text-ink">{children}</li>;
+  return <li className="rounded-full bg-paper-tint in-data-[events-skin=bgc]:bg-[var(--events-cream)] px-2.5 py-1 text-xs leading-none font-medium text-ink">{children}</li>;
 }
 
-export function EventCard({ e, orgLabel }: { e: EventCardData; orgLabel: string }) {
+export function EventCard({ e, orgLabel, bgc }: { e: EventCardData; orgLabel: string; bgc?: boolean }) {
   const chips = [...(e.ageLabel ? [e.ageLabel] : []), ...e.categories, ...(e.formatLabel ? [e.formatLabel] : [])];
   const shown = chips.slice(0, 4);
   const extra = chips.length - shown.length;
@@ -67,14 +78,18 @@ export function EventCard({ e, orgLabel }: { e: EventCardData; orgLabel: string 
   return (
     <li
       data-events-card
-      className="group relative flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.06),0_0_0_1px_rgb(0_0_0/0.04)] transition-shadow focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--primary)] hover:shadow-[0_6px_20px_rgb(0_0_0/0.10),0_0_0_1px_rgb(0_0_0/0.06)]"
+      className={`group relative flex flex-col overflow-hidden bg-white transition-all focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--primary)] ${
+        bgc
+          ? "rounded-[20px] hover:-translate-y-0.5 hover:shadow-[0_0_0_2px_#111] motion-reduce:hover:translate-y-0"
+          : "rounded-2xl shadow-[0_1px_2px_rgb(0_0_0/0.06),0_0_0_1px_rgb(0_0_0/0.04)] hover:shadow-[0_6px_20px_rgb(0_0_0/0.10),0_0_0_1px_rgb(0_0_0/0.06)]"
+      }`}
     >
-      <div className={`relative aspect-[16/9] overflow-hidden bg-paper-tint ${e.canceled ? "opacity-60 grayscale" : ""}`}>
+      <div data-events-cover className={`relative overflow-hidden bg-paper-tint ${bgc ? "aspect-[2/1]" : "aspect-[16/9]"} ${e.canceled ? "opacity-60 grayscale" : ""}`}>
         {e.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={e.coverUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <EventCoverFallback label={orgLabel} />
+          <EventCoverFallback label={orgLabel} bgc={bgc} />
         )}
       </div>
       {e.canceled && (
@@ -86,7 +101,7 @@ export function EventCard({ e, orgLabel }: { e: EventCardData; orgLabel: string 
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-start gap-3">
           <EventDateBadge month={e.month} day={e.day} muted={e.canceled || e.past} />
-          <h2 className="line-clamp-2 min-w-0 pt-0.5 font-display text-lg leading-snug font-bold text-ink">
+          <h2 className={`line-clamp-2 min-w-0 pt-0.5 font-display leading-snug text-ink ${bgc ? "text-xl font-bold" : "text-lg font-bold"}`}>
             <Link href={e.href} className="outline-none after:absolute after:inset-0 after:content-['']">
               {e.canceled && <span className="sr-only">Canceled: </span>}
               {e.title}

@@ -79,6 +79,18 @@ export async function listEventOptions(programIds: string[] | null): Promise<{ s
 }
 
 /**
+ * Where an event is registered when it still runs in another system (Hivebrite), or null.
+ * Read on its own so the page keeps working before the source_url migration is applied:
+ * a missing column makes the query error, which reads as "no external link".
+ */
+export async function getEventSourceUrl(eventId: string): Promise<string | null> {
+  const { data, error } = await createServiceClient().from("events").select("source_url").eq("id", eventId).maybeSingle();
+  if (error) return null;
+  const url = (data as { source_url: string | null } | null)?.source_url;
+  return url && /^https:\/\//i.test(url) ? url : null;
+}
+
+/**
  * Ids of events flagged date_tbc ("Date to be announced"). The column comes from
  * migration 20261211000000_events_date_tbc.sql; until that is applied the read
  * errors, and every event is treated as dated. Kept out of EVENT_COLUMNS so a

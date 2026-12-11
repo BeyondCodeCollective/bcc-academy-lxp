@@ -536,17 +536,51 @@ h1 {
   background-size: 256px 256px;
 }
 
-/* Events skin for Black Girls Code. Scoped to the events surfaces via
-   data-events-skin so the shared --primary (BGC purple on the dashboard) and
-   every other program are untouched. Orange is a fill, never text on white:
-   --on-primary is near-black, which clears AA on this orange. */
+/* Events skin for Black Girls Code. Matches the real wearebgc.org: cream paper,
+   orange #ff4b00 pills, near-black text, Patika headlines, Goga body, Apercu
+   Mono labels. Scoped to the events surfaces via data-events-skin so the shared
+   --primary (BGC purple on the dashboard) and every other program are
+   untouched. Orange is a fill, never text on white: --on-primary is near-black,
+   which clears AA on this orange. Fonts only download when the skin renders. */
+@font-face { font-family: "BGC Patika"; font-weight: 700; font-display: swap; src: url("/fonts/patika/Patika-Bold.otf") format("opentype"); }
+@font-face { font-family: "BGC Patika"; font-weight: 900; font-display: swap; src: url("/fonts/patika/Patika-Black.otf") format("opentype"); }
+@font-face { font-family: "BGC Goga"; font-weight: 400; font-display: swap; src: url("/fonts/goga/Goga-Regular.woff2") format("woff2"); }
+@font-face { font-family: "BGC Goga"; font-weight: 500; font-display: swap; src: url("/fonts/goga/Goga-Medium.woff2") format("woff2"); }
+@font-face { font-family: "BGC Goga"; font-weight: 600; font-display: swap; src: url("/fonts/goga/Goga-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "BGC Goga"; font-weight: 700; font-display: swap; src: url("/fonts/goga/Goga-Bold.woff2") format("woff2"); }
+
 [data-events-skin="bgc"] {
-  --primary: #ff6b00;
-  --primary-hover: #e65f00;
+  --primary: #ff4b00;
+  --primary-hover: #e64400;
   --on-primary: #111111;
-  --events-hero: #ffb066;
+  --events-hero: #fff1e4;
   --events-ink: #111111;
+  --events-cream: #fff1e4;
+  --events-peach: #ffdfc1;
+  --events-yellow: #ffef00;
+  --events-teal: #00f0a5;
+  --events-lilac: #ac9cf2;
+  --events-pink: #ff3d8b;
+  font-family: "BGC Goga", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  letter-spacing: 0;
+  background: var(--events-cream);
 }
+[data-events-skin="bgc"] .font-display { font-family: "BGC Patika", "Arial Narrow", sans-serif; letter-spacing: -0.01em; }
+[data-events-skin="bgc"] .font-mono { font-family: var(--font-geist-mono), "SF Mono", "Courier New", monospace; letter-spacing: 0.04em; }
+/* The site's signature: a five-color rule under the header. */
+[data-events-skin="bgc"] .events-stripe {
+  height: 4px;
+  background: linear-gradient(90deg, #ff4b00 0 20%, #ffef00 20% 40%, #00f0a5 40% 60%, #ac9cf2 60% 80%, #ff3d8b 80% 100%);
+}
+/* Checker edge, the orange/cream pattern band on wearebgc.org. */
+[data-events-skin="bgc"] .events-checker {
+  height: 20px;
+  background-color: var(--events-cream);
+  background-image: conic-gradient(#ff4b00 25%, transparent 0 50%, #ff4b00 0 75%, transparent 0);
+  background-size: 40px 40px;
+  background-position: 0 0;
+}
+
 
 /* Events skin for Beyond Code Collective: matches wearebcc.org (cobalt, electric
    green, Special Gothic Condensed + GT America, square corners, mono labels) so
