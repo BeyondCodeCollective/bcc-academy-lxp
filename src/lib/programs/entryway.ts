@@ -1,0 +1,25 @@
+/**
+ * Programs whose logged-out front door is the public events directory instead
+ * of the marketing homepage. BGC's learn.wearebgc.org opens on /events.
+ */
+const EVENTS_ENTRYWAY_PROGRAMS = new Set(["bgc"]);
+
+/**
+ * True when a request for `/` should be served the events directory.
+ * Logged-out only (signed-in learners keep going to their dashboard), and never
+ * while a `?as=` preview override is active, so reviewers can still reach the
+ * normal homepage. Pure so the proxy decision is unit-testable.
+ */
+export function shouldServeEventsAtRoot(input: {
+  pathname: string;
+  programSlug: string;
+  signedIn: boolean;
+  previewOverride: boolean;
+}): boolean {
+  return (
+    input.pathname === "/" &&
+    !input.signedIn &&
+    !input.previewOverride &&
+    EVENTS_ENTRYWAY_PROGRAMS.has(input.programSlug)
+  );
+}

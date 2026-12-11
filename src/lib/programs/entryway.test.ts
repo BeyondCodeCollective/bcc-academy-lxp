@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { getProgramByDomain } from "./index";
+import { shouldServeEventsAtRoot } from "./entryway";
+
+const base = { pathname: "/", programSlug: "bgc", signedIn: false, previewOverride: false };
+
+describe("shouldServeEventsAtRoot", () => {
+  it("serves events to logged-out visitors of the BGC host", () => {
+    expect(shouldServeEventsAtRoot(base)).toBe(true);
+    expect(shouldServeEventsAtRoot({ ...base, programSlug: getProgramByDomain("learn.wearebgc.org").slug })).toBe(true);
+  });
+  it("keeps signed-in learners on the dashboard path", () => {
+    expect(shouldServeEventsAtRoot({ ...base, signedIn: true })).toBe(false);
+  });
+  it("leaves other paths alone (login, auth, invite, join)", () => {
+    for (const pathname of ["/login", "/auth/confirm", "/invite/x", "/join/bgc", "/events"]) {
+      expect(shouldServeEventsAtRoot({ ...base, pathname })).toBe(false);
+    }
+  });
+  it("does not change other hosts", () => {
+    for (const host of ["bccacademy.io", "learn.wearebcc.org", "forte.bccacademy.io"]) {
+      expect(shouldServeEventsAtRoot({ ...base, programSlug: getProgramByDomain(host).slug })).toBe(false);
+    }
+  });
+  it("respects the ?as= preview override", () => {
+    expect(shouldServeEventsAtRoot({ ...base, previewOverride: true })).toBe(false);
+  });
+});
