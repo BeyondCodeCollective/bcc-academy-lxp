@@ -7,7 +7,7 @@ import { getProgram } from "@/lib/programs/server";
 import { EventDetailView } from "@/components/events/detail-view";
 import { ageLabel, isCanceledTitle, isPastEvent, type EventSeat } from "@/components/events/types";
 import { calendarLinks } from "@/components/events/calendar";
-import { currentProgramIdOrNull, getEventBySlug } from "@/lib/events-server";
+import { currentProgramIdOrNull, getEventBySlug, getEventSourceUrl } from "@/lib/events-server";
 import { seatsTaken } from "@/lib/events-waitlist";
 import { overlayEventBySlug } from "@/lib/events-overlay";
 import { RegisterForm } from "./register-form";
@@ -32,7 +32,8 @@ export default async function EventRegisterPage({
   const event = (await getEventBySlug(slug, await currentProgramIdOrNull())) ?? overlayEventBySlug(slug, null);
   if (!event || event.status === "draft") notFound();
   // Preview events still run in Hivebrite: link out, never take an LXP registration.
-  const hivebrite = "hivebrite" in event ? (event as { hivebrite: { registerUrl: string } }).hivebrite : null;
+  const externalUrl = "hivebrite" in event ? (event as { hivebrite: { registerUrl: string } }).hivebrite.registerUrl : await getEventSourceUrl(event.id);
+  const hivebrite = externalUrl ? { registerUrl: externalUrl } : null;
 
   const when = formatEventWhen(event.starts_at, event.ends_at, event.timezone);
   const left = event.capacity == null ? null : Math.max(0, event.capacity - (await seatsTaken(event.id)));

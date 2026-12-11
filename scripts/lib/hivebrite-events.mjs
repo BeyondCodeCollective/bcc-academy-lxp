@@ -15,6 +15,7 @@ const ALIASES = {
   cover: ["cover_image_url", "cover_image", "image_url", "image", "picture", "banner", "banner_url", "ultra_wide", "cover_url", "image_urls"],
   organizer: ["organizer_name", "organizer", "host", "created_by", "owner"],
   slug: ["slug"],
+  sourceUrl: ["register_url", "registration_url", "source_url", "url", "link"],
   ageMin: ["age_min", "min_age"],
   ageMax: ["age_max", "max_age"],
 };
@@ -91,7 +92,7 @@ export function parseWhen(raw, timeZone) {
  * Map one export row to an `events` insert row, or `{ error }` when it lacks a
  * title or a parseable start. Past events become status 'closed'.
  */
-export function mapRow(row, { programId, now = Date.now() }) {
+export function mapRow(row, { programId, now = Date.now(), draft = false }) {
   const title = field(row, "title");
   if (!title) return { error: "missing title" };
   const tzRaw = field(row, "timezone");
@@ -116,6 +117,7 @@ export function mapRow(row, { programId, now = Date.now() }) {
     return Number.isFinite(n) ? n : null;
   };
   const cover = field(row, "cover");
+  const sourceUrl = /^https:\/\//i.test(field(row, "sourceUrl")) ? field(row, "sourceUrl") : "";
   const categories = [...new Set(field(row, "categories").split(/[;,|]/).map((c) => c.trim()).filter(Boolean))].slice(0, 12);
   const past = new Date(endsAt ?? startsAt).getTime() < now;
 
@@ -135,7 +137,8 @@ export function mapRow(row, { programId, now = Date.now() }) {
       organizer_name: field(row, "organizer") || null,
       age_min: age("ageMin"),
       age_max: age("ageMax"),
-      status: past ? "closed" : "open",
+      status: draft ? "draft" : past ? "closed" : "open",
+      ...(sourceUrl ? { source_url: sourceUrl, source: "hivebrite" } : {}),
     },
   };
 }

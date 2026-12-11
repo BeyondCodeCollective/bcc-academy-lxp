@@ -76,3 +76,15 @@ export async function listEventOptions(programIds: string[] | null): Promise<{ s
     programSlug: e.programs?.slug ?? null,
   }));
 }
+
+/**
+ * Where an event is registered when it still runs in another system (Hivebrite), or null.
+ * Read on its own so the page keeps working before the source_url migration is applied:
+ * a missing column makes the query error, which reads as "no external link".
+ */
+export async function getEventSourceUrl(eventId: string): Promise<string | null> {
+  const { data, error } = await createServiceClient().from("events").select("source_url").eq("id", eventId).maybeSingle();
+  if (error) return null;
+  const url = (data as { source_url: string | null } | null)?.source_url;
+  return url && /^https:\/\//i.test(url) ? url : null;
+}
