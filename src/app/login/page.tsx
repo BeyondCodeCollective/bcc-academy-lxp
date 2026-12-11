@@ -4,6 +4,8 @@ import { SignIn } from "@phosphor-icons/react/dist/ssr";
 import Image from "next/image";
 import Link from "next/link";
 import { getJoinablePrograms } from "@/lib/programs";
+import { filterToBrandSlugs } from "@/lib/programs/brand";
+import { getHostBrandSlugs } from "@/lib/programs/brand-server";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -20,7 +22,8 @@ export const metadata: Metadata = {
 // .bccacademy.io) are redirected to "/" by proxy.ts before this page
 // ever runs, so no headers() check is needed here.
 
-export default function CentralLoginPage() {
+export default async function CentralLoginPage() {
+  const brandSlugs = await getHostBrandSlugs();
   return (
     <div className="h-[100dvh] flex">
       {/* Left panel */}
@@ -43,7 +46,7 @@ export default function CentralLoginPage() {
             <InviteLinkNotice />
 
             <CentralLoginForm
-              programs={getJoinablePrograms()
+              programs={filterToBrandSlugs(getJoinablePrograms(), brandSlugs)
                 .filter((p) => p.tracks.length > 0)
                 .map((p) => ({
                   slug: p.slug,

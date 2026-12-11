@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { resolveHomeProgramSlug } from "@/lib/programs/server";
 import { canAccessAdminPanel } from "@/lib/roles";
+import { getViewerBrandSlugs } from "@/lib/programs/brand-server";
 
 /**
  * GET /dashboard/switch-program?track=<slug>
@@ -32,6 +33,9 @@ export async function GET(req: NextRequest) {
   const homeSlug = track ? await resolveHomeProgramSlug(track) : null;
   const fallback = NextResponse.redirect(new URL("/dashboard", req.url));
   if (!track || !homeSlug || !isSupabaseConfigured()) return fallback;
+  // Brand host: never switch into the other brand's program (master users are unconfined).
+  const brandSlugs = await getViewerBrandSlugs();
+  if (brandSlugs && !brandSlugs.has(homeSlug)) return fallback;
 
   const supabase = await createClient();
   const {

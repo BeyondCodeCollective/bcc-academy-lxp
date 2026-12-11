@@ -2,10 +2,12 @@ import Link from "next/link";
 import { ApexEntry } from "@/components/apex-entry";
 import { HeroVideo } from "@/components/hero-video";
 import { getJoinablePrograms } from "@/lib/programs";
+import { filterToBrandSlugs } from "@/lib/programs/brand";
+import { getHostBrandSlugs } from "@/lib/programs/brand-server";
 
-export default function HomePage() {
+export default async function HomePage() {
   // Same program list the /login page surfaces on the "No account found" CTA.
-  const loginPrograms = getJoinablePrograms()
+  const loginPrograms = filterToBrandSlugs(getJoinablePrograms(), await getHostBrandSlugs())
     .filter((p) => p.tracks.length > 0)
     .map((p) => ({
       slug: p.slug,

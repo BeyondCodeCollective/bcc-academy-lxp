@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getLandingPage, landingPath, landingPrefix, type LandingSection } from "@/lib/landing-pages";
 import { getProgramBySlug } from "@/lib/programs";
+import { requireProgramInHostBrand } from "@/lib/programs/brand-server";
 import { contrastRatio, readableTextOn } from "@/lib/color";
 import { CampEmailForm } from "../_components/camp-email-form";
 import { CampEnrollForm } from "../_components/camp-enroll-form";
@@ -25,6 +26,7 @@ import { seatsTaken } from "@/lib/events-waitlist";
 export async function buildLandingMetadata(slug: string): Promise<Metadata> {
   const page = await getLandingPage(slug);
   if (!page) return { title: "Not found" };
+  await requireProgramInHostBrand(page.programSlug);
 
   const title = page.metaTitle ?? page.headline.replace(/\n/g, " ");
   const description = page.metaDescription ?? page.subhead ?? undefined;
@@ -67,6 +69,8 @@ export async function LandingView({
 }) {
   const page = await getLandingPage(slug);
   if (!page) notFound();
+  // Brand host: another brand's page 404s before the canonical redirect can reveal it.
+  await requireProgramInHostBrand(page.programSlug);
 
   // One canonical URL per page. A page that belongs to a program lives at
   // /<program-slug>/<slug>; everything else stays at /bcc/<slug>. Arriving

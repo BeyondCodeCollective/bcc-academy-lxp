@@ -10,6 +10,7 @@ import { OnboardingForm } from "@/components/onboarding-form";
 import { LunchLearnHub } from "@/components/lunch-learn-hub";
 import { TrackGrid } from "@/components/track-grid";
 import { getProgram, getProgramWithOverrides, resolveHomeProgramSlug } from "@/lib/programs/server";
+import { getViewerBrandSlugs } from "@/lib/programs/brand-server";
 import { buttonClass } from "@/components/ui";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import type { ProgramConfig, TrackConfig } from "@/lib/programs/types";
@@ -155,16 +156,19 @@ export default async function DashboardPage({
     // Only the truly enrollment-less get the login page.
     if (program.slug === "marketing") {
       if (ctx?.userId) {
-        const { data: anyEnrollment } = await createServiceClient()
+        const { data: enrollments } = await createServiceClient()
           .from("student_tracks")
           .select("track_slug")
-          .eq("student_id", ctx.userId)
-          .limit(1)
-          .maybeSingle();
-        if (anyEnrollment?.track_slug) {
-          redirect(
-            `/dashboard/switch-program?track=${encodeURIComponent(anyEnrollment.track_slug)}`,
-          );
+          .eq("student_id", ctx.userId);
+        // On a brand host only an in-brand enrollment heals (switch-program
+        // refuses the rest, so redirecting there would loop).
+        const brandSlugs = await getViewerBrandSlugs();
+        for (const e of enrollments ?? []) {
+          if (brandSlugs) {
+            const home = await resolveHomeProgramSlug(e.track_slug);
+            if (!home || !brandSlugs.has(home)) continue;
+          }
+          redirect(`/dashboard/switch-program?track=${encodeURIComponent(e.track_slug)}`);
         }
       }
       redirect("/login?status=not-enrolled");

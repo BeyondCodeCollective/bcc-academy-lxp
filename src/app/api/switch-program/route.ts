@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionContext } from "@/lib/auth/session";
 import { canSwitchPrograms, canAccessAdminPanel } from "@/lib/roles";
 import { getJoinablePrograms } from "@/lib/programs";
+import { filterProgramsForViewer } from "@/lib/programs/brand-server";
 import { listDynamicPrograms } from "@/lib/programs/server";
 import { getGrantedProgramSlugs } from "@/lib/auth/program-access";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -51,9 +52,10 @@ export async function GET(request: NextRequest) {
 
   // Allowlist from the real program registry — never trust the query string as
   // a cookie value.
+  // On a brand host only that brand's programs are switchable (master users are unconfined).
   const target =
-    getJoinablePrograms().find((p) => p.slug === slug) ??
-    (await listDynamicPrograms()).find((p) => p.slug === slug);
+    (await filterProgramsForViewer(getJoinablePrograms())).find((p) => p.slug === slug) ??
+    (await filterProgramsForViewer(await listDynamicPrograms())).find((p) => p.slug === slug);
   if (!target) {
     return NextResponse.redirect(new URL("/dashboard/admin", request.url));
   }

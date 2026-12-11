@@ -1,6 +1,19 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { getProgramId } from "@/lib/programs/server";
 import { EVENT_COLUMNS, type EventRow } from "@/lib/events";
+import { headers } from "next/headers";
+import { brandForHeaders, programIdsForBrand } from "@/lib/programs/brand";
+
+/** Program ids the request's host may see (null = not a brand host, unscoped). Out-of-brand events 404. */
+async function hostScopeIds(): Promise<Set<string> | null> {
+  const brand = brandForHeaders(await headers());
+  return brand ? new Set(await programIdsForBrand(createServiceClient(), brand)) : null;
+}
+
+/** Keep only rows whose program is inside the scope; a null scope keeps all. */
+export function inScope<T extends { program_id: string | null }>(rows: T[], scope: Set<string> | null): T[] {
+  return scope === null ? rows : rows.filter((r) => r.program_id !== null && scope.has(r.program_id));
+}
 
 export type EventWithProgram = EventRow & { programName: string };
 
@@ -27,7 +40,7 @@ export async function getEventBySlug(slug: string, preferredProgramId: string | 
     .is("archived_at", null)
     .order("created_at", { ascending: true })
     .limit(10);
-  const rows = (data ?? []) as unknown as (EventRow & { programs: { name: string } | null })[];
+  const rows = inScope((data ?? []) as unknown as (EventRow & { programs: { name: string } | null })[], await hostScopeIds());
   const hit = (preferredProgramId && rows.find((e) => e.program_id === preferredProgramId)) || rows[0];
   if (!hit) return null;
   const { programs, ...event } = hit;
@@ -44,7 +57,7 @@ export async function getEventForLanding(eventSlug: string, programSlug: string 
     .neq("status", "draft")
     .is("archived_at", null)
     .limit(10);
-  const rows = (data ?? []) as unknown as (EventRow & { programs: { name: string; slug: string } | null })[];
+  const rows = inScope((data ?? []) as unknown as (EventRow & { programs: { name: string; slug: string } | null })[], await hostScopeIds());
   const hit = (programSlug && rows.find((e) => e.programs?.slug === programSlug)) || rows[0];
   if (!hit) return null;
   const { programs, ...event } = hit;

@@ -28,16 +28,16 @@ Risk: **leak** = real content or people from the other brand visible; **cosmetic
 |---|---|---|---|---|---|
 | 1 | Events directory `/events` | `src/app/events/page.tsx` | Apex context queried every program's events | leak | **Fixed in this PR** (brand scope on host) |
 | 2 | Public events feed | `src/app/api/public/events/route.ts` | Any `?program=` served from any host | leak | **Fixed in this PR** (brand host 404s the other brand's program) |
-| 3 | Event detail + register | `src/app/events/[slug]/page.tsx`, `register/page.tsx`, `src/lib/events-server.ts` `getEventBySlug` | Slug lookup prefers current program, then falls back to any program's event | leak (direct URL) | Scope fallback to brand program ids; 404 otherwise |
-| 4 | Event landing lookup | `src/lib/events-server.ts` `getEventForLanding` | "page's program first, then any" | leak (direct URL) | Same scope |
+| 3 | Event detail + register | `src/app/events/[slug]/page.tsx`, `register/page.tsx`, `src/lib/events-server.ts` `getEventBySlug` | Slug lookup prefers current program, then falls back to any program's event | leak (direct URL) | **Fixed**: Event detail and register scope to the host brand's programs (`inScope` in `events-server.ts`); other brand 404s |
+| 4 | Event landing lookup | `src/lib/events-server.ts` `getEventForLanding` | "page's program first, then any" | leak (direct URL) | **Fixed**: Landing event lookup uses the same scope |
 | 5 | Events admin list | `src/lib/events-server.ts:57` | Unscoped, limit 200 | cosmetic (staff only) | Filter by admin's program/brand |
-| 6 | Root page `/` login CTA | `src/app/page.tsx` | `getJoinablePrograms()` lists every program for "No account found" | leak | Filter by brand; BGC host already serves events at `/` (proxy.ts entryway) |
-| 7 | Login "No account found" list | `src/app/login` (same list) | All programs | leak | Same filter (verify file) |
-| 8 | Dashboard program switcher and layout | `src/app/dashboard/layout.tsx:281,590,952` | `getJoinablePrograms()` feeds nav, tutor availability, program pickers | leak | Filter by brand for non-staff; staff see one brand at a time |
-| 9 | Marketing self-heal | `src/app/dashboard/layout.tsx:65-90`, `dashboard/page.tsx:156` | Enrolled learner on marketing context is sent to their home program, any brand | leak | After self-heal, if home program is the other brand, redirect to that brand's host |
-| 10 | Join pages `/join/[slug]` | `src/app/join/[slug]/page.tsx` | Slug from `getJoinablePrograms()`, any brand on any host | leak | Reject slugs outside brand (404) |
-| 11 | Apply forms `/apply/*` | `src/app/apply/*` | Static per-program forms, any host | cosmetic | 404 off-brand forms (security-plus and home-for-summer are BCC) |
-| 12 | Campaign landing pages | `src/app/bcc/[slug]`, `src/app/[program]/[slug]`, `landing-view.tsx` | Resolved by slug, no host check; `/bcc/` prefix is BCC-named | leak (direct URL) | Compare landing page's `programs.org` to host brand |
+| 6 | Root page `/` login CTA | `src/app/page.tsx` | `getJoinablePrograms()` lists every program for "No account found" | leak | **Fixed**: `/` login CTA filters by host brand (`getHostBrandSlugs`) |
+| 7 | Login "No account found" list | `src/app/login` (same list) | All programs | leak | **Fixed**: `/login` CTA list filters by host brand |
+| 8 | Dashboard program switcher and layout | `src/app/dashboard/layout.tsx:281,590,952` | `getJoinablePrograms()` feeds nav, tutor availability, program pickers | leak | **Fixed**: Layout switcher, grant switcher, preview menu and dynamic orgs filter by the viewer's brand; only master crosses (`getViewerBrandSlugs`) |
+| 9 | Marketing self-heal | `src/app/dashboard/layout.tsx:65-90`, `dashboard/page.tsx:156` | Enrolled learner on marketing context is sent to their home program, any brand | leak | **Fixed**: Marketing self-heal skips out-of-brand enrollments on a brand host; `/dashboard` and `switch-program` refuse them (no loop) |
+| 10 | Join pages `/join/[slug]` | `src/app/join/[slug]/page.tsx` | Slug from `getJoinablePrograms()`, any brand on any host | leak | **Fixed**: `/join/[slug]` 404s other-brand programs, short-link homes and track homes |
+| 11 | Apply forms `/apply/*` | `src/app/apply/*` | Static per-program forms, any host | cosmetic | **Fixed**: `/apply/*` 404s off-brand (`sbft` is BGC; the rest BCC; generic form by its program) |
+| 12 | Campaign landing pages | `src/app/bcc/[slug]`, `src/app/[program]/[slug]`, `landing-view.tsx` | Resolved by slug, no host check; `/bcc/` prefix is BCC-named | leak (direct URL) | **Fixed**: Landing views 404 other-brand pages (program-less pages count as BCC), before the canonical redirect |
 | 13 | Surveys public and enrolled | `src/app/survey/[id]`, `src/app/dashboard/survey/[id]` | `getEveryProgramConfig()` used to resolve by id | cosmetic | Branded chrome from survey's program; no cross-listing seen |
 | 14 | Announcements and What's New | `dashboard/page.tsx:614`, `src/lib/whats-new.ts:93` | Verify: filter on `program_id` or enrolled tracks | verify | Confirm `program_id` filter; add brand to the key |
 | 15 | AI Tutor | `src/app/api/tutor/route.ts` | Scoped by `getProgram()` and enrolled tracks; on the marketing context falls back to `program.tracks[0]` | cosmetic | Guard: no tutor on marketing context (`isTutorAvailable` already gates; verify) |
@@ -45,7 +45,7 @@ Risk: **leak** = real content or people from the other brand visible; **cosmetic
 | 17 | Emails: sender copy | `src/lib/email.ts:73-90,490` | Footer links to wearebcc.org and BCC "Beyond Code Collective brings families..." for all mail | cosmetic (BGC learners get BCC footer) | Brand-aware footer and from-name keyed on program org |
 | 18 | Sitemap and robots | `src/app/sitemap.ts`, `robots.ts` | Hardcoded `bccacademy.io` URLs, BCC apply pages | cosmetic | Per-host sitemap; BGC host lists `/events` |
 | 19 | Search | none found | No cross-program search surface in learner app | none | None |
-| 20 | Switch-program API | `src/app/api/switch-program/route.ts:55` | Allowlist is all programs | leak (staff only) | Brand filter once staff are one-brand-at-a-time |
+| 20 | Switch-program API | `src/app/api/switch-program/route.ts:55` | Allowlist is all programs | leak (staff only) | **Fixed**: `/api/switch-program` allowlist filtered by viewer brand |
 | 21 | Admin lists | `admin/page.tsx:727,742`, `actions-access.ts:119` | Program pickers list every program | cosmetic (staff only) | Group by org; no hide |
 | 22 | Cron: daily snapshot, sentinel | `api/cron/*`, `getEveryProgramConfig()` | Platform-wide by design | none | None (internal) |
 | 23 | Auth redirect | `src/app/auth/callback/route.ts` | Host-based; verify cross-brand login lands on the right brand | verify | Test an enrolled BGC user logging in at learn.wearebcc.org |
@@ -53,7 +53,8 @@ Risk: **leak** = real content or people from the other brand visible; **cosmetic
 
 ## Headlines
 
-- 11 surfaces can leak content or people across brands (rows 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 20), 2 closed here (rows 1 and 2). 9 open leaks, 8 cosmetic, 2 need verification (rows 14 and 23), 3 with no risk (rows 16, 19, 22).
+- 11 surfaces can leak content or people across brands (rows 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 20). All 11 are now closed (rows 1 and 2 in #1560, the rest in the brand-leaks PR), plus row 11 (apply). Still open: cosmetic rows 5, 13, 17, 18, 21 (partly: the admin page pickers follow the viewer's brand), 24; verify rows 14 and 23; rows 16, 19, 22 need nothing.
+- Rule applied: only the master tier (`isMasterEmail`) crosses brands. super_admin and staff stay inside the host's brand. Public pages (events, landing, join, apply, login) use the host alone, so master users see them as a visitor would; the dashboard layout, switchers and `switch-program` exempt master. Apex and previews are unscoped.
 - Worst three still open: (a) the dashboard layout and `getJoinablePrograms()` feeding nav, switcher and login CTA (rows 6 to 8), (b) event detail and landing fallbacks that open any brand's event by URL (rows 3 and 4), (c) the landing pages and join/apply routes that never check the host brand (rows 10 to 12).
 - Suggested order: finish the brand filter on `getJoinablePrograms()` consumers, then the slug-based direct URL checks, then email footer and sitemap.
 
