@@ -86,6 +86,18 @@ export function plainText(input: string | null, max = DESCRIPTION_MAX): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 40)).trimEnd()}...`;
 }
 
+/** One program id, a set of them (a brand's), or null for every program. */
+export type ProgramScopeIds = string | string[] | null;
+
+/** Narrows an events query to a program scope. An empty set is "nothing", never "everything". */
+export function scopeToPrograms<Q extends { eq(c: string, v: string): Q; in(c: string, v: string[]): Q }>(
+  q: Q,
+  scope: ProgramScopeIds,
+): Q {
+  if (scope === null) return q;
+  return typeof scope === "string" ? q.eq("program_id", scope) : q.in("program_id", scope);
+}
+
 export type PublicEvent = {
   slug: string;
   title: string;
@@ -127,18 +139,19 @@ export function toPublicEvent(e: EventRow, taken: number, origin: string, regist
 
 /**
  * Open (or, for "past", open and closed), non-archived events for one program,
- * or every program when `programId` is null (the marketing apex). Returns one
+ * a set of programs (a brand's), or every program when `programId` is null (the
+ * marketing apex). An empty set matches nothing. Returns one
  * extra row's worth of lookahead via `hasMore`.
  */
 export async function queryEvents(
   svc: SupabaseClient,
-  programId: string | null,
+  programId: ProgramScopeIds,
   f: EventsFilters,
   now = Date.now(),
 ): Promise<{ rows: EventRow[]; taken: Map<string, number>; hasMore: boolean }> {
   const w = windowFor(f.when, now);
   let q = svc.from("events").select(EVENT_COLUMNS).in("status", w.statuses).is("archived_at", null);
-  if (programId) q = q.eq("program_id", programId);
+  q = scopeToPrograms(q, programId);
   if (w.from) q = q.gte("starts_at", w.from);
   if (w.to) q = q.lt("starts_at", w.to);
   if (f.format) q = q.eq("format", f.format);
@@ -164,9 +177,9 @@ export async function queryEvents(
 }
 
 /** Distinct categories across a program's listed events, for the filter menu. */
-export async function listCategories(svc: SupabaseClient, programId: string | null): Promise<string[]> {
+export async function listCategories(svc: SupabaseClient, programId: ProgramScopeIds): Promise<string[]> {
   let q = svc.from("events").select("categories").in("status", ["open", "closed"]).is("archived_at", null);
-  if (programId) q = q.eq("program_id", programId);
+  q = scopeToPrograms(q, programId);
   const { data } = await q.limit(500);
   const set = new Set<string>();
   for (const r of (data ?? []) as { categories: string[] | null }[]) for (const c of r.categories ?? []) set.add(c);

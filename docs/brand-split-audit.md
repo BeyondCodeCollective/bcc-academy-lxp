@@ -1,0 +1,63 @@
+# Brand split audit (BCC vs BGC)
+
+Issue: #1436. Scope: surfaces that can show one brand's content to the other once learn.wearebcc.org and learn.wearebgc.org are separate front doors on one app. Method: a read of the routing layer and a grep of every public or learner-facing consumer of programs, events, landing pages and emails. "Verify" marks items I read only at the call site, not end to end.
+
+## Root cause
+
+`DOMAIN_MAP` (`src/lib/programs/index.ts`) sends `learn.wearebcc.org` to `MARKETING_SLUG`, the apex context. The apex has no `programs` row, so every consumer that special-cases it (`program.slug === MARKETING_SLUG`, `getJoinablePrograms()`, `getEveryProgramConfig()`) shows all programs, BGC included. `learn.wearebgc.org` maps to `bgc` alone, so BGC does not see BCC content today; the leak runs from BGC's content into the BCC host, and from the BCC host's shared lists into BGC logins.
+
+Good news: `programs.org` (`bcc` | `bgc`, NOT NULL, migration 20261205010000) already tags every program including admin-created ones, and `listProgramsForOrg()` reads it. The brand scope should be that column, not a hardcoded slug list. Note: confirm the migration is applied to prod before relying on it (I did not touch prod).
+
+## Brand scope helper (added in this PR)
+
+`src/lib/programs/brand.ts`:
+
+- `brandForHost(host)` and `brandForHeaders(h)`: learn.wearebcc.org gives `bcc`, learn.wearebgc.org gives `bgc`, anything else (apex, previews, localhost) gives `null` (unscoped, behavior unchanged).
+- `programIdsForBrand(svc, brand)`: ids of programs where `org = brand`. Empty on failure so callers fail closed.
+- `programInBrand(programOrg, brand)`: single-row check.
+
+Defaults match the brief: BCC brand shows every `org = 'bcc'` program (Catalyst, ATG, Beyond Code Centers, Forte, Field Ready, dynamic orgs unless retagged); BGC brand shows `org = 'bgc'`. Staff and the super-admin program switcher are untouched: the switcher sets `program-override`, which only applies off production hosts. On a brand host the brand scope applies regardless of the override (to decide: whether staff should be able to cross brands on a brand host; today they cannot on events).
+
+Plug points, in order of value: (1) one `getBrandProgramSlugs()` server helper cached per request, (2) `getJoinablePrograms()` callers take an optional brand filter, (3) a `programId IN (...)` scope in every public query, (4) an enrollment guard on `/join`, `/apply` and landing pages.
+
+## Surfaces
+
+Risk: **leak** = real content or people from the other brand visible; **cosmetic** = wrong branding or copy only.
+
+| # | Surface | File | Current behavior | Risk | Proposed fix |
+|---|---|---|---|---|---|
+| 1 | Events directory `/events` | `src/app/events/page.tsx` | Apex context queried every program's events | leak | **Fixed in this PR** (brand scope on host) |
+| 2 | Public events feed | `src/app/api/public/events/route.ts` | Any `?program=` served from any host | leak | **Fixed in this PR** (brand host 404s the other brand's program) |
+| 3 | Event detail + register | `src/app/events/[slug]/page.tsx`, `register/page.tsx`, `src/lib/events-server.ts` `getEventBySlug` | Slug lookup prefers current program, then falls back to any program's event | leak (direct URL) | Scope fallback to brand program ids; 404 otherwise |
+| 4 | Event landing lookup | `src/lib/events-server.ts` `getEventForLanding` | "page's program first, then any" | leak (direct URL) | Same scope |
+| 5 | Events admin list | `src/lib/events-server.ts:57` | Unscoped, limit 200 | cosmetic (staff only) | Filter by admin's program/brand |
+| 6 | Root page `/` login CTA | `src/app/page.tsx` | `getJoinablePrograms()` lists every program for "No account found" | leak | Filter by brand; BGC host already serves events at `/` (proxy.ts entryway) |
+| 7 | Login "No account found" list | `src/app/login` (same list) | All programs | leak | Same filter (verify file) |
+| 8 | Dashboard program switcher and layout | `src/app/dashboard/layout.tsx:281,590,952` | `getJoinablePrograms()` feeds nav, tutor availability, program pickers | leak | Filter by brand for non-staff; staff see one brand at a time |
+| 9 | Marketing self-heal | `src/app/dashboard/layout.tsx:65-90`, `dashboard/page.tsx:156` | Enrolled learner on marketing context is sent to their home program, any brand | leak | After self-heal, if home program is the other brand, redirect to that brand's host |
+| 10 | Join pages `/join/[slug]` | `src/app/join/[slug]/page.tsx` | Slug from `getJoinablePrograms()`, any brand on any host | leak | Reject slugs outside brand (404) |
+| 11 | Apply forms `/apply/*` | `src/app/apply/*` | Static per-program forms, any host | cosmetic | 404 off-brand forms (security-plus and home-for-summer are BCC) |
+| 12 | Campaign landing pages | `src/app/bcc/[slug]`, `src/app/[program]/[slug]`, `landing-view.tsx` | Resolved by slug, no host check; `/bcc/` prefix is BCC-named | leak (direct URL) | Compare landing page's `programs.org` to host brand |
+| 13 | Surveys public and enrolled | `src/app/survey/[id]`, `src/app/dashboard/survey/[id]` | `getEveryProgramConfig()` used to resolve by id | cosmetic | Branded chrome from survey's program; no cross-listing seen |
+| 14 | Announcements and What's New | `dashboard/page.tsx:614`, `src/lib/whats-new.ts:93` | Verify: filter on `program_id` or enrolled tracks | verify | Confirm `program_id` filter; add brand to the key |
+| 15 | AI Tutor | `src/app/api/tutor/route.ts` | Scoped by `getProgram()` and enrolled tracks; on the marketing context falls back to `program.tracks[0]` | cosmetic | Guard: no tutor on marketing context (`isTutorAvailable` already gates; verify) |
+| 16 | Emails: links | `src/lib/link-origin.ts` | Origin from request host: brand-correct already | none | None |
+| 17 | Emails: sender copy | `src/lib/email.ts:73-90,490` | Footer links to wearebcc.org and BCC "Beyond Code Collective brings families..." for all mail | cosmetic (BGC learners get BCC footer) | Brand-aware footer and from-name keyed on program org |
+| 18 | Sitemap and robots | `src/app/sitemap.ts`, `robots.ts` | Hardcoded `bccacademy.io` URLs, BCC apply pages | cosmetic | Per-host sitemap; BGC host lists `/events` |
+| 19 | Search | none found | No cross-program search surface in learner app | none | None |
+| 20 | Switch-program API | `src/app/api/switch-program/route.ts:55` | Allowlist is all programs | leak (staff only) | Brand filter once staff are one-brand-at-a-time |
+| 21 | Admin lists | `admin/page.tsx:727,742`, `actions-access.ts:119` | Program pickers list every program | cosmetic (staff only) | Group by org; no hide |
+| 22 | Cron: daily snapshot, sentinel | `api/cron/*`, `getEveryProgramConfig()` | Platform-wide by design | none | None (internal) |
+| 23 | Auth redirect | `src/app/auth/callback/route.ts` | Host-based; verify cross-brand login lands on the right brand | verify | Test an enrolled BGC user logging in at learn.wearebcc.org |
+| 24 | Opengraph/icon/title | `src/app/opengraph-image.tsx`, `icon.tsx`, `layout.tsx` | BCC Academy branding for apex and BCC host | cosmetic | Fine for BCC; BGC host should use BGC skin |
+
+## Headlines
+
+- 11 surfaces can leak content or people across brands (rows 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 20), 2 closed here (rows 1 and 2). 9 open leaks, 8 cosmetic, 2 need verification (rows 14 and 23), 3 with no risk (rows 16, 19, 22).
+- Worst three still open: (a) the dashboard layout and `getJoinablePrograms()` feeding nav, switcher and login CTA (rows 6 to 8), (b) event detail and landing fallbacks that open any brand's event by URL (rows 3 and 4), (c) the landing pages and join/apply routes that never check the host brand (rows 10 to 12).
+- Suggested order: finish the brand filter on `getJoinablePrograms()` consumers, then the slug-based direct URL checks, then email footer and sitemap.
+
+## Pre-existing items found, not changed
+
+- `getProgramId()` throws on the marketing context (no `programs` row); callers wrap it in try/catch (`currentProgramIdOrNull`). Brand scope removes that need for the events pages.
+- Field Ready (`FIELD_READY_SLUG`) has no domain; it is `org = 'bcc'` by migration default.

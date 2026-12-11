@@ -1,4 +1,6 @@
+import { headers } from "next/headers";
 import { getProgram, getProgramId } from "@/lib/programs/server";
+import { brandForHeaders, programIdsForBrand } from "@/lib/programs/brand";
 import { MARKETING_SLUG } from "@/lib/programs/marketing";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { EVENT_FORMATS, formatEventWhen, type EventRow } from "@/lib/events";
@@ -47,9 +49,11 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
   const filters = parseEventsQuery(await searchParams, PAGE_MAX_LIMIT);
   const program = await getProgram();
   // The apex (marketing) context has no programs row and no events of its own: show every program's.
-  const allPrograms = program.slug === MARKETING_SLUG;
-  const programId = allPrograms ? null : await getProgramId();
+  // On a brand host (learn.wearebcc.org / learn.wearebgc.org) the scope is that brand's programs only.
   const svc = createServiceClient();
+  const brand = brandForHeaders(await headers());
+  const allPrograms = program.slug === MARKETING_SLUG;
+  const programId = brand ? await programIdsForBrand(svc, brand) : allPrograms ? null : await getProgramId();
   const [{ rows, taken, hasMore }, categories] = await Promise.all([
     queryEvents(svc, programId, filters),
     listCategories(svc, programId),
