@@ -18,7 +18,13 @@
  * as JSON. Either file works here. Columns are matched by name with aliases
  * (see scripts/lib/hivebrite-events.mjs); the script reports any row it cannot
  * read. Cover images must be https links; they are linked, not copied, so
- * re-host them (Supabase storage or public Blob) before Hivebrite goes away.
+ * re-host them before Hivebrite goes away: run scripts/backfill-event-covers.mjs
+ * after the import (it swaps Hivebrite links for public Blob copies).
+ *
+ * NO LOGIN NEEDED: scripts/scrape-hivebrite-events.mjs reads the public pages
+ * (listing + detail JSON-LD) into the same JSON shape and downloads every cover.
+ * Events imported here take LXP registrations; for events still run in Hivebrite
+ * keep them out of prod (or draft) until registration is pointed at the right place.
  */
 
 import { readFileSync } from "node:fs";
@@ -80,6 +86,8 @@ for (const r of mapped) {
   console.log(`  ${existing.has(r.slug) ? "skip (exists)" : "create       "}  ${r.status.padEnd(6)}  ${r.starts_at.slice(0, 10)}  ${r.slug}  [${r.format ?? "-"}] ${r.categories.join("|")}`);
 }
 for (const p of problems) console.log(`  unreadable: ${p}`);
+const hotlinked = mapped.filter((r) => r.cover_image_url && /cloudfront\.net|hivebrite|shrine_store/i.test(r.cover_image_url));
+if (hotlinked.length) console.log(`  warning: ${hotlinked.length} cover(s) still point at Hivebrite; run backfill-event-covers.mjs --apply to re-host them.`);
 console.log(`${fresh.length} to create, ${existing.size} already present, ${problems.length} unreadable.`);
 
 if (apply && fresh.length) {

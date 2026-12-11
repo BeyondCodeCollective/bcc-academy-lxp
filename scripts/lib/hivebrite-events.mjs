@@ -12,7 +12,7 @@ const ALIASES = {
   online: ["online", "is_online", "virtual", "is_virtual", "online_event"],
   format: ["format", "event_format", "type"],
   categories: ["categories", "category", "tags", "tag", "event_category"],
-  cover: ["cover_image_url", "cover_image", "image_url", "image", "picture", "banner", "banner_url"],
+  cover: ["cover_image_url", "cover_image", "image_url", "image", "picture", "banner", "banner_url", "ultra_wide", "cover_url", "image_urls"],
   organizer: ["organizer_name", "organizer", "host", "created_by", "owner"],
   slug: ["slug"],
   ageMin: ["age_min", "min_age"],

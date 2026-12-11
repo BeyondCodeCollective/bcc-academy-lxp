@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { CalendarPlus, CalendarX, Clock, MapPin, VideoCamera, Info } from "@phosphor-icons/react/dist/ssr";
+import { BccEventsHeader } from "./bcc-header";
+import { BgcEventsHeader } from "./bgc-header";
 import { Chip, EventCoverFallback, EventDateBadge, SeatState } from "./event-card";
 import { ShareButton } from "./share-button";
 import type { EventSeat } from "./types";
@@ -10,6 +12,8 @@ import type { EventSeat } from "./types";
 
 export type EventDetailData = {
   skin: string | null;
+  /** Sign-in affordance, passed for programs where the events pages are the front door. */
+  entry?: { signedIn: boolean } | null;
   orgLabel: string;
   title: string;
   coverUrl: string | null;
@@ -36,7 +40,7 @@ const LINK_BTN =
 
 function Notice({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <p role="status" className="flex items-start gap-2.5 rounded-xl bg-paper-tint px-4 py-3 text-sm font-medium text-ink">
+    <p role="status" className="flex items-start gap-2.5 rounded-xl bg-paper-tint in-data-[events-skin=bgc]:bg-white px-4 py-3 text-sm font-medium text-ink">
       <span className="mt-0.5 shrink-0">{icon}</span>
       <span>{children}</span>
     </p>
@@ -44,11 +48,14 @@ function Notice({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 }
 
 export function EventDetailView({ d, children }: { d: EventDetailData; children?: ReactNode }) {
+  const bgc = d.skin === "bgc";
   const registrable = !d.canceled && !d.past && !d.closed && d.seat.kind !== "full";
   const WhereIcon = d.isVirtual ? VideoCamera : MapPin;
   const chips = [...(d.ageLabel ? [d.ageLabel] : []), ...d.categories, ...(d.formatLabel ? [d.formatLabel] : [])];
   return (
-    <div data-events-directory data-events-skin={d.skin ?? undefined} className="min-h-screen bg-white text-ink">
+    <div data-events-directory data-events-skin={d.skin ?? undefined} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"}`}>
+      {bgc && <BgcEventsHeader entry={d.entry ?? null} />}
+      {d.skin === "bcc" && <BccEventsHeader />}
       <div className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))]">
         <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6">
           <Link
@@ -63,13 +70,13 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
       <main className="mx-auto w-full max-w-6xl px-4 pt-8 pb-16 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
           <div className="min-w-0">
-            <div className={`overflow-hidden rounded-2xl bg-paper-tint ${d.canceled ? "opacity-60 grayscale" : ""}`}>
+            <div className={`overflow-hidden bg-paper-tint ${bgc ? "rounded-[20px]" : "rounded-2xl"} ${d.canceled ? "opacity-60 grayscale" : ""}`}>
               {d.coverUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={d.coverUrl} alt="" className="h-auto max-h-[28rem] w-full object-contain" />
               ) : (
-                <div className="aspect-[16/9]">
-                  <EventCoverFallback label={d.orgLabel} />
+                <div className={bgc ? "aspect-[2/1]" : "aspect-[16/9]"}>
+                  <EventCoverFallback label={d.orgLabel} bgc={bgc} />
                 </div>
               )}
             </div>
@@ -103,7 +110,7 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
           <aside className="lg:sticky lg:top-6 lg:self-start">
             <div className="flex items-start gap-3">
               <EventDateBadge month={d.month} day={d.day} muted={d.canceled || d.past} />
-              <h1 className="min-w-0 font-display text-2xl leading-tight font-black sm:text-3xl">
+              <h1 className="min-w-0 font-display text-3xl leading-tight font-black sm:text-4xl">
                 {d.canceled && <span className="sr-only">Canceled: </span>}
                 {d.title}
               </h1>
@@ -143,7 +150,7 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
               {registrable && (
                 <a
                   href="#register"
-                  className="flex h-12 w-full items-center justify-center rounded-lg bg-primary px-5 text-base font-bold text-[var(--on-primary,#fff)] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                  className={`events-cta flex h-12 w-full items-center justify-center bg-primary px-5 ${bgc ? "rounded-full" : "rounded-lg"} text-base font-bold text-[var(--on-primary,#fff)] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]`}
                 >
                   {d.seat.kind === "waitlist" ? "Join the waitlist" : "Register for this event"}
                 </a>

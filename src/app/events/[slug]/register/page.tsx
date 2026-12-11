@@ -1,4 +1,7 @@
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { brandForHeaders } from "@/lib/programs/brand";
+import { createClient } from "@/lib/supabase/server";
 import { EVENT_FORMATS, formatEventWhen } from "@/lib/events";
 import { getProgram } from "@/lib/programs/server";
 import { EventDetailView } from "@/components/events/detail-view";
@@ -6,6 +9,7 @@ import { ageLabel, isCanceledTitle, isPastEvent, type EventSeat } from "@/compon
 import { calendarLinks } from "@/components/events/calendar";
 import { currentProgramIdOrNull, getEventBySlug } from "@/lib/events-server";
 import { seatsTaken } from "@/lib/events-waitlist";
+import { overlayEventBySlug } from "@/lib/events-overlay";
 import { RegisterForm } from "./register-form";
 
 // Public event registration. Outside /dashboard/* so the proxy does not gate
@@ -25,8 +29,10 @@ export default async function EventRegisterPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const event = await getEventBySlug(slug, await currentProgramIdOrNull());
+  const event = (await getEventBySlug(slug, await currentProgramIdOrNull())) ?? overlayEventBySlug(slug, null);
   if (!event || event.status === "draft") notFound();
+  // Preview events still run in Hivebrite: link out, never take an LXP registration.
+  const hivebrite = "hivebrite" in event ? (event as { hivebrite: { registerUrl: string } }).hivebrite : null;
 
   const when = formatEventWhen(event.starts_at, event.ends_at, event.timezone);
   const left = event.capacity == null ? null : Math.max(0, event.capacity - (await seatsTaken(event.id)));
@@ -40,6 +46,13 @@ export default async function EventRegisterPage({
     day: starts.toLocaleDateString("en-US", { day: "numeric", timeZone: event.timezone }),
   };
   const program = await getProgram();
+  const brand = brandForHeaders(await headers());
+  const bgcSkin = brand ? brand === "bgc" : program.slug === "bgc" || /black girls code/i.test(event.programName);
+  let signedIn = false;
+  if (bgcSkin) {
+    const { data } = await (await createClient()).auth.getClaims();
+    signedIn = Boolean(data?.claims?.sub);
+  }
   const seat: EventSeat =
     event.status === "closed" || left == null || !(event.show_remaining_seats || left === 0)
       ? { kind: "none" }
@@ -52,7 +65,8 @@ export default async function EventRegisterPage({
   return (
     <EventDetailView
       d={{
-        skin: program.slug === "bgc" || /black girls code/i.test(event.programName) ? "bgc" : null,
+        skin: bgcSkin ? "bgc" : brand === "bcc" ? "bcc" : null,
+        entry: bgcSkin ? { signedIn } : null,
         orgLabel: event.programName,
         title: event.title,
         coverUrl: event.cover_image_url,
@@ -74,7 +88,11 @@ export default async function EventRegisterPage({
         calendar: calendarLinks(event),
       }}
     >
-      {canceled || past || closed ? null : (
+      {canceled || past || closed ? null : hivebrite ? (
+        <a href={hivebrite.registerUrl} className="events-cta flex h-12 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary">
+          Register on Hivebrite
+        </a>
+      ) : (
         <RegisterForm
           eventSlug={event.slug}
           eventTitle={event.title}

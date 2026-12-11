@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { getProgram, getProgramId } from "@/lib/programs/server";
+import { mergeOverlay } from "@/lib/events-overlay";
 import { brandForHeaders, programIdsForBrand } from "@/lib/programs/brand";
 import { MARKETING_SLUG } from "@/lib/programs/marketing";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -54,10 +55,12 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
   const brand = brandForHeaders(await headers());
   const allPrograms = program.slug === MARKETING_SLUG;
   const programId = brand ? await programIdsForBrand(svc, brand) : allPrograms ? null : await getProgramId();
-  const [{ rows, taken, hasMore }, categories] = await Promise.all([
+  const [{ rows: dbRows, taken, hasMore }, categories] = await Promise.all([
     queryEvents(svc, programId, filters),
     listCategories(svc, programId),
   ]);
+  // Local preview only: no-op unless EVENTS_OVERLAY_DIR is set outside production.
+  const rows = brand === "bgc" ? mergeOverlay(dbRows, programId, filters).slice(0, filters.limit) : dbRows;
 
   // A landing page that hosts the event is the page to send parents to.
   const { data: landings } = rows.length
@@ -102,16 +105,17 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
 
   // Entry affordance for the BGC skin: Sign in, or "Go to my dashboard" when signed in.
   let signedIn = false;
-  if (program.slug === "bgc") {
+  const bgcSkin = brand ? brand === "bgc" : program.slug === "bgc";
+  if (bgcSkin) {
     const { data } = await (await createClient()).auth.getClaims();
     signedIn = Boolean(data?.claims?.sub);
   }
 
   return (
     <EventsDirectoryView
-      entry={program.slug === "bgc" ? { signedIn } : null}
-      skin={program.slug === "bgc" ? "bgc" : null}
-      orgLabel={program.organization ?? program.name}
+      entry={bgcSkin ? { signedIn } : null}
+      skin={bgcSkin ? "bgc" : brand === "bcc" ? "bcc" : null}
+      orgLabel={brand === "bgc" ? "Black Girls Code" : brand === "bcc" ? "Beyond Code Collective" : (program.organization ?? program.name)}
       intro={INTRO[program.slug] ?? DEFAULT_INTRO}
       filters={{ when: filters.when, q: filters.q ?? "", category: filters.category ?? "", format: filters.format ?? "" }}
       categories={categories}
