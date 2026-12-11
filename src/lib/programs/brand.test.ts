@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { brandForHeaders, brandForHost, programIdsForBrand, programInBrand } from "./brand";
+import { brandForHeaders, brandForHost, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, slugVisibleInBrand } from "./brand";
+import { inScope } from "@/lib/events-server";
 import { scopeToPrograms } from "@/lib/events-directory";
 
 describe("brandForHost", () => {
@@ -71,5 +72,62 @@ describe("scopeToPrograms", () => {
     r = rec();
     scopeToPrograms(r.q, []);
     expect(r.calls).toEqual([["in", "program_id", []]]);
+  });
+});
+
+describe("confinedBrand (master exception)", () => {
+  it("confines everyone but master to the host's brand", () => {
+    expect(confinedBrand("bgc", false)).toBe("bgc");
+    expect(confinedBrand("bcc", false)).toBe("bcc");
+  });
+  it("lets the master tier cross brands", () => {
+    expect(confinedBrand("bgc", true)).toBeNull();
+    expect(confinedBrand("bcc", true)).toBeNull();
+  });
+  it("leaves unbranded hosts unconfined for everyone", () => {
+    expect(confinedBrand(null, false)).toBeNull();
+  });
+});
+
+describe("programSlugsForBrand and filterToBrandSlugs", () => {
+  it("reads slugs by org and fails closed", async () => {
+    const svc = { from: () => ({ select: () => ({ eq: async () => ({ data: [{ slug: "forte" }, { slug: "atg" }] }) }) }) };
+    expect([...(await programSlugsForBrand(svc as never, "bcc"))].sort()).toEqual(["atg", "forte"]);
+    const empty = { from: () => ({ select: () => ({ eq: async () => ({ data: null }) }) }) };
+    expect((await programSlugsForBrand(empty as never, "bgc")).size).toBe(0);
+  });
+  it("filters lists to the brand and passes everything when unscoped", () => {
+    const list = [{ slug: "bgc" }, { slug: "forte" }, { slug: "atg" }];
+    expect(filterToBrandSlugs(list, new Set(["bgc"]))).toEqual([{ slug: "bgc" }]);
+    expect(filterToBrandSlugs(list, new Set())).toEqual([]);
+    expect(filterToBrandSlugs(list, null)).toEqual(list);
+  });
+});
+
+describe("slugVisibleInBrand (landing, join, apply guards)", () => {
+  const bgc = new Set(["bgc"]);
+  const bcc = new Set(["forte", "atg"]);
+  it("hides the other brand's program", () => {
+    expect(slugVisibleInBrand("forte", bgc, "bgc")).toBe(false);
+    expect(slugVisibleInBrand("bgc", bcc, "bcc")).toBe(false);
+    expect(slugVisibleInBrand("bgc", bgc, "bgc")).toBe(true);
+  });
+  it("treats program-less pages as BCC", () => {
+    expect(slugVisibleInBrand(null, bcc, "bcc")).toBe(true);
+    expect(slugVisibleInBrand(null, bgc, "bgc")).toBe(false);
+  });
+  it("is unscoped on the apex", () => {
+    expect(slugVisibleInBrand("bgc", null, null)).toBe(true);
+  });
+});
+
+describe("inScope (event detail and landing lookups)", () => {
+  const rows = [{ program_id: "p-bgc" }, { program_id: "p-bcc" }];
+  it("drops out-of-brand events so the page 404s", () => {
+    expect(inScope(rows, new Set(["p-bcc"]))).toEqual([{ program_id: "p-bcc" }]);
+    expect(inScope(rows, new Set())).toEqual([]);
+  });
+  it("keeps everything on an unscoped host", () => {
+    expect(inScope(rows, null)).toEqual(rows);
   });
 });

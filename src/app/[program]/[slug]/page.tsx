@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { requireProgramInHostBrand } from "@/lib/programs/brand-server";
 import { buildLandingMetadata, LandingView } from "../../bcc/[slug]/landing-view";
 import { cache } from "react";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -40,6 +41,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { program, slug } = await params;
   if (!(await isProgramSlug(program))) return { title: "Not found" };
+  await requireProgramInHostBrand(program);
   return buildLandingMetadata(slug);
 }
 
@@ -50,5 +52,6 @@ export default async function ProgramLandingPage({
 }) {
   const { program, slug } = await params;
   if (!(await isProgramSlug(program))) notFound();
+  await requireProgramInHostBrand(program);
   return <LandingView slug={slug} prefix={program} />;
 }

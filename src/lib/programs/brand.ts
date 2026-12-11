@@ -36,3 +36,33 @@ export async function programIdsForBrand(svc: SupabaseClient, brand: Org): Promi
 export function programInBrand(programOrg: string | null | undefined, brand: Org | null): boolean {
   return brand === null || programOrg === brand;
 }
+
+/** Slugs of programs owned by a brand. Empty on a failed read, so callers fail closed. */
+export async function programSlugsForBrand(svc: SupabaseClient, brand: Org): Promise<Set<string>> {
+  const { data } = await svc.from("programs").select("slug").eq("org", brand);
+  return new Set(((data ?? []) as { slug: string }[]).map((r) => r.slug));
+}
+
+/** Keep only programs whose slug is in the brand's set; a null set (no brand) keeps everything. */
+export function filterToBrandSlugs<T extends { slug: string }>(items: T[], slugs: Set<string> | null): T[] {
+  return slugs === null ? items : items.filter((p) => slugs.has(p.slug));
+}
+
+/**
+ * The brand a viewer is confined to. Only the master tier (Fonz) crosses brands:
+ * super_admin and staff stay inside the brand of the host they are on. A host that
+ * is not a brand front door (apex, previews, localhost) confines nobody.
+ */
+export function confinedBrand(hostBrand: Org | null, viewerIsMaster: boolean): Org | null {
+  return viewerIsMaster ? null : hostBrand;
+}
+
+/**
+ * Whether content owned by `programSlug` shows on a brand host. `slugs` is the brand's
+ * program set (null = unscoped host). Content with no program (platform-level pages)
+ * belongs to BCC, matching the `/bcc/` prefix and the programs.org default.
+ */
+export function slugVisibleInBrand(programSlug: string | null | undefined, slugs: Set<string> | null, brand: Org | null): boolean {
+  if (slugs === null || brand === null) return true;
+  return programSlug ? slugs.has(programSlug) : brand === "bcc";
+}
