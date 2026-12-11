@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { CalendarBlank, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
-import { BccEventsHeader } from "./bcc-header";
 import { BgcEventsHeader } from "./bgc-header";
 import { EventCard } from "./event-card";
 import type { EventCardData } from "./types";
@@ -61,7 +60,6 @@ export function EventsDirectoryView({
   return (
     <div data-events-directory data-events-skin={skin ?? undefined} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"}`}>
       {bgc && <BgcEventsHeader entry={entry} />}
-      {skin === "bcc" && <BccEventsHeader />}
       <header className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))]">
         <div className={`mx-auto w-full max-w-7xl px-4 ${entry && !bgc ? "pt-6 sm:pt-8" : bgc ? "pt-10 sm:pt-16" : "pt-12 sm:pt-16"} pb-10 sm:px-6 sm:pb-14`}>
           {entry && !bgc && (
@@ -176,7 +174,7 @@ export function EventsDirectoryView({
         </h2>
 
         {events.length === 0 ? (
-          <div className={`mt-6 flex flex-col items-center rounded-2xl px-6 py-14 text-center ${bgc ? "bg-white" : "bg-paper-tint in-data-[events-skin=bcc]:border in-data-[events-skin=bcc]:border-black in-data-[events-skin=bcc]:bg-transparent"}`}>
+          <div className={`mt-6 flex flex-col items-center rounded-2xl px-6 py-14 text-center ${bgc ? "bg-white" : "bg-paper-tint"}`}>
             <CalendarBlank size={36} weight="duotone" aria-hidden="true" className="text-ink" />
             <p className="mt-3 font-display text-lg font-bold text-ink">
               {filtered ? "No events match those filters" : isPast ? "No past events yet" : "Nothing scheduled right now"}

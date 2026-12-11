@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { CalendarPlus, CalendarX, Clock, MapPin, VideoCamera, Info } from "@phosphor-icons/react/dist/ssr";
-import { BccEventsHeader } from "./bcc-header";
 import { BgcEventsHeader } from "./bgc-header";
 import { Chip, EventCoverFallback, EventDateBadge, SeatState } from "./event-card";
 import { ShareButton } from "./share-button";
@@ -55,7 +54,6 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
   return (
     <div data-events-directory data-events-skin={d.skin ?? undefined} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"}`}>
       {bgc && <BgcEventsHeader entry={d.entry ?? null} />}
-      {d.skin === "bcc" && <BccEventsHeader />}
       <div className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))]">
         <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6">
           <Link

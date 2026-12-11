@@ -65,7 +65,7 @@ export default async function EventRegisterPage({
   return (
     <EventDetailView
       d={{
-        skin: bgcSkin ? "bgc" : brand === "bcc" ? "bcc" : null,
+        skin: bgcSkin ? "bgc" : null,
         entry: bgcSkin ? { signedIn } : null,
         orgLabel: event.programName,
         title: event.title,

@@ -548,7 +548,6 @@ h1 {
 @font-face { font-family: "BGC Goga"; font-weight: 500; font-display: swap; src: url("/fonts/goga/Goga-Medium.woff2") format("woff2"); }
 @font-face { font-family: "BGC Goga"; font-weight: 600; font-display: swap; src: url("/fonts/goga/Goga-SemiBold.woff2") format("woff2"); }
 @font-face { font-family: "BGC Goga"; font-weight: 700; font-display: swap; src: url("/fonts/goga/Goga-Bold.woff2") format("woff2"); }
-@font-face { font-family: "BGC Apercu Mono"; font-weight: 500; font-display: swap; src: url("/fonts/apercu/ApercuMonoPro-Medium.woff2") format("woff2"); }
 
 [data-events-skin="bgc"] {
   --primary: #ff4b00;
@@ -567,7 +566,7 @@ h1 {
   background: var(--events-cream);
 }
 [data-events-skin="bgc"] .font-display { font-family: "BGC Patika", "Arial Narrow", sans-serif; letter-spacing: -0.01em; }
-[data-events-skin="bgc"] .font-mono { font-family: "BGC Apercu Mono", "Courier New", monospace; letter-spacing: 0.04em; }
+[data-events-skin="bgc"] .font-mono { font-family: var(--font-geist-mono), "SF Mono", "Courier New", monospace; letter-spacing: 0.04em; }
 /* The site's signature: a five-color rule under the header. */
 [data-events-skin="bgc"] .events-stripe {
   height: 4px;
@@ -582,39 +581,3 @@ h1 {
   background-position: 0 0;
 }
 
-/* Events skin for Beyond Code Collective. Values ported from the wearebcc.org
-   v0.1 design system (src/v01/tokens.css): BCC Display + BCC Sans + Space Mono,
-   cream paper, cobalt headline, lemon accent, square 2px controls, hairline
-   rules, mono uppercase labels. Applied on the learn.wearebcc.org brand host. */
-@font-face { font-family: "BCC Display"; font-weight: 400 700; font-display: swap; src: url("/fonts/bcc/SpecialGothicCondensedOne-Regular.ttf") format("truetype"); }
-@font-face { font-family: "BCC Sans"; font-weight: 400 500; font-display: swap; src: url("/fonts/bcc/GT-America-Standard-Regular.ttf") format("truetype"); }
-@font-face { font-family: "BCC Space Mono"; font-weight: 400; font-display: swap; src: url("/fonts/bcc/SpaceMono-Regular.ttf") format("truetype"); }
-@font-face { font-family: "BCC Space Mono"; font-weight: 700; font-display: swap; src: url("/fonts/bcc/SpaceMono-Bold.ttf") format("truetype"); }
-
-[data-events-skin="bcc"] {
-  --primary: #0048ff;
-  --primary-hover: #012966;
-  --on-primary: #fffdf7;
-  --events-hero: #fffdf7;
-  --events-ink: #000000;
-  --events-cream: #fffdf7;
-  --events-lemon: #e5f701;
-  --events-cobalt: #0048ff;
-  --rule: #d8d8d8;
-  font-family: "BCC Sans", "Helvetica Neue", Arial, sans-serif;
-  letter-spacing: 0;
-  background: #fffdf7;
-}
-[data-events-skin="bcc"] .font-display { font-family: "BCC Display", "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: -0.02em; line-height: 0.9; font-weight: 700; }
-[data-events-skin="bcc"] .font-mono { font-family: "BCC Space Mono", Menlo, "Courier New", monospace; text-transform: uppercase; letter-spacing: 0.04em; }
-/* Square, hairline: the site's controls are 2px radius, cards are flat with a rule. */
-[data-events-skin="bcc"] .rounded-lg,
-[data-events-skin="bcc"] .rounded-full,
-[data-events-skin="bcc"] .rounded-xl { border-radius: 2px; }
-[data-events-skin="bcc"] .rounded-2xl { border-radius: 0; }
-[data-events-skin="bcc"] [data-events-card] { box-shadow: none; border: 1px solid #000; background: #fffdf7; }
-[data-events-skin="bcc"] [data-events-card]:hover { background: color-mix(in srgb, #0048ff 6%, #fffdf7); box-shadow: none; }
-[data-events-skin="bcc"] h1.font-display { color: #0048ff; line-height: 0.84; }
-[data-events-skin="bcc"] button[type="submit"], [data-events-skin="bcc"] .events-cta { font-family: "BCC Space Mono", Menlo, monospace; text-transform: uppercase; letter-spacing: 0.04em; }
-[data-events-skin="bcc"] .events-cta { background: #e5f701; color: #000; }
-[data-events-skin="bcc"] .events-cta:hover { background: #d8e600; }

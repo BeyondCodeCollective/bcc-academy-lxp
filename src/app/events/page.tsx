@@ -114,8 +114,8 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
   return (
     <EventsDirectoryView
       entry={bgcSkin ? { signedIn } : null}
-      skin={bgcSkin ? "bgc" : brand === "bcc" ? "bcc" : null}
-      orgLabel={brand === "bgc" ? "Black Girls Code" : brand === "bcc" ? "Beyond Code Collective" : (program.organization ?? program.name)}
+      skin={bgcSkin ? "bgc" : null}
+      orgLabel={brand === "bgc" ? "Black Girls Code" : (program.organization ?? program.name)}
       intro={INTRO[program.slug] ?? DEFAULT_INTRO}
       filters={{ when: filters.when, q: filters.q ?? "", category: filters.category ?? "", format: filters.format ?? "" }}
       categories={categories}
