@@ -137,9 +137,19 @@ function Done({ result, eventTitle, when }: { result: Extract<QuickRegisterResul
         {eventTitle}
         {when ? `, ${when}` : ""}.
       </p>
-      <p className="mt-2 text-base text-ink-soft">
-        We sent your confirmation to <strong className="text-ink">{result.email}</strong>. If it is not there in a minute, check spam.
-      </p>
+      {result.alreadySignedIn ? (
+        <p className="mt-2 text-base text-ink-soft">
+          We sent your confirmation to <strong className="text-ink">{result.email}</strong>.
+        </p>
+      ) : (
+        <div className="mt-5 border border-black p-4">
+          <p className={LABEL}>Next step</p>
+          <p className="mt-1 text-base text-ink">
+            Open the email we just sent to <strong>{result.email}</strong> and tap <strong>Go to my dashboard</strong>. That signs you in, no password needed.
+          </p>
+          <p className="mt-2 text-sm text-ink-soft">Not there in a minute? Check spam.</p>
+        </div>
+      )}
 
       <div className="mt-6">
         {result.alreadySignedIn ? (
@@ -172,12 +182,13 @@ function Done({ result, eventTitle, when }: { result: Extract<QuickRegisterResul
             <p className="text-xs text-ink-faint">The email also has a Go to my dashboard button that does the same thing in one tap.</p>
           </form>
         ) : (
-          <>
-            <button type="button" onClick={() => setCodeOpen(true)} data-bcc-cta className={CTA}>
-              Go to my dashboard
-            </button>
-            <p className="mt-3 text-sm text-ink-soft">We check it is you first. Tap the button in your email, or enter the code from it here.</p>
-          </>
+          <button
+            type="button"
+            onClick={() => setCodeOpen(true)}
+            className="inline-flex min-h-11 items-center font-mono text-sm underline underline-offset-4 hover:text-[#0048ff] focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Email on another device? Enter the code instead
+          </button>
         )}
       </div>
     </div>
