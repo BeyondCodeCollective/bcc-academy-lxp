@@ -1,3 +1,5 @@
+import { BccSiteHeader } from "./bcc-site-header";
+import { bccFontClass } from "./bcc-font";
 import Link from "next/link";
 import { CalendarBlank, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
 import { EventCard } from "./event-card";
@@ -55,10 +57,11 @@ export function EventsDirectoryView({
   const filtered = Boolean(filters.q || filters.category || filters.format);
   const sectionTitle = isPast ? "Past events" : filters.when === "next7" ? "Next 7 days" : filters.when === "next30" ? "Next 30 days" : "Upcoming events";
   return (
-    <div data-events-directory data-events-skin={skin ?? undefined} className="min-h-screen bg-white text-ink">
-      <header className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))]">
-        <div className={`mx-auto w-full max-w-7xl px-4 ${entry ? "pt-6 sm:pt-8" : "pt-12 sm:pt-16"} pb-10 sm:px-6 sm:pb-14`}>
-          {entry && (
+    <div data-events-directory data-events-skin={skin ?? undefined} className={`min-h-screen bg-white text-ink ${skin === "bcc" ? bccFontClass : ""}`}>
+      {skin === "bcc" && <BccSiteHeader signedIn={Boolean(entry?.signedIn)} />}
+      <header data-events-directory-hero className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]">
+        <div className={`mx-auto w-full max-w-7xl px-4 ${entry && skin !== "bcc" ? "pt-6 sm:pt-8" : "pt-12 sm:pt-16"} pb-10 sm:px-6 sm:pb-14`}>
+          {entry && skin !== "bcc" && (
             <div className="flex justify-end">
               <Link
                 href={entry.signedIn ? "/dashboard" : "/login"}
@@ -68,9 +71,15 @@ export function EventsDirectoryView({
               </Link>
             </div>
           )}
-          <p className={`font-mono text-xs font-semibold tracking-[0.2em] text-[var(--events-ink,var(--ink))] uppercase ${entry ? "mt-6 sm:mt-8" : ""}`}>[ {orgLabel} ]</p>
-          <h1 className="mt-3 font-display text-4xl font-black text-[var(--events-ink,var(--ink))] sm:text-6xl">Events</h1>
-          <p className="mt-4 max-w-xl text-base text-[var(--events-ink,var(--ink))]/80 sm:text-lg">{intro}</p>
+          {skin === "bcc" ? (
+            <nav aria-label="Breadcrumb" className="font-mono text-sm text-black/85">
+              <a href="https://www.wearebcc.org/en" className="hover:text-[var(--primary)]">Home</a> / <span aria-current="page">Events</span>
+            </nav>
+          ) : (
+            <p className={`font-mono text-xs font-semibold tracking-[0.2em] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] uppercase ${entry && skin !== "bcc" ? "mt-6 sm:mt-8" : ""}`}>[ {orgLabel} ]</p>
+          )}
+          <h1 className="mt-3 font-display text-4xl font-black text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] sm:text-6xl">Events</h1>
+          <p className="mt-4 max-w-xl text-base text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]/80 sm:text-lg">{intro}</p>
         </div>
       </header>
 

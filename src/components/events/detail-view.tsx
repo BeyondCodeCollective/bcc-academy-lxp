@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { CalendarPlus, CalendarX, Clock, MapPin, VideoCamera, Info } from "@phosphor-icons/react/dist/ssr";
 import { Chip, EventCoverFallback, EventDateBadge, SeatState } from "./event-card";
+import { BccSiteHeader } from "./bcc-site-header";
+import { bccFontClass } from "./bcc-font";
 import { ShareButton } from "./share-button";
 import type { EventSeat } from "./types";
 
@@ -10,6 +12,8 @@ import type { EventSeat } from "./types";
 
 export type EventDetailData = {
   skin: string | null;
+  /** Signed-in state, shown in the BCC site header. */
+  signedIn?: boolean;
   orgLabel: string;
   title: string;
   coverUrl: string | null;
@@ -29,6 +33,8 @@ export type EventDetailData = {
   past: boolean;
   closed: boolean;
   calendar: { google: string; ics: string } | null;
+  /** Date not set yet: show "Date to be announced" instead of a time. */
+  dateTbc?: boolean;
 };
 
 const LINK_BTN =
@@ -48,14 +54,15 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
   const WhereIcon = d.isVirtual ? VideoCamera : MapPin;
   const chips = [...(d.ageLabel ? [d.ageLabel] : []), ...d.categories, ...(d.formatLabel ? [d.formatLabel] : [])];
   return (
-    <div data-events-directory data-events-skin={d.skin ?? undefined} className="min-h-screen bg-white text-ink">
+    <div data-events-directory data-events-skin={d.skin ?? undefined} className={`min-h-screen bg-white text-ink ${d.skin === "bcc" ? bccFontClass : ""}`}>
+      {d.skin === "bcc" && <BccSiteHeader signedIn={Boolean(d.signedIn)} />}
       <div className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))]">
         <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6">
           <Link
             href="/events"
-            className="inline-flex h-11 items-center font-mono text-xs font-semibold tracking-[0.15em] text-[var(--events-ink,var(--ink))] uppercase underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            className="inline-flex h-11 items-center font-mono text-xs font-semibold tracking-[0.15em] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] uppercase underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
           >
-            [ All {d.orgLabel} events ]
+            {d.skin === "bcc" ? "← All events" : `[ All ${d.orgLabel} events ]`}
           </Link>
         </div>
       </div>
@@ -91,7 +98,9 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
                 <div>
                   <p className="font-medium text-ink">General admission</p>
                   <p className="mt-0.5 text-sm text-ink-soft">
-                    Up to {d.maxPerRegistration} {d.maxPerRegistration === 1 ? "person" : "people"} per registration.
+                    {d.skin === "bcc"
+                      ? "One spot, in your name."
+                      : `Up to ${d.maxPerRegistration} ${d.maxPerRegistration === 1 ? "person" : "people"} per registration.`}
                   </p>
                   {registrable && <SeatState seat={d.seat} className="mt-1.5" />}
                 </div>
@@ -143,6 +152,7 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
               {registrable && (
                 <a
                   href="#register"
+                  data-bcc-cta
                   className="flex h-12 w-full items-center justify-center rounded-lg bg-primary px-5 text-base font-bold text-[var(--on-primary,#fff)] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
                 >
                   {d.seat.kind === "waitlist" ? "Join the waitlist" : "Register for this event"}
