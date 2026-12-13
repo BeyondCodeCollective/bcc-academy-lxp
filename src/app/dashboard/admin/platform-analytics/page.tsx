@@ -39,12 +39,9 @@ export default async function PlatformAnalyticsPage({
       />
       <PlatformDashboard data={data} />
       <p className="text-xs text-ink-faint">
-        Computed live from base tables at{" "}
-        {new Date(data.generatedAt).toLocaleString("en-US", {
-          dateStyle: "medium",
-          timeStyle: "short",
-        })}
-        .
+        {data.asOf
+          ? `Totals, programs and courses from the nightly rollup of ${new Date(`${data.asOf}T00:00:00Z`).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" })} (UTC). Trends and signups are computed live.`
+          : `Computed live from base tables at ${new Date(data.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}.`}
       </p>
     </div>
   );
