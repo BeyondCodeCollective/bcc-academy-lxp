@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { EVENT_COLUMNS, EVENT_FORMATS, type EventFormat, type EventRow } from "@/lib/events";
 import { descriptionToText } from "@/lib/rich-description";
 
-export const EVENT_WHEN = ["upcoming", "next7", "next30", "past"] as const;
+export const EVENT_WHEN = ["upcoming", "next7", "next30", "past", "all"] as const;
 export type EventWhen = (typeof EVENT_WHEN)[number];
 
 export type EventsFilters = {
@@ -59,6 +59,9 @@ export function windowFor(when: EventWhen, now: number): { from?: string; to?: s
     case "past":
       // Imported past events are stored as closed, so closed is listed here.
       return { to: since, ascending: false, statuses: ["open", "closed"] };
+    case "all":
+      // Feed-only: upcoming and past together, newest first.
+      return { ascending: false, statuses: ["open", "closed"] };
     case "next7":
       return { from: since, to: iso(now + 7 * DAY_MS), ascending: true, statuses: ["open"] };
     case "next30":

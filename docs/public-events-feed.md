@@ -3,14 +3,18 @@
 Read by wearebcc.org and wearebgc.org. Code: `src/app/api/public/events/route.ts`, `src/lib/events-directory.ts`, `src/lib/public-feed-cors.ts`, `src/lib/programs/brand.ts`.
 
 ```
-GET {LXP_BASE}/api/public/events?brand=bcc|bgc&when=upcoming|next7|next30|past&limit=&offset=&q=&category=&format=
+GET {LXP_BASE}/api/public/events?brand=bcc|bgc&when=upcoming|next7|next30|past|all&limit=&offset=&q=&category=&format=
 ```
 
 `LXP_BASE` is `https://bccacademy.io` until a brand's learn host is live, then `https://learn.wearebcc.org` or `https://learn.wearebgc.org`.
 
 **Scope.** `brand` returns events from every program whose `programs.org` equals the brand. `program=<slug>` returns one program (and must belong to the brand when both are given). On a brand host the brand comes from the host, so both params may be omitted; a `brand` that disagrees with the host is a 404. The apex needs `brand` or `program` (400 otherwise). Unknown brand is 400, unknown program 404.
 
-**Items:** `slug, program, title, description, starts_at, ends_at, timezone, location, format, categories, age_min, age_max, cover_image_url, organizer_name, seats_left, register_url`. `program` is the program slug. `register_url` is always absolute on the owning brand's learn host, for example `https://learn.wearebgc.org/events/<slug>/register`, even when the feed is read from the apex. A program with no `org` tag falls back to the request's own origin. Response: `{ events, limit, offset, has_more }`.
+**Past events.** `when=past` returns only past events; `when=all` returns upcoming and past together, newest first.
+
+**Register host.** `register_url` uses `BGC_LEARN_BASE` / `BCC_LEARN_BASE` when set. BGC defaults to `https://bccacademy.io` (BGC-branded event and register pages already render there) until `learn.wearebgc.org` resolves; then set `BGC_LEARN_BASE=https://learn.wearebgc.org`, no code change.
+
+**Items:** `slug, program, title, description, starts_at, ends_at, timezone, location, format, categories, age_min, age_max, cover_image_url, organizer_name, seats_left, register_url`. `program` is the program slug. `register_url` is always absolute on the brand's register host (see above), for example `https://bccacademy.io/events/<slug>/register`, even when the feed is read from the apex. A program with no `org` tag falls back to the request's own origin. Response: `{ events, limit, offset, has_more }`.
 
 **CORS.** `Access-Control-Allow-Origin` is echoed only for `https://www.wearebcc.org`, `https://wearebcc.org`, `https://www.wearebgc.org`, `https://wearebgc.org`, and `http://localhost:*` outside production. Other origins get no allow header. GET and OPTIONS only, `Vary: Origin`.
 

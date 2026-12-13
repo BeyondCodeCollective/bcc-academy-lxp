@@ -27,9 +27,26 @@ export function brandFromParam(raw: string | null | undefined): Org | null {
   return isOrg(v) ? v : null;
 }
 
-/** Absolute registration URL for an event on its brand's learn host. */
+/**
+ * Where the public feed points registration for a brand. BGC's learn host is not
+ * live yet, so BGC defaults to the apex, which already serves BGC-branded event
+ * and register pages. Set BGC_LEARN_BASE (or BCC_LEARN_BASE) to change it, for
+ * example to https://learn.wearebgc.org once DNS resolves. Sign-in and host
+ * scoping keep using BRAND_ORIGINS.
+ */
+const FEED_REGISTER_DEFAULTS: Record<Org, string> = {
+  bcc: BRAND_ORIGINS.bcc,
+  bgc: "https://bccacademy.io",
+};
+
+export function registerBaseForBrand(brand: Org, env: Record<string, string | undefined> = process.env): string {
+  const raw = (brand === "bgc" ? env.BGC_LEARN_BASE : env.BCC_LEARN_BASE)?.trim().replace(/\/+$/, "");
+  return raw && /^https?:\/\/[^\s/]+$/.test(raw) ? raw : FEED_REGISTER_DEFAULTS[brand];
+}
+
+/** Absolute registration URL for an event, on the brand's configured register host. */
 export function registerUrlForBrand(brand: Org, eventSlug: string): string {
-  return `${BRAND_ORIGINS[brand]}/events/${eventSlug}/register`;
+  return `${registerBaseForBrand(brand)}/events/${eventSlug}/register`;
 }
 
 /** Brand for a request host, or null when the host is not a brand front door. */
