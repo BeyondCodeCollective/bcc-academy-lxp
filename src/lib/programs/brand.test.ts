@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { brandForHeaders, brandForHost, brandFromParam, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, slugVisibleInBrand } from "./brand";
+import { brandForHeaders, brandForHost, brandFromParam, filterRowsToBrand, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, slugVisibleInBrand } from "./brand";
+import { groupProgramsByOrg } from "./org";
 import { inScope } from "@/lib/events-server";
 import { scopeToPrograms } from "@/lib/events-directory";
 
@@ -141,5 +142,25 @@ describe("inScope (event detail and landing lookups)", () => {
   });
   it("keeps everything on an unscoped host", () => {
     expect(inScope(rows, null)).toEqual(rows);
+  });
+});
+
+describe("filterRowsToBrand", () => {
+  const rows = [{ id: 1, p: "bgc" }, { id: 2, p: "forte" }, { id: 3, p: null }];
+  const slugs = new Set(["bgc"]);
+  it("keeps only the brand's rows on a brand host, no program counting as BCC", () => {
+    expect(filterRowsToBrand(rows, (r) => r.p, slugs, "bgc").map((r) => r.id)).toEqual([1]);
+    expect(filterRowsToBrand(rows, (r) => r.p, new Set(["forte"]), "bcc").map((r) => r.id)).toEqual([2, 3]);
+  });
+  it("keeps everything on an unscoped host", () => {
+    expect(filterRowsToBrand(rows, (r) => r.p, null, null)).toHaveLength(3);
+  });
+});
+
+describe("groupProgramsByOrg", () => {
+  it("groups by org in fixed order and drops empty groups without hiding any program", () => {
+    const g = groupProgramsByOrg([{ slug: "a", org: "bgc" as const }, { slug: "b", org: "bcc" as const }, { slug: "c", org: "bgc" as const }]);
+    expect(g.map((x) => [x.org, x.items.map((i) => i.slug)])).toEqual([["bcc", ["b"]], ["bgc", ["a", "c"]]]);
+    expect(groupProgramsByOrg([{ slug: "z", org: "bcc" as const }]).map((x) => x.org)).toEqual(["bcc"]);
   });
 });

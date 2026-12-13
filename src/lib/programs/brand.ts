@@ -97,3 +97,8 @@ export function eventsSkinForBrand(brand: Org | null): string | null {
 
 /** Brand whose logged-out front door is the events directory (see entryway.ts). */
 export const EVENTS_ENTRYWAY_BRANDS: ReadonlySet<Org> = new Set<Org>(["bcc"]);
+
+/** Keep rows whose program shows in the viewer's brand (null slugs = unscoped, keep all). Rows with no program count as BCC. */
+export function filterRowsToBrand<T>(rows: T[], programSlugOf: (row: T) => string | null | undefined, slugs: Set<string> | null, brand: Org | null): T[] {
+  return rows.filter((r) => slugVisibleInBrand(programSlugOf(r), slugs, brand));
+}
