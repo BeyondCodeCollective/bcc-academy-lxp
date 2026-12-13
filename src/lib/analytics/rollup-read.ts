@@ -1,3 +1,4 @@
+import type { DailyTrendRow } from "./trends";
 // Read side of the nightly rollups (docs/analytics-rollups.md). Returns the
 // latest row per course or program plus its snapshot date, or null when the
 // table has no row yet so callers fall back to their live query. Counts only,
@@ -178,4 +179,41 @@ export async function readCourseListStats(
   // last one wins. Missing slugs mean the snapshot is stale for this list.
   if (trackSlugs.some((s) => !(s in stats))) return null;
   return { asOf: String(top.snapshot_date), stats };
+}
+
+type RangeQuery = {
+  in: (col: string, vals: string[]) => RangeQuery;
+  gte: (col: string, val: string) => RangeQuery;
+  lte: (col: string, val: string) => RangeQuery;
+  limit: (n: number) => PromiseLike<{ data: Row[] | null; error: unknown }>;
+};
+
+/**
+ * Daily program rows between two snapshot dates (inclusive) for the engagement
+ * trends strip. Null on a read error, so the caller reads live. Completeness is
+ * judged by trendsFromDaily, which needs every day of both windows.
+ */
+export async function readTrendRows(
+  client: InClient,
+  programIds: string[],
+  fromDate: string,
+  toDate: string,
+): Promise<DailyTrendRow[] | null> {
+  if (programIds.length === 0) return null;
+  const { data, error } = await (client.from("analytics_daily_snapshots").select("*") as unknown as RangeQuery)
+    .in("program_id", programIds)
+    .gte("snapshot_date", fromDate)
+    .lte("snapshot_date", toDate)
+    .limit(1000);
+  if (error || !data) return null;
+  const opt = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+  return data.map((r) => ({
+    program_id: String(r.program_id),
+    snapshot_date: String(r.snapshot_date),
+    total_accounts: Number(r.total_accounts ?? 0),
+    checkins_prev_day: Number(r.checkins_prev_day ?? 0),
+    submissions_prev_day: Number(r.submissions_prev_day ?? 0),
+    videos_prev_day: opt(r.videos_prev_day),
+    active_flow_prev_day: opt(r.active_flow_prev_day),
+  }));
 }

@@ -35,6 +35,8 @@ Both tables carry the same measures. Program rows also keep `total_accounts` (di
 | `video_views_total` | stock | week_progress rows with `video_watched_at` set, learners only (program rows only) |
 | `checkins_prev_day` | flow | attendance rows checked in during the previous UTC calendar day |
 | `submissions_prev_day` | flow | submissions submitted during the previous UTC calendar day |
+| `videos_prev_day` | flow | lessons watched (`week_progress.video_watched_at`) during the previous UTC calendar day; null before the trend columns existed |
+| `active_flow_prev_day` | flow | distinct learners with a lesson, check-in or submission during the previous UTC calendar day; null before the trend columns existed |
 | `completions_total` | stock | certificates issued to date (completion = certificate) |
 
 **Flow day.** Programs have no timezone column, so flows use UTC. The cron runs at 06:00 UTC and a row's `snapshot_date` is the run date, so `*_prev_day` covers `[snapshot_date - 1 day, snapshot_date)` in UTC: a complete day, never a partial one. Stocks are as of the run. Reporting in ET would need a per-program timezone first.
