@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 // Read-only intents, end to end through handleMessage with an in-memory service
 // client. No network, no Slack, no email, no database.
