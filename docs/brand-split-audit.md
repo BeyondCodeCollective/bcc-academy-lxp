@@ -39,8 +39,8 @@ Risk: **leak** = real content or people from the other brand visible; **cosmetic
 | 11 | Apply forms `/apply/*` | `src/app/apply/*` | Static per-program forms, any host | cosmetic | **Fixed**: `/apply/*` 404s off-brand (`sbft` is BGC; the rest BCC; generic form by its program) |
 | 12 | Campaign landing pages | `src/app/bcc/[slug]`, `src/app/[program]/[slug]`, `landing-view.tsx` | Resolved by slug, no host check; `/bcc/` prefix is BCC-named | leak (direct URL) | **Fixed**: Landing views 404 other-brand pages (program-less pages count as BCC), before the canonical redirect |
 | 13 | Surveys public and enrolled | `src/app/survey/[id]`, `src/app/dashboard/survey/[id]` | `getEveryProgramConfig()` used to resolve by id | cosmetic | Branded chrome from survey's program; no cross-listing seen |
-| 14 | Announcements and What's New | `dashboard/page.tsx:614`, `src/lib/whats-new.ts:93` | Verify: filter on `program_id` or enrolled tracks | verify | Confirm `program_id` filter; add brand to the key |
-| 15 | AI Tutor | `src/app/api/tutor/route.ts` | Scoped by `getProgram()` and enrolled tracks; on the marketing context falls back to `program.tracks[0]` | cosmetic | Guard: no tutor on marketing context (`isTutorAvailable` already gates; verify) |
+| 14 | Announcements and What's New | `dashboard/page.tsx:614`, `src/lib/whats-new.ts:93` | Verify: filter on `program_id` or enrolled tracks | verify | **Verified**: both feeds filter `.eq("program_id", ...)` (test in `whats-new.test.ts`). Feed keys are React keys only, nothing persisted, so no brand key is needed. |
+| 15 | AI Tutor | `src/app/api/tutor/route.ts` | Scoped by `getProgram()` and enrolled tracks; on the marketing context falls back to `program.tracks[0]` | cosmetic | **Verified**: `/api/tutor` gates on `isTutorAvailable` before the `tracks[0]` fallback; marketing and bgc have no `tutorConfig` (test in `tutor-brand.test.ts`). |
 | 16 | Emails: links | `src/lib/link-origin.ts` | Origin from request host: brand-correct already | none | None |
 | 17 | Emails: sender copy | `src/lib/email.ts:73-90,490` | Footer links to wearebcc.org and BCC "Beyond Code Collective brings families..." for all mail | cosmetic (BGC learners get BCC footer) | Brand-aware footer and from-name keyed on program org |
 | 18 | Sitemap and robots | `src/app/sitemap.ts`, `robots.ts` | Hardcoded `bccacademy.io` URLs, BCC apply pages | cosmetic | Per-host sitemap; BGC host lists `/events` |
@@ -48,7 +48,7 @@ Risk: **leak** = real content or people from the other brand visible; **cosmetic
 | 20 | Switch-program API | `src/app/api/switch-program/route.ts:55` | Allowlist is all programs | leak (staff only) | **Fixed**: `/api/switch-program` allowlist filtered by viewer brand |
 | 21 | Admin lists | `admin/page.tsx:727,742`, `actions-access.ts:119` | Program pickers list every program | cosmetic (staff only) | Group by org; no hide |
 | 22 | Cron: daily snapshot, sentinel | `api/cron/*`, `getEveryProgramConfig()` | Platform-wide by design | none | None (internal) |
-| 23 | Auth redirect | `src/app/auth/callback/route.ts` | Host-based; verify cross-brand login lands on the right brand | verify | Test an enrolled BGC user logging in at learn.wearebcc.org |
+| 23 | Auth redirect | `src/app/auth/callback/route.ts` | Host-based; verify cross-brand login lands on the right brand | verify | **Fixed**: callback had no brand guard, so a BGC learner signing in on learn.wearebcc.org was redirected into a BCC shell. Now they are signed out and sent to their own brand's login (`crossBrandOrigin`, tested). Staff, admins and master are not bounced. Real-domain test still waits on DNS. |
 | 24 | Opengraph/icon/title | `src/app/opengraph-image.tsx`, `icon.tsx`, `layout.tsx` | BCC Academy branding for apex and BCC host | cosmetic | Fine for BCC; BGC host should use BGC skin |
 
 ## Headlines

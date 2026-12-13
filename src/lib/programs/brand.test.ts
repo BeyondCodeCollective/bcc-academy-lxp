@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brandForHeaders, brandForHost, brandFromParam, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, slugVisibleInBrand } from "./brand";
+import { BRAND_ORIGINS, brandForHeaders, crossBrandOrigin, brandForHost, brandFromParam, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, slugVisibleInBrand } from "./brand";
 import { inScope } from "@/lib/events-server";
 import { scopeToPrograms } from "@/lib/events-directory";
 
@@ -141,5 +141,19 @@ describe("inScope (event detail and landing lookups)", () => {
   });
   it("keeps everything on an unscoped host", () => {
     expect(inScope(rows, null)).toEqual(rows);
+  });
+});
+
+describe("crossBrandOrigin", () => {
+  it("bounces a BGC learner signing in on the BCC host to the BGC origin", () => {
+    expect(crossBrandOrigin("bcc", "bgc", false)).toBe(BRAND_ORIGINS.bgc);
+  });
+  it("bounces a BCC learner signing in on the BGC host to the BCC origin", () => {
+    expect(crossBrandOrigin("bgc", "bcc", false)).toBe(BRAND_ORIGINS.bcc);
+  });
+  it("stays put on the matching host, an unscoped host, or for master", () => {
+    expect(crossBrandOrigin("bgc", "bgc", false)).toBeNull();
+    expect(crossBrandOrigin(null, "bgc", false)).toBeNull();
+    expect(crossBrandOrigin("bcc", "bgc", true)).toBeNull();
   });
 });

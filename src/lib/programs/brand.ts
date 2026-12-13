@@ -49,6 +49,16 @@ export async function programIdsForBrand(svc: SupabaseClient, brand: Org): Promi
   return ((data ?? []) as { id: string }[]).map((r) => r.id);
 }
 
+/**
+ * Where to send a learner who just signed in on the other brand's host, or null to
+ * stay put. Sessions are host-scoped, so the learner signs in again on their own
+ * brand's host instead of landing in an empty shell. Master never bounces.
+ */
+export function crossBrandOrigin(hostBrand: Org | null, learnerOrg: Org, viewerIsMaster: boolean): string | null {
+  if (hostBrand === null || viewerIsMaster || learnerOrg === hostBrand) return null;
+  return BRAND_ORIGINS[learnerOrg];
+}
+
 /** True when a program (by its org tag) is visible under `brand`; a null brand sees everything. */
 export function programInBrand(programOrg: string | null | undefined, brand: Org | null): boolean {
   return brand === null || programOrg === brand;
