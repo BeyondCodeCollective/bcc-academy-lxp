@@ -143,5 +143,12 @@ export function formatEventWhen(startsAt: string, endsAt: string | null, timezon
       ...(withZone ? { timeZoneName: "short" } : {}),
     });
   if (!endsAt) return `${date} · ${time(start, true)}`;
-  return `${date} · ${time(start, false)} – ${time(new Date(endsAt), true)}`;
+  const end = new Date(endsAt);
+  const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: timezone });
+  if (day(start) !== day(end)) {
+    // Camps and series span days, and DST can change the zone label between start and end.
+    const endDate = end.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: timezone });
+    return `${date} · ${time(start, true)} – ${endDate} · ${time(end, true)}`;
+  }
+  return `${date} · ${time(start, false)} – ${time(end, true)}`;
 }
