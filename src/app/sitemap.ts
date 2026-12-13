@@ -1,49 +1,17 @@
 import type { MetadataRoute } from "next";
+import { headers } from "next/headers";
+import { brandForHeaders } from "@/lib/programs/brand";
+import { siteMetaFor, sitemapPathsFor } from "@/lib/site-meta";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+// Per host: each brand's learn.* front door lists only its own origin and pages.
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const brand = brandForHeaders(await headers());
+  const { origin } = siteMetaFor(brand);
   const now = new Date();
-  return [
-    {
-      url: "https://bccacademy.io",
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    {
-      url: "https://bccacademy.io/login",
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: "https://bccacademy.io/apply/security-plus",
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: "https://bccacademy.io/apply/home-for-summer",
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: "https://bccacademy.io/privacy",
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
-    {
-      url: "https://bccacademy.io/terms",
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
-    {
-      url: "https://bccacademy.io/platform-brief",
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
-  ];
+  return sitemapPathsFor(brand).map(({ path, changeFrequency, priority }) => ({
+    url: `${origin}${path}`,
+    lastModified: now,
+    changeFrequency,
+    priority,
+  }));
 }

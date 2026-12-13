@@ -43,13 +43,13 @@ Risk: **leak** = real content or people from the other brand visible; **cosmetic
 | 15 | AI Tutor | `src/app/api/tutor/route.ts` | Scoped by `getProgram()` and enrolled tracks; on the marketing context falls back to `program.tracks[0]` | cosmetic | Guard: no tutor on marketing context (`isTutorAvailable` already gates; verify) |
 | 16 | Emails: links | `src/lib/link-origin.ts` | Origin from request host: brand-correct already | none | None |
 | 17 | Emails: sender copy | `src/lib/email.ts:73-90,490` | Footer links to wearebcc.org and BCC "Beyond Code Collective brings families..." for all mail | cosmetic (BGC learners get BCC footer) | Brand-aware footer and from-name keyed on program org |
-| 18 | Sitemap and robots | `src/app/sitemap.ts`, `robots.ts` | Hardcoded `bccacademy.io` URLs, BCC apply pages | cosmetic | Per-host sitemap; BGC host lists `/events` |
+| 18 | Sitemap and robots | `src/app/sitemap.ts`, `robots.ts`, `src/lib/site-meta.ts` | Hardcoded `bccacademy.io` URLs, BCC apply pages | cosmetic | **Fixed**: per-host. BGC host lists its own origin with `/events`, `/login`, legal pages and no BCC apply pages; BCC host lists its own origin; apex unchanged. Verified with Host headers |
 | 19 | Search | none found | No cross-program search surface in learner app | none | None |
 | 20 | Switch-program API | `src/app/api/switch-program/route.ts:55` | Allowlist is all programs | leak (staff only) | **Fixed**: `/api/switch-program` allowlist filtered by viewer brand |
 | 21 | Admin lists | `admin/page.tsx:727,742`, `actions-access.ts:119` | Program pickers list every program | cosmetic (staff only) | Group by org; no hide |
 | 22 | Cron: daily snapshot, sentinel | `api/cron/*`, `getEveryProgramConfig()` | Platform-wide by design | none | None (internal) |
 | 23 | Auth redirect | `src/app/auth/callback/route.ts` | Host-based; verify cross-brand login lands on the right brand | verify | Test an enrolled BGC user logging in at learn.wearebcc.org |
-| 24 | Opengraph/icon/title | `src/app/opengraph-image.tsx`, `icon.tsx`, `layout.tsx` | BCC Academy branding for apex and BCC host | cosmetic | Fine for BCC; BGC host should use BGC skin |
+| 24 | Opengraph/icon/title | `src/app/layout.tsx`, `opengraph-image.tsx`, `icon.tsx`, login, auth/confirm, join | BCC Academy branding on every host | cosmetic | **Fixed**: root metadata, OG card (cream, Patika, five-color stripe) and icon (orange) follow the host brand; sign-in and join titles use the brand name. Survey titles close with row 13. Still BCC: static `manifest.json` and the OG `alt` text |
 
 ## Headlines
 
