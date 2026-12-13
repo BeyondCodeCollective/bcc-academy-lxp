@@ -22,6 +22,8 @@ export type RollupInput = {
   enrollments: { student_id: string; track_slug: string }[];
   /** week_progress rows with video_watched_at set */
   videos: { user_id: string; track_slug: string }[];
+  /** week_progress rows watched inside the flow day (only those are counted) */
+  flowVideos?: { user_id: string; track_slug: string; video_watched_at: string }[];
   /** attendance rows; only those inside the flow day are counted */
   checkins: { student_id: string; track: string; program_id: string; checked_in_at: string }[];
   /** submissions; only those inside the flow day are counted */
@@ -86,6 +88,10 @@ export type ProgramRollup = {
   checkins_prev_day: number;
   submissions_prev_day: number;
   completions_total: number;
+  /** lessons watched during the flow day (week_progress.video_watched_at) */
+  videos_prev_day: number;
+  /** distinct learners with a lesson, check-in or submission during the flow day */
+  active_flow_prev_day: number;
   /** distinct alumni by email (alumni_enrollments) */
   alumni_total: number;
   /** distinct learners per phase; a learner in two core courses counts once toward core */
@@ -199,6 +205,17 @@ export function buildRollups(i: RollupInput): { courses: CourseRollup[]; program
       const phase = pair.split("\u0000")[1];
       enrolledByPhase[phase] = (enrolledByPhase[phase] ?? 0) + 1;
     }
+    // Same membership the per-course flow columns use: enrolled on that course.
+    const inProgramCourse = (slug: string, id: string) => membersByCourse.get(key(programId, slug))?.has(id) ?? false;
+    const flowActive = new Set<string>();
+    let flowVideos = 0;
+    for (const v of i.flowVideos ?? []) {
+      if (!inDay(v.video_watched_at) || !inProgramCourse(v.track_slug, v.user_id)) continue;
+      flowVideos++;
+      flowActive.add(v.user_id);
+    }
+    for (const r of checkins) if (r.program_id === programId && inProgramCourse(r.track, r.student_id)) flowActive.add(r.student_id);
+    for (const r of submissions) if (r.program_id === programId && inProgramCourse(r.track_slug, r.student_id)) flowActive.add(r.student_id);
     const alumni = new Set((i.alumniByProgram?.get(programId) ?? []).map((e) => (e || "").toLowerCase()).filter(Boolean));
     const sum = (f: (c: CourseRollup) => number) => programCourses.reduce((n, c) => n + f(c), 0);
     programs.push({
@@ -210,6 +227,8 @@ export function buildRollups(i: RollupInput): { courses: CourseRollup[]; program
       checkins_prev_day: sum((c) => c.checkins_prev_day),
       submissions_prev_day: sum((c) => c.submissions_prev_day),
       completions_total: sum((c) => c.completions_total),
+      videos_prev_day: flowVideos,
+      active_flow_prev_day: flowActive.size,
       alumni_total: alumni.size,
       enrolled_by_phase: enrolledByPhase,
     });

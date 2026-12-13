@@ -65,3 +65,28 @@ export function delta(value: number, prev: number): Delta {
   const pct = prev > 0 ? Math.round(((value - prev) / prev) * 1000) / 10 : null;
   return { value, prev, pct, dir: value >= prev ? "up" : "down" };
 }
+
+/**
+ * UTC-day windows ending yesterday, for trends that read the nightly rollup.
+ * `current` is the last N whole UTC days before today; `previous` is the N
+ * days before that. Year to date runs from Jan 1 (of the year containing
+ * yesterday) to yesterday. Both are [start, end) at UTC midnights.
+ */
+export function resolveUtcDayRange(
+  preset: RangePreset,
+  now: Date = new Date(),
+): { current: Period; previous: Period } {
+  const end = new Date(now);
+  end.setUTCHours(0, 0, 0, 0);
+  let start: Date;
+  if (preset === "ytd") {
+    start = new Date(Date.UTC(new Date(end.getTime() - DAY).getUTCFullYear(), 0, 1));
+  } else {
+    start = new Date(end.getTime() - (preset === "7d" ? 7 : preset === "30d" ? 30 : 90) * DAY);
+  }
+  const spanMs = end.getTime() - start.getTime();
+  return {
+    current: { start, end },
+    previous: { start: new Date(start.getTime() - spanMs), end: start },
+  };
+}
