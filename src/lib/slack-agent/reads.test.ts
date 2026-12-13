@@ -27,6 +27,7 @@ function makeSvc() {
         filters.push((r) => parts.some(([c, pat]) => like(r[c], pat)));
         return q;
       };
+      q.gte = (c: string, v: string) => (filters.push((r) => String(r[c] ?? "") >= v), q);
       q.order = () => q;
       q.limit = () => q;
       q.insert = (p: Row) => ((insert = p), q);
@@ -235,7 +236,32 @@ describe("health", () => {
     const r = await ask({ read: "health" });
     expect(r.text).toContain("Events with no date: Field Ready (BCC · Catalyst)");
     expect(r.text).toContain("Courses with no sessions: Network+ (BCC · Catalyst)");
-    expect(r.text).toMatch(/cron run results or email bounces/);
+    expect(r.text).toContain("Covers all brands.");
+  });
+  it("reports failed crons in 24h, stuck runs, and bounces in 7 days", async () => {
+    const ago = (h: number) => new Date(NOW - h * 3600_000).toISOString();
+    db.tables.cron_runs = [
+      { name: "sentinel", started_at: ago(2), ok: false, message: "gateway down" },
+      { name: "sentinel", started_at: ago(1), ok: true, message: null },
+      { name: "zoom-recordings", started_at: ago(3), ok: null, message: null },
+      { name: "old", started_at: ago(30), ok: false, message: "too old" },
+    ];
+    db.tables.email_events = [
+      { type: "bounced", email: "a@x.org", reason: "mailbox full", occurred_at: ago(48) },
+      { type: "complained", email: "b@x.org", reason: null, occurred_at: ago(24 * 9) },
+    ];
+    const t = (await ask({ read: "health" })).text;
+    expect(t).toContain("Failed crons in the last 24 hours: sentinel (1x), zoom-recordings (1x).");
+    expect(t).toContain("sentinel");
+    expect(t).toContain("gateway down");
+    expect(t).not.toContain("too old");
+    expect(t).toContain("1 bounced");
+    expect(t).not.toContain("complaints");
+  });
+  it("says all clear when nothing failed", async () => {
+    const t = (await ask({ read: "health" })).text;
+    expect(t).toContain("Crons: 0 runs in the last 24 hours, none failed.");
+    expect(t).toContain("no bounces or complaints in the last 7 days");
   });
   it("a hidden course does not count as broken", async () => {
     db.tables.hidden_courses.push({ program_slug: "catalyst", track_slug: "net-plus" });

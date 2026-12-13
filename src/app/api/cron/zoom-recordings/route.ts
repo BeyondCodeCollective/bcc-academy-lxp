@@ -1,3 +1,4 @@
+import { cronRoute } from "@/lib/cron-run";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -46,14 +47,7 @@ const BUCKET = "session-recordings";
 /** Skip Zoom's empty artefacts — a "recording" of a meeting nobody spoke in. */
 const MIN_MINUTES = 5;
 
-export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (secret) {
-    const auth = request.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
-  }
+export const GET = cronRoute("zoom-recordings", async () => {
 
   if (!zoomRecordingsConfigured()) {
     return NextResponse.json({
@@ -229,4 +223,4 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+});
