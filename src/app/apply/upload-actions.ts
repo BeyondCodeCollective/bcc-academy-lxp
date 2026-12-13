@@ -1,6 +1,7 @@
 "use server";
 
 import { createServiceClient } from "@/lib/supabase/server";
+import { publicActionLimit } from "@/lib/rate-limit-action";
 
 /**
  * Upload endpoint for files attached to a PUBLIC application form.
@@ -54,6 +55,8 @@ export type UploadResult =
 export async function uploadApplicationFile(
   formData: FormData,
 ): Promise<UploadResult> {
+  const limited = await publicActionLimit({ scope: "apply-upload", max: 10, windowMs: 10 * 60_000 });
+  if (limited) return { ok: false, error: limited };
   const file = formData.get("file");
   const kind = String(formData.get("kind") ?? "").trim();
 
