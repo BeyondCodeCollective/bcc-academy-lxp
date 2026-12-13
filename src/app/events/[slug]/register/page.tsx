@@ -5,7 +5,7 @@ import { getProgram } from "@/lib/programs/server";
 import { EventDetailView } from "@/components/events/detail-view";
 import { ageLabel, isCanceledTitle, isPastEvent, type EventSeat } from "@/components/events/types";
 import { calendarLinks } from "@/components/events/calendar";
-import { currentProgramIdOrNull, dateTbcIds, DATE_TBC_LABEL, getEventBySlug, getEventSourceUrl } from "@/lib/events-server";
+import { currentProgramIdOrNull, dateTbcIds, DATE_TBC_LABEL, getEventBySlug } from "@/lib/events-server";
 import { brandForHeaders, eventsSkinForBrand } from "@/lib/programs/brand";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { seatsTaken } from "@/lib/events-waitlist";
@@ -32,8 +32,8 @@ export default async function EventRegisterPage({
   const { slug } = await params;
   const event = (await getEventBySlug(slug, await currentProgramIdOrNull())) ?? overlayEventBySlug(slug, null);
   if (!event || event.status === "draft") notFound();
-  // Preview events still run in Hivebrite: link out, never take an LXP registration.
-  const externalUrl = "hivebrite" in event ? (event as { hivebrite: { registerUrl: string } }).hivebrite.registerUrl : await getEventSourceUrl(event.id);
+  // Local-preview overlay events link out; imported events never do (source_url stays in the DB for reference only).
+  const externalUrl = "hivebrite" in event ? (event as { hivebrite: { registerUrl: string } }).hivebrite.registerUrl : null;
   const hivebrite = externalUrl ? { registerUrl: externalUrl } : null;
 
   const isTbc = (await dateTbcIds(createServiceClient(), [event.id])).has(event.id);
