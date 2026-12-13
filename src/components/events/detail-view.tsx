@@ -7,6 +7,7 @@ import { BccSiteHeader } from "./bcc-site-header";
 import { bccFontClass } from "./bcc-font";
 import { ShareButton } from "./share-button";
 import type { EventSeat } from "./types";
+import { isRichDescription, sanitizeDescriptionHtml } from "@/lib/rich-description";
 
 // Event detail, presentation only. The registration form is passed in as
 // children and rendered below in #register, untouched.
@@ -91,7 +92,15 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
                 <h2 id="about-heading" className="font-display text-xl font-bold">
                   About this event
                 </h2>
-                <p className="mt-3 max-w-prose text-base leading-relaxed whitespace-pre-line text-ink-soft">{d.description}</p>
+                {isRichDescription(d.description) ? (
+                  <div
+                    className="mt-3 max-w-prose space-y-4 text-base leading-relaxed text-ink-soft [&_a]:font-medium [&_a]:text-[var(--primary)] [&_a]:underline [&_a]:underline-offset-2 [&_h3]:font-display [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-ink [&_h4]:font-bold [&_h4]:text-ink [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_strong]:font-semibold [&_strong]:text-ink [&_ul]:list-disc [&_ul]:pl-6"
+                    // Sanitized to a fixed tag allowlist; see src/lib/rich-description.ts.
+                    dangerouslySetInnerHTML={{ __html: sanitizeDescriptionHtml(d.description) }}
+                  />
+                ) : (
+                  <p className="mt-3 max-w-prose text-base leading-relaxed whitespace-pre-line text-ink-soft">{d.description}</p>
+                )}
               </section>
             )}
 

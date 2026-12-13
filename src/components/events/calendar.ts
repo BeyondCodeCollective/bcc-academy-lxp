@@ -1,3 +1,4 @@
+import { descriptionToText } from "@/lib/rich-description";
 // "Add to calendar" links built from the event itself: a Google Calendar
 // template URL and a data: .ics file. No endpoint, nothing stored.
 
@@ -18,7 +19,7 @@ export function calendarLinks(e: CalEvent): { google: string; ics: string } {
   const start = new Date(e.starts_at);
   const end = e.ends_at ? new Date(e.ends_at) : new Date(start.getTime() + 60 * 60 * 1000);
   const where = e.location ?? e.join_url ?? "";
-  const details = (e.description ?? "").slice(0, 1000);
+  const details = descriptionToText(e.description).slice(0, 1000);
   const google =
     "https://calendar.google.com/calendar/render?" +
     new URLSearchParams({

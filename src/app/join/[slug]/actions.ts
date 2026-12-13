@@ -1,5 +1,6 @@
 "use server";
 
+import { orgForProgram } from "@/lib/programs/brand";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getProgramBySlug } from "@/lib/programs";
 import { sendSignInEmail } from "@/lib/email";
@@ -174,6 +175,7 @@ export async function sendJoinLink({
         to: normalized,
         magicLink: callbackUrl.toString(),
         programName: program.name,
+        org: await orgForProgram(svc, { slug: program.slug }),
       });
       return { ok: true };
     } catch (emailErr) {

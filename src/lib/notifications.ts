@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { orgForProgram } from "@/lib/programs/brand";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getProgramWithOverrides } from "@/lib/programs/server";
 import { getTrackBySlug } from "@/lib/programs";
@@ -97,12 +98,14 @@ export async function notifyAnnouncement(params: {
       resolveTrackName(programMeta.slug, params.trackSlug),
     ]);
     const portalUrl = `${origin}/dashboard`;
+    const org = await orgForProgram(svc, { slug: programMeta.slug });
 
     await Promise.allSettled(
       recipients.map((to) =>
         sendAnnouncementEmail({
           to,
           programName: programMeta.name,
+          org,
           trackName,
           message: params.message,
           portalUrl,
@@ -169,6 +172,7 @@ export async function notifyFeedback(params: {
     await sendFeedbackEmail({
       to: student.email,
       programName: programMeta.name,
+      org: await orgForProgram(svc, { slug: programMeta.slug }),
       trackName,
       weekNumber: work.week_number,
       portalUrl: `${origin}/dashboard/track/${work.track_slug}/${work.week_number}`,

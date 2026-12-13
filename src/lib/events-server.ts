@@ -16,7 +16,7 @@ export function inScope<T extends { program_id: string | null }>(rows: T[], scop
   return scope === null ? rows : rows.filter((r) => r.program_id !== null && scope.has(r.program_id));
 }
 
-export type EventWithProgram = EventRow & { programName: string };
+export type EventWithProgram = EventRow & { programName: string; programOrg: "bcc" | "bgc" };
 
 /**
  * Find an event by slug. Prefers the current program, then any program: a
@@ -36,16 +36,16 @@ export async function getEventBySlug(slug: string, preferredProgramId: string | 
   const svc = createServiceClient();
   const { data } = await svc
     .from("events")
-    .select(`${EVENT_COLUMNS}, programs(name)`)
+    .select(`${EVENT_COLUMNS}, programs(name, org)`)
     .eq("slug", slug)
     .is("archived_at", null)
     .order("created_at", { ascending: true })
     .limit(10);
-  const rows = inScope((data ?? []) as unknown as (EventRow & { programs: { name: string } | null })[], await hostScopeIds());
+  const rows = inScope((data ?? []) as unknown as (EventRow & { programs: { name: string; org?: string | null } | null })[], await hostScopeIds());
   const hit = (preferredProgramId && rows.find((e) => e.program_id === preferredProgramId)) || rows[0];
   if (!hit) return null;
   const { programs, ...event } = hit;
-  return { ...event, programName: programs?.name ?? "BCC Academy" };
+  return { ...event, programName: programs?.name ?? "BCC Academy", programOrg: programs?.org === "bgc" ? "bgc" : "bcc" };
 }
 
 /** An event by slug for a landing page: the page's program first, then any. */
@@ -53,16 +53,16 @@ export async function getEventForLanding(eventSlug: string, programSlug: string 
   const svc = createServiceClient();
   const { data } = await svc
     .from("events")
-    .select(`${EVENT_COLUMNS}, programs(name, slug)`)
+    .select(`${EVENT_COLUMNS}, programs(name, slug, org)`)
     .eq("slug", eventSlug)
     .neq("status", "draft")
     .is("archived_at", null)
     .limit(10);
-  const rows = inScope((data ?? []) as unknown as (EventRow & { programs: { name: string; slug: string } | null })[], await hostScopeIds());
+  const rows = inScope((data ?? []) as unknown as (EventRow & { programs: { name: string; slug: string; org?: string | null } | null })[], await hostScopeIds());
   const hit = (programSlug && rows.find((e) => e.programs?.slug === programSlug)) || rows[0];
   if (!hit) return null;
   const { programs, ...event } = hit;
-  return { ...event, programName: programs?.name ?? "BCC Academy" };
+  return { ...event, programName: programs?.name ?? "BCC Academy", programOrg: programs?.org === "bgc" ? "bgc" : "bcc" };
 }
 
 /** Events an admin can attach to a landing page (null = every program). */
@@ -76,18 +76,6 @@ export async function listEventOptions(programIds: string[] | null): Promise<{ s
     title: e.title,
     programSlug: e.programs?.slug ?? null,
   }));
-}
-
-/**
- * Where an event is registered when it still runs in another system (Hivebrite), or null.
- * Read on its own so the page keeps working before the source_url migration is applied:
- * a missing column makes the query error, which reads as "no external link".
- */
-export async function getEventSourceUrl(eventId: string): Promise<string | null> {
-  const { data, error } = await createServiceClient().from("events").select("source_url").eq("id", eventId).maybeSingle();
-  if (error) return null;
-  const url = (data as { source_url: string | null } | null)?.source_url;
-  return url && /^https:\/\//i.test(url) ? url : null;
 }
 
 /**

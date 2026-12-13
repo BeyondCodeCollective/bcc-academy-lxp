@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brandForHeaders, brandForHost, brandFromParam, filterRowsToBrand, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, slugVisibleInBrand } from "./brand";
+import { surveySiteName, brandForHeaders, brandForHost, brandFromParam, filterRowsToBrand, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, slugVisibleInBrand } from "./brand";
 import { groupProgramsByOrg } from "./org";
 import { inScope } from "@/lib/events-server";
 import { scopeToPrograms } from "@/lib/events-directory";
@@ -162,5 +162,16 @@ describe("groupProgramsByOrg", () => {
     const g = groupProgramsByOrg([{ slug: "a", org: "bgc" as const }, { slug: "b", org: "bcc" as const }, { slug: "c", org: "bgc" as const }]);
     expect(g.map((x) => [x.org, x.items.map((i) => i.slug)])).toEqual([["bcc", ["b"]], ["bgc", ["a", "c"]]]);
     expect(groupProgramsByOrg([{ slug: "z", org: "bcc" as const }]).map((x) => x.org)).toEqual(["bcc"]);
+  });
+});
+
+describe("surveySiteName", () => {
+  it("follows the host when scoped", () => {
+    expect(surveySiteName("bgc", "bcc-workshop")).toBe("Black Girls Code");
+    expect(surveySiteName("bcc", "bgc-participant-2026")).toBe("BCC Academy");
+  });
+  it("follows the survey on an unscoped host", () => {
+    expect(surveySiteName(null, "bgc-participant-2026")).toBe("Black Girls Code");
+    expect(surveySiteName(null, "cyberdeck-pre")).toBe("BCC Academy");
   });
 });

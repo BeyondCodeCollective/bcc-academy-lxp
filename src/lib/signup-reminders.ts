@@ -61,9 +61,11 @@ export async function sendDueSignupReminders(origin: string, now = new Date()) {
 
   const programIds = [...new Set(upcoming.map((u) => u.programId).filter((x): x is string => !!x))];
   const { data: programs } = programIds.length
-    ? await svc.from("programs").select("id, name").in("id", programIds)
+    ? await svc.from("programs").select("id, name, org").in("id", programIds)
     : { data: [] as { id: string; name: string }[] };
-  const programName = new Map(((programs ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name]));
+  const programRows = (programs ?? []) as { id: string; name: string; org: string | null }[];
+  const programName = new Map(programRows.map((p) => [p.id, p.name]));
+  const programOrg = new Map(programRows.map((p) => [p.id, p.org]));
 
   for (const u of upcoming) {
     const { data: signups } = await svc
@@ -109,6 +111,7 @@ export async function sendDueSignupReminders(origin: string, now = new Date()) {
           to: r.email,
           firstName: r.first_name ?? r.name?.split(" ")[0] ?? "",
           programName: (u.programId && programName.get(u.programId)) || "BCC Academy",
+          org: u.programId && programOrg.get(u.programId) === "bgc" ? "bgc" : "bcc",
           eventName: u.session.label,
           kind,
           loggedIn: hasAccount.has(r.email.toLowerCase()),
