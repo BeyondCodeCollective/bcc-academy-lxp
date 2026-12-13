@@ -35,19 +35,34 @@ async function fetchAllRows<T>(
   }
 }
 
-function withoutOverviewColumns<T extends { alumni_total?: number; enrolled_by_phase?: unknown }>(row: T) {
-  const rest = { ...row };
-  delete rest.alumni_total;
-  delete rest.enrolled_by_phase;
-  return rest;
-}
+// Columns added by later additive migrations. While a migration is unapplied
+// PostgREST rejects the whole upsert naming one missing column, so drop that
+// column and retry (one at a time: the error names only the first it finds).
+// History keeps flowing without the new columns rather than failing the run.
+const OPTIONAL_PROGRAM_COLUMNS = ["alumni_total", "enrolled_by_phase", "videos_prev_day", "active_flow_prev_day"];
+const OPTIONAL_COURSE_COLUMNS = ["active_7d_signals", "full_attendance", "sessions_held"];
 
-function withoutCourseListColumns<T extends { active_7d_signals?: number; full_attendance?: number | null; sessions_held?: number }>(row: T) {
-  const rest = { ...row };
-  delete rest.active_7d_signals;
-  delete rest.full_attendance;
-  delete rest.sessions_held;
-  return rest;
+async function upsertDroppingMissingColumns(
+  svc: ReturnType<typeof createServiceClient>,
+  table: string,
+  rows: Record<string, unknown>[],
+  onConflict: string,
+  optional: string[],
+) {
+  let current = rows;
+  for (let attempt = 0; attempt <= optional.length; attempt++) {
+    const { error } = await svc.from(table).upsert(current, { onConflict });
+    if (!error) return { error: null };
+    const missing = optional.find((c) => error.message.includes(c) && Object.hasOwn(current[0], c));
+    if (!missing) return { error };
+    console.warn(`[cron/daily-snapshot] ${table}.${missing} missing, writing without it`);
+    current = current.map((r) => {
+      const rest = { ...r };
+      delete rest[missing];
+      return rest;
+    });
+  }
+  return { error: new Error(`${table} upsert kept failing on optional columns`) as { message: string } };
 }
 
 function alumniByProgram(rows: { program_id: string; email: string | null }[]): Map<string, string[]> {
@@ -130,7 +145,7 @@ export const GET = cronRoute("daily-snapshot", async () => {
     }),
   );
 
-  const [enrollR, studentsR, progressR, checkinsR, subsR, compR, alumniR, watchedR, tutorR, eventR] = await Promise.all([
+  const [enrollR, studentsR, progressR, checkinsR, subsR, compR, alumniR, watchedR, tutorR, eventR, flowVideosR] = await Promise.all([
     svc.from("student_tracks").select("student_id, track_slug"),
     svc.from("students").select("id, role, is_test, is_staff, last_activity_at"),
     svc.from("week_progress").select("user_id, track_slug").not("video_watched_at", "is", null),
@@ -144,8 +159,10 @@ export const GET = cronRoute("daily-snapshot", async () => {
     fetchAllRows((f, t) => svc.from("week_progress").select("user_id, track_slug").gte("video_watched_at", since7d).order("id").range(f, t)),
     fetchAllRows((f, t) => svc.from("tutor_messages").select("student_id").gte("created_at", since7d).order("id").range(f, t)),
     fetchAllRows((f, t) => svc.from("activity_events").select("user_id").gte("created_at", since7d).order("id").range(f, t)),
+    // Lessons watched inside the flow day, for the trends strip.
+    fetchAllRows((f, t) => svc.from("week_progress").select("user_id, track_slug, video_watched_at").gte("video_watched_at", flowDay.start).lt("video_watched_at", flowDay.end).order("id").range(f, t)),
   ]);
-  const fetchErr = [enrollR, studentsR, progressR, checkinsR, subsR, compR, alumniR, watchedR, tutorR, eventR].find((r) => r.error)?.error;
+  const fetchErr = [enrollR, studentsR, progressR, checkinsR, subsR, compR, alumniR, watchedR, tutorR, eventR, flowVideosR].find((r) => r.error)?.error;
   if (fetchErr) {
     console.error("[cron/daily-snapshot] fetch failed", fetchErr);
     return NextResponse.json({ ok: false, error: fetchErr.message }, { status: 500 });
@@ -158,6 +175,7 @@ export const GET = cronRoute("daily-snapshot", async () => {
     people: (studentsR.data ?? []) as RollupInput["people"],
     enrollments: (enrollR.data ?? []) as RollupInput["enrollments"],
     videos: (progressR.data ?? []) as RollupInput["videos"],
+    flowVideos: (flowVideosR.data ?? []) as NonNullable<RollupInput["flowVideos"]>,
     checkins: (checkinsR.data ?? []) as RollupInput["checkins"],
     submissions: (subsR.data ?? []) as RollupInput["submissions"],
     completions: (compR.data ?? []) as RollupInput["completions"],
@@ -178,17 +196,9 @@ export const GET = cronRoute("daily-snapshot", async () => {
   const courseRows = courses.map((r) => ({ snapshot_date: snapshotDate, ...r }));
 
   if (rows.length > 0) {
-    let { error: upErr } = await svc
-      .from("analytics_daily_snapshots")
-      .upsert(rows, { onConflict: "snapshot_date,program_id" });
-    // Before the overview-columns migration is applied the new columns do not
-    // exist; keep the nightly history flowing without them rather than fail.
-    if (upErr && /alumni_total|enrolled_by_phase/.test(upErr.message)) {
-      console.warn("[cron/daily-snapshot] overview columns missing, writing without them");
-      ({ error: upErr } = await svc
-        .from("analytics_daily_snapshots")
-        .upsert(rows.map((r) => withoutOverviewColumns(r)), { onConflict: "snapshot_date,program_id" }));
-    }
+    const { error: upErr } = await upsertDroppingMissingColumns(
+      svc, "analytics_daily_snapshots", rows, "snapshot_date,program_id", OPTIONAL_PROGRAM_COLUMNS,
+    );
     if (upErr) {
       console.error("[cron/daily-snapshot] upsert failed", upErr);
       return NextResponse.json({ ok: false, error: upErr.message }, { status: 500 });
@@ -196,17 +206,9 @@ export const GET = cronRoute("daily-snapshot", async () => {
   }
 
   if (courseRows.length > 0) {
-    let { error: cErr } = await svc
-      .from("analytics_course_daily")
-      .upsert(courseRows, { onConflict: "snapshot_date,program_id,track_slug" });
-    // Same guard as the program rows: keep writing history before the
-    // course-list columns migration is applied.
-    if (cErr && /active_7d_signals|full_attendance|sessions_held/.test(cErr.message)) {
-      console.warn("[cron/daily-snapshot] course-list columns missing, writing without them");
-      ({ error: cErr } = await svc
-        .from("analytics_course_daily")
-        .upsert(courseRows.map((r) => withoutCourseListColumns(r)), { onConflict: "snapshot_date,program_id,track_slug" }));
-    }
+    const { error: cErr } = await upsertDroppingMissingColumns(
+      svc, "analytics_course_daily", courseRows, "snapshot_date,program_id,track_slug", OPTIONAL_COURSE_COLUMNS,
+    );
     if (cErr) {
       console.error("[cron/daily-snapshot] course upsert failed", cErr);
       return NextResponse.json({ ok: false, error: cErr.message }, { status: 500 });

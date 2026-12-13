@@ -11,10 +11,12 @@ import {
   type RangePreset,
   type Delta,
   type Period,
-  resolveRange,
+  resolveUtcDayRange,
   delta,
   formatPeriod,
 } from "@/lib/analytics/period";
+import { bucketTrends, snapshotDatesFor, trendsFromDaily, type TrendWindows } from "@/lib/analytics/trends";
+import { readTrendRows } from "@/lib/analytics/rollup-read";
 
 // Program-level engagement analytics for the admin "Analytics" tab. Scoped to
 // the CURRENT program for every role (super-admins included) so the view always
@@ -531,7 +533,26 @@ export type EngagementTrends = {
   lessonsWatched: Delta;
   attended: Delta;
   submitted: Delta;
+  /** True when active learners comes from the nightly rollup: show it as "about". */
+  activeApproximate: boolean;
 };
+
+// Rollup path for the trends strip: the daily rows of the programs in scope, or
+// null (read live) when any day of either window is missing or the read fails.
+async function trendsFromRollup(
+  svc: Parameters<typeof readTrendRows>[0],
+  programIds: string[],
+  current: Period,
+  previous: Period,
+): Promise<TrendWindows | null> {
+  try {
+    const dates = [...snapshotDatesFor(previous), ...snapshotDatesFor(current)];
+    const rows = await readTrendRows(svc, programIds, dates[0], dates[dates.length - 1]);
+    return rows ? trendsFromDaily(rows, programIds, current, previous) : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function getEngagementTrends(
   preset: RangePreset,
@@ -540,7 +561,7 @@ export async function getEngagementTrends(
   const program = await getProgram();
   const scope = await resolveProgramScope(program.slug);
   const ids = scope.ids;
-  const { current, previous } = resolveRange(preset);
+  const { current, previous } = resolveUtcDayRange(preset);
 
   const empty = (): Delta => delta(0, 0);
   const base: EngagementTrends = {
@@ -550,8 +571,26 @@ export async function getEngagementTrends(
     lessonsWatched: empty(),
     attended: empty(),
     submitted: empty(),
+    activeApproximate: false,
   };
+  const shape = (w: TrendWindows, approximate: boolean): EngagementTrends => ({
+    rangeLabel: preset,
+    // The window is whole UTC days ending yesterday; label the last day shown.
+    periodLabel: formatPeriod({ start: current.start, end: new Date(current.end.getTime() - 1) }),
+    activeLearners: delta(w.current.active, w.previous.active),
+    lessonsWatched: delta(w.current.lessons, w.previous.lessons),
+    attended: delta(w.current.attended, w.previous.attended),
+    submitted: delta(w.current.submitted, w.previous.submitted),
+    activeApproximate: approximate,
+  });
   if (ids.length === 0) return base;
+
+  // Nightly rollup first: sums the daily flow rows, no event scans. Falls back
+  // to the live query below when any day of either window is missing.
+  const fromRollup = await trendsFromRollup(svc, ids, current, previous);
+  if (fromRollup) {
+    return shape(fromRollup, true);
+  }
 
   // Learners only, matching getEngagementAnalytics' membership (stamped under
   // this program OR enrolled in its tracks) so the two surfaces agree on who
@@ -615,35 +654,18 @@ export async function getEngagementTrends(
       .lt("submitted_at", spanEnd),
   ]);
 
-  const inPeriod = (ts: string | null, p: Period) =>
-    !!ts && ts >= iso(p.start) && ts < iso(p.end);
-
-  // Count events + collect distinct active learners, per window.
-  let vCur = 0, vPrev = 0, aCur = 0, aPrev = 0, sCur = 0, sPrev = 0;
-  const activeCur = new Set<string>();
-  const activePrev = new Set<string>();
-
-  for (const r of (videoRows.data ?? []) as { user_id: string; video_watched_at: string | null }[]) {
-    if (inPeriod(r.video_watched_at, current)) { vCur++; activeCur.add(r.user_id); }
-    else if (inPeriod(r.video_watched_at, previous)) { vPrev++; activePrev.add(r.user_id); }
-  }
-  for (const r of (attendRows.data ?? []) as { student_id: string; checked_in_at: string | null }[]) {
-    if (inPeriod(r.checked_in_at, current)) { aCur++; activeCur.add(r.student_id); }
-    else if (inPeriod(r.checked_in_at, previous)) { aPrev++; activePrev.add(r.student_id); }
-  }
-  for (const r of (submitRows.data ?? []) as { student_id: string; submitted_at: string | null }[]) {
-    if (inPeriod(r.submitted_at, current)) { sCur++; activeCur.add(r.student_id); }
-    else if (inPeriod(r.submitted_at, previous)) { sPrev++; activePrev.add(r.student_id); }
-  }
-
-  return {
-    rangeLabel: preset,
-    periodLabel: formatPeriod(current),
-    activeLearners: delta(activeCur.size, activePrev.size),
-    lessonsWatched: delta(vCur, vPrev),
-    attended: delta(aCur, aPrev),
-    submitted: delta(sCur, sPrev),
-  };
+  return shape(
+    bucketTrends(
+      {
+        videos: ((videoRows.data ?? []) as { user_id: string; video_watched_at: string | null }[]).map((r) => ({ id: r.user_id, at: r.video_watched_at })),
+        attend: ((attendRows.data ?? []) as { student_id: string; checked_in_at: string | null }[]).map((r) => ({ id: r.student_id, at: r.checked_in_at })),
+        submits: ((submitRows.data ?? []) as { student_id: string; submitted_at: string | null }[]).map((r) => ({ id: r.student_id, at: r.submitted_at })),
+      },
+      current,
+      previous,
+    ),
+    false,
+  );
 }
 
 /**

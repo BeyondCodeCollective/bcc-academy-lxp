@@ -55,7 +55,7 @@ function TrendsRow() {
     d: Delta | null;
     href: string;
   }[] = [
-    { key: "activeMembers", label: "Active learners", d: trends?.activeLearners ?? null, href: "/dashboard/admin?tab=students" },
+    { key: "activeMembers", label: trends?.activeApproximate ? "Active learners (about)" : "Active learners", d: trends?.activeLearners ?? null, href: "/dashboard/admin?tab=students" },
     { key: "sessionsAttended", label: "Sessions attended", d: trends?.attended ?? null, href: "/dashboard/admin?tab=attendance" },
     { key: "workSubmitted", label: "Work submitted", d: trends?.submitted ?? null, href: "/dashboard/admin?tab=student-work" },
   ];

@@ -13,6 +13,7 @@ import { getHomeProgramForTrack } from "@/lib/programs";
 import { assignableRoles, canAssignRole, canSwitchPrograms } from "@/lib/roles";
 import { isMasterEmail } from "@/lib/auth/admins";
 import { enqueueContactSync } from "@/lib/contact-sync";
+import { captureContact } from "@/lib/contacts";
 
 // Whether the acting user is a master (the only tier that may grant super_admin).
 // requireManager doesn't return the email, so resolve it once here.
@@ -221,6 +222,17 @@ export async function addStudentAction(data: {
         programSlug: prog.slug,
       }));
     }
+    after(() =>
+      captureContact(svc, {
+        email: data.email,
+        role: "learner",
+        firstName: data.first_name,
+        lastName: data.last_name,
+        programId,
+        studentId: authUser.user.id,
+        source: { type: "admin_add", table: "students", ref: authUser.user.id },
+      }),
+    );
   }
 
   return {
