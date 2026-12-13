@@ -4,7 +4,6 @@
 // a Payload adapter, see docs/slack/setup.md) add an entry here; nothing else
 // in the transport or confirm flow changes.
 
-import { revalidatePath } from "next/cache";
 import { postAnnouncement } from "@/lib/admin-core/announcements";
 import { addAllowedEmailsCore, readAllowlistMatches } from "@/lib/admin-core/allowlist";
 import {
@@ -18,7 +17,9 @@ import { saveTrackOverviewCore, StaleWriteError } from "@/lib/admin-core/track-o
 import { parseEmailList } from "@/app/dashboard/admin/allowlist/actions";
 import { assertLandingPageInActorProgram, assertTrackInActorProgram } from "@/app/dashboard/admin/actions-shared";
 import { truncate } from "@/lib/ta-changes";
-import { findCourse, findLandingPage, type WeekSummary } from "./resolve";
+import { hideCourseCore, showCourseCore } from "@/lib/admin-core/course-create";
+import { courseCreate, enrollment, eventCreate, eventStatus } from "./actions-manage";
+import { findCourse, findLandingPage, programLabelById, type WeekSummary } from "./resolve";
 import type { ActionDef, ActionKind, Svc } from "./types";
 
 const ANNOUNCEMENT_HOURS = 72; // the admin form's default
@@ -439,7 +440,8 @@ const courseVisibility: ActionDef = {
   capability: "manage_students",
   async prepare(actor, intent) {
     if (!intent.course) return { ok: false, ask: "Which course?" };
-    if (intent.value !== "hide" && intent.value !== "show") return { ok: false, ask: "Should I hide it or show it?" };
+    const word = { hide: "hide", unpublish: "hide", show: "show", publish: "show" }[intent.value ?? ""];
+    if (!word) return { ok: false, ask: "Should I publish it (show it) or unpublish it (hide it)?" };
     const course = await findCourse(actor.svc, intent.course);
     if (!course.ok) return course;
     const c = course.value;
@@ -449,17 +451,19 @@ const courseVisibility: ActionDef = {
       return { ok: false, ask: "You don't have access to that course." };
     }
     const hidden = await isHidden(actor.svc, c.programSlug, c.trackSlug);
-    if (hidden === (intent.value === "hide")) return { ok: false, ask: `${c.name} is already ${hidden ? "hidden" : "visible"}. Nothing to change.` };
+    if (hidden === (word === "hide")) return { ok: false, ask: `${c.name} is already ${hidden ? "hidden" : "visible"}. Nothing to change.` };
     return {
       ok: true,
       proposal: {
         kind: "course_visibility",
         target: { programId: c.programId, programSlug: c.programSlug, trackSlug: c.trackSlug, courseName: c.name },
-        proposed: { value: intent.value },
+        proposed: { value: word },
         before: hidden,
-        title: c.name,
+        title: `${c.name} (${await programLabelById(actor.svc, c.programId)})`,
         rows: [{ label: "Visibility", current: hidden ? "Hidden" : "Visible", next: hidden ? "Visible" : "Hidden" }],
-        note: "Reversible. Nothing is deleted.",
+        note: hidden
+          ? "Publishes the course: it returns to the admin home and the catalog for everyone with access. It does not publish the landing page or send any email."
+          : "Unpublishes the course: it disappears from the admin home and the catalog. Enrolled learners keep their data. Reversible, nothing is deleted. No email is sent.",
       },
     };
   },
@@ -468,14 +472,8 @@ const courseVisibility: ActionDef = {
   describeValue: (cur) => `the course is now ${cur ? "hidden" : "visible"}`,
   async execute(actor, t, p) {
     const hide = p.value === "hide";
-    const q = actor.svc.from("hidden_courses");
-    const { error } = hide
-      ? await q.upsert({ program_slug: t.programSlug, track_slug: t.trackSlug, hidden_at: new Date().toISOString(), hidden_by: actor.userId }, { onConflict: "program_slug,track_slug" })
-      : await q.delete().eq("program_slug", t.programSlug as string).eq("track_slug", t.trackSlug as string);
-    if (error) return { ok: false, error: hide ? "Failed to hide the course." : "Failed to show the course.", notWritten: true };
-    revalidatePath("/dashboard", "page");
-    revalidatePath("/dashboard/admin", "page");
-    revalidatePath(`/dashboard/track/${t.trackSlug}`, "page");
+    const res = hide ? await hideCourseCore(actor, t.programSlug as string, t.trackSlug as string) : await showCourseCore(actor, t.trackSlug as string);
+    if (!res.success) return { ok: false, error: hide ? "Failed to hide the course." : "Failed to show the course.", notWritten: true };
     return { ok: true, summary: `${t.courseName} is now ${hide ? "hidden" : "visible"}.`, programId: t.programId as string, before: !hide, after: hide, rowCount: 1 };
   },
 };
@@ -579,4 +577,8 @@ export const ACTIONS: Record<ActionKind, ActionDef> = {
   cloud_task: cloudTask,
   course_field: courseField,
   course_visibility: courseVisibility,
+  course_create: courseCreate,
+  event_create: eventCreate,
+  event_status: eventStatus,
+  enrollment,
 };

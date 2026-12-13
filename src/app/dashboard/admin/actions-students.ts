@@ -1,5 +1,6 @@
 "use server";
 
+import { setStudentCohortCore } from "@/lib/admin-core/enrollment";
 import { after } from "next/server";
 
 import { revalidatePath } from "next/cache";
@@ -96,6 +97,8 @@ export async function updateStudentAction(
       throw new Error("You don't have permission to assign that role.");
     }
   }
+
+  if (field === "cohort_id") return setStudentCohortCore(actor, studentId, value);
 
   const { error } = await svc
     .from("students")
