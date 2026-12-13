@@ -14,6 +14,7 @@ import { determineRole, isMasterEmail, isPrivilegedEmail, isStaffEmail, staffHom
 import { brandForHeaders, crossBrandOrigin } from "@/lib/programs/brand";
 import { resolveIsStaff } from "@/lib/auth/staff";
 import { enqueueContactSync } from "@/lib/contact-sync";
+import { captureContact } from "@/lib/contacts";
 import { sendStaffAccountNotification } from "@/lib/email";
 import { logActivityEvent } from "@/lib/analytics/log-event";
 
@@ -482,6 +483,16 @@ export async function GET(request: Request) {
         // this stage; sendWelcomeEmail re-syncs it once onboarding captures it.
         if (!existing) {
           after(() => enqueueContactSync({ email, programSlug: effectiveSlug }));
+          after(() =>
+            captureContact(admin, {
+              email,
+              role: "learner",
+              programSlug: effectiveSlug,
+              programId: effectiveProgramRow?.id ?? programId,
+              studentId: user.id,
+              source: { type: "signup", table: "students", ref: user.id },
+            }),
+          );
         }
 
         const cookieOpts = { path: "/", httpOnly: false, sameSite: "lax" as const };

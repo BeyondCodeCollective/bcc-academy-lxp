@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { captureContact } from "@/lib/contacts";
 import { rateLimit } from "@/lib/rate-limit";
 import { sendEventRegistrationEmail, sendEventWaitlistEmail } from "@/lib/email";
 import { linkEventHistory } from "@/lib/events-bridge";
@@ -139,6 +140,17 @@ export async function quickRegisterForEvent(input: {
     }
     waitlisted = outcome === "waitlisted";
     tickets = rows as { first_name: string; last_name: string; ticket_code: string; cancel_token: string }[];
+    after(() =>
+      captureContact(svc, {
+        email,
+        role: "registrant",
+        programId: event.program_id,
+        firstName,
+        lastName,
+        studentId: studentId ?? null,
+        source: { type: "event_registration", table: "event_registrations", ref: reg.id },
+      }),
+    );
     after(() => linkEventHistory(reg.id).catch((e) => console.error("[quickRegister] link pass failed:", e)));
   }
 

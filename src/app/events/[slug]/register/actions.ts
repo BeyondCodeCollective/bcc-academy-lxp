@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
+import { captureContact } from "@/lib/contacts";
 import { rateLimit } from "@/lib/rate-limit";
 import { sendEventRegistrationEmail, sendEventWaitlistEmail } from "@/lib/email";
 import { linkEventHistory } from "@/lib/events-bridge";
@@ -139,6 +140,20 @@ export async function registerForEvent(input: {
     return { ok: false, error: open <= 0 ? "This event is full." : `Only ${open} spot${open === 1 ? "" : "s"} left.` };
   }
   const waitlisted = outcome === "waitlisted";
+  // The contact is the parent or guardian who registered, never the attendees.
+  after(() =>
+    captureContact(svc, {
+      email: parent.email,
+      role: "registrant",
+      programId: event.program_id,
+      firstName: parent.firstName,
+      lastName: parent.lastName,
+      phone: parent.phone || null,
+      cityState: parent.cityState || null,
+      zip: parent.zip || null,
+      source: { type: "event_registration", table: "event_registrations", ref: reg.id },
+    }),
+  );
   const saved = rows as { first_name: string; last_name: string; ticket_code: string; cancel_token: string }[];
 
   const proto = hdrs.get("x-forwarded-proto") ?? "https";
