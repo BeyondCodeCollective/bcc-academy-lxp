@@ -8,6 +8,7 @@ import { getProgramWithOverrides } from "@/lib/programs/server";
 import { sendEventConfirmationEmail } from "@/lib/email";
 import { AGE_RANGES, AGE_ANSWER_KEY } from "@/lib/age-ranges";
 import { getLinkOrigin } from "@/lib/link-origin";
+import { publicActionLimit } from "@/lib/rate-limit-action";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** A repeat submit re-sends the confirmation at most this often. */
@@ -43,6 +44,8 @@ export async function enrollInCourse(input: {
   /** Ignored. Still accepted so cached clients that send it keep working. */
   origin?: string;
 }): Promise<EnrollActionResult> {
+  const limited = await publicActionLimit({ scope: "bcc-enroll", max: 10, windowMs: 10 * 60_000 });
+  if (limited) return { ok: false, error: limited };
   const email = (input.email ?? "").trim().toLowerCase();
   // The form now collects first and last separately. A cached page that still
   // posts one `name` keeps working — split it the way this action always did.

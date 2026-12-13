@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { readCourseRollup, readProgramRollup, readOverviewRollup, rollupOrLive } from "./rollup-read";
+import { readCourseRollup, readProgramRollup, readOverviewRollup, readCourseListStats, rollupOrLive } from "./rollup-read";
 
 function fake(rows: Record<string, unknown>[] | null, error: unknown = null) {
   const calls: [string, string][] = [];
@@ -75,5 +75,27 @@ describe("rollup-read", () => {
       courses: [{ slug: "a", enrolled: 2 }, { slug: "b", enrolled: 1 }],
     });
     expect(eqs).toContainEqual(["snapshot_date", "2026-12-06"]);
+  });
+});
+
+describe("readCourseListStats", () => {
+  function listClient(rows: Record<string, unknown>[]) {
+    const q: Record<string, unknown> = {};
+    q.in = () => q;
+    q.eq = () => q;
+    q.order = () => q;
+    q.limit = () => Promise.resolve({ data: rows, error: null });
+    return { from: () => ({ select: () => q }) } as never;
+  }
+  it("maps rows and keeps a null full attendance", async () => {
+    const r = await readCourseListStats(
+      listClient([{ snapshot_date: "2026-12-06", track_slug: "a", enrolled: 4, active_7d_signals: 2, full_attendance: null, sessions_held: 0, completions_total: 1 }]),
+      ["a"],
+    );
+    expect(r?.stats.a).toEqual({ total: 4, active: 2, fullAttendance: null, certificates: 1, sessionsHeld: 0 });
+  });
+  it("is null before the columns exist, or when a requested course has no row", async () => {
+    expect(await readCourseListStats(listClient([{ snapshot_date: "d", track_slug: "a", enrolled: 1 }]), ["a"])).toBeNull();
+    expect(await readCourseListStats(listClient([{ snapshot_date: "d", track_slug: "a", active_7d_signals: 0, sessions_held: 0 }]), ["a", "b"])).toBeNull();
   });
 });

@@ -62,6 +62,13 @@ describe("windowFor", () => {
     expect(windowFor("next7", NOW).to).toBe("2027-01-17T12:00:00.000Z");
     expect(windowFor("next30", NOW).to).toBe("2027-02-09T12:00:00.000Z");
   });
+  it("all spans upcoming and past, newest first", () => {
+    const w = windowFor("all", NOW);
+    expect(w.from).toBeUndefined();
+    expect(w.to).toBeUndefined();
+    expect(w.ascending).toBe(false);
+    expect(w.statuses).toEqual(["open", "closed"]);
+  });
   it("past is newest first and includes closed imports", () => {
     const w = windowFor("past", NOW);
     expect(w.from).toBeUndefined();

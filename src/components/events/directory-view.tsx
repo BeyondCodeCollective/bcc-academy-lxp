@@ -13,7 +13,7 @@ import type { EventCardData } from "./types";
 // search terms, and need no JavaScript.
 
 export type DirectoryFilters = {
-  when: "upcoming" | "next7" | "next30" | "past";
+  when: "upcoming" | "next7" | "next30" | "past" | "all";
   q: string;
   category: string;
   format: string;

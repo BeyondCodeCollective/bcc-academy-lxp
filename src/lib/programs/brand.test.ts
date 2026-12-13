@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { surveySiteName, filterRowsToBrand, BRAND_ORIGINS, brandForHeaders, crossBrandOrigin, brandForHost, brandFromParam, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, slugVisibleInBrand } from "./brand";
+import { surveySiteName, filterRowsToBrand, BRAND_ORIGINS, brandForHeaders, crossBrandOrigin, brandForHost, brandFromParam, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, registerBaseForBrand, slugVisibleInBrand } from "./brand";
 import { groupProgramsByOrg } from "./org";
 import { inScope } from "@/lib/events-server";
 import { scopeToPrograms } from "@/lib/events-directory";
@@ -84,7 +84,13 @@ describe("feed brand helpers", () => {
   });
   it("registerUrlForBrand is absolute on the brand's learn host", () => {
     expect(registerUrlForBrand("bcc", "code-night")).toBe("https://learn.wearebcc.org/events/code-night/register");
-    expect(registerUrlForBrand("bgc", "x")).toBe("https://learn.wearebgc.org/events/x/register");
+    expect(registerUrlForBrand("bgc", "x")).toBe("https://bccacademy.io/events/x/register");
+  });
+
+  it("registerBaseForBrand honors the env override and ignores junk", () => {
+    expect(registerBaseForBrand("bgc", { BGC_LEARN_BASE: "https://learn.wearebgc.org/" })).toBe("https://learn.wearebgc.org");
+    expect(registerBaseForBrand("bgc", { BGC_LEARN_BASE: "javascript:x" })).toBe("https://bccacademy.io");
+    expect(registerBaseForBrand("bcc", {})).toBe("https://learn.wearebcc.org");
   });
 });
 

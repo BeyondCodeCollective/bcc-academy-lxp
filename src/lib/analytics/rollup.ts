@@ -32,6 +32,22 @@ export type RollupInput = {
   phasesByProgram?: Map<string, Map<string, string>>;
   /** program_id -> alumni emails (alumni_enrollments); counted unique, case-insensitive */
   alumniByProgram?: Map<string, string[]>;
+  /**
+   * 7-day activity and attendance history for the admin course list. Optional so
+   * callers that do not need it (and older tests) can omit it.
+   */
+  courseList?: {
+    /** week_progress rows with video_watched_at in the last 7 days */
+    watched7d: { user_id: string; track_slug: string }[];
+    /** distinct users with a tutor message in the last 7 days */
+    tutorUsers7d: string[];
+    /** distinct users with any activity_events row in the last 7 days */
+    eventUsers7d: string[];
+    /** every checked-in attendance row, all time (held sessions need history) */
+    attendanceAll: { student_id: string; track: string; week_number: number | null; session_number: number | null; checked_in_at: string }[];
+    /** submissions in the last 7 days (the flow-day slice is cut from these) */
+    submissions7d: { student_id: string; track_slug: string; submitted_at: string }[];
+  };
   now: number;
   /** The UTC calendar day flows are counted for: [start, end) as ISO strings. */
   flowDay: { start: string; end: string };
@@ -53,6 +69,12 @@ export type CourseRollup = {
   checkins_prev_day: number;
   submissions_prev_day: number;
   completions_total: number;
+  /** learners active on the course in the last 7 days by any signal (watched, submitted, attended, tutor, browsing) */
+  active_7d_signals: number;
+  /** learners who attended every held session; null when no session has any check-in */
+  full_attendance: number | null;
+  /** distinct sessions somebody checked into */
+  sessions_held: number;
 };
 
 export type ProgramRollup = {
@@ -93,6 +115,12 @@ export function buildRollups(i: RollupInput): { courses: CourseRollup[]; program
     }
   }
 
+  // A learner on any course (the list's attendance reads exactly these people),
+  // and anyone with a non-course-scoped signal (tutor chat, browsing).
+  const learnerIds = new Set<string>();
+  for (const set of membersByCourse.values()) for (const id of set) learnerIds.add(id);
+  const anywhere = new Set<string>([...(i.courseList?.tutorUsers7d ?? []), ...(i.courseList?.eventUsers7d ?? [])]);
+
   const courses: CourseRollup[] = [];
   const programs: ProgramRollup[] = [];
   for (const [programId, slugs] of i.slugsByProgram) {
@@ -107,6 +135,34 @@ export function buildRollups(i: RollupInput): { courses: CourseRollup[]; program
         const act = personById.get(id)?.last_activity_at;
         if (act) { if (act >= oneDayAgo) active1d++; if (act >= sevenDaysAgo) active7d++; }
       }
+      // Course list stats (same rules as getCourseRosterStats): active by any
+      // 7-day signal, and full attendance against sessions somebody checked into.
+      let active7dSignals = 0;
+      let fullAttendance: number | null = null;
+      let sessionsHeld = 0;
+      const cl = i.courseList;
+      if (cl) {
+        const inTrack = new Set<string>();
+        for (const w of cl.watched7d) if (w.track_slug === slug) inTrack.add(w.user_id);
+        for (const r of cl.submissions7d) if (r.track_slug === slug && r.submitted_at >= sevenDaysAgo) inTrack.add(r.student_id);
+        const held = new Set<string>();
+        const attendedBy = new Map<string, Set<string>>();
+        for (const r of cl.attendanceAll) {
+          if (r.track !== slug || !learnerIds.has(r.student_id)) continue;
+          if (r.checked_in_at >= sevenDaysAgo) inTrack.add(r.student_id);
+          const k = `${r.week_number}-${r.session_number}`;
+          held.add(k);
+          let set = attendedBy.get(r.student_id);
+          if (!set) { set = new Set(); attendedBy.set(r.student_id, set); }
+          set.add(k);
+        }
+        for (const id of members) if (inTrack.has(id) || anywhere.has(id)) active7dSignals++;
+        sessionsHeld = held.size;
+        if (held.size > 0 && attendedBy.size > 0) {
+          fullAttendance = 0;
+          for (const id of members) if (attendedBy.get(id)?.size === held.size) fullAttendance++;
+        }
+      }
       programCourses.push({
         program_id: programId,
         track_slug: slug,
@@ -116,6 +172,9 @@ export function buildRollups(i: RollupInput): { courses: CourseRollup[]; program
         checkins_prev_day: checkins.filter((r) => r.program_id === programId && r.track === slug && inCourse(r.student_id)).length,
         submissions_prev_day: submissions.filter((r) => r.program_id === programId && r.track_slug === slug && inCourse(r.student_id)).length,
         completions_total: i.completions.filter((r) => r.program_id === programId && r.track_slug === slug && inCourse(r.student_id)).length,
+        active_7d_signals: active7dSignals,
+        full_attendance: fullAttendance,
+        sessions_held: sessionsHeld,
       });
     }
     courses.push(...programCourses);

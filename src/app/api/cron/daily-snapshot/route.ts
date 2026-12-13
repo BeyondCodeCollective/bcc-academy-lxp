@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getEveryProgramConfig } from "@/lib/programs";
 import { getProgramWithOverrides } from "@/lib/programs/server";
+import { buildLocationRollup } from "@/lib/analytics/locations-rollup";
 import { buildRollups, previousUtcDay, type RollupInput } from "@/lib/analytics/rollup";
 
 // Daily cron (Vercel) that records one learner snapshot per program into
@@ -19,10 +20,32 @@ import { buildRollups, previousUtcDay, type RollupInput } from "@/lib/analytics/
 export const dynamic = "force-dynamic";
 export const preferredRegion = ["iad1"];
 
+// PostgREST returns at most 1000 rows a request; page so a long history is not
+// silently cut. Same shape as a single query result so the error check is shared.
+async function fetchAllRows<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+): Promise<{ data: T[]; error: { message: string } | null }> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await page(from, from + 999);
+    if (error) return { data: out, error };
+    out.push(...(data ?? []));
+    if ((data ?? []).length < 1000) return { data: out, error: null };
+  }
+}
+
 function withoutOverviewColumns<T extends { alumni_total?: number; enrolled_by_phase?: unknown }>(row: T) {
   const rest = { ...row };
   delete rest.alumni_total;
   delete rest.enrolled_by_phase;
+  return rest;
+}
+
+function withoutCourseListColumns<T extends { active_7d_signals?: number; full_attendance?: number | null; sessions_held?: number }>(row: T) {
+  const rest = { ...row };
+  delete rest.active_7d_signals;
+  delete rest.full_attendance;
+  delete rest.sessions_held;
   return rest;
 }
 
@@ -36,12 +59,30 @@ function alumniByProgram(rows: { program_id: string; email: string | null }[]): 
   return out;
 }
 
+// PostgREST caps a response at 1000 rows, so page through every student.
+async function pageStudentZips(svc: ReturnType<typeof createServiceClient>) {
+  const PAGE = 1000;
+  const out: Parameters<typeof buildLocationRollup>[0] = [];
+  for (let from = 0; from < 250_000; from += PAGE) {
+    const { data } = await svc
+      .from("students")
+      .select("zip, program_id, is_test, is_staff")
+      .order("id")
+      .range(from, from + PAGE - 1);
+    const page = (data ?? []) as typeof out;
+    out.push(...page);
+    if (page.length < PAGE) break;
+  }
+  return out;
+}
+
 export const GET = cronRoute("daily-snapshot", async () => {
 
   const svc = createServiceClient();
   const now = Date.now();
   const snapshotDate = new Date(now).toISOString().slice(0, 10); // UTC YYYY-MM-DD
   const flowDay = previousUtcDay(now); // flows = the full UTC day before this run
+  const since7d = new Date(now - 7 * 86_400_000).toISOString();
 
   // Canonical numbers, or the history is worthless. Before: total_accounts
   // counted admins/staff/tests, active_* was login recency, video_views_total
@@ -88,16 +129,22 @@ export const GET = cronRoute("daily-snapshot", async () => {
     }),
   );
 
-  const [enrollR, studentsR, progressR, checkinsR, subsR, compR, alumniR] = await Promise.all([
+  const [enrollR, studentsR, progressR, checkinsR, subsR, compR, alumniR, watchedR, tutorR, eventR] = await Promise.all([
     svc.from("student_tracks").select("student_id, track_slug"),
     svc.from("students").select("id, role, is_test, is_staff, last_activity_at"),
     svc.from("week_progress").select("user_id, track_slug").not("video_watched_at", "is", null),
-    svc.from("attendance").select("student_id, track, program_id, checked_in_at").gte("checked_in_at", flowDay.start).lt("checked_in_at", flowDay.end),
-    svc.from("submissions").select("student_id, track_slug, program_id, submitted_at").gte("submitted_at", flowDay.start).lt("submitted_at", flowDay.end),
+    // All-time check-ins: the flow day is cut in buildRollups, and the course
+    // list needs the full history to know which sessions were held.
+    fetchAllRows((f, t) => svc.from("attendance").select("student_id, track, program_id, week_number, session_number, checked_in_at").not("checked_in_at", "is", null).order("id").range(f, t)),
+    // 7 days covers both the flow day and the course list's activity window.
+    fetchAllRows((f, t) => svc.from("submissions").select("student_id, track_slug, program_id, submitted_at").gte("submitted_at", since7d).order("id").range(f, t)),
     svc.from("track_completions").select("student_id, track_slug, program_id"),
     svc.from("alumni_enrollments").select("program_id, email"),
+    fetchAllRows((f, t) => svc.from("week_progress").select("user_id, track_slug").gte("video_watched_at", since7d).order("id").range(f, t)),
+    fetchAllRows((f, t) => svc.from("tutor_messages").select("student_id").gte("created_at", since7d).order("id").range(f, t)),
+    fetchAllRows((f, t) => svc.from("activity_events").select("user_id").gte("created_at", since7d).order("id").range(f, t)),
   ]);
-  const fetchErr = [enrollR, studentsR, progressR, checkinsR, subsR, compR, alumniR].find((r) => r.error)?.error;
+  const fetchErr = [enrollR, studentsR, progressR, checkinsR, subsR, compR, alumniR, watchedR, tutorR, eventR].find((r) => r.error)?.error;
   if (fetchErr) {
     console.error("[cron/daily-snapshot] fetch failed", fetchErr);
     return NextResponse.json({ ok: false, error: fetchErr.message }, { status: 500 });
@@ -113,6 +160,13 @@ export const GET = cronRoute("daily-snapshot", async () => {
     checkins: (checkinsR.data ?? []) as RollupInput["checkins"],
     submissions: (subsR.data ?? []) as RollupInput["submissions"],
     completions: (compR.data ?? []) as RollupInput["completions"],
+    courseList: {
+      watched7d: (watchedR.data ?? []) as { user_id: string; track_slug: string }[],
+      tutorUsers7d: (tutorR.data ?? []).map((r: { student_id: string }) => r.student_id),
+      eventUsers7d: (eventR.data ?? []).map((r: { user_id: string }) => r.user_id),
+      attendanceAll: (checkinsR.data ?? []) as NonNullable<RollupInput["courseList"]>["attendanceAll"],
+      submissions7d: (subsR.data ?? []) as NonNullable<RollupInput["courseList"]>["submissions7d"],
+    },
     phasesByProgram,
     alumniByProgram: alumniByProgram(alumniR.data ?? []),
     now,
@@ -141,13 +195,40 @@ export const GET = cronRoute("daily-snapshot", async () => {
   }
 
   if (courseRows.length > 0) {
-    const { error: cErr } = await svc
+    let { error: cErr } = await svc
       .from("analytics_course_daily")
       .upsert(courseRows, { onConflict: "snapshot_date,program_id,track_slug" });
+    // Same guard as the program rows: keep writing history before the
+    // course-list columns migration is applied.
+    if (cErr && /active_7d_signals|full_attendance|sessions_held/.test(cErr.message)) {
+      console.warn("[cron/daily-snapshot] course-list columns missing, writing without them");
+      ({ error: cErr } = await svc
+        .from("analytics_course_daily")
+        .upsert(courseRows.map((r) => withoutCourseListColumns(r)), { onConflict: "snapshot_date,program_id,track_slug" }));
+    }
     if (cErr) {
       console.error("[cron/daily-snapshot] course upsert failed", cErr);
       return NextResponse.json({ ok: false, error: cErr.message }, { status: 500 });
     }
+  }
+
+  // Participant locations (admin Locations map). New table: if its migration is
+  // not applied yet, log and carry on; nothing else depends on it.
+  const locationRows = buildLocationRollup(
+    await pageStudentZips(svc),
+  ).map((r) => ({ snapshot_date: snapshotDate, ...r }));
+  if (locationRows.length > 0) {
+    const programIds = Array.from(new Set(locationRows.map((r) => r.program_id)));
+    // Replace today's rows so a rerun cannot leave a stale state behind.
+    const { error: dErr } = await svc
+      .from("analytics_location_daily")
+      .delete()
+      .eq("snapshot_date", snapshotDate)
+      .in("program_id", programIds);
+    const { error: lErr } = dErr
+      ? { error: dErr }
+      : await svc.from("analytics_location_daily").insert(locationRows);
+    if (lErr) console.warn("[cron/daily-snapshot] location rollup skipped", lErr.message);
   }
 
   return NextResponse.json({ ok: true, snapshotDate, programs: rows.length, courses: courseRows.length });

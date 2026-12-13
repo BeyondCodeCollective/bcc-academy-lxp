@@ -5,6 +5,7 @@
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { LEARNER_FIELDS } from "@/lib/analytics/engagement";
+import { readCourseListStats } from "@/lib/analytics/rollup-read";
 import { getStaffCohortSlugs, isLearnerOnCourse } from "@/lib/programs/staff-cohort";
 import type { ProgressDay, HeatLevel } from "@/components/stats/streak-heatmap";
 import type { CourseEngagementProps } from "@/components/stats/course-engagement";
@@ -53,6 +54,24 @@ export type RosterSeed = {
 };
 
 export async function getCourseRosterStats(
+  trackSlugs: string[],
+  now: Date = new Date(),
+  seed?: RosterSeed,
+): Promise<Record<string, CourseRosterStat>> {
+  if (trackSlugs.length === 0) return {};
+  // Reports read the nightly rollup (docs/analytics-lane-audit.md); live is the
+  // fallback until the first snapshot with the course-list columns exists.
+  try {
+    const rolled = await readCourseListStats(createServiceClient() as never, trackSlugs);
+    if (rolled) return rolled.stats;
+  } catch {
+    // fall through to the live query
+  }
+  return getCourseRosterStatsLive(trackSlugs, now, seed);
+}
+
+/** The live computation. Kept as the fallback and as the parity reference. */
+export async function getCourseRosterStatsLive(
   trackSlugs: string[],
   now: Date = new Date(),
   seed?: RosterSeed,
