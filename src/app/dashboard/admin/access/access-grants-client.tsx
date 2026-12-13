@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { groupProgramsByOrg, type Org } from "@/lib/programs/org";
 import {
   grantProgramAccess,
   revokeProgramAccess,
@@ -12,7 +13,7 @@ export function AccessGrantsClient({
   programs,
 }: {
   initial: AccessGrantRow[];
-  programs: { slug: string; name: string }[];
+  programs: { slug: string; name: string; org: Org }[];
 }) {
   const [rows, setRows] = useState(initial);
   const [email, setEmail] = useState("");
@@ -72,10 +73,14 @@ export function AccessGrantsClient({
             onChange={(e) => setProgramSlug(e.target.value)}
             className="border border-rule bg-white px-3 py-1.5 text-sm text-ink focus:border-ink-faint"
           >
-            {programs.map((p) => (
-              <option key={p.slug} value={p.slug}>
-                {p.name}
-              </option>
+            {groupProgramsByOrg(programs).map((g) => (
+              <optgroup key={g.org} label={g.label}>
+                {g.items.map((p) => (
+                  <option key={p.slug} value={p.slug}>
+                    {p.name}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>

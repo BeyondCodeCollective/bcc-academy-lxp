@@ -5,6 +5,8 @@ import { getSessionContext } from "@/lib/auth/session";
 import { canManageStudents } from "@/lib/roles";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireManager, allowedProgramIdsForActor } from "@/app/dashboard/admin/actions-shared";
+import { filterRowsToBrand } from "@/lib/programs/brand";
+import { getViewerBrand, getViewerBrandSlugs } from "@/lib/programs/brand-server";
 import { formatEventWhen, type EventRow } from "@/lib/events";
 import { PageHeader } from "@/components/page-header";
 import { DataTable, buttonClass } from "@/components/ui";
@@ -31,7 +33,7 @@ export default async function AdminEventsPage({
   const svc = createServiceClient();
   let eventsQ = svc
     .from("events")
-    .select("id, slug, title, starts_at, ends_at, timezone, location, capacity, status, archived_at")
+    .select("id, slug, title, starts_at, ends_at, timezone, location, capacity, status, archived_at, programs(slug)")
     .order("starts_at", { ascending: false })
     .limit(200);
   if (!showArchived) eventsQ = eventsQ.is("archived_at", null);
@@ -49,10 +51,17 @@ export default async function AdminEventsPage({
     else if (a.status === "waitlisted") c.waiting += 1;
     counts.set(a.event_id, c);
   }
-  const rows = (events ?? []) as (Pick<
-    EventRow,
-    "id" | "slug" | "title" | "starts_at" | "ends_at" | "timezone" | "location" | "capacity" | "status"
-  > & { archived_at: string | null })[];
+  // A super-admin has no program scope, so confine them to the brand of the host
+  // they are on (master crosses brands).
+  const rows = filterRowsToBrand(
+    (events ?? []) as unknown as (Pick<
+      EventRow,
+      "id" | "slug" | "title" | "starts_at" | "ends_at" | "timezone" | "location" | "capacity" | "status"
+    > & { archived_at: string | null; programs: { slug: string } | { slug: string }[] | null })[],
+    (e) => (Array.isArray(e.programs) ? e.programs[0] : e.programs)?.slug,
+    await getViewerBrandSlugs(),
+    await getViewerBrand(),
+  );
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 sm:px-5 py-8 space-y-6">
