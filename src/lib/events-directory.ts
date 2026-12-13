@@ -4,6 +4,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { EVENT_COLUMNS, EVENT_FORMATS, type EventFormat, type EventRow } from "@/lib/events";
+import { descriptionToText } from "@/lib/rich-description";
 
 export const EVENT_WHEN = ["upcoming", "next7", "next30", "past"] as const;
 export type EventWhen = (typeof EVENT_WHEN)[number];
@@ -75,12 +76,7 @@ export function safeSearchTerm(q: string): string {
 /** Plain text, whitespace collapsed, cut at a word boundary. */
 export function plainText(input: string | null, max = DESCRIPTION_MAX): string {
   if (!input) return "";
-  const text = input
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ")
-    .trim();
+  const text = descriptionToText(input).replace(/\s+/g, " ").trim();
   if (text.length <= max) return text;
   const cut = text.slice(0, max);
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 40)).trimEnd()}...`;
