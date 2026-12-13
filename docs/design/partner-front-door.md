@@ -89,9 +89,9 @@ Events feed: `GET /api/public/events` already accepts `brand=` and returns event
 
 ## What a partner admin can and cannot do
 
-Can: manage programs, tracks, sessions and events inside their org; invite and allowlist people into those programs; read rosters, attendance, submissions and survey results for those programs; edit their org's logo, primary color and sender display name within the validated bounds; export their own data; use "preview as student" for their own programs.
+Can: edit content (tracks, sessions, events) inside programs their org already has, enroll people and run cohorts; invite and allowlist people into those programs; read rosters, attendance, submissions and survey results for those programs; edit their org's logo, primary color and sender display name within the validated bounds; export their own data; use "preview as student" for their own programs.
 
-Cannot: see or switch to any program outside their org; assign roles above admin or manage other people's credentials (master only, per `canManageRoles`); change the host, add domains, or change DNS or sender-domain settings (our team does these); edit theme beyond the allowed tokens or inject CSS or scripts; reach platform health, Sentinel or any master-only surface; create another org; run cross-org analytics; see staff or learners of other orgs in people search; delete anything that has data (hide only, as for courses today).
+Cannot: see or switch to any program outside their org; assign roles above admin or manage other people's credentials (master only, per `canManageRoles`); change the host, add domains, or change DNS or sender-domain settings (our team does these); edit theme beyond the allowed tokens or inject CSS or scripts; reach platform health, Sentinel or any master-only surface; create programs or tracks in v1 (see Decisions); create another org; run cross-org analytics; see staff or learners of other orgs in people search; delete anything that has data (hide only, as for courses today).
 
 Every new admin surface and action must be gated on `isPreviewingAsStudent` and on the org grant, following the existing rule that preview is a real restriction.
 
@@ -101,7 +101,7 @@ Every new admin surface and action must be gated on `isPreviewingAsStudent` and 
 2. Replace constants with lookups. `brandForHost`, `BRAND_ORIGINS`, `emailBrandFor`, `eventsSkinForBrand`, CORS and the `Org` type read the `orgs` cache. Edge Config holds hosts for the proxy. Parity tests assert BGC and BCC behave byte for byte as before.
 3. Org-scoped staff grants and RLS. Add the grant column, the SECURITY DEFINER helper and the policies above, plus the Sentinel invariant and the two-org leak tests.
 4. Admin: Organizations page (master only). Create an org, set theme, logo, sender name, feed origins, status. Contrast check on save. "Go live" writes the host to Edge Config.
-5. Pilot partner, end to end, staged. Create the org as `draft`, add the Vercel domain and the Supabase redirect URL, receive the partner's CNAME, flip to `live`, run the brand-split audit checklist against the new host (sign in, wrong-door bounce, events, emails, sitemap, OG), then invite their admin.
+5. First partner, end to end, staged (no partner is named yet, so these steps stay generic and start once one is). Create the org as `draft`, add the Vercel domain and the Supabase redirect URL, receive the partner's CNAME, flip to `live`, run the brand-split audit checklist against the new host (sign in, wrong-door bounce, events, emails, sitemap, OG), then invite their admin.
 6. Document the runbook in `docs/runbooks/partner-onboarding.md` and repeat per partner.
 
 Steps 1 and 2 are the only ones that touch code paths BGC and BCC depend on, so they go first and alone, each as its own PR with the parity tests. Steps 3 and 4 can run in parallel as two workers. Step 5 is mostly waiting on the partner's IT.
@@ -114,13 +114,21 @@ Engineering is the real cost: roughly two weeks of agent and review time for ste
 
 A missed brand guard on a new surface leaks one org's data to another. The mitigation is layered (app guards, RLS, Sentinel, tests), but the audit is the thing that has worked, so every launch reruns it. Edge Config drift from the `orgs` table would route a host wrongly; the admin action is the only writer and a Sentinel check compares the two. A partner on an odd DNS setup (apex domain, CNAME flattening limits) can delay launch; require a subdomain. Reusing the `students` single-row model means a person cannot be in two orgs cleanly until that is settled.
 
+## Decisions
+
+Decided by Fonz on 2026-12-13.
+
+Partner admins do not create programs in v1. They edit content, enroll people and run cohorts inside programs their org already has. New programs are created by master, who runs the AI generator on the partner's behalf, so the admin course builder's create and generate actions stay gated to master and no partner AI usage reaches our gateway bill. The `current_user_org_slugs()` policies and the admin gating above therefore only need to cover edit and enroll actions in v1.
+
+Later, self-serve program creation becomes a per-org opt-in flag on `orgs` (for example `self_serve_programs boolean`), with a monthly AI budget cap per org, billed to the partner. That needs usage metering per org on the AI gateway calls (`src/lib/course-import/generate.ts` and the tutor route) and a hard stop at the cap. It is out of scope for steps 1 to 5.
+
+The pilot partner is not known yet. Rollout starts once one is named; until then the rollout steps stay generic.
+
 ## Open questions for Fonz
 
 1. Is a person ever in two orgs at once (a BCC learner who is also a partner's learner)? Today the answer is no and they bounce to their own door. Allowing both needs enrollment to carry the org, not the student row.
 2. Can a partner see any BCC or BGC catalog content? My default is copy-only, no sharing. Shared read-only courses are possible but mean one edit shows up in several orgs.
 3. Who pays for and owns the partner's custom sender domain, if they want one? Default proposed: shared sender with their display name, custom domain only on request.
-4. Should partner admins be able to create their own programs and tracks, or only edit what we provision? I assumed they can create within their org, which means the admin course builder and AI generator are exposed to them, with their AI usage on our gateway bill.
-5. Do we want partner pages on a subdomain of ours (partner.bccacademy.io) as a fast path before their DNS is ready, or only their own domain? Using ours conflicts with the current rule that bccacademy.io subdomains redirect to the apex.
-6. Pricing: is a partner door priced under the existing per-cohort sheet or as a separate platform fee, given the database and support cost sits with us?
-7. First pilot partner: who is it, and is their IT likely to take weeks (the BGC DNS request is the reference point)?
-8. Data ownership and exit: if a partner leaves, do we export and delete their org's rows, and is that written into the agreement before the first door goes live?
+4. Do we want partner pages on a subdomain of ours (partner.bccacademy.io) as a fast path before their DNS is ready, or only their own domain? Using ours conflicts with the current rule that bccacademy.io subdomains redirect to the apex.
+5. Pricing: is a partner door priced under the existing per-cohort sheet or as a separate platform fee, given the database and support cost sits with us?
+6. Data ownership and exit: if a partner leaves, do we export and delete their org's rows, and is that written into the agreement before the first door goes live?
