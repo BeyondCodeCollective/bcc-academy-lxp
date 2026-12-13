@@ -6,6 +6,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
+import { captureContact } from "@/lib/contacts";
 import { assertStudentInActorProgram, resolveProgramForActor, type AdminActor } from "@/app/dashboard/admin/actions-shared";
 
 type Svc = ReturnType<typeof createServiceClient>;
@@ -24,6 +25,28 @@ export async function assignStudentTrackCore(actor: Actor, studentId: string, tr
   );
 
   if (error) throw new Error(error.message);
+
+  // Enrollment records the learner as a contact for this program's brand. It is
+  // not consent, and a failed capture never fails the enrollment.
+  const { data: student } = await svc
+    .from("students")
+    .select("email, first_name, last_name, date_of_birth, is_test")
+    .eq("id", studentId)
+    .maybeSingle<{ email: string | null; first_name: string | null; last_name: string | null; date_of_birth: string | null; is_test: boolean | null }>();
+  if (student?.email) {
+    await captureContact(svc, {
+      email: student.email,
+      role: "learner",
+      programId,
+      firstName: student.first_name,
+      lastName: student.last_name,
+      dateOfBirth: student.date_of_birth,
+      isTest: student.is_test === true,
+      studentId,
+      source: { type: "enrollment", table: "student_tracks", ref: `${studentId}:${trackSlug}` },
+    });
+  }
+
   revalidatePath("/dashboard", "page");
   return { success: true };
 }
