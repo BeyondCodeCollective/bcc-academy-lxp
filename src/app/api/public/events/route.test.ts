@@ -79,7 +79,7 @@ describe("GET /api/public/events", () => {
     const body = await res.json();
     expect(body.has_more).toBe(false);
     expect(body.events).toHaveLength(1);
-    expect(body.events[0]).toMatchObject({ slug: "code-night", seats_left: 3, program: "bgc", register_url: "https://learn.wearebgc.org/events/code-night/register" });
+    expect(body.events[0]).toMatchObject({ slug: "code-night", seats_left: 3, program: "bgc", register_url: "https://bccacademy.io/events/code-night/register" });
     const text = JSON.stringify(body);
     for (const banned of ["zoom", "join_url", "program_id", "email", "attendee", "registration", "phone", "first_name"]) {
       expect(text).not.toContain(banned);
@@ -105,7 +105,7 @@ describe("GET /api/public/events brand param", () => {
     const res = await get("?brand=bgc");
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.events[0]).toMatchObject({ program: "bgc", register_url: "https://learn.wearebgc.org/events/code-night/register" });
+    expect(body.events[0]).toMatchObject({ program: "bgc", register_url: "https://bccacademy.io/events/code-night/register" });
   });
   it("uses the bcc host for a bcc program", async () => {
     st.brandPrograms = [{ id: "p1", slug: "catalyst", org: "bcc" }];
