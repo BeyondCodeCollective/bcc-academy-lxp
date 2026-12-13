@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "bccacademy.io" }) }));
+vi.mock("@/lib/rate-limit-action", () => ({ publicActionLimit: async () => null }));
 vi.mock("@/lib/email", () => ({ sendEventConfirmationEmail: mocks.send }));
 vi.mock("@/lib/enroll", () => ({
   enrollEmailInTrack: async () => ({ inviteToken: "tok", programSlug: "catalyst", isNew: false }),
