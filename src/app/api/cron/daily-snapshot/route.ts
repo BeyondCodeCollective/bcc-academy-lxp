@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getEveryProgramConfig } from "@/lib/programs";
 import { getProgramWithOverrides } from "@/lib/programs/server";
+import { writePlatformRollup } from "@/lib/analytics/platform-rollup-write";
 import { buildLocationRollup } from "@/lib/analytics/locations-rollup";
 import { buildRollups, previousUtcDay, type RollupInput } from "@/lib/analytics/rollup";
 
@@ -229,6 +230,14 @@ export const GET = cronRoute("daily-snapshot", async () => {
       ? { error: dErr }
       : await svc.from("analytics_location_daily").insert(locationRows);
     if (lErr) console.warn("[cron/daily-snapshot] location rollup skipped", lErr.message);
+  }
+
+  // Platform Analytics totals (master page). New tables: if their migration is
+  // not applied yet, or a write fails, log and carry on; nothing else depends on it.
+  try {
+    await writePlatformRollup(svc, now, snapshotDate);
+  } catch (e) {
+    console.warn("[cron/daily-snapshot] platform rollup skipped", e instanceof Error ? e.message : e);
   }
 
   return NextResponse.json({ ok: true, snapshotDate, programs: rows.length, courses: courseRows.length });
