@@ -12,6 +12,14 @@ Message the bot in a DM, or @mention it in a channel, and describe one change. I
 | "Tell the Network+ course class starts at 7pm tonight" | Posts a course announcement. It also emails and pushes to enrolled learners who have not opted out, exactly as the admin form does. The card says so. | Admin, Announcements |
 | "Add a@x.org and b@x.org to the Security+ allowlist" | Adds the missing emails to the course allowlist. No invitation email is sent. | Admin, Allowlist |
 | "On the Home for the Summer page, change the subhead to ..." | One line of landing page copy (eyebrow, headline, subhead, button labels, footer, search title and description) | Admin, Landing pages |
+| "Create a course called Intro to AI in BCC Catalyst with Dr. Lee, sessions Jan 12, 19 and 26" | A new DRAFT course: created, then hidden so learners cannot see it, landing page unpublished, session topics "Session 1, 2, ...". It is never published from this step. No email. | Admin, Manage Courses, create course |
+| "Create an event Robotics Day in BGC on Mar 7 at 10am, virtual, 40 seats" | A new event. It is a draft unless you say "open now". No email. | Admin, Events, new event |
+| "Open the Robotics Day event" / "close registration" / "set it back to draft" | Event status. Opening lets families register; waitlist offers go out on the next hourly run, not instantly. No other email. | Admin, Events (status on the edit form) |
+| "Publish Intro to AI" / "unpublish Intro to AI" | Shows or hides the course in the admin home and catalog. Nothing is deleted. It does not publish the landing page. No email. | Admin, Manage Courses, hide and show |
+| "Change the Intro to AI description to ..." / "professor is now ..." / "session 2 topic is ..." | One course detail | Admin, Edit course |
+| "Enroll dana@example.org in Security+" / "unenroll ..." | Adds or removes the enrollment. Unenroll also removes the course allowlist entry (so a sign-in does not re-add them) and keeps progress and attendance. No email. | Admin, People |
+| "Move dana@example.org from Security+ to Network+" | Enrolls in the new course, then removes from the old. No email. | Admin, People |
+| "Put dana@example.org in the Spring cohort of Security+" | Cohort only. No email. | Admin, People, cohort |
 
 ## Read-only checks
 
@@ -46,6 +54,9 @@ Courses and pages are matched by name against the database. If a name matches no
 - On Confirm the bot re-reads the live value. If it changed since the card was shown (someone edited it in the admin, or you pressed Confirm twice), it refuses and shows the new state.
 - Every confirmed change is written to `admin_access_log` with `action = 'slack_change'`, the Slack user id, the email, and the before and after values in `metadata`.
 - Mentions in a channel get an ephemeral card that only the requester sees.
+- New courses are always created hidden. Courses and events are never deleted from Slack, and a course is never published unless you ask for exactly that.
+- Names that match more than one course, event, learner or cohort get a question back, never a guess. Learners are matched by email first.
+- Every card states which emails go out. Today that is none, except course announcements (see above).
 
 To let program admins use it later, set `ALLOW_NON_MASTER` to `true` in `src/lib/slack-agent/authz.ts`. Each action already declares the capability its admin screen needs, and the shared functions enforce the program boundary for non-master actors.
 

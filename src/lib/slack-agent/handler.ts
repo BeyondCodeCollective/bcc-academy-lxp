@@ -41,7 +41,7 @@ export const todayEastern = (now: number) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(now));
 
 const UNSUPPORTED =
-  "I'm GFX. I can answer questions about the board, open PRs, deploys and platform health, queue work on the board, and make confirmed edits (session dates, announcements, allowlists, landing copy).\nI can't run code or touch repos from here: say \"start work on ...\" and I'll queue it for the local coordinator.";
+  "I'm GFX. I can answer questions about the board, open PRs, deploys and platform health, queue work on the board, and make confirmed changes (session dates, announcements, allowlists, landing copy, new draft courses and events, publishing, enrollments).\nI can't run code or touch repos from here: say \"start work on ...\" and I'll queue it for the local coordinator.";
 const CANNOT_RUN =
   "I can't run code or touch repos from here. Say \"start work on ...\" and I'll queue it on the board for the local coordinator.";
 const MASTER_ONLY_CAPTURE = "Only the BCC Academy owners can queue work on the board. I can still answer questions about it.";

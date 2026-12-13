@@ -1,31 +1,22 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import {
   requireManager,
   resolveProgramForActor,
   assertTrackInActorProgram,
 } from "../actions-shared";
-import { getProgramBySlug, getHomeProgramForTrack } from "@/lib/programs";
-import { toSlug } from "@/lib/programs/slug";
+import { getHomeProgramForTrack } from "@/lib/programs";
 import { easternToUtc } from "@/lib/utils";
-import { ensureLandingForCourse } from "@/lib/landing-pages";
+import {
+  createCourseCore,
+  hideCourseCore,
+  showCourseCore,
+  revalidateCourseSurfaces,
+  type CreateCourseResult as CoreCreateCourseResult,
+} from "@/lib/admin-core/course-create";
 import { generateCoverGraphic } from "@/lib/course-import/hero";
 import type { CourseDraft } from "@/lib/course-import/parse";
-
-// Bust every cached surface that lists or renders course metadata so edits made
-// in Manage Courses (rename, hide/show, create) show up immediately. Without
-// this the admin home serves a stale render — the edit persists to the DB but
-// the cached page keeps the old name until the route cache expires.
-function revalidateCourseSurfaces(trackSlug?: string) {
-  revalidatePath("/dashboard", "page");
-  revalidatePath("/dashboard/admin", "page");
-  if (trackSlug) {
-    revalidatePath(`/dashboard/track/${trackSlug}`, "page");
-    revalidatePath(`/dashboard/track/${trackSlug}/[week]`, "page");
-  }
-}
 
 // Course management is a program-admin job, not a platform one. requireManager
 // proves the actor is admin+ somewhere; the boundary helpers bind each action
@@ -33,17 +24,7 @@ function revalidateCourseSurfaces(trackSlug?: string) {
 // super_admins and the master pass every boundary.
 const requireCourseManager = requireManager;
 
-export type CreateCourseResult =
-  | {
-      success: true;
-      slug: string;
-      joinUrl: string;
-      /** Landing page paired with the course; null only if creating it failed. */
-      landingSlug: string | null;
-      /** False when a page already existed at that slug or for that course. */
-      landingCreated: boolean;
-    }
-  | { success: false; error: string };
+export type CreateCourseResult = CoreCreateCourseResult;
 
 export async function createCourseAction(formData: {
   name: string;
@@ -54,90 +35,8 @@ export async function createCourseAction(formData: {
   /** Program the course is filed under. Defaults to Catalyst (the umbrella). */
   programSlug?: string;
 }): Promise<CreateCourseResult> {
-  const actor = await requireCourseManager();
-  const { svc } = actor;
-
-  const { name, instructor, totalWeeks, sessionsPerWeek, phase } = formData;
-  const programSlug = formData.programSlug ?? "catalyst";
-  // Binds the new course to a program the actor may act in (throws otherwise).
-  await resolveProgramForActor(actor, svc, programSlug);
-
-  if (!name.trim()) return { success: false, error: "Course name is required." };
-  if (!instructor.trim()) return { success: false, error: "Instructor name is required." };
-  if (!Number.isFinite(totalWeeks) || !Number.isInteger(totalWeeks) || totalWeeks < 1 || totalWeeks > 52) return { success: false, error: "Weeks must be between 1 and 52." };
-  if (!Number.isFinite(sessionsPerWeek) || !Number.isInteger(sessionsPerWeek) || sessionsPerWeek < 1 || sessionsPerWeek > 7) return { success: false, error: "Sessions per week must be between 1 and 7." };
-  const slug = toSlug(name);
-  if (!slug) return { success: false, error: "Could not derive a valid slug from the course name." };
-
-  const { data: programRow } = await svc
-    .from("programs")
-    .select("id, is_dynamic")
-    .eq("slug", programSlug)
-    .single<{ id: string; is_dynamic: boolean | null }>();
-  if (!programRow) {
-    return { success: false, error: `Could not find the ${programSlug} program. Please contact an engineer.` };
-  }
-
-  // Admin-created organizations (is_dynamic) have no TS config. The program
-  // row itself is the authorization (resolveProgramForActor scoped the actor).
-  const isDynamicOrg = programRow.is_dynamic === true;
-
-  // Uniqueness check: TS config tracks in the chosen program. Skipped for
-  // dynamic orgs — getProgramBySlug() falls back to Catalyst for any slug it
-  // doesn't know, so running this would compare against Catalyst's tracks and
-  // reject valid course names.
-  if (!isDynamicOrg) {
-    const programTracks = getProgramBySlug(programSlug).tracks;
-    if (programTracks.some((t) => t.slug === slug)) {
-      return { success: false, error: `A course with this name already exists (slug: ${slug}).` };
-    }
-  }
-
-  // Uniqueness check: existing track_overrides rows under the chosen program
-  const { data: existing } = await svc
-    .from("track_overrides")
-    .select("track_slug")
-    .eq("program_id", programRow.id)
-    .eq("track_slug", slug)
-    .maybeSingle();
-  if (existing) {
-    return { success: false, error: `A course with this name already exists (slug: ${slug}).` };
-  }
-
-  const { error: trackError } = await svc
-    .from("track_overrides")
-    .insert({
-      program_id: programRow.id,
-      track_slug: slug,
-      name: name.trim(),
-      instructor: instructor.trim(),
-      total_weeks: totalWeeks,
-      sessions_per_week: sessionsPerWeek,
-      // Not scheduled until an admin sets a schedule (Edit Course) — a
-      // creation-day default silently made every new course live immediately.
-      start_date: null,
-      phase: phase ?? "core",
-    });
-
-  if (trackError) {
-    console.error("[createCourseAction] track_overrides insert failed:", trackError);
-    return { success: false, error: "Failed to create course. Please try again." };
-  }
-
-  // The pair is the unit: a cohort with no landing page has no way for anyone
-  // to sign up for it, and saving a landing page has created its course since
-  // #1029. This closes the other direction so the two can't be made apart.
-  const landing = await ensureLandingForCourse(svc, slug, name.trim(), programSlug);
-
-  revalidateCourseSurfaces(slug);
-  if (landing.created) revalidatePath("/dashboard/admin/landing");
-  return {
-    success: true,
-    slug,
-    joinUrl: `https://bccacademy.io/join/${programSlug}?track=${slug}`,
-    landingSlug: landing.slug,
-    landingCreated: landing.created,
-  };
+  // The rules live in admin-core so the Slack agent runs the same code.
+  return createCourseCore(await requireCourseManager(), formData);
 }
 
 
@@ -148,52 +47,14 @@ export async function hideCourseAction(
   programSlug: string,
   trackSlug: string,
 ): Promise<{ success: boolean; error?: string }> {
-  const actor = await requireCourseManager();
-  const { svc } = actor;
-  await assertTrackInActorProgram(actor, svc, trackSlug);
-  const {
-    data: { user },
-  } = await (await createClient()).auth.getUser();
-
-  const { error } = await svc.from("hidden_courses").upsert(
-    {
-      program_slug: programSlug,
-      track_slug: trackSlug,
-      hidden_at: new Date().toISOString(),
-      hidden_by: user?.id ?? null,
-    },
-    { onConflict: "program_slug,track_slug" },
-  );
-
-  if (error) {
-    console.error("[hideCourseAction] failed:", error);
-    return { success: false, error: "Failed to hide course." };
-  }
-  revalidateCourseSurfaces(trackSlug);
-  return { success: true };
+  return hideCourseCore(await requireCourseManager(), programSlug, trackSlug);
 }
 
 export async function showCourseAction(
   _programSlug: string,
   trackSlug: string,
 ): Promise<{ success: boolean; error?: string }> {
-  const actor = await requireCourseManager();
-  const { svc } = actor;
-  await assertTrackInActorProgram(actor, svc, trackSlug);
-
-  // Un-hide everywhere — clear any hidden row for this course regardless of
-  // which program it was hidden under.
-  const { error } = await svc
-    .from("hidden_courses")
-    .delete()
-    .eq("track_slug", trackSlug);
-
-  if (error) {
-    console.error("[showCourseAction] failed:", error);
-    return { success: false, error: "Failed to show course." };
-  }
-  revalidateCourseSurfaces(trackSlug);
-  return { success: true };
+  return showCourseCore(await requireCourseManager(), trackSlug);
 }
 
 // Tables holding LEARNER history for a course. A course with any of these is

@@ -2,7 +2,19 @@
 // Deterministic on purpose: a model-guessed slug is a wrong-course write. Zero or
 // several matches comes back as a question for the person, never a pick.
 
+import { isOrg } from "@/lib/programs/org";
+import { EVENT_COLUMNS, type EventRow } from "@/lib/events";
+import { searchTokens } from "@/lib/people-search";
 import type { Svc } from "./types";
+
+/** ilike is a pattern match: escape %, _ and \\ so the text matches only itself (case-insensitively). */
+export const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
+
+/** "BCC · Catalyst": the brand tag plus the program, so a card always says which brand it touches. */
+export function brandLabel(p: { name: string; org: string | null } | null | undefined): string {
+  if (!p) return "no program";
+  return `${isOrg(p.org) ? p.org.toUpperCase() : "no brand"} · ${p.name}`;
+}
 
 export type CourseRef = {
   programId: string;
@@ -108,4 +120,90 @@ export async function findLandingPage(svc: Svc, query: string): Promise<Matched<
   const m = pickOne(query, items, "landing page");
   if (!m.ok) return m;
   return { ok: true, value: { slug: m.value.slug, headline: m.value.headline } };
+}
+
+export type ProgramRef = { id: string; slug: string; name: string; org: string | null; label: string };
+
+async function allPrograms(svc: Svc): Promise<ProgramRef[] | null> {
+  const { data, error } = await svc.from("programs").select("id, slug, name, org");
+  if (error) return null;
+  return ((data ?? []) as Omit<ProgramRef, "label">[]).map((p) => ({ ...p, label: brandLabel(p) }));
+}
+
+export async function programLabelById(svc: Svc, programId: string): Promise<string> {
+  return (await allPrograms(svc))?.find((p) => p.id === programId)?.label ?? "no program";
+}
+
+export async function findProgram(svc: Svc, query: string): Promise<Matched<ProgramRef>> {
+  const all = await allPrograms(svc);
+  if (!all) return { ok: false, ask: "I couldn't read the program list just now. Try again in a minute." };
+  const m = pickOne(query, all.map((p) => ({ ...p, key: [p.slug, p.name] })), "program");
+  if (!m.ok) return m;
+  const { key: _k, ...ref } = m.value;
+  void _k;
+  return { ok: true, value: ref };
+}
+
+export type LearnerRef = { id: string; name: string; email: string; programId: string | null };
+
+/** One learner by email (exact) or name. Several matches come back as a question. */
+export async function findLearner(svc: Svc, query: string): Promise<Matched<LearnerRef>> {
+  const q = query.trim();
+  if (!q) return { ok: false, ask: "Which learner? An email is best." };
+  const cols = "id, first_name, last_name, email, program_id";
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let b: any = svc.from("students").select(cols).eq("is_test", false);
+  if (q.includes("@")) {
+    b = b.ilike("email", escapeLike(q.toLowerCase()));
+  } else {
+    const tokens = searchTokens(q);
+    if (!tokens.length) return { ok: false, ask: "Which learner? An email is best." };
+    for (const t of tokens) b = b.or(`first_name.ilike.%${t}%,last_name.ilike.%${t}%,email.ilike.%${t}%`);
+  }
+  const { data, error } = await b.limit(7);
+  if (error) return { ok: false, ask: "I couldn't read the learner list just now. Try again in a minute." };
+  type Row = { id: string; first_name: string | null; last_name: string | null; email: string; program_id: string | null };
+  const rows = (data ?? []) as Row[];
+  const named = (r: Row) => ({ id: r.id, name: [r.first_name, r.last_name].filter(Boolean).join(" ") || r.email, email: r.email, programId: r.program_id });
+  if (rows.length === 0) return { ok: false, ask: `I couldn't find a learner matching "${q}". Send their email if you have it.` };
+  if (rows.length > 1) {
+    const list = rows.slice(0, 6).map((r) => `• ${named(r).name} (${r.email})`).join("\n");
+    return { ok: false, ask: `More than one person matches "${q}":\n${list}\nWhich one? Send the whole request again with their email.` };
+  }
+  return { ok: true, value: named(rows[0]) };
+}
+
+export type EventRef = Pick<EventRow, "id" | "slug" | "title" | "status" | "program_id"> & { label: string };
+
+export async function findEvent(svc: Svc, query: string): Promise<Matched<EventRef>> {
+  const { data, error } = await svc.from("events").select(EVENT_COLUMNS).is("archived_at", null);
+  if (error) return { ok: false, ask: "I couldn't read the event list just now. Try again in a minute." };
+  const programs = await allPrograms(svc);
+  const items = ((data ?? []) as unknown as EventRow[]).map((e) => {
+    const label = programs?.find((p) => p.id === e.program_id)?.label ?? "no program";
+    return { id: e.id, slug: e.slug, title: e.title, status: e.status, program_id: e.program_id, key: [e.slug, e.title], label: `${e.title} (${label})`, scope: label };
+  });
+  const m = pickOne(query, items, "event");
+  if (!m.ok) return m;
+  const { key: _k, label: _l, scope, ...ref } = m.value;
+  void _k;
+  void _l;
+  return { ok: true, value: { ...ref, label: scope } };
+}
+
+export type CohortRef = { id: string; name: string };
+
+/** A cohort inside one course, by its display name. */
+export async function findCohort(svc: Svc, programId: string, trackSlug: string, query: string): Promise<Matched<CohortRef>> {
+  const { data, error } = await svc.from("cohorts").select("id, name, display_name").eq("track_slug", trackSlug).eq("program_id", programId);
+  if (error) return { ok: false, ask: "I couldn't read the cohort list just now. Try again in a minute." };
+  const items = ((data ?? []) as { id: string; name: string; display_name: string | null }[]).map((c) => ({
+    id: c.id,
+    name: c.display_name ?? c.name,
+    key: [c.display_name ?? "", c.name],
+    label: c.display_name ?? c.name,
+  }));
+  const m = pickOne(query, items, "cohort");
+  if (!m.ok) return m;
+  return { ok: true, value: { id: m.value.id, name: m.value.name } };
 }
