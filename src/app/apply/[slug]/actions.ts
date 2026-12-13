@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
+import { publicActionLimit } from "@/lib/rate-limit-action";
 import { getApplicationBySlug, isAccepting, answersSatisfyRequired, activeQuestions } from "@/lib/applications";
 import { sendApplicationNotification } from "@/lib/email";
 
@@ -11,6 +12,8 @@ export async function submitApplicationAction(input: {
   email: string;
   answers: Record<string, unknown>;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
+  const limited = await publicActionLimit({ scope: "apply-submit", max: 10, windowMs: 10 * 60_000 });
+  if (limited) return { ok: false, error: limited };
   const app = await getApplicationBySlug(input.slug);
   if (!app || !isAccepting(app)) {
     return { ok: false, error: "This application is no longer accepting submissions." };
