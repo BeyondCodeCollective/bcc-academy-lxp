@@ -5,7 +5,12 @@ import { EVENT_COLUMNS, type EventRow } from "@/lib/events";
 import { headers } from "next/headers";
 import { brandForHeaders, programIdsForBrand } from "@/lib/programs/brand";
 
-/** Program ids the request's host may see (null = not a brand host, unscoped). Out-of-brand events 404. */
+/**
+ * Program ids the request's host may see (null = not a brand host, unscoped). Out-of-brand events 404.
+ * TODO(learn-hosts cutover): the apex stays unscoped so BGC register links already
+ * shared at bccacademy.io keep working until BGC_LEARN_BASE is set. Remove this
+ * carve-out (scope to eventsBrandForHost) as a cutover step, see docs/launch/learn-hosts-cutover.md.
+ */
 async function hostScopeIds(): Promise<Set<string> | null> {
   const brand = brandForHeaders(await headers());
   return brand ? new Set(await programIdsForBrand(createServiceClient(), brand)) : null;

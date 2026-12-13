@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { getProgram, getProgramId } from "@/lib/programs/server";
 import { mergeOverlay } from "@/lib/events-overlay";
-import { brandForHeaders, eventsSkinForBrand, programIdsForBrand } from "@/lib/programs/brand";
+import { brandForHeaders, eventsBrandForHost, eventsSkinForBrand, programIdsForBrand } from "@/lib/programs/brand";
 import { dateTbcIds, DATE_TBC_LABEL } from "@/lib/events-server";
 import { MARKETING_SLUG } from "@/lib/programs/marketing";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -59,12 +59,14 @@ function dateBadge(iso: string, timezone: string) {
 export default async function EventsIndexPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const filters = parseEventsQuery(await searchParams, PAGE_MAX_LIMIT);
   const program = await getProgram();
-  // The apex (marketing) context has no programs row and no events of its own: show every program's.
+  // The apex (marketing) context has no programs row and no events of its own: it lists BCC's.
   // On a brand host (learn.wearebcc.org / learn.wearebgc.org) the scope is that brand's programs only.
   const svc = createServiceClient();
-  const brand = brandForHeaders(await headers());
-  const allPrograms = program.slug === MARKETING_SLUG;
-  const programId = brand ? await programIdsForBrand(svc, brand) : allPrograms ? null : await getProgramId();
+  const reqHeaders = await headers();
+  const brand = brandForHeaders(reqHeaders);
+  // The list never mixes brands: the apex and unknown hosts list BCC events only.
+  const listBrand = eventsBrandForHost(reqHeaders.get("x-forwarded-host") ?? reqHeaders.get("host"));
+  const programId = brand || program.slug === MARKETING_SLUG ? await programIdsForBrand(svc, listBrand) : await getProgramId();
   const [{ rows: dbRows, taken, hasMore }, categories] = await Promise.all([
     queryEvents(svc, programId, filters),
     listCategories(svc, programId),
