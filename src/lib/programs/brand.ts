@@ -49,6 +49,17 @@ export async function programIdsForBrand(svc: SupabaseClient, brand: Org): Promi
   return ((data ?? []) as { id: string }[]).map((r) => r.id);
 }
 
+/** Owning org of a program by slug or id. Unknown program or failed read gives "bcc" (the column default), so mail still sends. */
+export async function orgForProgram(svc: SupabaseClient, ref: { slug: string } | { id: string }): Promise<Org> {
+  try {
+    const q = svc.from("programs").select("org");
+    const { data } = await ("slug" in ref ? q.eq("slug", ref.slug) : q.eq("id", ref.id)).maybeSingle<{ org: string | null }>();
+    return isOrg(data?.org) ? data.org : "bcc";
+  } catch {
+    return "bcc";
+  }
+}
+
 /** True when a program (by its org tag) is visible under `brand`; a null brand sees everything. */
 export function programInBrand(programOrg: string | null | undefined, brand: Org | null): boolean {
   return brand === null || programOrg === brand;
@@ -97,3 +108,12 @@ export function eventsSkinForBrand(brand: Org | null): string | null {
 
 /** Brand whose logged-out front door is the events directory (see entryway.ts). */
 export const EVENTS_ENTRYWAY_BRANDS: ReadonlySet<Org> = new Set<Org>(["bcc"]);
+
+/** Surveys owned by BGC, for titling a link preview on an unscoped host. */
+const BGC_SURVEY_IDS = new Set(["bgc-participant-2026"]);
+
+/** Site name for a survey's tab title and link preview: the host's brand when scoped, else the survey's own. */
+export function surveySiteName(hostBrand: Org | null, surveyId: string): string {
+  const org = hostBrand ?? (BGC_SURVEY_IDS.has(surveyId) ? "bgc" : "bcc");
+  return org === "bgc" ? "Black Girls Code" : "BCC Academy";
+}

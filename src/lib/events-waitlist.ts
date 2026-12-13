@@ -36,9 +36,9 @@ export async function promoteWaitlist(eventId: string, origin: string): Promise<
   const svc = createServiceClient();
   const { data: event } = await svc
     .from("events")
-    .select(`${EVENT_COLUMNS}, waitlist_enabled, offer_window_hours, programs(name)`)
+    .select(`${EVENT_COLUMNS}, waitlist_enabled, offer_window_hours, programs(name, org)`)
     .eq("id", eventId)
-    .maybeSingle<EventRow & { waitlist_enabled: boolean; offer_window_hours: number; programs: { name: string } | null }>();
+    .maybeSingle<EventRow & { waitlist_enabled: boolean; offer_window_hours: number; programs: { name: string; org?: string | null } | null }>();
   if (!event) return 0;
   // A capped event only promotes when its waitlist is on. An uncapped one
   // (capacity switched to unlimited) offers every waitlisted attendee a seat.
@@ -77,6 +77,7 @@ export async function promoteWaitlist(eventId: string, origin: string): Promise<
         to: fam.email,
         parentFirstName: fam.parentFirstName,
         programName: event.programs?.name ?? "BCC Academy",
+        org: event.programs?.org === "bgc" ? "bgc" : "bcc",
         eventTitle: event.title,
         eventStartUtc: event.starts_at,
         eventTimezone: event.timezone,

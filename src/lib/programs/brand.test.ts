@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brandForHeaders, brandForHost, brandFromParam, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, slugVisibleInBrand } from "./brand";
+import { brandForHeaders, brandForHost, brandFromParam, surveySiteName, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, slugVisibleInBrand } from "./brand";
 import { inScope } from "@/lib/events-server";
 import { scopeToPrograms } from "@/lib/events-directory";
 
@@ -141,5 +141,16 @@ describe("inScope (event detail and landing lookups)", () => {
   });
   it("keeps everything on an unscoped host", () => {
     expect(inScope(rows, null)).toEqual(rows);
+  });
+});
+
+describe("surveySiteName", () => {
+  it("follows the host when scoped", () => {
+    expect(surveySiteName("bgc", "bcc-workshop")).toBe("Black Girls Code");
+    expect(surveySiteName("bcc", "bgc-participant-2026")).toBe("BCC Academy");
+  });
+  it("follows the survey on an unscoped host", () => {
+    expect(surveySiteName(null, "bgc-participant-2026")).toBe("Black Girls Code");
+    expect(surveySiteName(null, "cyberdeck-pre")).toBe("BCC Academy");
   });
 });

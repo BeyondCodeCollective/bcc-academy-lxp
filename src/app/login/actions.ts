@@ -1,5 +1,6 @@
 "use server";
 
+import { orgForProgram } from "@/lib/programs/brand";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getProgram } from "@/lib/programs/server";
 import { sendSignInEmail } from "@/lib/email";
@@ -205,6 +206,7 @@ export async function sendLoginLink({
           to: trimmed,
           magicLink: callbackUrl.toString(),
           programName: intendedProgramName ?? program.name,
+          org: await orgForProgram(svc, { slug: program.slug }),
           // Same OTP the link carries, as a typeable 6-digit code. Codes
           // survive everything that kills links (prefetch, scanners, opening
           // on a different device), so the email offers both.

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { isRichDescription, sanitizeDescriptionHtml } from "@/lib/rich-description";
 import { formatEventWhen } from "@/lib/events";
 import { currentProgramIdOrNull, getEventBySlug } from "@/lib/events-server";
 
@@ -20,7 +21,8 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ s
   if (!event || event.status === "draft") notFound();
 
   const inPerson = !event.join_url;
-  const [agendaHeading, ...agendaLines] = (event.description ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const rich = isRichDescription(event.description ?? "");
+  const [agendaHeading, ...agendaLines] = (rich ? "" : event.description ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
   const hasAgenda = agendaLines.length > 0;
 
   return (
@@ -66,7 +68,16 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ s
             </ul>
           </section>
         ) : (
-          event.description && <p className="mt-10 whitespace-pre-line text-sm text-ink-soft">{event.description}</p>
+          event.description &&
+          (rich ? (
+            <div
+              className="mt-10 space-y-3 text-sm text-ink-soft [&_a]:underline [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold [&_strong]:text-ink [&_ul]:list-disc [&_ul]:pl-5"
+              // Sanitized to a fixed tag allowlist; see src/lib/rich-description.ts.
+              dangerouslySetInnerHTML={{ __html: sanitizeDescriptionHtml(event.description) }}
+            />
+          ) : (
+            <p className="mt-10 whitespace-pre-line text-sm text-ink-soft">{event.description}</p>
+          ))
         )}
 
         {inPerson && (

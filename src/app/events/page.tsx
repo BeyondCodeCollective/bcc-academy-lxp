@@ -16,6 +16,7 @@ import {
 import { EventsDirectoryView } from "@/components/events/directory-view";
 import { ageLabel, isCanceledTitle, type EventCardData } from "@/components/events/types";
 import { embeddedProgramSlug, landingPath } from "@/lib/landing-pages";
+import { descriptionToText } from "@/lib/rich-description";
 
 // Public events directory for the current program: the page a program's
 // website points its "Events" link at once Hivebrite is retired. Same query as
@@ -42,7 +43,7 @@ const BCC_INTRO = "Free workshops, meetups, and career events from Beyond Code C
 
 /** First sentence or two of the description, plain text, for card blurbs. */
 function blurbOf(description: string | null): string | null {
-  const text = (description ?? "").split(/\n\s*\n/)[0].replace(/\s+/g, " ").trim();
+  const text = descriptionToText(description).split("\n")[0].replace(/\s+/g, " ").trim();
   if (!text) return null;
   return text.length <= 140 ? text : `${text.slice(0, 137).replace(/\s+\S*$/, "")}...`;
 }

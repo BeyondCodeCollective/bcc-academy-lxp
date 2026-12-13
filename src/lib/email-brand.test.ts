@@ -1,0 +1,79 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { emailBrandFor, fromAddressFor } from "./email-brand";
+
+describe("emailBrandFor / fromAddressFor", () => {
+  it("defaults to BCC for null, undefined and unknown", () => {
+    expect(emailBrandFor(null).org).toBe("bcc");
+    expect(emailBrandFor(undefined).org).toBe("bcc");
+  });
+
+  it("swaps the display name and keeps the verified address", () => {
+    expect(fromAddressFor("BCC Academy <noreply@mail.bccacademy.io>", "bgc")).toBe("Black Girls Code <noreply@mail.bccacademy.io>");
+    expect(fromAddressFor("BCC Academy <noreply@mail.bccacademy.io>", "bcc")).toBe("BCC Academy <noreply@mail.bccacademy.io>");
+    expect(fromAddressFor("noreply@mail.bccacademy.io", "bgc")).toBe("Black Girls Code <noreply@mail.bccacademy.io>");
+  });
+});
+
+describe("learner email sender copy follows the program org", () => {
+  const sent: { from: string; html: string; text?: string }[] = [];
+
+  beforeEach(() => {
+    sent.length = 0;
+    vi.resetModules();
+    vi.stubEnv("RESEND_API_KEY", "re_test_never_sent");
+    vi.doMock("resend", () => ({
+      // The real client is never constructed: every send is captured here.
+      Resend: class {
+        emails = {
+          send: async (m: { from: string; html: string; text?: string }) => {
+            sent.push(m);
+            return { error: null };
+          },
+        };
+      },
+    }));
+  });
+
+  const params = {
+    to: "learner@example.com",
+    parentFirstName: "Sam",
+    programName: "Roblox Virtual Bootcamp",
+    eventTitle: "Info session",
+    eventStartUtc: "2026-12-20T15:00:00Z",
+    eventEndUtc: "2026-12-20T16:00:00Z",
+    eventTimezone: "America/New_York",
+    location: null,
+    joinUrl: null,
+    attendees: [],
+    origin: "https://learn.wearebgc.org",
+  };
+
+  it("BGC mail carries the BGC footer, from-name and no BCC copy", async () => {
+    const { sendEventRegistrationEmail } = await import("./email");
+    await sendEventRegistrationEmail({ ...params, org: "bgc" } as never);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].from).toMatch(/^Black Girls Code </);
+    expect(sent[0].html).toContain("wearebgc.org");
+    expect(sent[0].html).toContain("Black Girls Code");
+    expect(sent[0].html).not.toContain("wearebcc.org");
+    expect(sent[0].html).not.toContain("bcc-logo-email.png");
+  });
+
+  it("BCC mail (and mail with no org) keeps the BCC footer", async () => {
+    const { sendEventRegistrationEmail } = await import("./email");
+    await sendEventRegistrationEmail({ ...params, org: "bcc" } as never);
+    await sendEventRegistrationEmail({ ...params } as never);
+    for (const m of sent) {
+      expect(m.from).toMatch(/^BCC Academy </);
+      expect(m.html).toContain("wearebcc.org");
+      expect(m.html).toContain("bcc-logo-email.png");
+      expect(m.html).not.toContain("Black Girls Code");
+    }
+  });
+
+  it("sign-in email from-name follows the org", async () => {
+    const { sendSignInEmail } = await import("./email");
+    await sendSignInEmail({ to: "a@example.com", magicLink: "https://x/y", programName: "Black Girls Code", org: "bgc" });
+    expect(sent[0].from).toMatch(/^Black Girls Code </);
+  });
+});

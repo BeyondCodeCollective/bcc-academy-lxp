@@ -1,5 +1,6 @@
 "use server";
 
+import { orgForProgram } from "@/lib/programs/brand";
 import { createServiceClient } from "@/lib/supabase/server";
 import { enrollEmailInTrack } from "@/lib/enroll";
 import { getLandingPage } from "@/lib/landing-pages";
@@ -180,6 +181,7 @@ export async function enrollInCourse(input: {
             to: email,
             firstName: first,
             programName,
+            org: await orgForProgram(svc, { slug: enrolled.programSlug }),
             eventName: session?.label ?? page.headline.replace(/\n/g, " "),
             eventStartUtc: session?.startUtc ?? null,
             eventEndUtc: session?.endUtc ?? null,

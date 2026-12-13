@@ -7,7 +7,7 @@ import { EVENT_COLUMNS, type EventRow } from "@/lib/events";
 //  - survey invite the morning after the event, to every family that had a seat
 // Each is sent once per registration (reminder_sent_at / survey_sent_at).
 
-type EventWithProgram = EventRow & { programs: { name: string } | null };
+type EventWithProgram = EventRow & { programs: { name: string; org?: string | null } | null };
 
 type RegRow = {
   id: string;
@@ -41,7 +41,7 @@ export async function sendDueReminders(origin: string, now = new Date()): Promis
   const svc = createServiceClient();
   const { data } = await svc
     .from("events")
-    .select(`${EVENT_COLUMNS}, programs(name)`)
+    .select(`${EVENT_COLUMNS}, programs(name, org)`)
     .eq("status", "open")
     .gte("starts_at", now.toISOString())
     .lte("starts_at", new Date(now.getTime() + 48 * 3_600_000).toISOString());
@@ -55,6 +55,7 @@ export async function sendDueReminders(origin: string, now = new Date()): Promis
           to: reg.parent_email,
           parentFirstName: reg.parent_first_name,
           programName: event.programs?.name ?? "BCC Academy",
+          org: event.programs?.org === "bgc" ? "bgc" : "bcc",
           eventTitle: event.title,
           eventStartUtc: event.starts_at,
           eventEndUtc: event.ends_at,
@@ -81,7 +82,7 @@ export async function sendDueSurveys(origin: string, now = new Date()): Promise<
   // Events that started in the last 7 days; "ended" is ends_at, or start + 2h.
   const { data } = await svc
     .from("events")
-    .select(`${EVENT_COLUMNS}, programs(name)`)
+    .select(`${EVENT_COLUMNS}, programs(name, org)`)
     .eq("status", "open")
     .gte("starts_at", new Date(now.getTime() - 7 * 24 * 3_600_000).toISOString())
     .lte("starts_at", now.toISOString());
@@ -96,6 +97,7 @@ export async function sendDueSurveys(origin: string, now = new Date()): Promise<
           to: reg.parent_email,
           parentFirstName: reg.parent_first_name,
           programName: event.programs?.name ?? "BCC Academy",
+          org: event.programs?.org === "bgc" ? "bgc" : "bcc",
           eventTitle: event.title,
           surveyUrl: `${origin}/events/survey/${reg.survey_token}`,
         });

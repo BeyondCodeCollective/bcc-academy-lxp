@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orgForProgram } from "@/lib/programs/brand";
 import { createServiceClient } from "@/lib/supabase/server";
 import { generateInviteToken } from "@/lib/invite-token";
 import { resolveHomeProgramSlug } from "@/lib/programs/server";
@@ -113,6 +114,7 @@ export async function processEventbriteOrder(
       to: order.email,
       firstName: order.name?.split(" ")[0] ?? "",
       programName,
+      org: await orgForProgram(svc, { slug: programSlug }),
       eventName: order.eventName ?? programName,
       eventStartUtc: order.eventStartUtc,
       eventEndUtc: order.eventEndUtc,
