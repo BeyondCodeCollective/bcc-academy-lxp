@@ -1,5 +1,6 @@
 "use server";
 
+import { orgForProgram } from "@/lib/programs/brand";
 import { after } from "next/server";
 
 import { revalidatePath } from "next/cache";
@@ -427,6 +428,7 @@ async function certEmailContext(
     programName: program.name,
     courseName: track?.certificateName ?? track?.name ?? trackSlug,
     domain: program.domain,
+    org: await orgForProgram(svc, { slug: programSlug }),
   };
 }
 

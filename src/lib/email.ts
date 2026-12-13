@@ -4,6 +4,8 @@ import { isTutorAvailable } from "@/lib/programs";
 import { buildGoogleCalendarUrl } from "@/lib/gcal";
 import { enqueueContactSync } from "@/lib/contact-sync";
 import { digestText, type Digest } from "@/lib/ta-changes";
+import type { Org } from "@/lib/programs/org";
+import { emailBrandFor, fromAddressFor } from "@/lib/email-brand";
 
 const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
@@ -14,11 +16,14 @@ const FROM_ADDRESS =
 
 export async function sendSignInEmail({
   to,
+  org,
   magicLink,
   programName,
   otpCode,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   magicLink: string;
   programName: string;
   /** Same OTP the link carries, rendered as a typeable code — the fallback
@@ -36,7 +41,7 @@ export async function sendSignInEmail({
     <p style="margin:0 0 28px;font-size:26px;font-weight:700;letter-spacing:0.2em;text-align:center;color:#1a1a1a;">${otpCode}</p>`
     : "";
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: `Your ${programName} sign-in link`,
     html: `
@@ -70,24 +75,26 @@ type InviteEmailContent = { subject: string; text: string; html: string };
 // Never the request origin: a preview deployment is auth-gated, so a logo
 // sourced from one renders as a broken image in the recipient's inbox forever.
 const PUBLIC_ORIGIN = "https://bccacademy.io";
-const BCC_SITE_URL = "https://www.wearebcc.org";
 
-function inviteShell(brand: string, bodyHtml: string): string {
+function inviteShell(brand: string, bodyHtml: string, org?: Org | null): string {
+  const b = emailBrandFor(org);
+  const logo = b.logoPath
+    ? `<img src="${PUBLIC_ORIGIN}${b.logoPath}" alt="${b.orgName}" width="120" height="63" style="display:block;margin:0 auto 20px;border:0;outline:none;text-decoration:none;" />\n    `
+    : "";
   return `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;">
   <div style="background:#1a1a1a;padding:24px;text-align:center;" bgcolor="#1a1a1a">
-    <img src="${PUBLIC_ORIGIN}/images/bcc/bcc-logo-email.png" alt="Beyond Code Collective" width="120" height="63" style="display:block;margin:0 auto 20px;border:0;outline:none;text-decoration:none;" />
-    <p style="margin:0;font-size:24px;font-weight:700;letter-spacing:-0.02em;text-transform:uppercase;color:#ffffff;">${brand}</p>
+    ${logo}<p style="margin:0;font-size:24px;font-weight:700;letter-spacing:-0.02em;text-transform:uppercase;color:#ffffff;">${brand}</p>
   </div>
   <div style="padding:32px 24px;">
 ${bodyHtml}
   </div>
   <div style="padding:20px 24px 24px;border-top:1px solid #ededed;">
     <p style="margin:0 0 6px;font-size:12px;line-height:1.55;color:#888;">
-      <strong style="color:#555;">Beyond Code Collective</strong> is a place-based nonprofit bringing families, working adults, and community leaders into direct relationship with AI and emerging tech, at any age and any starting point.
+      <strong style="color:#555;">${b.orgName}</strong> ${b.blurb}
     </p>
     <p style="margin:0;font-size:12px;color:#888;">
-      <a href="${BCC_SITE_URL}" style="color:#1a1a1a;font-weight:600;text-decoration:none;">wearebcc.org</a>
+      <a href="${b.siteUrl}" style="color:#1a1a1a;font-weight:600;text-decoration:none;">${b.siteLabel}</a>
     </p>
   </div>
 </div>`;
@@ -147,6 +154,7 @@ function genericInvite(
   title: string,
   inviteLink: string,
   brandName?: string,
+  org?: Org | null,
 ): InviteEmailContent {
   // `title` is the course name when known (a program can run several courses
   // at once, and course-less subjects made two different invites identical);
@@ -163,18 +171,21 @@ If you didn't expect this, you can ignore it. Questions? Email info@bccacademy.i
     html: inviteShell(brandName ?? title, `    <p style="margin:0 0 8px;font-size:22px;font-weight:700;color:#1a1a1a;">Welcome to ${title}.</p>
     <p style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#555;">Your spot is ready. Click the button below to open your dashboard — no password needed.</p>
     ${ctaButton(inviteLink, "Get started →")}
-    <p style="margin:0;font-size:12px;color:#999;line-height:1.5;">If you didn't expect this, you can ignore it. Questions? Reply here or email <a href="mailto:info@bccacademy.io" style="color:#1a1a1a;">info@bccacademy.io</a>.</p>`),
+    <p style="margin:0;font-size:12px;color:#999;line-height:1.5;">If you didn't expect this, you can ignore it. Questions? Reply here or email <a href="mailto:info@bccacademy.io" style="color:#1a1a1a;">info@bccacademy.io</a>.</p>`, org),
   };
 }
 
 export async function sendInviteEmail({
   to,
+  org,
   inviteLink,
   programName,
   programSlug,
   courseName,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   inviteLink: string;
   programName: string;
   /** Selects campaign-specific copy. Forte = Upskill Bahamas summer template;
@@ -192,10 +203,10 @@ export async function sendInviteEmail({
   const content =
     programSlug === "forte"
       ? forteSummerInvite(programName, inviteLink)
-      : genericInvite(courseName ? `${courseName}` : programName, inviteLink, programName);
+      : genericInvite(courseName ? `${courseName}` : programName, inviteLink, programName, org);
 
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: content.subject,
     text: content.text,
@@ -228,11 +239,14 @@ function escapeHtml(s: string): string {
  */
 export async function sendAcceptanceEmail({
   to,
+  org,
   name,
   applicationTitle,
   joinUrl,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   name: string;
   applicationTitle: string;
   /** Absent when the application has no linked course yet. */
@@ -262,7 +276,7 @@ export async function sendAcceptanceEmail({
     </div>`;
 
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: `You're in — ${applicationTitle}`,
     text,
@@ -275,12 +289,15 @@ export async function sendAcceptanceEmail({
 
 export async function sendCertificateEmail({
   to,
+  org,
   firstName,
   programName,
   courseName,
   certificateUrl,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   firstName: string;
   programName: string;
   courseName: string;
@@ -294,7 +311,7 @@ export async function sendCertificateEmail({
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const name = firstName.trim();
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: `🎉 Certificate of Completion — ${courseName}`,
     text: `Congratulations${name ? `, ${name}` : ""}!
@@ -317,6 +334,7 @@ ${programName}`,
     <p style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#555;">You completed <strong>${esc(courseName)}</strong> — and your official certificate is ready. View it, print it, or share it with the button below. No login needed.</p>
     ${ctaButton(certificateUrl, "View my certificate →")}
     <p style="margin:0;font-size:12px;color:#999;line-height:1.5;">This link is permanent — it can go on a resume or LinkedIn profile, and anyone who clicks it sees the verified certificate. Questions? Reply here or email <a href="mailto:info@bccacademy.io" style="color:#1a1a1a;">info@bccacademy.io</a>.</p>`,
+      org,
     ),
   });
   if (error) {
@@ -425,6 +443,7 @@ function eventCalendarLinks(opts: {
  */
 export async function sendEventConfirmationEmail({
   to,
+  org,
   firstName,
   programName,
   eventName,
@@ -436,6 +455,8 @@ export async function sendEventConfirmationEmail({
   returning = false,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   firstName: string;
   programName: string;
   eventName: string;
@@ -476,7 +497,7 @@ export async function sendEventConfirmationEmail({
     : "";
 
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: `You're registered — ${eventName}`,
     text: `You're registered for ${eventName}.${when ? `\n\nWhen: ${when}` : ""}
@@ -487,7 +508,7 @@ ${inviteLink}${cal ? `\n\nAdd to Google Calendar: ${cal.google}\nAdd to Apple/iC
 Questions? Reply to this email or contact info@bccacademy.io.
 
 —
-Beyond Code Collective brings families, working adults, and community leaders into direct relationship with AI and emerging tech. More at https://www.wearebcc.org`,
+${emailBrandFor(org).orgName} ${emailBrandFor(org).blurb} More at ${emailBrandFor(org).siteUrl}`,
     html: inviteShell(
       programName,
       `    <p style="margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#16a34a;">✓ You're registered</p>
@@ -497,6 +518,7 @@ Beyond Code Collective brings families, working adults, and community leaders in
     ${ctaButton(inviteLink, "Log In →")}
     ${calRow}
     <p style="margin:0;font-size:12px;color:#999;line-height:1.5;">Questions? Reply here or email <a href="mailto:info@bccacademy.io" style="color:#1a1a1a;">info@bccacademy.io</a>.</p>`,
+      org,
     ),
   });
   if (error) {
@@ -521,6 +543,7 @@ const REMINDER_COPY: Record<SessionReminderKind, { subject: string; lead: string
  */
 export async function sendSessionReminderEmail({
   to,
+  org,
   firstName,
   programName,
   eventName,
@@ -533,6 +556,8 @@ export async function sendSessionReminderEmail({
   origin,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   firstName: string;
   programName: string;
   eventName: string;
@@ -572,7 +597,7 @@ export async function sendSessionReminderEmail({
     : "Before you can attend, you need to log in and set up your account. It only takes a minute, so do it now.";
 
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: `${copy.subject}: ${eventName}`,
     text: `${hi}, ${eventName} ${copy.lead}${when ? `\n\nWhen: ${when}` : ""}
@@ -589,6 +614,7 @@ Questions? Reply to this email or contact info@bccacademy.io.`,
     ${ctaButton(inviteLink, "Log In →")}
     ${calRow}
     <p style="margin:0;font-size:12px;color:#999;line-height:1.5;">Questions? Reply here or email <a href="mailto:info@bccacademy.io" style="color:#1a1a1a;">info@bccacademy.io</a>.</p>`,
+      org,
     ),
   });
   if (error) {
@@ -622,6 +648,7 @@ function eventSignInText(signIn: EventSignIn | undefined): string {
 
 export async function sendEventRegistrationEmail({
   to,
+  org,
   parentFirstName,
   programName,
   eventTitle,
@@ -636,6 +663,8 @@ export async function sendEventRegistrationEmail({
   signIn,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   parentFirstName: string;
   programName: string;
   eventTitle: string;
@@ -703,11 +732,11 @@ ${attendees.map((a) => `- ${a.name} (ticket ${a.ticketCode}). Cancel: ${a.cancel
 ${cal ? `\nAdd to Google Calendar: ${cal.google}\nAdd to Apple / iCal: ${cal.ics}\n` : ""}${eventSignInText(signIn)}`;
 
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: `You're registered: ${eventTitle}`,
     text,
-    html: inviteShell(programName, body),
+    html: inviteShell(programName, body, org),
   });
   if (error) console.error("[email] sendEventRegistrationEmail failed:", JSON.stringify(error));
 }
@@ -719,6 +748,7 @@ ${cal ? `\nAdd to Google Calendar: ${cal.google}\nAdd to Apple / iCal: ${cal.ics
  */
 export async function sendEventReminderEmail({
   to,
+  org,
   parentFirstName,
   programName,
   eventTitle,
@@ -730,6 +760,8 @@ export async function sendEventReminderEmail({
   attendees,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   parentFirstName: string;
   programName: string;
   eventTitle: string;
@@ -779,11 +811,11 @@ ${eventTitle} is tomorrow.${when ? `\nWhen: ${when}` : ""}${location ? `\nWhere:
 Coming:
 ${attendees.map((a) => `- ${a.name}. Can't make it: ${a.cancelUrl}`).join("\n")}`;
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: `Tomorrow: ${eventTitle}`,
     text,
-    html: inviteShell(programName, body),
+    html: inviteShell(programName, body, org),
   });
   if (error) console.error("[email] sendEventReminderEmail failed:", JSON.stringify(error));
 }
@@ -791,12 +823,15 @@ ${attendees.map((a) => `- ${a.name}. Can't make it: ${a.cancelUrl}`).join("\n")}
 /** Post-event survey invite: one link per family, no login. */
 export async function sendEventSurveyEmail({
   to,
+  org,
   parentFirstName,
   programName,
   eventTitle,
   surveyUrl,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   parentFirstName: string;
   programName: string;
   eventTitle: string;
@@ -817,11 +852,11 @@ export async function sendEventSurveyEmail({
 Thanks for joining us at ${eventTitle}. Four quick questions help us plan the next one:
 ${surveyUrl}`;
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: `How was ${eventTitle}?`,
     text,
-    html: inviteShell(programName, body),
+    html: inviteShell(programName, body, org),
   });
   if (error) console.error("[email] sendEventSurveyEmail failed:", JSON.stringify(error));
 }
@@ -832,6 +867,7 @@ ${surveyUrl}`;
  */
 export async function sendEventWaitlistEmail({
   to,
+  org,
   parentFirstName,
   programName,
   eventTitle,
@@ -842,6 +878,8 @@ export async function sendEventWaitlistEmail({
   signIn,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   parentFirstName: string;
   programName: string;
   eventTitle: string;
@@ -878,11 +916,11 @@ ${eventTitle}${when ? ` (${when})` : ""} is full, so you're on the waitlist. If 
 On the waitlist:
 ${attendees.map((a) => `- ${a.name}. Leave waitlist: ${a.cancelUrl}`).join("\n")}${eventSignInText(signIn)}`;
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: `You're on the waitlist: ${eventTitle}`,
     text,
-    html: inviteShell(programName, body),
+    html: inviteShell(programName, body, org),
   });
   if (error) console.error("[email] sendEventWaitlistEmail failed:", JSON.stringify(error));
 }
@@ -893,6 +931,7 @@ ${attendees.map((a) => `- ${a.name}. Leave waitlist: ${a.cancelUrl}`).join("\n")
  */
 export async function sendEventSeatOfferEmail({
   to,
+  org,
   parentFirstName,
   programName,
   eventTitle,
@@ -902,6 +941,8 @@ export async function sendEventSeatOfferEmail({
   attendees,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   parentFirstName: string;
   programName: string;
   eventTitle: string;
@@ -938,11 +979,11 @@ ${attendees.map((a) => `- ${a.name}: ${a.confirmUrl}`).join("\n")}
 
 Can't make it? Do nothing and the seat is released automatically.`;
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: `A spot opened up: ${eventTitle}`,
     text,
-    html: inviteShell(programName, body),
+    html: inviteShell(programName, body, org),
   });
   if (error) console.error("[email] sendEventSeatOfferEmail failed:", JSON.stringify(error));
 }
@@ -992,9 +1033,12 @@ type WelcomeEmailParams = {
   enrolledTracks: TrackConfig[];
   /** Durable one-click sign-in link (e.g. /invite/<token>). */
   signInUrl: string;
+  /** Owning organization (programs.org); picks the from-name. Defaults to BCC. */
+  org?: Org | null;
 };
 
 export async function sendWelcomeEmail({
+  org,
   to,
   firstName,
   program,
@@ -1106,7 +1150,7 @@ export async function sendWelcomeEmail({
 </html>`.trim();
 
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: `Welcome to ${program.name}`,
     text: `Welcome to ${program.name}${firstName ? `, ${firstName}` : ""}!
@@ -1131,12 +1175,15 @@ Questions? Reply to this email.`,
  *  is enrolled in. Gated upstream by notification_preferences.announcements. */
 export async function sendAnnouncementEmail({
   to,
+  org,
   programName,
   trackName,
   message,
   portalUrl,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   programName: string;
   trackName: string;
   message: string;
@@ -1149,7 +1196,7 @@ export async function sendAnnouncementEmail({
   const esc = (s: string) =>
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: `New announcement · ${trackName}`,
     text: `New announcement in ${trackName}:\n\n${message}\n\nOpen your portal: ${portalUrl}`,
@@ -1160,6 +1207,7 @@ export async function sendAnnouncementEmail({
     <p style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#444;white-space:pre-line;">${esc(message)}</p>
     ${ctaButton(portalUrl, "Open my portal →")}
     <p style="margin:0;font-size:12px;color:#999;line-height:1.5;">You're getting this because announcements are on in your notification settings. Turn them off any time in your portal under Settings.</p>`,
+      org,
     ),
   });
   if (error) {
@@ -1172,12 +1220,15 @@ export async function sendAnnouncementEmail({
  *  Gated upstream by notification_preferences.feedback. */
 export async function sendFeedbackEmail({
   to,
+  org,
   programName,
   trackName,
   weekNumber,
   portalUrl,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   programName: string;
   trackName: string;
   weekNumber: number;
@@ -1190,7 +1241,7 @@ export async function sendFeedbackEmail({
   const esc = (s: string) =>
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const { error } = await resend.emails.send({
-    from: FROM_ADDRESS,
+    from: fromAddressFor(FROM_ADDRESS, org),
     to,
     subject: `Your instructor left feedback · ${trackName} · Week ${weekNumber}`,
     text: `Your instructor left feedback on your Week ${weekNumber} work in ${trackName}.\n\nRead it in your portal: ${portalUrl}`,
@@ -1201,6 +1252,7 @@ export async function sendFeedbackEmail({
     <p style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#444;">Your instructor reviewed your work and left a note. Open your portal to read it.</p>
     ${ctaButton(portalUrl, "Read feedback →")}
     <p style="margin:0;font-size:12px;color:#999;line-height:1.5;">You're getting this because feedback alerts are on in your notification settings. Turn them off any time in your portal under Settings.</p>`,
+      org,
     ),
   });
   if (error) {
@@ -1222,11 +1274,14 @@ export async function sendFeedbackEmail({
  */
 export async function sendApplicationConfirmationEmail({
   to,
+  org,
   firstName,
   programName,
   applicationName,
 }: {
   to: string;
+  /** Owning organization (programs.org); picks the footer and from-name. Defaults to BCC. */
+  org?: Org | null;
   firstName?: string;
   /** Brand shown in the header bar, e.g. "Catalyst". */
   programName: string;
@@ -1243,7 +1298,7 @@ export async function sendApplicationConfirmationEmail({
 
   try {
     const { error } = await resend.emails.send({
-      from: FROM_ADDRESS,
+      from: fromAddressFor(FROM_ADDRESS, org),
       to,
       replyTo: "info@bccacademy.io",
       subject: `We received your ${applicationName} application`,
@@ -1261,6 +1316,7 @@ Questions? Reply to this email or contact info@bccacademy.io.`,
     <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#444;">Thanks for applying${hello}. We've got your application and our team is reviewing it. We'll get back to you at this email address soon with next steps.</p>
     <p style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#444;">Nothing to do for now — just keep an eye on your inbox.</p>
     <p style="margin:0;font-size:12px;color:#999;line-height:1.5;">Questions? Reply here or email <a href="mailto:info@bccacademy.io" style="color:#1a1a1a;">info@bccacademy.io</a>.</p>`,
+      org,
       ),
     });
     if (error) {

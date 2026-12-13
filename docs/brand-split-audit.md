@@ -42,7 +42,7 @@ Risk: **leak** = real content or people from the other brand visible; **cosmetic
 | 14 | Announcements and What's New | `dashboard/page.tsx:614`, `src/lib/whats-new.ts:93` | Verify: filter on `program_id` or enrolled tracks | verify | Confirm `program_id` filter; add brand to the key |
 | 15 | AI Tutor | `src/app/api/tutor/route.ts` | Scoped by `getProgram()` and enrolled tracks; on the marketing context falls back to `program.tracks[0]` | cosmetic | Guard: no tutor on marketing context (`isTutorAvailable` already gates; verify) |
 | 16 | Emails: links | `src/lib/link-origin.ts` | Origin from request host: brand-correct already | none | None |
-| 17 | Emails: sender copy | `src/lib/email.ts:73-90,490` | Footer links to wearebcc.org and BCC "Beyond Code Collective brings families..." for all mail | cosmetic (BGC learners get BCC footer) | Brand-aware footer and from-name keyed on program org |
+| 17 | Emails: sender copy | `src/lib/email.ts`, `src/lib/email-brand.ts` | Footer linked to wearebcc.org with BCC copy for all mail | cosmetic | **Fixed**: learner senders take `org` (from `programs.org`); footer, logo and From display name follow it (BGC: Black Girls Code, text header, no BCC copy). Staff and internal mail stay BCC. Unknown org falls back to BCC |
 | 18 | Sitemap and robots | `src/app/sitemap.ts`, `robots.ts` | Hardcoded `bccacademy.io` URLs, BCC apply pages | cosmetic | Per-host sitemap; BGC host lists `/events` |
 | 19 | Search | none found | No cross-program search surface in learner app | none | None |
 | 20 | Switch-program API | `src/app/api/switch-program/route.ts:55` | Allowlist is all programs | leak (staff only) | **Fixed**: `/api/switch-program` allowlist filtered by viewer brand |

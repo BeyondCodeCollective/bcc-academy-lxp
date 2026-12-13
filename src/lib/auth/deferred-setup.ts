@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { orgForProgram } from "@/lib/programs/brand";
 import { generateInviteToken } from "@/lib/invite-token";
 import { createServiceClient } from "@/lib/supabase/server";
 import type { ProgramConfig, TrackConfig } from "@/lib/programs/types";
@@ -326,8 +327,10 @@ export async function completePendingSetup(
         }
         if (inviteToken) signInUrl = `https://${program.domain}/invite/${inviteToken}`;
 
+        const welcomeOrg = await orgForProgram(admin, { slug: program.slug });
         after(() =>
           sendWelcomeEmail({
+            org: welcomeOrg,
             to: email,
             firstName: welcomeName,
             program,
