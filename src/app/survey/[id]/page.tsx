@@ -1,5 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import type { ComponentType } from "react";
+import { headers } from "next/headers";
+import { brandForHeaders, surveySiteName } from "@/lib/programs/brand";
 import { getProgram, resolveHomeProgramSlug } from "@/lib/programs/server";
 import { getJoinablePrograms, getHomeProgramForTrack } from "@/lib/programs";
 import { createClient, createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
@@ -48,10 +50,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     "field-ready-lab": "Field Ready Lab Session Feedback",
   };
   const title = titles[SURVEY_ALIASES[id] ?? id] ?? "Survey";
+  // Brand the tab and link preview by the host, and by the survey itself on an
+  // unscoped host, so a BGC survey never reads "BCC Academy".
+  const hostBrand = brandForHeaders(await headers());
+  const siteName = surveySiteName(hostBrand, SURVEY_ALIASES[id] ?? id);
   return {
-    title: `${title} — BCC Academy`,
-    description: `Complete the ${title.toLowerCase()} for BCC Academy.`,
-    openGraph: { title: `${title} — BCC Academy`, description: `Complete the ${title.toLowerCase()}.` },
+    title: `${title} · ${siteName}`,
+    description: `Complete the ${title.toLowerCase()} for ${siteName}.`,
+    openGraph: { title: `${title} · ${siteName}`, description: `Complete the ${title.toLowerCase()}.` },
   };
 }
 

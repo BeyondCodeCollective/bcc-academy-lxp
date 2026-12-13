@@ -97,3 +97,12 @@ export function eventsSkinForBrand(brand: Org | null): string | null {
 
 /** Brand whose logged-out front door is the events directory (see entryway.ts). */
 export const EVENTS_ENTRYWAY_BRANDS: ReadonlySet<Org> = new Set<Org>(["bcc"]);
+
+/** Surveys owned by BGC, for titling a link preview on an unscoped host. */
+const BGC_SURVEY_IDS = new Set(["bgc-participant-2026"]);
+
+/** Site name for a survey's tab title and link preview: the host's brand when scoped, else the survey's own. */
+export function surveySiteName(hostBrand: Org | null, surveyId: string): string {
+  const org = hostBrand ?? (BGC_SURVEY_IDS.has(surveyId) ? "bgc" : "bcc");
+  return org === "bgc" ? "Black Girls Code" : "BCC Academy";
+}
