@@ -13,7 +13,8 @@
  * from the directory until published. Rows carrying a register URL store it in
  * events.source_url (needs migration 20261211000000), and the LXP then links out to
  * it instead of taking registrations. Covers found next to the JSON as <slug>.webp
- * are uploaded to public Blob on --apply. Registrations and attendees are not imported.
+ * are uploaded to public Blob on --apply (skip with --keep-cover-links, which keeps the
+ * Hivebrite image links, for a dev or staging database). Registrations and attendees are not imported.
  *
  * HOW TO GET THE EXPORT (Hivebrite admin, while access lasts, shut-off is
  * 2027-03-01): Admin panel > Events > open the events list > Export (CSV).
@@ -40,6 +41,7 @@ const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
 const draft = !args.includes("--publish");
+const keepCoverLinks = args.includes("--keep-cover-links");
 const [file, programSlug] = args.filter((a) => !a.startsWith("--"));
 const coversDir = dirname(file);
 if (!file || !programSlug) {
@@ -101,7 +103,7 @@ if (apply && fresh.length) {
   // Re-host covers on public Blob so nothing depends on Hivebrite staying up.
   for (const r of fresh) {
     const f = join(coversDir, `${r.slug}.webp`);
-    if (!existsSync(f)) continue;
+    if (keepCoverLinks || !existsSync(f)) continue;
     if (!process.env.BLOB_READ_WRITE_TOKEN) { console.error("--apply needs BLOB_READ_WRITE_TOKEN to upload covers."); process.exit(2); }
     const { put } = await import("@vercel/blob");
     r.cover_image_url = (await put(`event-covers/${programSlug}/${r.slug}.webp`, readFileSync(f), { access: "public", contentType: "image/webp", addRandomSuffix: false, allowOverwrite: true })).url;

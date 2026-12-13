@@ -50,9 +50,9 @@ export async function confirmSeat(token: string): Promise<{ ok: true } | { ok: f
 
   const { data: event } = await svc
     .from("events")
-    .select(`${EVENT_COLUMNS}, programs(name)`)
+    .select(`${EVENT_COLUMNS}, programs(name, org)`)
     .eq("id", a.event_id)
-    .maybeSingle<EventRow & { programs: { name: string } | null }>();
+    .maybeSingle<EventRow & { programs: { name: string; org?: string | null } | null }>();
   const hdrs = await headers();
   const origin = `${hdrs.get("x-forwarded-proto") ?? "https"}://${hdrs.get("host") ?? "bccacademy.io"}`;
   if (event && a.event_registrations) {
@@ -63,6 +63,7 @@ export async function confirmSeat(token: string): Promise<{ ok: true } | { ok: f
           to: reg.parent_email,
           parentFirstName: reg.parent_first_name,
           programName: event.programs?.name ?? "BCC Academy",
+          org: event.programs?.org === "bgc" ? "bgc" : "bcc",
           eventTitle: event.title,
           eventStartUtc: event.starts_at,
           eventEndUtc: event.ends_at,

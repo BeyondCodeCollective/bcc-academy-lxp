@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BRAND_ORIGINS, brandForHeaders, crossBrandOrigin, brandForHost, brandFromParam, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, slugVisibleInBrand } from "./brand";
+import { surveySiteName, BRAND_ORIGINS, brandForHeaders, crossBrandOrigin, brandForHost, brandFromParam, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, slugVisibleInBrand } from "./brand";
 import { inScope } from "@/lib/events-server";
 import { scopeToPrograms } from "@/lib/events-directory";
 
@@ -155,5 +155,16 @@ describe("crossBrandOrigin", () => {
     expect(crossBrandOrigin("bgc", "bgc", false)).toBeNull();
     expect(crossBrandOrigin(null, "bgc", false)).toBeNull();
     expect(crossBrandOrigin("bcc", "bgc", true)).toBeNull();
+  });
+});
+
+describe("surveySiteName", () => {
+  it("follows the host when scoped", () => {
+    expect(surveySiteName("bgc", "bcc-workshop")).toBe("Black Girls Code");
+    expect(surveySiteName("bcc", "bgc-participant-2026")).toBe("BCC Academy");
+  });
+  it("follows the survey on an unscoped host", () => {
+    expect(surveySiteName(null, "bgc-participant-2026")).toBe("Black Girls Code");
+    expect(surveySiteName(null, "cyberdeck-pre")).toBe("BCC Academy");
   });
 });

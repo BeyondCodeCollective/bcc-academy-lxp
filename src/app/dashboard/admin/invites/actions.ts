@@ -1,5 +1,6 @@
 "use server";
 
+import { orgForProgram } from "@/lib/programs/brand";
 import { headers } from "next/headers";
 import { generateInviteToken } from "@/lib/invite-token";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -132,12 +133,13 @@ export async function sendCohortInvites(
   let sent = 0;
   let failed = 0;
   let processed = 0;
+  const org = await orgForProgram(svc, { slug: programSlug });
   for (const inv of queued) {
     if (Date.now() - startedAt > BUDGET_MS) break;
     processed++;
     const inviteLink = `${origin}/invite/${inv.token}`;
     try {
-      await sendInviteEmail({ to: inv.email, inviteLink, programName, programSlug, courseName });
+      await sendInviteEmail({ to: inv.email, inviteLink, programName, programSlug, courseName, org });
       await svc
         .from("invites")
         .update({ status: "sent", sent_at: new Date().toISOString(), error: null })
@@ -215,7 +217,7 @@ export async function sendTestInvite(
   const inviteLink = `${proto}://${host}/invite/${token}`;
 
   try {
-    await sendInviteEmail({ to: email, inviteLink, programName, programSlug, courseName });
+    await sendInviteEmail({ to: email, inviteLink, programName, programSlug, courseName, org: await orgForProgram(svc, { slug: programSlug }) });
     await svc
       .from("invites")
       .update({ status: "sent", sent_at: new Date().toISOString(), error: null })

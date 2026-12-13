@@ -4,7 +4,8 @@
 
 import { slackCall } from "@/lib/slack";
 import { ACTIONS } from "./actions";
-import { claimChange, finalizeChange } from "./audit";
+import { claimChange, finalizeChange, logRead } from "./audit";
+import { runRead } from "./reads";
 import { mayRun, REFUSAL, resolveSlackActor, type ActorResult } from "./authz";
 import {
   cardBlocks,
@@ -20,7 +21,7 @@ import { understandMessage } from "./understand";
 import { hasCapability } from "@/lib/roles";
 import type { Intent, Prepared, SlackActor } from "./types";
 
-export type Reply = { text: string; blocks?: unknown[]; ephemeral?: boolean };
+export type Reply = { text: string; blocks?: unknown[]; ephemeral?: boolean; /** Extra messages for long lists, sent the same private way. */ followUps?: string[] };
 
 export type Deps = {
   resolveActor: (slackUserId: string) => Promise<ActorResult>;
@@ -65,6 +66,7 @@ export async function handleMessage(
   }
   if (intent.action === "unsupported") return { text: intent.clarification || UNSUPPORTED };
   if (intent.action === "ask") return answerAsk(who.actor, intent, deps);
+  if (intent.action === "read") return runReadIntent(who.actor, intent, deps, args.slackUser);
   if (intent.action === "capture") return runCapture(who.actor, intent, deps);
   if (!mayRun(who.actor, intent.action)) return { text: REFUSAL };
 
@@ -102,6 +104,26 @@ async function answerAsk(actor: SlackActor, intent: Intent, deps: Deps): Promise
   if (topic === "health") return { text: actor.isMaster ? await s.health(actor.svc) : REFUSAL };
   const parts = await Promise.all([s.board(), s.prs(), s.deploy(), actor.isMaster ? s.health(actor.svc) : Promise.resolve("")]);
   return { text: parts.filter(Boolean).join("\n\n") };
+}
+
+/** Read-only checks: master only (they can show learner data). Logged to admin_access_log. */
+async function runReadIntent(actor: SlackActor, intent: Intent, deps: Deps, slackUser: string): Promise<Reply> {
+  if (!actor.isMaster) return { text: REFUSAL };
+  let res;
+  try {
+    res = await runRead(actor.svc, intent, todayEastern(deps.now()), () => deps.sources.health(actor.svc));
+  } catch (e) {
+    console.error("[slack-agent] read failed:", e);
+    return { text: "I couldn't read that just now. Nothing was changed. Try again in a minute, or use the admin." };
+  }
+  if (!res.ok) return { text: res.text, ephemeral: true };
+  // The help text carries no data, so it is not logged. Anything else is logged
+  // before the answer leaves; if the log fails the answer is withheld.
+  if (intent.read !== "help" && intent.read) {
+    const logged = await logRead(actor, { kind: intent.read, resource: res.resource, programId: res.programId, rows: res.rows, slackUserId: slackUser });
+    if (!logged) return { text: "I couldn't write the audit record first, so I didn't show that. Try again in a minute, or use the admin.", ephemeral: true };
+  }
+  return { text: res.text, ephemeral: true, ...(res.followUps ? { followUps: res.followUps } : {}) };
 }
 
 /** Reversible: adds one draft card to the board Inbox. Master tier only. */
@@ -200,6 +222,15 @@ export async function runConfirmed(actor: SlackActor, token: Token, userRef: str
 // ── Slack transport helpers ─────────────────────────────────────────────────
 
 export async function postReply(
+  target: { channel: string; threadTs?: string; user: string },
+  reply: Reply,
+): Promise<void> {
+  await postOne(target, reply);
+  // Long lists continue in further messages with the same privacy as the first.
+  for (const text of reply.followUps ?? []) await postOne(target, { text, ephemeral: reply.ephemeral });
+}
+
+async function postOne(
   target: { channel: string; threadTs?: string; user: string },
   reply: Reply,
 ): Promise<void> {

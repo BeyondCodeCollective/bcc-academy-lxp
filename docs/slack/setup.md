@@ -13,6 +13,29 @@ Message the bot in a DM, or @mention it in a channel, and describe one change. I
 | "Add a@x.org and b@x.org to the Security+ allowlist" | Adds the missing emails to the course allowlist. No invitation email is sent. | Admin, Allowlist |
 | "On the Home for the Summer page, change the subhead to ..." | One line of landing page copy (eyebrow, headline, subhead, button labels, footer, search title and description) | Admin, Landing pages |
 
+## Read-only checks
+
+Ask a question and get one short answer. No confirm card, nothing is written except the audit row. Master emails only (same check as the changes above), and answers are ephemeral in a channel, so only the person who asked sees learner data. Every answer names the brand and program it covers, for example "BCC · Catalyst" or "BGC · Black Girls Code", because the master tier sees both brands. Say "what can you do?" for the list in the bot's own words.
+
+| Ask | Answer | Same data as |
+|---|---|---|
+| "Who is enrolled in Security+?" | Count plus the list (real learners only, no staff or test accounts) | Admin, Attendance roster |
+| "Show the Security+ allowlist" | Count on the list, how many have an account, who has not joined | Admin, Allowlist |
+| "When is the next Network+ session?" | The next dated session in the course schedule | Admin, Edit course |
+| "Who hasn't started Security+?" | Enrolled learners with no watched video and no attendance | Admin, Progress and Attendance |
+| "How many registered for the Roblox workshop?" | Seated, seats left, waitlist size, checked in | Admin, Events roster |
+| "Who is attending the Roblox workshop?" | Children's names and grade (parent contact stays in the admin) | Admin, Events roster |
+| "Show the waitlist for the Roblox workshop" | Waitlist in order | Admin, Events roster |
+| "Who attended session 3 of Security+?" / "Who missed ...?" | Attended and missed counts and the list. A session that has not happened yet is refused. | Admin, Attendance |
+| "Look up dana@example.org" or "look up Dana Lee" | Programs, watched and attended counts, last active, certificates | Admin, People |
+| "Is anything broken?" | Sentinel findings, events with no date, courses with no sessions | Platform health |
+
+Long lists: the first 10 rows are in the reply, the rest follow as extra messages sent the same private way, up to 200 rows. Past that the bot points you at the admin export. Reads never post to a channel thread, because a thread would be visible to everyone in the channel.
+
+Every read is logged to `admin_access_log` with `action = 'slack_read'`, `resource` starting `slack:read:<kind>:` and `row_count` set to the number of rows returned. If that log row cannot be written, the answer is withheld. The help reply is not logged because it carries no data. No migration is needed: the claim index above only covers `slack_change` rows.
+
+What it cannot see: failed cron runs and email bounces are not recorded in any table, so the health answer says so and points at Vercel logs and Resend. Events with no date need the `date_tbc` column from `20261211000000_events_date_tbc.sql`; until that migration is applied the check is skipped quietly.
+
 Courses and pages are matched by name against the database. If a name matches nothing or matches several, the bot asks which one you mean and does not guess. When the model is unreachable it says so and the admin keeps working.
 
 ## Safety rules built in

@@ -14,9 +14,25 @@ export const WEB_ONLY_KINDS: readonly ActionKind[] = ["course_field", "course_vi
 export const ASK_TOPICS = ["board", "prs", "deploy", "health", "overview"] as const;
 export type AskTopic = (typeof ASK_TOPICS)[number];
 
+export const READ_KINDS = [
+  "course_enrollments",
+  "course_allowlist",
+  "course_next_session",
+  "course_not_started",
+  "event_summary",
+  "event_attendees",
+  "event_waitlist",
+  "session_attended",
+  "session_missed",
+  "learner_lookup",
+  "health",
+  "help",
+] as const;
+export type ReadKind = (typeof READ_KINDS)[number];
+
 /** What the model extracts from a message. Names and text only, never slugs or ids. */
 export type Intent = {
-  action: ActionKind | "ask" | "capture" | "unsupported";
+  action: ActionKind | "ask" | "capture" | "read" | "unsupported";
   course: string | null;
   week: number | null;
   date: string | null;
@@ -28,6 +44,10 @@ export type Intent = {
   value: string | null;
   /** `ask` only: which live source the question is about. */
   topic?: AskTopic | null;
+  /** `read` only: which read-only check, plus the event or person it is about. */
+  read?: ReadKind | null;
+  event?: string | null;
+  person?: string | null;
   /** `capture` only: the work item, in the person's words. */
   title?: string | null;
   /** Set when the model needs something it was not told. */

@@ -15,6 +15,7 @@ import { mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { slugify } from "./lib/hivebrite-events.mjs";
+import { sanitizeDescriptionHtml } from "../src/lib/rich-description.ts";
 
 const args = process.argv.slice(2);
 const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
@@ -46,15 +47,20 @@ for (const id of [...ids].sort()) {
   const ages = chips.find((c) => /^Ages?\s/i.test(c))?.match(/(\d+)\D+(\d+)/);
   const online = chips.some((c) => /^virtual$/i.test(c)), inPerson = chips.some((c) => /in[- ]person/i.test(c));
   const loc = ld.location && ld.location["@type"] !== "VirtualLocation" ? [ld.location.name, ld.location.address?.streetAddress ?? (typeof ld.location.address === "string" ? ld.location.address : null), ld.location.address?.addressLocality].filter(Boolean).join(", ") : "";
-  // JSON-LD truncates long descriptions; the page body has the full text.
-  const endAt = text.findIndex((l, i) => i > si && /Communication Policy|^Available Tickets$/.test(l));
-  const body = si >= 0 ? text.slice(si + 1, endAt > si ? endAt : si + 40).join("\n\n") : "";
+  // JSON-LD truncates long descriptions and flattens them; the page body is the
+  // full HTML (paragraphs, lists, links, bold). Keep it, reduced to a safe subset.
+  // The consent boilerplate Hivebrite appends belongs to its own registration form.
+  const block = html.match(/data-testid="event-content">(.*?)<\/div><\/div><\/div><div class="Box/s)?.[1] ?? "";
+  const body = sanitizeDescriptionHtml(block)
+    .replace(/<p>(?:<strong>)?\**\s*Black Girls Code Communication Policy[\s\S]*$/i, "")
+    .replace(/<p>(?:<strong>)?By entering your phone number[\s\S]*?<\/p>/gi, "")
+    .trim();
   const cover = Array.isArray(ld.image) ? ld.image[0] : ld.image ?? "";
   const row = {
-    title: decode(ld.name), start: ld.startDate, end: ld.endDate ?? "", timezone: tz, location: loc,
+    title: decode(ld.name).trim(), start: ld.startDate, end: ld.endDate ?? "", timezone: tz, location: loc,
     format: online && inPerson ? "hybrid" : online ? "virtual" : inPerson || loc ? "in_person" : "",
     categories: chips.filter((c) => !/^Ages?\s|^virtual$|in[- ]person/i.test(c)).join("; "),
-    age_min: ages?.[1] ?? "", age_max: ages?.[2] ?? "", description: body.length > (ld.description ?? "").length ? body : decode(ld.description ?? ""), organizer: ld.organizer?.name ?? "",
+    age_min: ages?.[1] ?? "", age_max: ages?.[2] ?? "", description: body || decode(ld.description ?? ""), organizer: ld.organizer?.name ?? "",
     cover_image_url: cover, source_url: ld.url ?? `https://${host}/events/${id}`, register_url: ld.offers?.[0]?.url ?? "", hivebrite_id: id,
   };
   const localDate = row.start.slice(0, 10);

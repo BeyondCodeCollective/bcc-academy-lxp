@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orgForProgram } from "@/lib/programs/brand";
 import { getEveryProgramConfig } from "@/lib/programs";
 import type { ProgramConfig, TrackConfig } from "@/lib/programs/types";
 import type { createServiceClient } from "@/lib/supabase/server";
@@ -115,6 +116,7 @@ async function issueFor(svc: Svc, program: ProgramConfig, track: TrackConfig, pi
         to: student.email,
         firstName: student.first_name ?? "",
         programName: program.name,
+        org: await orgForProgram(svc, { slug: program.slug }),
         courseName: track.certificateName ?? track.name,
         certificateUrl: `https://${program.domain}/certificate/${row.certificate_id}`,
       });
