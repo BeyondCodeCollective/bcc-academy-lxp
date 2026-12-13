@@ -5,6 +5,7 @@ import { getEveryProgramConfig } from "@/lib/programs";
 import { getProgramWithOverrides } from "@/lib/programs/server";
 import { writePlatformRollup } from "@/lib/analytics/platform-rollup-write";
 import { buildLocationRollup } from "@/lib/analytics/locations-rollup";
+import { writePlatformFlowRollup } from "@/lib/analytics/platform-flow-rollup";
 import { buildRollups, previousUtcDay, type RollupInput } from "@/lib/analytics/rollup";
 
 // Daily cron (Vercel) that records one learner snapshot per program into
@@ -240,6 +241,14 @@ export const GET = cronRoute("daily-snapshot", async () => {
     await writePlatformRollup(svc, now, snapshotDate);
   } catch (e) {
     console.warn("[cron/daily-snapshot] platform rollup skipped", e instanceof Error ? e.message : e);
+  }
+
+  // Platform Analytics flows and signup curve. New tables: log and carry on if
+  // their migration is not applied yet; the page reads live in that case.
+  try {
+    await writePlatformFlowRollup(svc, snapshotDate);
+  } catch (e) {
+    console.warn("[cron/daily-snapshot] platform flow rollup skipped", e instanceof Error ? e.message : e);
   }
 
   return NextResponse.json({ ok: true, snapshotDate, programs: rows.length, courses: courseRows.length });
