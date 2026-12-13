@@ -4,18 +4,24 @@ import { SignIn } from "@phosphor-icons/react/dist/ssr";
 import Image from "next/image";
 import Link from "next/link";
 import { getJoinablePrograms } from "@/lib/programs";
-import { filterToBrandSlugs } from "@/lib/programs/brand";
+import { brandForHeaders, filterToBrandSlugs } from "@/lib/programs/brand";
 import { getHostBrandSlugs } from "@/lib/programs/brand-server";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { siteMetaFor } from "@/lib/site-meta";
 
-export const metadata: Metadata = {
-  title: "Sign In — BCC Academy",
-  description: "Sign in to your BCC Academy learning portal.",
-  openGraph: {
-    title: "Sign In — BCC Academy",
-    description: "Sign in to your BCC Academy learning portal.",
-  },
-};
+
+export async function generateMetadata(): Promise<Metadata> {
+  const site = siteMetaFor(brandForHeaders(await headers())).siteName;
+  return {
+    title: `Sign In — ${site}`,
+    description: `Sign in to your ${site} learning portal.`,
+    openGraph: {
+      title: `Sign In — ${site}`,
+      description: `Sign in to your ${site} learning portal.`,
+    },
+  };
+}
 
 // Apex login page. Fully static — render input is just the in-memory
 // program list. Legacy program subdomains (catalyst/atg/forge/forte

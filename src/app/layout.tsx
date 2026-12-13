@@ -5,6 +5,9 @@ import { Analytics } from "@vercel/analytics/next";
 import { TextScaleProvider } from "@/components/text-scale-provider";
 import { GoogleAnalyticsProvider } from "@/components/google-analytics-provider";
 import { MetaPixelProvider } from "@/components/meta-pixel-provider";
+import { headers } from "next/headers";
+import { brandForHeaders } from "@/lib/programs/brand";
+import { siteMetaFor } from "@/lib/site-meta";
 import "./globals.css";
 
 const AuthErrorBanner = dynamic(
@@ -35,27 +38,29 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export const metadata: Metadata = {
-  title: "Beyond Code Collective — Where everyone builds together",
-  description:
-    "A community-based learning and workforce ecosystem giving people lifelong access to the skills, relationships, and pathways shaping the future of work. Ages 7 to 77. By us, for everyone.",
-  metadataBase: new URL("https://bccacademy.io"),
-  manifest: "/manifest.json",
-  openGraph: {
-    title: "Beyond Code Collective",
-    description:
-      "A community-based learning and workforce ecosystem for ages 7 to 77. Where everyone builds together.",
-    url: "https://bccacademy.io",
-    siteName: "BCC Academy",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Beyond Code Collective",
-    description:
-      "A community-based learning and workforce ecosystem for ages 7 to 77. Where everyone builds together.",
-  },
-};
+// Brand-aware: learn.wearebgc.org gets the BGC title and social card copy;
+// every other host keeps the BCC Academy metadata.
+export async function generateMetadata(): Promise<Metadata> {
+  const m = siteMetaFor(brandForHeaders(await headers()));
+  return {
+    title: m.title,
+    description: m.description,
+    metadataBase: new URL(m.origin),
+    manifest: "/manifest.json",
+    openGraph: {
+      title: m.shortTitle,
+      description: m.shortDescription,
+      url: m.origin,
+      siteName: m.siteName,
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: m.shortTitle,
+      description: m.shortDescription,
+    },
+  };
+}
 
 export default function RootLayout({
   children,
