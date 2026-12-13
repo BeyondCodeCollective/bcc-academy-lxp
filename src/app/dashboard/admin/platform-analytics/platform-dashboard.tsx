@@ -118,7 +118,7 @@ export function PlatformDashboard({ data }: { data: PlatformAnalytics }) {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           {(
             [
-              ["Active learners", trends.activeLearners],
+              [trends.activeApproximate ? "Active learners (about)" : "Active learners", trends.activeLearners],
               ["Lessons watched", trends.lessonsWatched],
               ["Sessions attended", trends.attended],
               ["Work submitted", trends.submitted],

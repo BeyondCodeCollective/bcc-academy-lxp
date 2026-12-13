@@ -15,12 +15,13 @@ import {
 import { assemblePlatformFromRollup, readPlatformRollup } from "./platform-rollup";
 import {
   type Delta,
-  type Period,
   type RangePreset,
   delta,
   formatPeriod,
-  resolveRange,
+  resolveUtcDayRange,
 } from "./period";
+import { readPlatformTrends, readSignupsRollup } from "./platform-flow-rollup";
+import { bucketFlows, type FlowCounts } from "./platform-trends";
 
 // Platform-wide analytics — the ONE surface that ignores the program switcher.
 //
@@ -42,6 +43,8 @@ export type PlatformTrends = {
   submitted: Delta;
   enrollments: Delta;
   certificates: Delta;
+  /** True when active learners came from the nightly rollup: a day-by-day sum, shown as "about". */
+  activeApproximate: boolean;
 };
 
 export type PlatformAnalytics = {
@@ -88,7 +91,7 @@ export async function getPlatformAnalytics(
     totals: stocks.totals,
     programs: stocks.programs,
     courses: stocks.courses,
-    signupsByMonth: stocks.signupsByMonth,
+    signupsByMonth: (await readSignupsRollup(svc, now))?.months ?? stocks.signupsByMonth,
     trends: await getPlatformTrends(range, stocks.programOfLearner),
     asOf,
   };
@@ -104,96 +107,55 @@ async function getPlatformTrends(
   programOfLearner: Map<string, string>,
 ): Promise<PlatformTrends> {
   const svc = createServiceClient();
-  const { current, previous } = resolveRange(range);
+  const { current, previous } = resolveUtcDayRange(range, new Date());
+  const shape = (c: FlowCounts, p: FlowCounts, activeApproximate: boolean): PlatformTrends => ({
+    range,
+    periodLabel: formatPeriod(current),
+    activeLearners: delta(c.active, p.active),
+    lessonsWatched: delta(c.lessons, p.lessons),
+    attended: delta(c.attended, p.attended),
+    submitted: delta(c.submitted, p.submitted),
+    enrollments: delta(c.enrollments, p.enrollments),
+    certificates: delta(c.certificates, p.certificates),
+    activeApproximate,
+  });
+
+  const rolled = await readPlatformTrends(svc, current, previous);
+  if (rolled) return shape(rolled.current, rolled.previous, true);
+
   const spanStart = previous.start.toISOString();
   const spanEnd = current.end.toISOString();
 
   // One pass per table spanning BOTH windows, bucketed in memory.
   const [videoRows, attendRows, submitRows, enrollRows, completionRows] = await Promise.all([
     fetchAll<{ user_id: string; video_watched_at: string | null }>((f, t) =>
-      svc
-        .from("week_progress")
-        .select("user_id, video_watched_at")
-        .gte("video_watched_at", spanStart)
-        .lt("video_watched_at", spanEnd)
-        .range(f, t),
+      svc.from("week_progress").select("user_id, video_watched_at").gte("video_watched_at", spanStart).lt("video_watched_at", spanEnd).range(f, t),
     ),
     fetchAll<{ student_id: string; checked_in_at: string | null }>((f, t) =>
-      svc
-        .from("attendance")
-        .select("student_id, checked_in_at")
-        .gte("checked_in_at", spanStart)
-        .lt("checked_in_at", spanEnd)
-        .range(f, t),
+      svc.from("attendance").select("student_id, checked_in_at").gte("checked_in_at", spanStart).lt("checked_in_at", spanEnd).range(f, t),
     ),
     fetchAll<{ student_id: string; submitted_at: string | null }>((f, t) =>
-      svc
-        .from("submissions")
-        .select("student_id, submitted_at")
-        .gte("submitted_at", spanStart)
-        .lt("submitted_at", spanEnd)
-        .range(f, t),
+      svc.from("submissions").select("student_id, submitted_at").gte("submitted_at", spanStart).lt("submitted_at", spanEnd).range(f, t),
     ),
     fetchAll<{ student_id: string; created_at: string | null }>((f, t) =>
-      svc
-        .from("student_tracks")
-        .select("student_id, created_at")
-        .gte("created_at", spanStart)
-        .lt("created_at", spanEnd)
-        .range(f, t),
+      svc.from("student_tracks").select("student_id, created_at").gte("created_at", spanStart).lt("created_at", spanEnd).range(f, t),
     ),
     fetchAll<{ student_id: string; completed_at: string | null }>((f, t) =>
-      svc
-        .from("track_completions")
-        .select("student_id, completed_at")
-        .gte("completed_at", spanStart)
-        .lt("completed_at", spanEnd)
-        .range(f, t),
+      svc.from("track_completions").select("student_id, completed_at").gte("completed_at", spanStart).lt("completed_at", spanEnd).range(f, t),
     ),
   ]);
 
-  const inPeriod = (ts: string | null, p: Period) =>
-    !!ts && ts >= p.start.toISOString() && ts < p.end.toISOString();
-
-  const activeCur = new Set<string>();
-  const activePrev = new Set<string>();
-  let vCur = 0, vPrev = 0, aCur = 0, aPrev = 0, sCur = 0, sPrev = 0;
-  let eCur = 0, ePrev = 0, cCur = 0, cPrev = 0;
-
-  const tally = (
-    id: string,
-    ts: string | null,
-    onCur: () => void,
-    onPrev: () => void,
-    active = true,
-  ) => {
-    if (!programOfLearner.has(id)) return;
-    if (inPeriod(ts, current)) {
-      onCur();
-      if (active) activeCur.add(id);
-    } else if (inPeriod(ts, previous)) {
-      onPrev();
-      if (active) activePrev.add(id);
-    }
-  };
-
-  for (const r of videoRows) tally(r.user_id, r.video_watched_at, () => vCur++, () => vPrev++);
-  for (const r of attendRows) tally(r.student_id, r.checked_in_at, () => aCur++, () => aPrev++);
-  for (const r of submitRows) tally(r.student_id, r.submitted_at, () => sCur++, () => sPrev++);
-  // Enrolling and finishing are not "did the work" signals, so they move their
-  // own counters without touching the active-learner set.
-  for (const r of enrollRows) tally(r.student_id, r.created_at, () => eCur++, () => ePrev++, false);
-  for (const r of completionRows)
-    tally(r.student_id, r.completed_at, () => cCur++, () => cPrev++, false);
-
-  return {
-    range,
-    periodLabel: formatPeriod(current),
-    activeLearners: delta(activeCur.size, activePrev.size),
-    lessonsWatched: delta(vCur, vPrev),
-    attended: delta(aCur, aPrev),
-    submitted: delta(sCur, sPrev),
-    enrollments: delta(eCur, ePrev),
-    certificates: delta(cCur, cPrev),
-  };
+  const { current: c, previous: p } = bucketFlows(
+    {
+      videos: videoRows.map((r) => ({ id: r.user_id, at: r.video_watched_at })),
+      attend: attendRows.map((r) => ({ id: r.student_id, at: r.checked_in_at })),
+      submits: submitRows.map((r) => ({ id: r.student_id, at: r.submitted_at })),
+      enrolls: enrollRows.map((r) => ({ id: r.student_id, at: r.created_at })),
+      completions: completionRows.map((r) => ({ id: r.student_id, at: r.completed_at })),
+    },
+    (id) => programOfLearner.has(id),
+    current,
+    previous,
+  );
+  return shape(c, p, false);
 }
