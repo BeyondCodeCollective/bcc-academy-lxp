@@ -42,3 +42,68 @@ describe("computeOverviewSummary", () => {
     expect(e.trackData).toEqual([]);
   });
 });
+
+// Parity: the Overview strip must show the same numbers from the nightly rollup
+// as it did from live rows (goal #1428, analytics lane).
+import { buildRollups, previousUtcDay } from "./rollup";
+import { overviewFromRollup } from "./overview-summary";
+
+describe("overview from rollup matches the live computation", () => {
+  const NOW = Date.parse("2026-12-06T06:00:00Z");
+  const P = "p1";
+  const people = [
+    { id: "s1", role: "student" },
+    { id: "s2", role: "student" },
+    { id: "s3", role: "student" },
+    { id: "t1", role: "instructor" },
+    { id: "x1", role: "student", is_test: true },
+  ];
+  const enrollments = [
+    { student_id: "s1", track_slug: "a" },
+    { student_id: "s1", track_slug: "b" },
+    { student_id: "s2", track_slug: "b" },
+    { student_id: "s3", track_slug: "c" },
+    { student_id: "t1", track_slug: "a" },
+    { student_id: "x1", track_slug: "c" },
+  ];
+  const phases = new Map([["a", "core"], ["b", "core"], ["c", "workshop"]]);
+  const alumni = ["Ann@x.org", "ann@x.org", "bo@x.org", ""];
+  const names = new Map([["a", "A"], ["b", "B"], ["c", "C"], ["d", "D"]]);
+
+  it("totals, per-track and phase counts are identical", () => {
+    const live = computeOverviewSummary({
+      students: people.filter((p) => p.role === "student" && !p.is_test).map((p) => ({ id: p.id })),
+      studentTracks: enrollments,
+      alumni: alumni.map((email) => ({ email })),
+      trackNames: names,
+      trackPhases: phases,
+    });
+    const { courses, programs } = buildRollups({
+      slugsByProgram: new Map([[P, new Set(["a", "b", "c", "d"])]]),
+      staffCohortSlugs: new Set(),
+      people,
+      enrollments,
+      videos: [],
+      checkins: [],
+      submissions: [],
+      completions: [],
+      phasesByProgram: new Map([[P, phases]]),
+      alumniByProgram: new Map([[P, alumni]]),
+      now: NOW,
+      flowDay: previousUtcDay(NOW),
+    });
+    const prog = programs[0];
+    const fromRollup = overviewFromRollup(
+      {
+        totalStudents: prog.total_accounts,
+        alumniCount: prog.alumni_total,
+        phaseCounts: prog.enrolled_by_phase,
+        courses: courses.map((c) => ({ slug: c.track_slug, enrolled: c.enrolled })),
+      },
+      names,
+    );
+    expect(fromRollup).toEqual(live);
+    expect(live.totalStudents).toBe(3);
+    expect(live.alumniCount).toBe(2);
+  });
+});

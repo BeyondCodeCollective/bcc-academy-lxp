@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { readCourseRollup, readProgramRollup, rollupOrLive } from "./rollup-read";
+import { readCourseRollup, readProgramRollup, readOverviewRollup, rollupOrLive } from "./rollup-read";
 
 function fake(rows: Record<string, unknown>[] | null, error: unknown = null) {
   const calls: [string, string][] = [];
@@ -44,5 +44,36 @@ describe("rollup-read", () => {
   it("rollupOrLive falls back to live when there is no row or the read throws", async () => {
     expect(await rollupOrLive(async () => null, async () => 3)).toEqual({ value: 3, asOf: null });
     expect(await rollupOrLive(async () => { throw new Error("rls"); }, async () => 4)).toEqual({ value: 4, asOf: null });
+  });
+
+  it("overview rollup is null until the overview columns exist", async () => {
+    const { client } = fake([{ snapshot_date: "2026-12-06", total_accounts: 40 }]);
+    expect(await readOverviewRollup(client, "p1")).toBeNull();
+  });
+
+  it("overview rollup reads the program row plus that day's course rows", async () => {
+    const q: Record<string, unknown> = {};
+    const eqs: [string, string][] = [];
+    let table = "";
+    q.eq = (c: string, v: string) => { eqs.push([c, v]); return q; };
+    q.order = () => q;
+    q.limit = () =>
+      Promise.resolve({
+        data:
+          table === "analytics_daily_snapshots"
+            ? [{ snapshot_date: "2026-12-06", total_accounts: 3, alumni_total: 2, enrolled_by_phase: { core: 2 } }]
+            : [{ track_slug: "a", enrolled: 2 }, { track_slug: "b", enrolled: "1" }],
+        error: null,
+      });
+    const client = { from: (t: string) => { table = t; return { select: () => q }; } };
+    const r = await readOverviewRollup(client as never, "p1");
+    expect(r).toEqual({
+      asOf: "2026-12-06",
+      totalStudents: 3,
+      alumniCount: 2,
+      phaseCounts: { core: 2 },
+      courses: [{ slug: "a", enrolled: 2 }, { slug: "b", enrolled: 1 }],
+    });
+    expect(eqs).toContainEqual(["snapshot_date", "2026-12-06"]);
   });
 });

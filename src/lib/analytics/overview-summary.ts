@@ -67,3 +67,23 @@ export function computeOverviewSummary(i: OverviewInput): OverviewSummary {
     phaseData,
   };
 }
+
+/**
+ * The same OverviewSummary, from the nightly rollup instead of live rows. The
+ * parity test builds both from one fixture and asserts they are equal.
+ */
+export function overviewFromRollup(
+  r: { totalStudents: number; alumniCount: number; phaseCounts: Record<string, number>; courses: { slug: string; enrolled: number }[] },
+  trackNames: Map<string, string>,
+): OverviewSummary {
+  const trackData = r.courses
+    .filter((c) => c.enrolled > 0)
+    .map((c) => ({ label: trackNames.get(c.slug) ?? c.slug, value: c.enrolled }))
+    .sort((a, b) => b.value - a.value);
+  const rank = (k: string) => (PHASE_ORDER.indexOf(k) === -1 ? PHASE_ORDER.length : PHASE_ORDER.indexOf(k));
+  const phaseData = Object.entries(r.phaseCounts)
+    .filter(([, value]) => value > 0)
+    .map(([key, value]) => ({ key, value }))
+    .sort((a, b) => rank(a.key) - rank(b.key));
+  return { totalStudents: r.totalStudents, alumniCount: r.alumniCount, trackData, trackCount: trackData.length, phaseData };
+}

@@ -97,3 +97,35 @@ export async function rollupOrLive<T>(
   }
   return { value: await live(), asOf: null };
 }
+
+export type OverviewRollup = {
+  asOf: string;
+  totalStudents: number;
+  alumniCount: number;
+  phaseCounts: Record<string, number>;
+  /** enrolled learners per course on the same snapshot date */
+  courses: { slug: string; enrolled: number }[];
+};
+
+/**
+ * What the admin Overview strip needs, from the latest program snapshot plus
+ * that day's course rows. Null when there is no snapshot yet, or the snapshot
+ * predates the overview columns (migration unapplied): the caller reads live.
+ */
+export async function readOverviewRollup(client: Client, programId: string): Promise<OverviewRollup | null> {
+  const program = await latest(client, "analytics_daily_snapshots", { program_id: programId });
+  if (!program || program.alumni_total === undefined || program.enrolled_by_phase === undefined) return null;
+  const { data, error } = (await (client.from("analytics_course_daily").select("*") as unknown as Query)
+    .eq("program_id", programId)
+    .eq("snapshot_date", program.snapshot_date)
+    .limit(1000)) as { data: Row[] | null; error: unknown };
+  if (error || !data) return null;
+  const phases = (program.enrolled_by_phase ?? {}) as Record<string, number>;
+  return {
+    asOf: program.snapshot_date,
+    totalStudents: Number(program.total_accounts ?? 0),
+    alumniCount: Number(program.alumni_total ?? 0),
+    phaseCounts: phases,
+    courses: data.map((r) => ({ slug: String(r.track_slug), enrolled: Number(r.enrolled ?? 0) })),
+  };
+}
