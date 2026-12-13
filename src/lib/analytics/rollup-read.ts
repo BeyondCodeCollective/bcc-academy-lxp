@@ -129,3 +129,53 @@ export async function readOverviewRollup(client: Client, programId: string): Pro
     courses: data.map((r) => ({ slug: String(r.track_slug), enrolled: Number(r.enrolled ?? 0) })),
   };
 }
+
+export type CourseListStat = {
+  total: number;
+  active: number;
+  fullAttendance: number | null;
+  certificates: number;
+  sessionsHeld: number;
+};
+
+type InQuery = {
+  in: (col: string, vals: string[]) => InQuery;
+  eq: (col: string, val: string) => InQuery;
+  order: (col: string, o: { ascending: boolean }) => InQuery;
+  limit: (n: number) => PromiseLike<{ data: Row[] | null; error: unknown }>;
+};
+type InClient = { from: (table: string) => { select: (cols: string) => unknown } };
+
+/**
+ * Admin home course list stats from the latest nightly snapshot. Returns null
+ * (caller reads live) when there is no snapshot, the snapshot predates the
+ * course-list columns, or any requested course has no row on that date (a
+ * course created since last night). Track slugs are globally unique, so slug
+ * alone scopes the read.
+ */
+export async function readCourseListStats(
+  client: InClient,
+  trackSlugs: string[],
+): Promise<{ asOf: string; stats: Record<string, CourseListStat> } | null> {
+  if (trackSlugs.length === 0) return null;
+  const q = () => client.from("analytics_course_daily").select("*") as unknown as InQuery;
+  const newest = await q().in("track_slug", trackSlugs).order("snapshot_date", { ascending: false }).limit(1);
+  const top = newest.data?.[0];
+  if (newest.error || !top || top.active_7d_signals === undefined || top.sessions_held === undefined) return null;
+  const { data, error } = await q().in("track_slug", trackSlugs).eq("snapshot_date", top.snapshot_date).limit(5000);
+  if (error || !data) return null;
+  const stats: Record<string, CourseListStat> = {};
+  for (const r of data) {
+    stats[String(r.track_slug)] = {
+      total: Number(r.enrolled ?? 0),
+      active: Number(r.active_7d_signals ?? 0),
+      fullAttendance: r.full_attendance === null || r.full_attendance === undefined ? null : Number(r.full_attendance),
+      certificates: Number(r.completions_total ?? 0),
+      sessionsHeld: Number(r.sessions_held ?? 0),
+    };
+  }
+  // A slug can sit under two programs (apex stamps); the rows then agree, so the
+  // last one wins. Missing slugs mean the snapshot is stale for this list.
+  if (trackSlugs.some((s) => !(s in stats))) return null;
+  return { asOf: String(top.snapshot_date), stats };
+}
