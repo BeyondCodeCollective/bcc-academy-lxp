@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getEveryProgramConfig } from "@/lib/programs";
 import { getProgramWithOverrides } from "@/lib/programs/server";
+import { buildLocationRollup } from "@/lib/analytics/locations-rollup";
 import { buildRollups, previousUtcDay, type RollupInput } from "@/lib/analytics/rollup";
 
 // Daily cron (Vercel) that records one learner snapshot per program into
@@ -54,6 +55,23 @@ function alumniByProgram(rows: { program_id: string; email: string | null }[]): 
     const list = out.get(r.program_id) ?? [];
     list.push(r.email ?? "");
     out.set(r.program_id, list);
+  }
+  return out;
+}
+
+// PostgREST caps a response at 1000 rows, so page through every student.
+async function pageStudentZips(svc: ReturnType<typeof createServiceClient>) {
+  const PAGE = 1000;
+  const out: Parameters<typeof buildLocationRollup>[0] = [];
+  for (let from = 0; from < 250_000; from += PAGE) {
+    const { data } = await svc
+      .from("students")
+      .select("zip, program_id, is_test, is_staff")
+      .order("id")
+      .range(from, from + PAGE - 1);
+    const page = (data ?? []) as typeof out;
+    out.push(...page);
+    if (page.length < PAGE) break;
   }
   return out;
 }
@@ -192,6 +210,25 @@ export const GET = cronRoute("daily-snapshot", async () => {
       console.error("[cron/daily-snapshot] course upsert failed", cErr);
       return NextResponse.json({ ok: false, error: cErr.message }, { status: 500 });
     }
+  }
+
+  // Participant locations (admin Locations map). New table: if its migration is
+  // not applied yet, log and carry on; nothing else depends on it.
+  const locationRows = buildLocationRollup(
+    await pageStudentZips(svc),
+  ).map((r) => ({ snapshot_date: snapshotDate, ...r }));
+  if (locationRows.length > 0) {
+    const programIds = Array.from(new Set(locationRows.map((r) => r.program_id)));
+    // Replace today's rows so a rerun cannot leave a stale state behind.
+    const { error: dErr } = await svc
+      .from("analytics_location_daily")
+      .delete()
+      .eq("snapshot_date", snapshotDate)
+      .in("program_id", programIds);
+    const { error: lErr } = dErr
+      ? { error: dErr }
+      : await svc.from("analytics_location_daily").insert(locationRows);
+    if (lErr) console.warn("[cron/daily-snapshot] location rollup skipped", lErr.message);
   }
 
   return NextResponse.json({ ok: true, snapshotDate, programs: rows.length, courses: courseRows.length });
