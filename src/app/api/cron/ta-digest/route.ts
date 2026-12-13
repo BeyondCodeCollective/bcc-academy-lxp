@@ -1,3 +1,4 @@
+import { cronRoute } from "@/lib/cron-run";
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { sendTaDigestEmail } from "@/lib/email";
@@ -15,11 +16,7 @@ const ADMIN_URL = "https://bccacademy.io/dashboard/admin";
 // A change is marked digested only once every recipient's EMAIL went out;
 // otherwise it rides along in tomorrow's recap. Slack is best-effort.
 // Auth mirrors the other crons: `Authorization: Bearer <CRON_SECRET>`.
-export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new NextResponse("Unauthorized", { status: 401 });
-  }
+export const GET = cronRoute("ta-digest", async () => {
   const svc = createServiceClient();
 
   const { data: pendingRows, error } = await svc
@@ -140,4 +137,4 @@ export async function GET(request: Request) {
     retryTomorrow: failed.size,
     orphaned: orphaned.length,
   });
-}
+});

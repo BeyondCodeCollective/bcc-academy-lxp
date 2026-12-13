@@ -1,3 +1,4 @@
+import { cronRoute } from "@/lib/cron-run";
 import { NextResponse } from "next/server";
 import { generateText } from "ai";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -20,14 +21,7 @@ export const preferredRegion = ["iad1"];
 
 // Same provider resolution as the tutor (src/lib/ai/model.ts).
 
-export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (secret) {
-    const auth = request.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
-  }
+export const GET = cronRoute("sentinel", async () => {
 
   const svc = createServiceClient();
   let findings;
@@ -70,7 +64,7 @@ export async function GET(request: Request) {
     autoFixFailed: autoFix.failed.length,
     autoFixDisabled: autoFix.disabled,
   });
-}
+});
 
 /** One short paragraph a human reads before coffee. Falls back to a counted
  *  summary when the gateway is unreachable — the report must still send. */

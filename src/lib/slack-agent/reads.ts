@@ -345,6 +345,50 @@ async function learnerLookup(svc: Svc, intent: Intent): Promise<ReadResult> {
 
 // ── health ──────────────────────────────────────────────────────────────────
 
+/** Failed crons (24h), bounces and complaints (7d) and the latest errors. The
+ *  tables ship in an additive migration: until it is applied the reads error
+ *  and we say so instead of implying all is well. */
+async function failureLines(svc: Svc): Promise<string[]> {
+  const out: string[] = [];
+  const now = Date.now();
+  const dayAgo = new Date(now - 24 * 3600_000).toISOString();
+  const weekAgo = new Date(now - 7 * 24 * 3600_000).toISOString();
+
+  const cron = await svc.from("cron_runs").select("name, started_at, ok, message").gte("started_at", dayAgo).order("started_at", { ascending: false }).limit(200);
+  if (cron.error) {
+    out.push("Cron runs: not recorded yet (the cron_runs migration is not applied).");
+  } else {
+    const runs = (cron.data ?? []) as { name: string; started_at: string; ok: boolean | null; message: string | null }[];
+    // ok=null with an old start means the run never finished (crashed or timed out).
+    const stuck = (r: { ok: boolean | null; started_at: string }) => r.ok === null && now - new Date(r.started_at).getTime() > 15 * 60_000;
+    const failed = runs.filter((r) => r.ok === false || stuck(r));
+    if (failed.length) {
+      const byName = new Map<string, number>();
+      for (const r of failed) byName.set(r.name, (byName.get(r.name) ?? 0) + 1);
+      out.push(`Failed crons in the last 24 hours: ${[...byName].map(([n, c]) => `${n} (${c}x)`).join(", ")}.`);
+      const recent = failed.slice(0, 3).map((r) => `${r.name} ${shortDate(r.started_at)}: ${r.message ?? (r.ok === null ? "never finished" : "failed")}`);
+      out.push(`Recent errors: ${recent.join("; ")}.`);
+    } else {
+      out.push(`Crons: ${runs.length} runs in the last 24 hours, none failed.`);
+    }
+  }
+
+  const mail = await svc.from("email_events").select("type, email, reason, occurred_at").gte("occurred_at", weekAgo).order("occurred_at", { ascending: false }).limit(200);
+  if (mail.error) {
+    out.push("Email bounces: not recorded yet (the email_events migration is not applied).");
+  } else {
+    const ev = (mail.data ?? []) as { type: string; email: string | null; reason: string | null; occurred_at: string }[];
+    if (ev.length) {
+      const count = (t: string) => ev.filter((e) => e.type === t).length;
+      const parts = [["bounced", "bounced"], ["complained", "complaints"], ["failed", "failed"], ["suppressed", "suppressed"]].filter(([t]) => count(t)).map(([t, l]) => `${count(t)} ${l}`);
+      out.push(`Email problems in the last 7 days: ${parts.join(", ")}. Latest: ${ev.slice(0, 3).map((e) => `${e.email ?? "unknown"} (${e.type}${e.reason ? `: ${e.reason}` : ""})`).join("; ")}.`);
+    } else {
+      out.push("Email: no bounces or complaints in the last 7 days.");
+    }
+  }
+  return out;
+}
+
 async function health(svc: Svc, sentinel: () => Promise<string>): Promise<ReadResult> {
   const lines: string[] = [];
   lines.push(await sentinel());
@@ -370,7 +414,8 @@ async function health(svc: Svc, sentinel: () => Promise<string>): Promise<ReadRe
   if (empty.length) lines.push(`Courses with no sessions: ${empty.slice(0, 5).map((c) => `${c.name ?? c.track_slug} (${scopeLabel(programs.get(c.program_id))})`).join("; ")}${empty.length > 5 ? `, and ${empty.length - 5} more` : ""}.`);
 
   if (lines.length === 1 && /nothing wrong/i.test(lines[0])) lines.push("No events without a date and no courses without sessions.");
-  lines.push("Covers all brands. I can't see cron run results or email bounces: they aren't recorded anywhere I can read. Check Vercel logs and Resend for those.");
+  lines.push(...(await failureLines(svc)));
+  lines.push("Covers all brands.");
   return { ok: true, text: lines.join("\n"), programId: null, rows: lines.length - 1, resource: "slack:read:health" };
 }
 
