@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { surveySiteName, filterRowsToBrand, BRAND_ORIGINS, brandForHeaders, crossBrandOrigin, brandForHost, brandFromParam, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, registerBaseForBrand, slugVisibleInBrand } from "./brand";
+import { surveySiteName, filterRowsToBrand, BRAND_ORIGINS, brandForHeaders, crossBrandOrigin, brandForHost, brandFromParam, confinedBrand, filterToBrandSlugs, programIdsForBrand, programInBrand, programSlugsForBrand, registerUrlForBrand, registerBaseForBrand, slugVisibleInBrand, eventsBrandForHost } from "./brand";
 import { groupProgramsByOrg } from "./org";
 import { inScope } from "@/lib/events-server";
 import { scopeToPrograms } from "@/lib/events-directory";
@@ -193,5 +193,37 @@ describe("surveySiteName", () => {
   it("follows the survey on an unscoped host", () => {
     expect(surveySiteName(null, "bgc-participant-2026")).toBe("Black Girls Code");
     expect(surveySiteName(null, "cyberdeck-pre")).toBe("BCC Academy");
+  });
+});
+
+describe("eventsBrandForHost (events list scope)", () => {
+  it("lists BGC only on the BGC host and BCC everywhere else", () => {
+    expect(eventsBrandForHost("learn.wearebgc.org")).toBe("bgc");
+    expect(eventsBrandForHost("learn.wearebcc.org")).toBe("bcc");
+    for (const h of ["bccacademy.io", "www.bccacademy.io", "localhost:3000", "unknown.example.com", "", null, undefined]) {
+      expect(eventsBrandForHost(h)).toBe("bcc");
+    }
+  });
+  it("maps BGC_EXTRA_HOSTS to BGC for pre-DNS testing, and nothing else", () => {
+    const env = { BGC_EXTRA_HOSTS: " Test-bgc.vercel.app , other.vercel.app" };
+    expect(brandForHost("test-bgc.vercel.app", env)).toBe("bgc");
+    expect(eventsBrandForHost("other.vercel.app:443", env)).toBe("bgc");
+    expect(eventsBrandForHost("third.vercel.app", env)).toBe("bcc");
+    expect(brandForHost("third.vercel.app", env)).toBeNull();
+    expect(brandForHost("test-bgc.vercel.app", {})).toBeNull();
+  });
+});
+
+describe("event list and detail scoping by host", () => {
+  const events = [{ program_id: "p-bgc" }, { program_id: "p-bcc" }];
+  const idsFor = (brand: "bcc" | "bgc") => new Set([brand === "bgc" ? "p-bgc" : "p-bcc"]);
+  it("BGC host: BGC only, BCC event detail 404s", () => {
+    expect(inScope(events, idsFor(eventsBrandForHost("learn.wearebgc.org")))).toEqual([{ program_id: "p-bgc" }]);
+  });
+  it("BCC host: BCC only, BGC event detail 404s", () => {
+    expect(inScope(events, idsFor(brandForHost("learn.wearebcc.org") ?? "bcc"))).toEqual([{ program_id: "p-bcc" }]);
+  });
+  it("apex list is BCC only", () => {
+    expect(inScope(events, idsFor(eventsBrandForHost("bccacademy.io")))).toEqual([{ program_id: "p-bcc" }]);
   });
 });

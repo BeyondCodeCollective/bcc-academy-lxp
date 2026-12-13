@@ -49,10 +49,29 @@ export function registerUrlForBrand(brand: Org, eventSlug: string): string {
   return `${registerBaseForBrand(brand)}/events/${eventSlug}/register`;
 }
 
+/**
+ * Extra hosts that act as the BGC front door, from BGC_EXTRA_HOSTS (comma separated
+ * hostnames). For testing the BGC experience before learn.wearebgc.org resolves, for
+ * example a Vercel alias. Set it in non-production environments only.
+ */
+function extraBgcHosts(env: Record<string, string | undefined> = process.env): Set<string> {
+  return new Set((env.BGC_EXTRA_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean));
+}
+
 /** Brand for a request host, or null when the host is not a brand front door. */
-export function brandForHost(host: string | null | undefined): Org | null {
+export function brandForHost(host: string | null | undefined, env: Record<string, string | undefined> = process.env): Org | null {
   const bare = (host ?? "").trim().toLowerCase().replace(/:\d+$/, "");
-  return Object.hasOwn(BRAND_HOSTS, bare) ? BRAND_HOSTS[bare] : null;
+  if (Object.hasOwn(BRAND_HOSTS, bare)) return BRAND_HOSTS[bare];
+  return extraBgcHosts(env).has(bare) ? "bgc" : null;
+}
+
+/**
+ * Brand whose events a host lists: the host's brand, else BCC (the apex bccacademy.io
+ * and any unknown host are BCC Academy). Use for the events list; presentation keeps
+ * using brandForHeaders so the apex look is unchanged.
+ */
+export function eventsBrandForHost(host: string | null | undefined, env: Record<string, string | undefined> = process.env): Org {
+  return brandForHost(host, env) ?? "bcc";
 }
 
 /** Brand for a request's headers (prefers the forwarded host, like getLinkOrigin). */

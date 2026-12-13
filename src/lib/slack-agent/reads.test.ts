@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 // Read-only intents, end to end through handleMessage with an in-memory service
 // client. No network, no Slack, no email, no database.
@@ -239,6 +239,9 @@ describe("health", () => {
     expect(r.text).toContain("Covers all brands.");
   });
   it("reports failed crons in 24h, stuck runs, and bounces in 7 days", async () => {
+    // failureLines reads the real clock; pin it to NOW so the fixture ages stay fixed.
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+    onTestFinished(() => { vi.useRealTimers(); });
     const ago = (h: number) => new Date(NOW - h * 3600_000).toISOString();
     db.tables.cron_runs = [
       { name: "sentinel", started_at: ago(2), ok: false, message: "gateway down" },
