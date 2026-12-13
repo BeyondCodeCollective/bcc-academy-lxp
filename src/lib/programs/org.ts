@@ -10,3 +10,8 @@ export const ORG_LABELS: Record<Org, string> = {
 export function isOrg(value: unknown): value is Org {
   return typeof value === "string" && (ORGS as readonly string[]).includes(value);
 }
+
+/** Group program picker options by owning org, in ORGS order. Nothing is hidden. */
+export function groupProgramsByOrg<T extends { org: Org }>(items: T[]): { org: Org; label: string; items: T[] }[] {
+  return ORGS.map((org) => ({ org, label: ORG_LABELS[org], items: items.filter((i) => i.org === org) })).filter((g) => g.items.length > 0);
+}

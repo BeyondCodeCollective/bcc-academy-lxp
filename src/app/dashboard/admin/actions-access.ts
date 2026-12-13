@@ -5,6 +5,8 @@ import { requireAdmin } from "./actions-shared";
 import { canManageRoles } from "@/lib/roles";
 import { getAllPrograms, getJoinablePrograms } from "@/lib/programs";
 import { listDynamicPrograms } from "@/lib/programs/server";
+import { createServiceClient } from "@/lib/supabase/server";
+import { isOrg, type Org } from "@/lib/programs/org";
 
 // Cross-program access grants. Granting someone a program is a role/credential
 // change, so this whole file is MASTER-only — the same tier that assigns roles.
@@ -114,11 +116,16 @@ export async function revokeProgramAccess(id: string): Promise<{ ok: boolean; er
 }
 
 /** Programs a grant can name — same list the super-admin switcher offers. */
-export async function listGrantablePrograms(): Promise<{ slug: string; name: string }[]> {
+export async function listGrantablePrograms(): Promise<{ slug: string; name: string; org: Org }[]> {
   await requireMaster();
   const all = [...getJoinablePrograms(), ...getAllPrograms(), ...(await listDynamicPrograms())];
+  const { data } = await createServiceClient().from("programs").select("slug, org");
+  const orgBySlug = new Map((data ?? []).map((r) => [r.slug as string, r.org]));
   const seen = new Set<string>();
   return all
     .filter((p) => (seen.has(p.slug) ? false : (seen.add(p.slug), true)))
-    .map((p) => ({ slug: p.slug, name: p.name }));
+    .map((p) => {
+      const org = orgBySlug.get(p.slug);
+      return { slug: p.slug, name: p.name, org: isOrg(org) ? org : ("bcc" as Org) };
+    });
 }

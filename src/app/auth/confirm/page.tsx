@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { brandForHeaders } from "@/lib/programs/brand";
+import { siteMetaFor } from "@/lib/site-meta";
 import { SignIn } from "@phosphor-icons/react/dist/ssr";
 
-export const metadata = {
-  title: "Sign In — BCC Academy",
-};
+export async function generateMetadata() {
+  return { title: `Sign In — ${siteMetaFor(brandForHeaders(await headers())).siteName}` };
+}
 
 // Interstitial between the sign-in email and /auth/callback. Email security
 // scanners (Outlook Safe Links, Barracuda, Mimecast) open every emailed link

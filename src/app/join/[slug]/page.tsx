@@ -7,15 +7,20 @@ import { fetchDynamicProgram, getProgramWithOverrides, resolveHomeProgramSlug } 
 import { getHostBrandSlugs } from "@/lib/programs/brand-server";
 import { JoinForm } from "./join-form";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { brandForHeaders } from "@/lib/programs/brand";
+import { siteMetaFor } from "@/lib/site-meta";
+
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const program = getJoinablePrograms().find((p) => p.slug === slug);
   const name = program?.name ?? slug;
+  const site = siteMetaFor(brandForHeaders(await headers())).siteName;
   return {
-    title: `Join ${name} — BCC Academy`,
-    description: `Enroll in ${name} at BCC Academy. Start your learning journey today.`,
-    openGraph: { title: `Join ${name}`, description: `Enroll in ${name} at BCC Academy.` },
+    title: `Join ${name} — ${site}`,
+    description: `Enroll in ${name} at ${site}. Start your learning journey today.`,
+    openGraph: { title: `Join ${name}`, description: `Enroll in ${name} at ${site}.` },
   };
 }
 

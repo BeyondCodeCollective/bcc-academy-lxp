@@ -1,9 +1,12 @@
 import { ImageResponse } from "next/og";
+import { headers } from "next/headers";
+import { brandForHeaders } from "@/lib/programs/brand";
 
 export const size = { width: 32, height: 32 };
 export const contentType = "image/png";
 
-export default function Icon() {
+export default async function Icon() {
+  const bgc = brandForHeaders(await headers()) === "bgc";
   return new ImageResponse(
     (
       <div
@@ -13,7 +16,7 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#E4F800",
+          backgroundColor: bgc ? "#FF4B00" : "#E4F800",
           borderRadius: "4px",
         }}
       >
@@ -26,7 +29,7 @@ export default function Icon() {
             lineHeight: 1,
           }}
         >
-          [ ]
+          {bgc ? "B" : "[ ]"}
         </span>
       </div>
     ),
