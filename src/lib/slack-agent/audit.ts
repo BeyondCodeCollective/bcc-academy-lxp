@@ -72,3 +72,24 @@ export async function finalizeChange(
   }
   return true;
 }
+
+/**
+ * One row per read-only answer (action `slack_read`). No claim id and no unique
+ * index: reads do not need an atomic claim. Awaited, and the caller withholds the
+ * answer when this returns false, so nothing is shown that was not logged.
+ */
+export async function logRead(
+  actor: SlackActor,
+  e: { kind: string; resource: string; programId: string | null; rows: number; slackUserId: string },
+): Promise<boolean> {
+  const { error } = await actor.svc.from("admin_access_log").insert({
+    actor_user_id: actor.userId,
+    program_id: e.programId,
+    action: "slack_read",
+    resource: e.resource,
+    row_count: e.rows,
+    metadata: { via: "slack", kind: e.kind, slack_user_id: e.slackUserId, actor_email: actor.email },
+  });
+  if (error) console.error("[slack-agent] read audit failed:", { code: error.code, message: error.message });
+  return !error;
+}
