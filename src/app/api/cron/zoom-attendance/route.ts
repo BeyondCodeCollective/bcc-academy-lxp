@@ -1,3 +1,4 @@
+import { cronRoute } from "@/lib/cron-run";
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { easternDayKey } from "@/lib/utils";
@@ -29,14 +30,7 @@ export const preferredRegion = ["iad1"];
 
 type Unit = { week: number; date?: string; label?: string };
 
-export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (secret) {
-    const auth = request.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
-  }
+export const GET = cronRoute("zoom-attendance", async () => {
 
   if (!zoomReportConfigured()) {
     // Not an error — the integration simply isn't provisioned yet. Return 200 so
@@ -73,4 +67,4 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json({ ok: true, ran: easternDayKey(now), synced: yesterdayKey, results });
-}
+});

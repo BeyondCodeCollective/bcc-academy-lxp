@@ -9,6 +9,7 @@ import { hasCapability } from "@/lib/roles";
 import { getProgramGrants } from "@/lib/auth/program-access";
 import { slackCall } from "@/lib/slack";
 import { ACTIONS } from "./actions";
+import { escapeLike } from "./resolve";
 import type { ActionKind, SlackActor } from "./types";
 
 /** Flip to true to let admins and instructors through for the actions their
@@ -22,8 +23,7 @@ export type ActorResult =
 export const REFUSAL =
   "Sorry, I can only make changes for the BCC Academy owners for now. You can still do this in the admin, or ask an admin.";
 
-/** ilike is a pattern match: escape %, _ and \\ so the email matches only itself (case-insensitively). */
-export const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
+export { escapeLike } from "./resolve";
 
 export async function resolveSlackActor(slackUserId: string): Promise<ActorResult> {
   const info = await slackCall("users.info", { query: { user: slackUserId } });

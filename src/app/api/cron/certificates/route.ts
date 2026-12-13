@@ -1,3 +1,4 @@
+import { cronRoute } from "@/lib/cron-run";
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { sweepAutoCertificates } from "@/lib/certificates/auto";
@@ -10,12 +11,8 @@ import { sweepAutoCertificates } from "@/lib/certificates/auto";
 export const dynamic = "force-dynamic";
 export const preferredRegion = ["iad1"];
 
-export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new NextResponse("Unauthorized", { status: 401 });
-  }
+export const GET = cronRoute("certificates", async () => {
   const result = await sweepAutoCertificates(createServiceClient());
   if (result.errors.length) console.error("[cron/certificates]", result.errors);
   return NextResponse.json(result);
-}
+});

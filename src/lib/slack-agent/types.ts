@@ -6,10 +6,20 @@ export type Svc = ReturnType<typeof createServiceClient>;
 /** The signed-in LXP person behind a Slack user, shaped like the admin's actor. */
 export type SlackActor = AdminActor & { svc: Svc; userId: string; email: string };
 
-export const ACTION_KINDS = ["session_schedule", "announcement", "allowlist_add", "landing_copy", "cloud_task", "course_field", "course_visibility"] as const;
+export const ACTION_KINDS = [
+  "session_schedule",
+  "announcement",
+  "allowlist_add",
+  "landing_copy",
+  "cloud_task",
+  "course_field",
+  "course_visibility",
+  "course_create",
+  "event_create",
+  "event_status",
+  "enrollment",
+] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
-/** Only the web edit chat routes to these two; the Slack prompt does not offer them. */
-export const WEB_ONLY_KINDS: readonly ActionKind[] = ["course_field", "course_visibility"];
 
 export const ASK_TOPICS = ["board", "prs", "deploy", "health", "overview"] as const;
 export type AskTopic = (typeof ASK_TOPICS)[number];
@@ -48,6 +58,24 @@ export type Intent = {
   read?: ReadKind | null;
   event?: string | null;
   person?: string | null;
+  /** `course_create` and `event_create`: what the person described, as said. */
+  program?: string | null;
+  description?: string | null;
+  professor?: string | null;
+  sessionDates?: string[] | null;
+  endTime?: string | null;
+  timezone?: string | null;
+  location?: string | null;
+  joinUrl?: string | null;
+  format?: "virtual" | "in_person" | "hybrid" | null;
+  capacity?: number | null;
+  coverUrl?: string | null;
+  /** `event_create`: true only when the person said to open registration now. */
+  openNow?: boolean | null;
+  /** `enrollment`: what to do, the target course (course = where they are now for a move) and optional cohort. */
+  op?: "enroll" | "unenroll" | "move" | "cohort" | null;
+  toCourse?: string | null;
+  cohort?: string | null;
   /** `capture` only: the work item, in the person's words. */
   title?: string | null;
   /** Set when the model needs something it was not told. */

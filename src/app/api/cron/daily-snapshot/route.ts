@@ -1,3 +1,4 @@
+import { cronRoute } from "@/lib/cron-run";
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getEveryProgramConfig } from "@/lib/programs";
@@ -35,14 +36,7 @@ function alumniByProgram(rows: { program_id: string; email: string | null }[]): 
   return out;
 }
 
-export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (secret) {
-    const auth = request.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
-  }
+export const GET = cronRoute("daily-snapshot", async () => {
 
   const svc = createServiceClient();
   const now = Date.now();
@@ -157,4 +151,4 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json({ ok: true, snapshotDate, programs: rows.length, courses: courseRows.length });
-}
+});

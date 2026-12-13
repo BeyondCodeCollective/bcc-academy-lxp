@@ -9,6 +9,7 @@ import { allowedTrackSlugs } from "@/lib/auth/program-access";
 import { getProgramWithOverrides } from "@/lib/programs/server";
 import { matchingStudentIds, parsePeopleQuery, BULK_ID_CAP } from "@/lib/people-search";
 import { saveTrackOverviewCore, type TrackOverviewPatch } from "@/lib/admin-core/track-overview";
+import { assignStudentTrackCore, removeStudentTrackCore } from "@/lib/admin-core/enrollment";
 import {
   changedFields,
   isAssistantOn,
@@ -52,21 +53,7 @@ export async function assignStudentTrack(
   trackSlug: string,
   programSlug: string
 ) {
-  const actor = await requireAdmin();
-  const { svc } = actor;
-  const programId = await resolveProgramForActor(actor, svc, programSlug);
-
-  const { error } = await svc.from("student_tracks").upsert(
-    { student_id: studentId, track_slug: trackSlug, program_id: programId },
-    // student_tracks is UNIQUE(student_id, track_slug) — program_id is NOT part
-    // of the constraint, so the conflict target must match it exactly or the
-    // upsert throws "no unique or exclusion constraint matching the ON CONFLICT".
-    { onConflict: "student_id,track_slug" }
-  );
-
-  if (error) throw new Error(error.message);
-  revalidatePath("/dashboard", "page");
-  return { success: true };
+  return assignStudentTrackCore(await requireAdmin(), studentId, trackSlug, programSlug);
 }
 
 export async function removeStudentTrack(
@@ -74,47 +61,7 @@ export async function removeStudentTrack(
   trackSlug: string,
   programSlug: string
 ) {
-  const actor = await requireAdmin();
-  const { svc } = actor;
-  const programId = await resolveProgramForActor(actor, svc, programSlug);
-
-  const { error } = await svc
-    .from("student_tracks")
-    .delete()
-    .eq("student_id", studentId)
-    .eq("track_slug", trackSlug)
-    .eq("program_id", programId);
-
-  if (error) throw new Error(error.message);
-
-  // Revoke the invite too, or this unenrollment silently undoes itself: on an
-  // invite-only program (`requireInviteLink`), deferred-setup re-enrolls from
-  // `allowed_signup_emails` on EVERY sign-in via an upsert that only ever adds
-  // (src/lib/auth/deferred-setup.ts). Removing a student in the admin UI looked
-  // like it worked, then the allowlist put them straight back the next time
-  // they logged in.
-  //
-  // Enrollment without an allowlist row is fine — nothing prunes student_tracks
-  // — so an admin can still assign a track without inviting.
-  const { data: student } = await svc
-    .from("students")
-    .select("email")
-    .eq("id", studentId)
-    .maybeSingle<{ email: string | null }>();
-
-  if (student?.email) {
-    // Allowlist emails are stored lowercase (deferred-setup looks them up with
-    // email.toLowerCase()); PK is (email, track_slug), so no program filter.
-    const { error: allowErr } = await svc
-      .from("allowed_signup_emails")
-      .delete()
-      .eq("email", student.email.toLowerCase())
-      .eq("track_slug", trackSlug);
-    if (allowErr) throw new Error(allowErr.message);
-  }
-
-  revalidatePath("/dashboard", "page");
-  return { success: true };
+  return removeStudentTrackCore(await requireAdmin(), studentId, trackSlug, programSlug);
 }
 
 export async function bulkAssignTrack(

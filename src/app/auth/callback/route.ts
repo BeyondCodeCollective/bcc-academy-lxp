@@ -10,7 +10,8 @@ import { getProgramBySlug, getHomeProgramForTrack, getTrackBySlug, isKnownProgra
 import { safeNextPath } from "@/lib/auth/next-path";
 import { courseLandingPath, primaryTrack } from "@/lib/enrollment";
 import { completePendingSetup } from "@/lib/auth/deferred-setup";
-import { determineRole, isPrivilegedEmail, isStaffEmail, staffHomeProgramSlug } from "@/lib/auth/admins";
+import { determineRole, isMasterEmail, isPrivilegedEmail, isStaffEmail, staffHomeProgramSlug } from "@/lib/auth/admins";
+import { brandForHeaders, crossBrandOrigin } from "@/lib/programs/brand";
 import { resolveIsStaff } from "@/lib/auth/staff";
 import { enqueueContactSync } from "@/lib/contact-sync";
 import { sendStaffAccountNotification } from "@/lib/email";
@@ -419,6 +420,21 @@ export async function GET(request: Request) {
 
         if (!effectiveSlug) {
           return redirectWithCookies(`${origin}/login?status=not-enrolled`);
+        }
+
+        // A learner who signs in on the other brand's host (a BGC learner on
+        // learn.wearebcc.org, or the reverse) would land in a shell with none of
+        // their courses. Sessions are host-scoped, so end this one and send them
+        // to their own brand's sign-in. Staff and admins stay: the dashboard
+        // layout already confines them to the host's brand, and only master crosses.
+        const hostBrand = brandForHeaders(request.headers);
+        if (hostBrand && !isPrivilegedByEnv && !isStaffEmail(email) && !["super_admin", "admin"].includes(existing?.role ?? "")) {
+          const { data: orgRow } = await admin.from("programs").select("org").eq("slug", effectiveSlug).maybeSingle<{ org: string | null }>();
+          const away = crossBrandOrigin(hostBrand, orgRow?.org === "bgc" ? "bgc" : "bcc", isMasterEmail(email));
+          if (away) {
+            await supabase.auth.signOut();
+            return redirectWithCookies(`${away}/login`);
+          }
         }
 
         // Upsert minimal student row in the resolved program.
