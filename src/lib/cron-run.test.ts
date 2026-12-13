@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rows: Record<string, unknown>[] = [];
+const missing = vi.hoisted(() => ({ on: false, throws: false }));
 vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: () => ({
     from: () => ({
       insert: (r: Record<string, unknown>) => ({
-        select: () => ({ single: async () => (rows.push({ ...r, id: "run-1" }), { data: { id: "run-1" }, error: null }) }),
+        select: () => ({ single: async () => missing.throws ? Promise.reject(new Error("network")) : missing.on ? { data: null, error: { message: 'relation "cron_runs" does not exist' } } : (rows.push({ ...r, id: "run-1" }), { data: { id: "run-1" }, error: null }) }),
       }),
       update: (patch: Record<string, unknown>) => ({
         eq: async () => (Object.assign(rows[0], patch), { error: null }),
@@ -20,6 +21,8 @@ const req = (auth?: string) => new Request("https://x/api/cron/t", { headers: au
 
 beforeEach(() => {
   rows.length = 0;
+  missing.on = false;
+  missing.throws = false;
   vi.unstubAllEnvs();
 });
 
@@ -45,5 +48,16 @@ describe("cronRoute", () => {
   it("records a thrown error and rethrows it", async () => {
     await expect(cronRoute("t", async () => { throw new Error("kaput"); })(req())).rejects.toThrow("kaput");
     expect(rows[0]).toMatchObject({ ok: false, message: "kaput" });
+  });
+  it("still runs the job and returns its result when cron_runs does not exist", async () => {
+    missing.on = true;
+    const res = await cronRoute("t", async () => Response.json({ ok: true, n: 3 }))(req());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, n: 3 });
+  });
+  it("still runs the job when the recording insert throws", async () => {
+    missing.throws = true;
+    const res = await cronRoute("t", async () => Response.json({ ok: false, error: "x" }, { status: 500 }))(req());
+    expect(res.status).toBe(500);
   });
 });

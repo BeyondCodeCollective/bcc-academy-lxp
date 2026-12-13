@@ -33,6 +33,8 @@ export async function POST(request: Request) {
   const { error } = await createServiceClient().from("email_events").upsert(row, { onConflict: "provider_event_id", ignoreDuplicates: true });
   if (error) {
     console.error("[resend/webhook]", error.message);
+    // Table not created yet (migration unapplied): acknowledge so Resend does not retry forever.
+    if (error.code === "42P01" || error.code === "PGRST205") return NextResponse.json({ ok: true, recorded: false });
     return NextResponse.json({ ok: false }, { status: 500 }); // Resend retries
   }
   return NextResponse.json({ ok: true });

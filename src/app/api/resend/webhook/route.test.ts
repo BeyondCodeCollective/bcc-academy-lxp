@@ -2,8 +2,9 @@ import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const upserts: Record<string, unknown>[] = [];
+const fail = vi.hoisted(() => ({ error: null as null | { code: string; message: string } }));
 vi.mock("@/lib/supabase/server", () => ({
-  createServiceClient: () => ({ from: () => ({ upsert: async (r: Record<string, unknown>) => (upserts.push(r), { error: null }) }) }),
+  createServiceClient: () => ({ from: () => ({ upsert: async (r: Record<string, unknown>) => (upserts.push(r), { error: fail.error }) }) }),
 }));
 
 import { POST } from "./route";
@@ -25,6 +26,7 @@ const bounce = { type: "email.bounced", created_at: "2026-12-12T10:00:00Z", data
 
 beforeEach(() => {
   upserts.length = 0;
+  fail.error = null;
   vi.unstubAllEnvs();
   vi.stubEnv("RESEND_WEBHOOK_SECRET", SECRET);
 });
@@ -48,5 +50,15 @@ describe("resend webhook", () => {
   it("ignores events it does not track", async () => {
     expect((await (await send({ type: "email.delivered", data: {} })).json()).ignored).toBe(true);
     expect(upserts).toHaveLength(0);
+  });
+  it("returns 200 when email_events does not exist yet", async () => {
+    fail.error = { code: "42P01", message: 'relation "public.email_events" does not exist' };
+    const res = await send(bounce);
+    expect(res.status).toBe(200);
+    expect((await res.json()).recorded).toBe(false);
+  });
+  it("still returns 500 for other database errors so Resend retries", async () => {
+    fail.error = { code: "XX000", message: "boom" };
+    expect((await send(bounce)).status).toBe(500);
   });
 });
