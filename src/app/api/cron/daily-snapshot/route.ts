@@ -2,6 +2,7 @@ import { cronRoute } from "@/lib/cron-run";
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getEveryProgramConfig } from "@/lib/programs";
+import { getProgramWithOverrides } from "@/lib/programs/server";
 import { buildRollups, previousUtcDay, type RollupInput } from "@/lib/analytics/rollup";
 
 // Daily cron (Vercel) that records one learner snapshot per program into
@@ -17,6 +18,23 @@ import { buildRollups, previousUtcDay, type RollupInput } from "@/lib/analytics/
 
 export const dynamic = "force-dynamic";
 export const preferredRegion = ["iad1"];
+
+function withoutOverviewColumns<T extends { alumni_total?: number; enrolled_by_phase?: unknown }>(row: T) {
+  const rest = { ...row };
+  delete rest.alumni_total;
+  delete rest.enrolled_by_phase;
+  return rest;
+}
+
+function alumniByProgram(rows: { program_id: string; email: string | null }[]): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const r of rows) {
+    const list = out.get(r.program_id) ?? [];
+    list.push(r.email ?? "");
+    out.set(r.program_id, list);
+  }
+  return out;
+}
 
 export const GET = cronRoute("daily-snapshot", async () => {
 
@@ -55,15 +73,31 @@ export const GET = cronRoute("daily-snapshot", async () => {
     set.add(o.track_slug as string);
   }
 
-  const [enrollR, studentsR, progressR, checkinsR, subsR, compR] = await Promise.all([
+  // Phase per course, merged with track_overrides exactly as the admin Overview
+  // read it live (getProgramWithOverrides), so the rollup matches what it replaces.
+  const phasesByProgram = new Map<string, Map<string, string>>();
+  await Promise.all(
+    (programs ?? []).map(async (p) => {
+      if (!slugsByProgram.has(p.id as string)) return;
+      try {
+        const cfg = await getProgramWithOverrides(p.slug as string);
+        phasesByProgram.set(p.id as string, new Map(cfg.tracks.map((t) => [t.slug, t.phase ?? "other"])));
+      } catch (e) {
+        console.error("[cron/daily-snapshot] phase load failed", p.slug, e);
+      }
+    }),
+  );
+
+  const [enrollR, studentsR, progressR, checkinsR, subsR, compR, alumniR] = await Promise.all([
     svc.from("student_tracks").select("student_id, track_slug"),
     svc.from("students").select("id, role, is_test, is_staff, last_activity_at"),
     svc.from("week_progress").select("user_id, track_slug").not("video_watched_at", "is", null),
     svc.from("attendance").select("student_id, track, program_id, checked_in_at").gte("checked_in_at", flowDay.start).lt("checked_in_at", flowDay.end),
     svc.from("submissions").select("student_id, track_slug, program_id, submitted_at").gte("submitted_at", flowDay.start).lt("submitted_at", flowDay.end),
     svc.from("track_completions").select("student_id, track_slug, program_id"),
+    svc.from("alumni_enrollments").select("program_id, email"),
   ]);
-  const fetchErr = [enrollR, studentsR, progressR, checkinsR, subsR, compR].find((r) => r.error)?.error;
+  const fetchErr = [enrollR, studentsR, progressR, checkinsR, subsR, compR, alumniR].find((r) => r.error)?.error;
   if (fetchErr) {
     console.error("[cron/daily-snapshot] fetch failed", fetchErr);
     return NextResponse.json({ ok: false, error: fetchErr.message }, { status: 500 });
@@ -79,6 +113,8 @@ export const GET = cronRoute("daily-snapshot", async () => {
     checkins: (checkinsR.data ?? []) as RollupInput["checkins"],
     submissions: (subsR.data ?? []) as RollupInput["submissions"],
     completions: (compR.data ?? []) as RollupInput["completions"],
+    phasesByProgram,
+    alumniByProgram: alumniByProgram(alumniR.data ?? []),
     now,
     flowDay,
   });
@@ -87,9 +123,17 @@ export const GET = cronRoute("daily-snapshot", async () => {
   const courseRows = courses.map((r) => ({ snapshot_date: snapshotDate, ...r }));
 
   if (rows.length > 0) {
-    const { error: upErr } = await svc
+    let { error: upErr } = await svc
       .from("analytics_daily_snapshots")
       .upsert(rows, { onConflict: "snapshot_date,program_id" });
+    // Before the overview-columns migration is applied the new columns do not
+    // exist; keep the nightly history flowing without them rather than fail.
+    if (upErr && /alumni_total|enrolled_by_phase/.test(upErr.message)) {
+      console.warn("[cron/daily-snapshot] overview columns missing, writing without them");
+      ({ error: upErr } = await svc
+        .from("analytics_daily_snapshots")
+        .upsert(rows.map((r) => withoutOverviewColumns(r)), { onConflict: "snapshot_date,program_id" }));
+    }
     if (upErr) {
       console.error("[cron/daily-snapshot] upsert failed", upErr);
       return NextResponse.json({ ok: false, error: upErr.message }, { status: 500 });

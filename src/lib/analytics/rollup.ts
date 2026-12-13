@@ -28,6 +28,10 @@ export type RollupInput = {
   submissions: { student_id: string; track_slug: string; program_id: string; submitted_at: string }[];
   /** every certificate issued (completion = certificate) */
   completions: { student_id: string; track_slug: string; program_id: string }[];
+  /** program_id -> course slug -> phase (foundation | core | workshop | exit); missing = "other" */
+  phasesByProgram?: Map<string, Map<string, string>>;
+  /** program_id -> alumni emails (alumni_enrollments); counted unique, case-insensitive */
+  alumniByProgram?: Map<string, string[]>;
   now: number;
   /** The UTC calendar day flows are counted for: [start, end) as ISO strings. */
   flowDay: { start: string; end: string };
@@ -60,6 +64,10 @@ export type ProgramRollup = {
   checkins_prev_day: number;
   submissions_prev_day: number;
   completions_total: number;
+  /** distinct alumni by email (alumni_enrollments) */
+  alumni_total: number;
+  /** distinct learners per phase; a learner in two core courses counts once toward core */
+  enrolled_by_phase: Record<string, number>;
 };
 
 export function buildRollups(i: RollupInput): { courses: CourseRollup[]; programs: ProgramRollup[] } {
@@ -119,6 +127,20 @@ export function buildRollups(i: RollupInput): { courses: CourseRollup[]; program
     }
     let views = 0;
     for (const w of i.videos) if (slugs.has(w.track_slug) && programMembers.has(w.user_id)) views++;
+    // Distinct (learner, phase) pairs, the same rule the Overview strip used
+    // when it counted live: one person in two core courses is one core learner.
+    const phases = i.phasesByProgram?.get(programId);
+    const phasePairs = new Set<string>();
+    for (const slug of slugs) {
+      const phase = phases?.get(slug) ?? "other";
+      for (const m of membersByCourse.get(key(programId, slug)) ?? []) phasePairs.add(`${m}\u0000${phase}`);
+    }
+    const enrolledByPhase: Record<string, number> = {};
+    for (const pair of phasePairs) {
+      const phase = pair.split("\u0000")[1];
+      enrolledByPhase[phase] = (enrolledByPhase[phase] ?? 0) + 1;
+    }
+    const alumni = new Set((i.alumniByProgram?.get(programId) ?? []).map((e) => (e || "").toLowerCase()).filter(Boolean));
     const sum = (f: (c: CourseRollup) => number) => programCourses.reduce((n, c) => n + f(c), 0);
     programs.push({
       program_id: programId,
@@ -129,6 +151,8 @@ export function buildRollups(i: RollupInput): { courses: CourseRollup[]; program
       checkins_prev_day: sum((c) => c.checkins_prev_day),
       submissions_prev_day: sum((c) => c.submissions_prev_day),
       completions_total: sum((c) => c.completions_total),
+      alumni_total: alumni.size,
+      enrolled_by_phase: enrolledByPhase,
     });
   }
   return { courses, programs };
