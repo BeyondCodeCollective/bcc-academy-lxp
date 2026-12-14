@@ -1,3 +1,4 @@
+import { MVP_CONFIRMED_SELF_PACED_OFFERINGS } from "./self-paced-active-server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getMvpDashboardData } from "./queries";
 import { getMvpProgramDetail, getMvpCheckInEvidence, getMvpProgramParticipants } from "./detail-queries";
@@ -116,7 +117,7 @@ beforeEach(() => {
   mocks.configs.mockImplementation(() => configs);
   mocks.owner.mockImplementation((slug: string) => configs.find((config) => config.tracks.some((item) => item.slug === slug)));
 });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 it("includes unmapped coverage offerings in data review within the selected program", async () => {
   db.tables.track_overrides.push({ id: "unmapped", program_id: "p1", track_slug: null, name: "Unmapped offering" });
@@ -1012,7 +1013,7 @@ describe("MVP query totals and filters", () => {
   it("combines real calculations and deduplicates organization summaries", async () => {
     const result = await getMvpDashboardData({});
     expect(result.programs[0]).toMatchObject({ totalParticipants: 2, started: 1, completed: 1, attendanceRate: 50, completionRate: 50 });
-    expect(result.summary).toEqual({ uniqueLearnersStarted: 1, uniqueLearnersCompleted: 1,
+    expect(result.summary).toEqual({ uniqueActiveLearners: null, activeCoverage: { value: null, evaluated: 0, total: 2 }, uniqueLearnersStarted: 1, uniqueLearnersCompleted: 1,
       programParticipationsStarted: 2, programParticipationsCompleted: 2, upcomingEnrollments: 0,
       coverage: {
         uniqueLearnersStarted: { value: 1, evaluated: 2, total: 2 },
@@ -1386,5 +1387,72 @@ describe("missing enrollment exclusions, duplicates and authorization", () => {
     expect(result.programs).toEqual([]);
     expect(gapReasons(result)).toHaveLength(0);
     expect(audits()).toHaveLength(0);
+  });
+});
+
+
+describe("batched self-paced Active and delivery review", () => {
+  function selfPaced() {
+    for (const config of configs) for (const item of config.tracks) Object.assign(item, { selfPaced: true });
+    db.tables.reflections = [];
+    db.tables.submissions = [
+      { id: "s1", program_id: "p1", student_id: "u1", track_slug: "alpha", week_number: 1, submitted_at: "2026-10-01T18:00:00Z" },
+      { id: "s2", program_id: "p2", student_id: "u1", track_slug: "beta", week_number: 1, submitted_at: "2026-10-01T18:00:00Z" },
+      // Cross-product result: u2 has no beta enrollment, so this cannot add credit.
+      { id: "s3", program_id: "p2", student_id: "u2", track_slug: "beta", week_number: 1, submitted_at: "2026-10-01T18:00:00Z" },
+    ];
+  }
+  it("batches all confirmed offerings and deduplicates unique Active learners", async () => {
+    selfPaced();
+    vi.spyOn(MVP_CONFIRMED_SELF_PACED_OFFERINGS, "some").mockReturnValue(true);
+    const result = await getMvpDashboardData({});
+    expect(result.programs.map(row => row.active)).toEqual([1, 1]);
+    expect(result.summary.activeCoverage).toEqual({ value: 1, evaluated: 2, total: 2 });
+    expect(result.summary.uniqueActiveLearners).toBe(1);
+    const reads = db.requests.filter(request => ["submissions", "reflections", "week_progress"].includes(request.table));
+    expect(reads).toHaveLength(4); // Three sources plus the terminal submissions page.
+    expect(reads.every(request => request.filters.some(([op, key, value]) => op === "in" && key === "track_slug" && JSON.stringify(value) === '["alpha","beta"]'))).toBe(true);
+    const filtered = await getMvpDashboardData({ learnerStatus: "active" });
+    expect(filtered.programs.map(row => row.totalParticipants)).toEqual([1, 1]);
+    expect(filtered.summary.uniqueActiveLearners).toBe(1);
+  });
+  it("does not read content for unconfirmed offerings or turn them into zero", async () => {
+    selfPaced();
+    const result = await getMvpDashboardData({});
+    expect(result.summary.activeCoverage).toEqual({ value: null, evaluated: 0, total: 2 });
+    expect(result.programs.every(row => row.active === null && row.activeUnavailableReason?.includes("pending confirmation"))).toBe(true);
+    expect(db.requests.filter(request => ["submissions", "reflections", "week_progress"].includes(request.table))).toHaveLength(0);
+  });
+  it("keeps failed activity evidence unknown across the shared batch", async () => {
+    selfPaced();
+    vi.spyOn(MVP_CONFIRMED_SELF_PACED_OFFERINGS, "some").mockReturnValue(true);
+    db.fail = request => request.table === "reflections";
+    const result = await getMvpDashboardData({});
+    expect(result.summary.uniqueActiveLearners).toBeNull();
+    expect(result.summary.activeCoverage?.evaluated).toBe(0);
+  });
+  it("restricts content evidence to the selected program and course", async () => {
+    selfPaced();
+    vi.spyOn(MVP_CONFIRMED_SELF_PACED_OFFERINGS, "some").mockReturnValue(true);
+    const result = await getMvpDashboardData({ programId: "p1", courseSlug: "alpha" });
+    expect(result.summary.activeCoverage).toEqual({ value: 1, evaluated: 1, total: 1 });
+    const reads = db.requests.filter(request => ["submissions", "reflections", "week_progress"].includes(request.table));
+    expect(reads.every(request => request.filters.some(([op, key, value]) => op === "in" && key === "program_id" && JSON.stringify(value) === '["p1"]'))).toBe(true);
+  });
+  it("surfaces delivery review without disclosing recordings or granting completion", async () => {
+    const delivery = db.tables.session_content[0];
+    delivery.status = "upcoming";
+    const before = await getMvpDashboardData({ programId: "p1" });
+    delivery.recording_url = "https://private.example/recording";
+    const result = await getMvpDashboardData({ programId: "p1" });
+    expect(result.programs[0].deliveryReviewReason).toContain("Session 1");
+    expect(result.kpiDataReview?.courses[0].reasons.some(reason => reason.message.includes("Delivery confirmation needed"))).toBe(true);
+    expect(result.programs[0].completed).toBe(before.programs[0].completed);
+    expect(delivery.status).toBe("upcoming");
+    expect(JSON.stringify(result)).not.toContain("private.example");
+    expect(db.requests.filter(request => request.table === "session_content").every(request => request.columns.includes("recording_url_3"))).toBe(true);
+    delivery.status = "completed";
+    const confirmed = await getMvpDashboardData({ programId: "p1" });
+    expect(confirmed.programs[0].deliveryReviewReason).toBeNull();
   });
 });

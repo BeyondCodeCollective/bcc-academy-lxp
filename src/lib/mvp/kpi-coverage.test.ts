@@ -1,3 +1,4 @@
+import { buildMvpActiveCoverage } from "./kpi-coverage";
 import { expect, it } from "vitest";
 import { buildKpiCoverage } from "./kpi-coverage";
 
@@ -34,4 +35,10 @@ it("does not double-count existing learners when an unavailable course becomes e
   expect(result.uniqueLearnersCompleted.value).toBe(2);
   expect(result.programParticipationsStarted.value).toBe(3);
   expect(result.programParticipationsCompleted.value).toBe(3);
+});
+
+it("deduplicates Active learners across courses and preserves unknown coverage", () => {
+  expect(buildMvpActiveCoverage([["u", "u"], ["u", "v"], null])).toEqual({ value: 2, evaluated: 2, total: 3 });
+  expect(buildMvpActiveCoverage([null])).toEqual({ value: null, evaluated: 0, total: 1 });
+  expect(buildMvpActiveCoverage([[]])).toEqual({ value: 0, evaluated: 1, total: 1 });
 });

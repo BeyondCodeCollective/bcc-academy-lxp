@@ -53,6 +53,7 @@ export function mvpExportRecords(report: MvpReport): MvpExportRecord[] {
   for (const warning of report.warnings) add("Warning", warning.key, warning.reason);
   if (report.summary) {
     add("Report", "Summary completeness", "Export summary values remain Unavailable when the complete total is unknown. Dashboard partial totals include only evaluable courses, show evaluation coverage, and are lower bounds rather than complete totals.");
+    if (report.summary.uniqueActiveLearners !== undefined) add("Current-roster summary", "Unique active learners", report.summary.uniqueActiveLearners, "Learners");
     add("Current-roster summary", "Unique learners started", report.summary.uniqueLearnersStarted, "Learners");
     add("Current-roster summary", "Program participations started", report.summary.programParticipationsStarted, "Learner/program pairs");
     add("Current-roster summary", "Learners with a course completion", report.summary.uniqueLearnersCompleted, "Learners");
