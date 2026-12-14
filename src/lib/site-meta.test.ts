@@ -8,6 +8,15 @@ describe("siteMetaFor", () => {
     expect(m.siteName).toBe("Black Girls Code");
     expect(JSON.stringify(m)).not.toMatch(/Beyond Code|BCC|bccacademy/);
   });
+  it("BGC social card alt text never mentions BCC", () => {
+    expect(siteMetaFor("bgc").imageAlt).toBe("Black Girls Code: Girls who build with technology");
+    expect(siteMetaFor("bgc").imageAlt).not.toMatch(/Beyond Code|BCC/i);
+  });
+  it("BCC hosts never mention Black Girls Code", () => {
+    for (const brand of ["bcc", null] as const) {
+      expect(JSON.stringify(siteMetaFor(brand))).not.toMatch(/Black Girls Code|BGC/i);
+    }
+  });
   it("unbranded hosts keep the original BCC Academy metadata", () => {
     const m = siteMetaFor(null);
     expect(m.origin).toBe("https://bccacademy.io");

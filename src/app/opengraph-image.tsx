@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { headers } from "next/headers";
 import { brandForHeaders } from "@/lib/programs/brand";
 
-export const alt = "Beyond Code Collective — Where everyone builds together";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

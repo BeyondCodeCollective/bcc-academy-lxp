@@ -53,11 +53,13 @@ export async function generateMetadata(): Promise<Metadata> {
       url: m.origin,
       siteName: m.siteName,
       type: "website",
+      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: m.imageAlt }],
     },
     twitter: {
       card: "summary_large_image",
       title: m.shortTitle,
       description: m.shortDescription,
+      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: m.imageAlt }],
     },
   };
 }
