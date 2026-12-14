@@ -55,6 +55,18 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(target, 308);
   }
 
+  // Temporary: until BGC events roll out on the LXP, the real BGC learn host
+  // sends everyone to BGC_LEARN_REDIRECT_URL (Hivebrite). Preview hosts from
+  // BGC_EXTRA_HOSTS are excluded. 307 so it stays reversible; unset = off.
+  const bgcRedirect = process.env.BGC_LEARN_REDIRECT_URL?.trim();
+  if (
+    bgcRedirect &&
+    bareHost === "learn.wearebgc.org" &&
+    request.nextUrl.pathname !== "/api/health"
+  ) {
+    return NextResponse.redirect(bgcRedirect, 307);
+  }
+
   const asParam = request.nextUrl.searchParams.get("as");
   const previewOverride =
     asParam && VALID_PREVIEW_SLUGS.has(asParam) ? asParam : null;

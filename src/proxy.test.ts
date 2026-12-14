@@ -49,6 +49,31 @@ beforeEach(() => {
   signedOut();
 });
 
+describe("proxy: BGC learn host redirect", () => {
+  const URL_ = "https://community.wearebgc.org/events";
+  it("307s every path on learn.wearebgc.org when the env is set", async () => {
+    vi.stubEnv("BGC_LEARN_REDIRECT_URL", URL_);
+    for (const path of ["/", "/dashboard", "/events/x/register"]) {
+      const res = await proxy(req(`https://learn.wearebgc.org${path}`));
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe(URL_);
+    }
+  });
+  it("does not redirect other hosts or an extra preview host", async () => {
+    vi.stubEnv("BGC_LEARN_REDIRECT_URL", URL_);
+    vi.stubEnv("BGC_EXTRA_HOSTS", "bgc-test.vercel.app");
+    for (const h of ["learn.wearebcc.org", "bccacademy.io", "bgc-test.vercel.app"]) {
+      const res = await proxy(req(`https://${h}/`));
+      expect(res.headers.get("location")).not.toBe(URL_);
+    }
+  });
+  it("does nothing when the env is unset", async () => {
+    vi.stubEnv("BGC_LEARN_REDIRECT_URL", "");
+    const res = await proxy(req("https://learn.wearebgc.org/"));
+    expect(res.headers.get("location")).not.toBe(URL_);
+  });
+});
+
 describe("proxy: legacy subdomains", () => {
   it("308s a program subdomain to the apex, keeping path and query", async () => {
     const res = await proxy(req("https://catalyst.bccacademy.io/bcc/mass?utm=x"));
