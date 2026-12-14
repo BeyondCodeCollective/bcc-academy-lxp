@@ -96,3 +96,22 @@ MVP_CONFIRMED_SELF_PACED_OFFERINGS remains empty: unconfirmed offerings return
 unknown without reading activity. This change adds no dashboard call sites,
 course activations, migrations, UI, or certificate/completion rule changes.
 Integration and batching across offerings belong to PR B.
+
+
+### Dashboard integration and delivery review
+
+The dashboard resolves authorized, filtered rosters before loading confirmed
+self-paced offerings together through the batched learner-activity loader.
+The confirmation registry remains empty. Unconfirmed offerings perform no
+self-paced activity reads and retain unknown Active results.
+
+Active coverage deduplicates learners across fully evaluated offerings. The
+Impact card labels partial coverage; the complete summary and export remain
+unavailable if any selected offering is unevaluated. Status filters use the
+same evaluation before recalculating the filtered roster.
+
+Recordings on required sessions whose offering end date has passed in Eastern
+Time prompt delivery review in the existing staff review panel. Recording URLs
+stay on the server. A recording never verifies delivery or changes completion;
+an authorized instructor/admin must confirm delivery in the course curriculum.
+No attendance-review page, instructor links, or new migrations are introduced.

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("./learner-activity", () => ({ loadLearnerActivity: vi.fn() }));
 import { loadLearnerActivity } from "./learner-activity";
-import { MVP_CONFIRMED_SELF_PACED_OFFERINGS, loadMvpSelfPacedActive, summarizeMvpSelfPacedActive, SELF_PACED_PENDING } from "./self-paced-active-server";
+import { MVP_CONFIRMED_SELF_PACED_OFFERINGS, loadMvpSelfPacedActiveBatch, loadMvpSelfPacedActive, summarizeMvpSelfPacedActive, SELF_PACED_PENDING } from "./self-paced-active-server";
 
 const db = {} as Parameters<typeof loadMvpSelfPacedActive>[0];
 const input = { programId: "p", programSlug: "program", courseSlug: "course", learnerIds: ["u", "u", "v"], asOf: new Date("2026-12-01T12:00:00Z") };
@@ -43,4 +43,22 @@ describe("self-paced server adapter", () => {
     expect(result.active).toBeNull();
     expect(result.activeByLearner.get("v")).toBeNull();
   });
+});
+
+
+it("separates the same course slug across programs in one batched read", async () => {
+  vi.spyOn(MVP_CONFIRMED_SELF_PACED_OFFERINGS, "some").mockReturnValue(true);
+  vi.mocked(loadLearnerActivity).mockClear();
+  const none = { at: null, state: "none_recorded" as const };
+  vi.mocked(loadLearnerActivity).mockResolvedValue([{ id: "u", enrollments: [
+    { programId: "p", courseSlug: "course", lastActivity: none, weeklyMilestones: [{ weekNumber: 1,
+      submission: { at: "2026-11-30T12:00:00Z", state: "recorded" }, reflection: none, markedWatched: none }] },
+    { programId: "other", courseSlug: "course", lastActivity: none, weeklyMilestones: [] },
+  ] }]);
+  const result = await loadMvpSelfPacedActiveBatch(db, [
+    { ...input, learnerIds: ["u"] }, { ...input, programId: "other", learnerIds: ["u"] },
+  ], input.asOf);
+  expect(loadLearnerActivity).toHaveBeenCalledTimes(1);
+  expect(summarizeMvpSelfPacedActive(result.get("p:course")!, ["u"]).active).toBe(1);
+  expect(summarizeMvpSelfPacedActive(result.get("other:course")!, ["u"]).active).toBe(0);
 });

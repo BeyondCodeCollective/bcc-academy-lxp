@@ -141,3 +141,12 @@ it("explains incomplete export summaries without substituting partial totals", (
   expect(records.find(row => row.label === "Summary completeness")?.value).toContain("lower bounds");
   expect(records.find(row => row.section === "Current-roster summary" && row.label === "Unique learners started")?.value).toBe("Unavailable");
 });
+
+
+it("exports unknown Active totals as unavailable even with partial coverage", () => {
+  const data = report();
+  data.summary = { uniqueActiveLearners: null, activeCoverage: { value: 7, evaluated: 1, total: 2 },
+    uniqueLearnersStarted: null, uniqueLearnersCompleted: null, programParticipationsStarted: null,
+    programParticipationsCompleted: null, upcomingEnrollments: null };
+  expect(mvpExportRecords(data).find(record => record.label === "Unique active learners")?.value).toBe("Unavailable");
+});

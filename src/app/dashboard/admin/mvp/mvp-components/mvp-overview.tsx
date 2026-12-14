@@ -71,6 +71,7 @@ export function MvpOverview({ data: sourceData, initialSnapshot, navigation }: {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const stats = [
+    { label: "Unique active learners", value: snapshot.summary.uniqueActiveLearners ?? null, coverage: snapshot.summary.activeCoverage },
     { label: "Unique learners started", value: snapshot.summary.uniqueLearnersStarted, coverage: snapshot.summary.coverage?.uniqueLearnersStarted },
     { label: "Learners with a course completion", value: snapshot.summary.uniqueLearnersCompleted, coverage: snapshot.summary.coverage?.uniqueLearnersCompleted },
     { label: "Program participations started", value: snapshot.summary.programParticipationsStarted, coverage: snapshot.summary.coverage?.programParticipationsStarted },
@@ -106,7 +107,7 @@ export function MvpOverview({ data: sourceData, initialSnapshot, navigation }: {
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
     <section aria-label="Key numbers">
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         {stats.map(stat => <Stat key={stat.label} {...stat} />)}
       </dl>
       <p className="mt-3 text-xs text-ink-soft">
