@@ -13,6 +13,8 @@ export type SiteMeta = {
   description: string;
   shortDescription: string;
   siteName: string;
+  /** Alt text for the social card image. */
+  imageAlt: string;
 };
 
 const BCC_APEX: SiteMeta = {
@@ -23,6 +25,7 @@ const BCC_APEX: SiteMeta = {
     "A community-based learning and workforce ecosystem giving people lifelong access to the skills, relationships, and pathways shaping the future of work. Ages 7 to 77. By us, for everyone.",
   shortDescription: "A community-based learning and workforce ecosystem for ages 7 to 77. Where everyone builds together.",
   siteName: "BCC Academy",
+  imageAlt: "Beyond Code Collective: Where everyone builds together",
 };
 
 const BGC: SiteMeta = {
@@ -32,6 +35,7 @@ const BGC: SiteMeta = {
   description: "Workshops, webinars, and meetups for girls who want to build with technology.",
   shortDescription: "Workshops, webinars, and meetups for girls who want to build with technology.",
   siteName: "Black Girls Code",
+  imageAlt: "Black Girls Code: Girls who build with technology",
 };
 
 /** BCC on its own learn host keeps the BCC copy but links to that host. */
