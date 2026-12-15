@@ -2,7 +2,8 @@ import { requireOrgInHostBrand } from "@/lib/programs/brand-server";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Apply — She's Built for This | Black Girls Code",
+  // The BGC host's root title template appends " · Black Girls Code".
+  title: "Apply: She's Built for This",
   description:
     "Applications for She's Built for This, a Saturday leadership cohort in Oakland for girls in 6th through 8th grade.",
 };

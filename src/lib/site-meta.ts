@@ -80,9 +80,11 @@ export function sitemapPathsFor(brand: Org | null): { path: string; changeFreque
 }
 
 /**
- * Title for a page that names the organization. BGC hosts get "<page> · Black Girls
- * Code"; other hosts keep the page's own organization wording (`fallbackOrg`).
+ * Page-level title for a page that names the organization. BGC hosts return the bare
+ * page name because the root layout's `titleTemplate` already appends "· Black Girls
+ * Code"; adding it here too doubled the suffix. Other hosts have no template, so they
+ * keep the page's own organization wording (`fallbackOrg`).
  */
 export function pageTitleFor(brand: Org | null, page: string, fallbackOrg: string): string {
-  return brand === "bgc" ? `${page} · ${siteMetaFor(brand).shortTitle}` : `${page} · ${fallbackOrg}`;
+  return siteMetaFor(brand).titleTemplate ? page : `${page} · ${fallbackOrg}`;
 }

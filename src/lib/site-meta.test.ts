@@ -30,7 +30,9 @@ describe("siteMetaFor", () => {
 describe("title template and page titles", () => {
   it("BGC pages get the BGC site name in the title template and page titles", () => {
     expect(siteMetaFor("bgc").titleTemplate).toBe("%s · Black Girls Code");
-    expect(pageTitleFor("bgc", "Events", "ignored")).toBe("Events · Black Girls Code");
+    // Next applies the root template to the page title, so the suffix must appear once.
+    const rendered = siteMetaFor("bgc").titleTemplate!.replace("%s", pageTitleFor("bgc", "Events", "Org"));
+    expect(rendered).toBe("Events · Black Girls Code");
     expect(JSON.stringify([siteMetaFor("bgc").titleTemplate, pageTitleFor("bgc", "Events", "Org"), siteMetaFor("bgc").title])).not.toMatch(/Beyond Code|BCC|Org/);
   });
   it("BCC and unbranded hosts keep their wording and set no template", () => {
