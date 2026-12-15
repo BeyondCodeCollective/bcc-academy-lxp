@@ -200,12 +200,12 @@ export function eventsQueryString(f: Partial<EventsFilters>): string {
 }
 
 /**
- * Where an events-directory card links. A published landing page wins, except for a past event on
- * the BGC skin: landing pages render in the generic app layout, while the register page shows the
- * past state inside the BGC events layout (header, footer, "this event has ended").
+ * Where an events-directory card links. A published landing page wins, except on the BGC skin:
+ * landing pages render in the generic app layout, while the register page shows upcoming and past
+ * events inside the BGC events layout (header, footer, "this event has ended"). So every BGC card
+ * opens the same experience.
  */
-export function eventCardHref(opts: { slug: string; landingHref?: string; past: boolean; bgcSkin: boolean }): string {
+export function eventCardHref(opts: { slug: string; landingHref?: string; bgcSkin: boolean }): string {
   const register = `/events/${opts.slug}/register`;
-  if (opts.past && opts.bgcSkin) return register;
-  return opts.landingHref ?? register;
+  return opts.bgcSkin ? register : (opts.landingHref ?? register);
 }
