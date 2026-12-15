@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { siteMetaFor, sitemapPathsFor } from "./site-meta";
+import { pageTitleFor, siteMetaFor, sitemapPathsFor } from "./site-meta";
 
 describe("siteMetaFor", () => {
   it("BGC host gets BGC copy and origin, no BCC wording", () => {
@@ -24,6 +24,21 @@ describe("siteMetaFor", () => {
   });
   it("BCC learn host links to itself", () => {
     expect(siteMetaFor("bcc").origin).toBe("https://learn.wearebcc.org");
+  });
+});
+
+describe("title template and page titles", () => {
+  it("BGC pages get the BGC site name in the title template and page titles", () => {
+    expect(siteMetaFor("bgc").titleTemplate).toBe("%s · Black Girls Code");
+    expect(pageTitleFor("bgc", "Events", "ignored")).toBe("Events · Black Girls Code");
+    expect(JSON.stringify([siteMetaFor("bgc").titleTemplate, pageTitleFor("bgc", "Events", "Org"), siteMetaFor("bgc").title])).not.toMatch(/Beyond Code|BCC|Org/);
+  });
+  it("BCC and unbranded hosts keep their wording and set no template", () => {
+    for (const brand of ["bcc", null] as const) {
+      expect(siteMetaFor(brand).titleTemplate).toBeNull();
+      expect(pageTitleFor(brand, "Events", "Beyond Code Collective")).toBe("Events · Beyond Code Collective");
+      expect(siteMetaFor(brand).siteName).toBe("BCC Academy");
+    }
   });
 });
 

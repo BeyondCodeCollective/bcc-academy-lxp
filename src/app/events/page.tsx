@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { getProgram, getProgramId } from "@/lib/programs/server";
 import { mergeOverlay } from "@/lib/events-overlay";
 import { brandForHeaders, eventsBrandForHost, eventsSkinForBrand, programIdsForBrand } from "@/lib/programs/brand";
+import { pageTitleFor } from "@/lib/site-meta";
 import { dateTbcIds, DATE_TBC_LABEL } from "@/lib/events-server";
 import { MARKETING_SLUG } from "@/lib/programs/marketing";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -32,7 +33,8 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const program = await getProgram();
-  return { title: `Events · ${program.organization ?? program.name}` };
+  const brand = brandForHeaders(await headers());
+  return { title: pageTitleFor(brand, "Events", program.organization ?? program.name) };
 }
 
 const INTRO: Record<string, string> = {
