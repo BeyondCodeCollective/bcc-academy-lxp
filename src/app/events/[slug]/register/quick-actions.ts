@@ -8,12 +8,17 @@ import { rateLimit } from "@/lib/rate-limit";
 import { sendEventRegistrationEmail, sendEventWaitlistEmail } from "@/lib/email";
 import { linkEventHistory } from "@/lib/events-bridge";
 import { currentProgramIdOrNull, dateTbcIds, getEventBySlug } from "@/lib/events-server";
+import { emptyAttendee, type AttendeeInput } from "@/lib/events";
+import { parseAttendees } from "@/lib/events-register";
 import { getLinkOrigin } from "@/lib/link-origin";
 import { isPrivilegedEmail, isStaffEmail } from "@/lib/auth/admins";
 import { CAPTCHA_FAILED_ERROR, isCaptchaEnforced, verifyCaptchaToken } from "@/lib/auth/hcaptcha";
 
-// One-step event registration for the BCC front door (learn.wearebcc.org):
-// name + email, nothing else. It finds or creates the learner account, records
+// Event registration for the BCC front door (learn.wearebcc.org): the registrant
+// (name, email, date of birth, plus whatever optional questions the admin left
+// on) and up to the event's attendee limit. Attendee validation is shared with
+// the full form (lib/events-register.ts); seats and waitlisting are the same
+// database step. It finds or creates the learner account, records
 // the registration under the event's own program, and sends ONE email that is
 // both the confirmation and the sign-in (button plus typeable code).
 //
@@ -32,7 +37,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NAME_MAX = 80;
 
 export type QuickRegisterResult =
-  | { ok: true; waitlisted: boolean; email: string; alreadySignedIn: boolean }
+  | { ok: true; waitlisted: boolean; email: string; alreadySignedIn: boolean; attendees: string[]; next: string }
   | { ok: false; error: string };
 
 type Placed = {
@@ -49,6 +54,14 @@ export async function quickRegisterForEvent(input: {
   firstName: string;
   lastName: string;
   email: string;
+  /** The registrant's own answers (date of birth and any optional questions). */
+  registrant?: Partial<AttendeeInput>;
+  /** Parent-level optional answers, stored on the registration. */
+  phone?: string;
+  cityState?: string;
+  zip?: string;
+  /** People registered alongside, up to the event's limit minus the registrant. */
+  guests?: Partial<AttendeeInput>[];
   /** Honeypot: a real visitor never sees or fills this field. */
   website?: string;
   captchaToken?: string;
@@ -58,7 +71,7 @@ export async function quickRegisterForEvent(input: {
   const email = String(input.email ?? "").trim().toLowerCase();
 
   // Bots fill every field. Pretend it worked, write nothing, send nothing.
-  if (input.website) return { ok: true, waitlisted: false, email, alreadySignedIn: false };
+  if (input.website) return { ok: true, waitlisted: false, email, alreadySignedIn: false, attendees: [], next: "/dashboard" };
 
   if (!firstName || !lastName) return { ok: false, error: "Enter your first and last name." };
   if (email.length > 254 || !EMAIL_RE.test(email)) return { ok: false, error: "Enter a valid email address." };
@@ -80,6 +93,14 @@ export async function quickRegisterForEvent(input: {
   const event = await getEventBySlug(input.eventSlug, await currentProgramIdOrNull());
   if (!event) return { ok: false, error: "This event could not be found." };
   if (event.status !== "open") return { ok: false, error: "Registration for this event is closed." };
+
+  const parsed = parseAttendees(
+    [{ ...emptyAttendee(), ...input.registrant, first_name: firstName, last_name: lastName }, ...(input.guests ?? []).map((g) => ({ ...emptyAttendee(), ...g }))],
+    event.max_attendees_per_registration,
+  );
+  if (!parsed.ok) return parsed;
+  const attendeeRows = parsed.attendees;
+  const next = `/events/${event.slug}`;
 
   const svc = createServiceClient();
 
@@ -112,6 +133,9 @@ export async function quickRegisterForEvent(input: {
         parent_first_name: firstName,
         parent_last_name: lastName,
         parent_email: email,
+        parent_phone: String(input.phone ?? "").trim().slice(0, 40) || null,
+        city_state: String(input.cityState ?? "").trim().slice(0, 120) || null,
+        zip: String(input.zip ?? "").trim().slice(0, 20) || null,
         ...(studentId ? { student_id: studentId } : {}),
       })
       .select("id")
@@ -120,12 +144,12 @@ export async function quickRegisterForEvent(input: {
       console.error("[quickRegister] registration insert failed:", regError);
       return { ok: false, error: "Could not save your registration. Please try again." };
     }
-    // The registrant is the attendee. Seat counting, waitlisting and the lock on
+    // The registrant is the first attendee. Seat counting, waitlisting and the lock on
     // the last seat are the same database step the full form uses.
     const { data: placed, error: attError } = await svc.rpc("register_event_attendees", {
       p_registration_id: reg.id,
       p_event_id: event.id,
-      p_attendees: [{ first_name: firstName, last_name: lastName }],
+      p_attendees: attendeeRows,
     });
     const rows = (placed ?? []) as Placed[];
     const outcome = rows[0]?.outcome;
@@ -136,7 +160,8 @@ export async function quickRegisterForEvent(input: {
     }
     if (outcome === "full") {
       await svc.from("event_registrations").delete().eq("id", reg.id);
-      return { ok: false, error: "This event is full." };
+      const open = rows[0].seats_open ?? 0;
+      return { ok: false, error: open <= 0 ? "This event is full." : `Only ${open} spot${open === 1 ? "" : "s"} left.` };
     }
     waitlisted = outcome === "waitlisted";
     tickets = rows as { first_name: string; last_name: string; ticket_code: string; cancel_token: string }[];
@@ -164,7 +189,7 @@ export async function quickRegisterForEvent(input: {
 
   after(async () => {
     try {
-      const signIn = await mintSignIn(svc, email, origin);
+      const signIn = await mintSignIn(svc, email, origin, next);
       if (waitlisted) {
         await sendEventWaitlistEmail({
           to: email,
@@ -205,7 +230,7 @@ export async function quickRegisterForEvent(input: {
   // dashboard; everyone else proves the inbox first.
   const { data: claims } = await (await createClient()).auth.getClaims();
   const sessionEmail = typeof claims?.claims?.email === "string" ? claims.claims.email.toLowerCase() : null;
-  return { ok: true, waitlisted, email, alreadySignedIn: sessionEmail === email };
+  return { ok: true, waitlisted, email, alreadySignedIn: sessionEmail === email, attendees: attendees.map((a) => a.name), next };
 }
 
 /**
@@ -245,14 +270,15 @@ async function mintSignIn(
   svc: ReturnType<typeof createServiceClient>,
   email: string,
   origin: string,
+  next: string,
 ): Promise<{ url: string; code: string | null } | undefined> {
   const callback = new URL(`${origin}/auth/confirm`);
   callback.searchParams.set("email", email);
-  callback.searchParams.set("next", "/dashboard");
+  callback.searchParams.set("next", next);
   const { data, error } = await svc.auth.admin.generateLink({
     type: "magiclink",
     email,
-    options: { redirectTo: `${origin}/auth/callback?email=${encodeURIComponent(email)}&next=${encodeURIComponent("/dashboard")}` },
+    options: { redirectTo: `${origin}/auth/callback?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}` },
   });
   const hash = data?.properties?.hashed_token;
   if (error || !hash) {

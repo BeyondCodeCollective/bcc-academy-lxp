@@ -8,6 +8,11 @@ describe("safeNextPath", () => {
     expect(safeNextPath("/dashboard/x?a=1&b=2#frag")).toBe("/dashboard/x?a=1&b=2#frag");
   });
 
+  it("allows an event page, nothing deeper or off-pattern", () => {
+    expect(safeNextPath("/events/code-night")).toBe("/events/code-night");
+    for (const bad of ["/events", "/events/", "/events/a/register", "/events/../admin", "/events/A b", "/events//evil.test", "/eventsx/y"]) expect(safeNextPath(bad)).toBeNull();
+  });
+
   it("returns null for empty input", () => {
     expect(safeNextPath(null)).toBeNull();
     expect(safeNextPath(undefined)).toBeNull();

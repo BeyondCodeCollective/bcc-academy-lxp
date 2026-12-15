@@ -10,6 +10,7 @@ import { brandForHeaders, eventsSkinForBrand } from "@/lib/programs/brand";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { seatsTaken } from "@/lib/events-waitlist";
 import { overlayEventBySlug } from "@/lib/events-overlay";
+import { CheckCircle } from "@phosphor-icons/react/dist/ssr";
 import { RegisterForm } from "./register-form";
 import { QuickRegisterForm } from "./quick-register-form";
 
@@ -51,7 +52,7 @@ export default async function EventRegisterPage({
   const full = left === 0 && !event.waitlist_enabled;
   const canceled = isCanceledTitle(event.title);
   const starts = new Date(event.starts_at);
-  const closed = event.status === "closed" || full;
+  const closed = event.status === "closed";
   const past = !isTbc && isPastEvent(event.starts_at, event.ends_at);
   const badge = isTbc
     ? { month: "Date", day: "TBA" }
@@ -62,6 +63,8 @@ export default async function EventRegisterPage({
   const bgcSkin = brand ? brand === "bgc" : program.slug === "bgc" || /black girls code/i.test(event.programName);
   // The BCC and BGC headers show Sign in or the dashboard link, so they need the session state.
   const signedIn = bcc || bgcSkin ? Boolean(claims?.data?.claims?.sub) : false;
+  const sessionMail = bcc && signedIn ? await sessionEmail() : null;
+  const mine = sessionMail && !canceled && !past ? await myRegistration(event.id, sessionMail) : null;
   const seat: EventSeat =
     event.status === "closed" || left == null || !(event.show_remaining_seats || left === 0)
       ? { kind: "none" }
@@ -73,6 +76,17 @@ export default async function EventRegisterPage({
 
   return (
     <EventDetailView
+      registered={
+        mine ? (
+          <RegisteredPanel
+            waitlisted={mine.waitlisted}
+            names={mine.names}
+            // The join link goes only to a signed-in person who holds a confirmed spot.
+            joinUrl={!mine.waitlisted && event.format !== "in_person" ? event.join_url : null}
+            where={event.format !== "virtual" ? event.location : null}
+          />
+        ) : null
+      }
       d={{
         skin: bgcSkin ? "bgc" : bcc ? eventsSkinForBrand(brand) : null,
         entry: bgcSkin ? { signedIn } : null,
@@ -84,8 +98,9 @@ export default async function EventRegisterPage({
         month: badge.month,
         day: badge.day,
         when,
-        where: event.location ?? (event.join_url ? "Online" : null),
-        isVirtual: event.format === "virtual" || (!event.location && Boolean(event.join_url)),
+        where: event.location?.trim() || (event.format === "in_person" ? "Venue to be announced" : "Online"),
+        isVirtual: !event.location?.trim() && event.format !== "in_person",
+        alsoOnline: event.format === "hybrid" && Boolean(event.location?.trim()),
         description: event.description,
         organizer: event.organizer_name,
         categories: event.categories ?? [],
@@ -97,17 +112,21 @@ export default async function EventRegisterPage({
         past,
         closed,
         calendar: isTbc ? null : calendarLinks(event),
-        externalRegisterUrl: hivebrite && !(canceled || past || closed) ? hivebrite.registerUrl : null,
+        externalRegisterUrl: hivebrite && !(canceled || past || closed || full) ? hivebrite.registerUrl : null,
         programDetailsHref: bcc ? await landingHrefForEvent(createServiceClient(), event.slug, event.id) : null,
       }}
     >
-      {canceled || past || closed || hivebrite ? null : bcc ? (
+      {canceled || past || closed || full || hivebrite ? null : bcc ? (
         <QuickRegisterForm
           eventSlug={event.slug}
           eventTitle={event.title}
           when={when}
           waitlist={left === 0}
-          signedInEmail={signedIn ? await sessionEmail() : null}
+          spotsLeft={left}
+          showSeats={event.show_remaining_seats}
+          maxAttendees={event.max_attendees_per_registration}
+          hiddenQuestions={effectiveHiddenQuestions(event.hidden_questions, false)}
+          signedInEmail={sessionMail}
         />
       ) : (
         <RegisterForm
@@ -120,6 +139,39 @@ export default async function EventRegisterPage({
         />
       )}
     </EventDetailView>
+  );
+}
+
+/** The signed-in person's own active registration for this event, if any. */
+async function myRegistration(eventId: string, email: string): Promise<{ waitlisted: boolean; names: string[] } | null> {
+  const { data } = await createServiceClient()
+    .from("event_registrations")
+    .select("event_attendees(first_name, last_name, status)")
+    .eq("event_id", eventId)
+    .eq("parent_email", email)
+    .neq("status", "canceled")
+    .limit(1)
+    .maybeSingle<{ event_attendees: { first_name: string; last_name: string; status: string }[] }>();
+  if (!data) return null;
+  const live = (data.event_attendees ?? []).filter((a) => !["cancelled", "canceled", "expired"].includes(a.status));
+  if (live.length === 0) return null;
+  return { waitlisted: live.every((a) => a.status === "waitlisted"), names: live.map((a) => `${a.first_name} ${a.last_name}`) };
+}
+
+function RegisteredPanel({ waitlisted, names, joinUrl, where }: { waitlisted: boolean; names: string[]; joinUrl: string | null; where: string | null }) {
+  return (
+    <div role="status" className="border border-black p-5">
+      <CheckCircle size={32} weight="fill" aria-hidden="true" className="text-[#1d59ff]" />
+      <h2 className="mt-2 font-display text-2xl">{waitlisted ? "You're on the waitlist." : "You're registered."}</h2>
+      <p className="mt-2 text-sm text-ink-soft">{names.join(", ")}</p>
+      {joinUrl && (
+        <a href={joinUrl} target="_blank" rel="noopener noreferrer" data-bcc-cta className="mt-4 flex h-12 w-full items-center justify-center px-6 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d59ff]">
+          Join online
+        </a>
+      )}
+      {!waitlisted && where && <p className="mt-3 text-sm text-ink">In person: {where}</p>}
+      {waitlisted && <p className="mt-3 text-sm text-ink-soft">If a spot opens we email you a link to confirm it.</p>}
+    </div>
   );
 }
 

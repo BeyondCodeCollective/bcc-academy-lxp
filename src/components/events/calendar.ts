@@ -9,7 +9,7 @@ type CalEvent = {
   starts_at: string;
   ends_at: string | null;
   location: string | null;
-  join_url: string | null;
+  join_url?: string | null;
 };
 
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -18,7 +18,8 @@ const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replac
 export function calendarLinks(e: CalEvent): { google: string; ics: string } {
   const start = new Date(e.starts_at);
   const end = e.ends_at ? new Date(e.ends_at) : new Date(start.getTime() + 60 * 60 * 1000);
-  const where = e.location ?? e.join_url ?? "";
+  // The join link is for registrants only; this runs on the public page, so it must never end up in the calendar entry.
+  const where = e.location ?? "";
   const details = descriptionToText(e.description).slice(0, 1000);
   const google =
     "https://calendar.google.com/calendar/render?" +
