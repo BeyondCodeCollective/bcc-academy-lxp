@@ -43,7 +43,7 @@ export const viewport: Viewport = {
 export async function generateMetadata(): Promise<Metadata> {
   const m = siteMetaFor(brandForHeaders(await headers()));
   return {
-    title: m.title,
+    title: m.titleTemplate ? { default: m.title, template: m.titleTemplate } : m.title,
     description: m.description,
     metadataBase: new URL(m.origin),
     manifest: "/manifest.json",

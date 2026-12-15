@@ -15,6 +15,8 @@ export type SiteMeta = {
   siteName: string;
   /** Alt text for the social card image. */
   imageAlt: string;
+  /** Title template for pages that set their own title; null keeps each page's own wording. */
+  titleTemplate: string | null;
 };
 
 const BCC_APEX: SiteMeta = {
@@ -26,6 +28,7 @@ const BCC_APEX: SiteMeta = {
   shortDescription: "A community-based learning and workforce ecosystem for ages 7 to 77. Where everyone builds together.",
   siteName: "BCC Academy",
   imageAlt: "Beyond Code Collective: Where everyone builds together",
+  titleTemplate: null,
 };
 
 const BGC: SiteMeta = {
@@ -36,6 +39,7 @@ const BGC: SiteMeta = {
   shortDescription: "Workshops, webinars, and meetups for girls who want to build with technology.",
   siteName: "Black Girls Code",
   imageAlt: "Black Girls Code: Girls who build with technology",
+  titleTemplate: "%s · Black Girls Code",
 };
 
 /** BCC on its own learn host keeps the BCC copy but links to that host. */
@@ -73,4 +77,12 @@ export function sitemapPathsFor(brand: Org | null): { path: string; changeFreque
         { path: "/apply/home-for-summer", changeFrequency: "weekly", priority: 0.8 },
       ]
     : shared;
+}
+
+/**
+ * Title for a page that names the organization. BGC hosts get "<page> · Black Girls
+ * Code"; other hosts keep the page's own organization wording (`fallbackOrg`).
+ */
+export function pageTitleFor(brand: Org | null, page: string, fallbackOrg: string): string {
+  return brand === "bgc" ? `${page} · ${siteMetaFor(brand).shortTitle}` : `${page} · ${fallbackOrg}`;
 }
