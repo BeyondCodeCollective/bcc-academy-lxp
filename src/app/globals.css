@@ -703,11 +703,6 @@ h1 {
 }
 [data-events-skin="bcc"] .bcc-hdr-donate:hover .bcc-hdr-pill { background: var(--bcc-cobalt); color: var(--bcc-cream); }
 [data-events-skin="bcc"] .bcc-hdr { position: relative; z-index: 40; background: var(--bcc-cream); border-bottom: 1px solid var(--bcc-gray-200); color: #000; }
-[data-events-skin="bcc"] .bcc-hdr-strip {
-  display: none; justify-content: space-between; gap: 4px 24px; padding: 8px clamp(20px, 2.8vw, 40px);
-  border-bottom: 1px solid var(--bcc-gray-200); color: var(--bcc-gray-700); font-size: 1rem;
-}
-[data-events-skin="bcc"] .bcc-hdr-strip-extra { display: none; text-align: right; }
 [data-events-skin="bcc"] .bcc-hdr-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 4px clamp(20px, 2.8vw, 40px); }
 [data-events-skin="bcc"] .bcc-hdr-logo { display: flex; align-items: center; min-height: 44px; min-width: 0; }
 [data-events-skin="bcc"] .bcc-hdr-logo img { width: auto; max-width: 100%; height: clamp(15px, 4.1vw, 22px); }
@@ -744,7 +739,6 @@ h1 {
   [data-events-skin="bcc"] .bcc-hdr-utility { justify-content: center; gap: 16px; }
   [data-events-skin="bcc"] .bcc-hdr-campaign { margin-left: 0; }
   [data-events-skin="bcc"] .bcc-hdr-donate { margin-left: 0; }
-  [data-events-skin="bcc"] .bcc-hdr-strip { display: flex; }
   [data-events-skin="bcc"] .bcc-hdr-bar { padding-block: 12px; }
   [data-events-skin="bcc"] .bcc-hdr-nav { display: block; }
   [data-events-skin="bcc"] .bcc-hdr-actions { gap: 12px; }
@@ -752,7 +746,6 @@ h1 {
   [data-events-skin="bcc"] .bcc-hdr-sub { display: none; }
   [data-events-skin="bcc"] .bcc-hdr-logo img { height: 22px; }
 }
-@media (min-width: 1280px) { [data-events-skin="bcc"] .bcc-hdr-strip-extra { display: block; } }
 
 /* BCC events board: the flyers from wearebcc.org (Flyers.module.css), one per event. */
 [data-events-skin="bcc"] {

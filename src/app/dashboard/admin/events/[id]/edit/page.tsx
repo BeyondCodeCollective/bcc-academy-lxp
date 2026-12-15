@@ -44,6 +44,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
     .maybeSingle<EventRow>();
   if (!event || (allowedIds !== null && !allowedIds.includes(event.program_id))) notFound();
 
+  const { data: prog } = await svc.from("programs").select("org").eq("id", event.program_id).maybeSingle<{ org: string | null }>();
   const start = localParts(event.starts_at, event.timezone);
   const end = event.ends_at ? localParts(event.ends_at, event.timezone) : null;
   const initial: NewEventInput = {
@@ -78,7 +79,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
         noWrap
         actions={<ManageMenu />}
       />
-      <NewEventForm eventId={event.id} initial={initial} />
+      <NewEventForm eventId={event.id} initial={initial} programIsBgc={prog?.org === "bgc"} />
     </div>
   );
 }

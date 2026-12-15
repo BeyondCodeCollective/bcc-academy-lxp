@@ -14,7 +14,7 @@ import { MobileRegisterBar } from "../_components/mobile-register-bar";
 import { EventSignupReveal } from "../_components/event-signup-reveal";
 import { RichText } from "../_components/rich-text";
 import { RegisterForm } from "@/app/events/[slug]/register/register-form";
-import { formatEventWhen } from "@/lib/events";
+import { effectiveHiddenQuestions, formatEventWhen } from "@/lib/events";
 import { getEventForLanding } from "@/lib/events-server";
 import { seatsTaken } from "@/lib/events-waitlist";
 
@@ -375,7 +375,7 @@ export async function LandingView({
                         maxAttendees={event.max_attendees_per_registration}
                         spotsLeft={spotsLeft}
                         showSeats={event.show_remaining_seats}
-                        hiddenQuestions={event.hidden_questions ?? []}
+                        hiddenQuestions={effectiveHiddenQuestions(event.hidden_questions, event.programOrg === "bgc")}
                       />
                     </EventSignupReveal>
                   )}
