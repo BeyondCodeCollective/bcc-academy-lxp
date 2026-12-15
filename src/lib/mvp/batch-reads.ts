@@ -54,13 +54,13 @@ export async function loadProgramIdsBySlug(db: MvpDb): Promise<Map<string, strin
   return new Map(data.map((row) => [row.slug as string, row.id as string]));
 }
 
-export type MvpDeliveryRow = { id: string; track: string; week_number: number; status: string | null; status_2: string | null; status_3: string | null };
+export type MvpDeliveryRow = { id: string; track: string; week_number: number; status: string | null; status_2: string | null; status_3: string | null; recording_url?: string | null; recording_url_2?: string | null; recording_url_3?: string | null };
 
 export async function loadDeliveryByTrack(db: MvpDb, slugs: string[]): Promise<Map<string, MvpDeliveryRow[]>> {
   const grouped = new Map<string, MvpDeliveryRow[]>(slugs.map((slug) => [slug, []]));
   if (!slugs.length) return grouped;
   const rows = await readAll<MvpDeliveryRow>((cursor) => {
-    let query = db.from("session_content").select("id, track, week_number, status, status_2, status_3")
+    let query = db.from("session_content").select("id, track, week_number, status, status_2, status_3, recording_url, recording_url_2, recording_url_3")
       .in("track", slugs).order("id").limit(PAGE);
     if (cursor !== null) query = query.gt("id", cursor);
     return query.returns<MvpDeliveryRow[]>();

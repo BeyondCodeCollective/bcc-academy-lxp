@@ -1,8 +1,10 @@
 import "server-only";
+import { getMvpDeliveryReviewReason } from "./delivery-review";
+import { loadMvpSelfPacedActiveBatch, summarizeMvpSelfPacedActive } from "./self-paced-active-server";
 import { hasMissingEnrollmentAttendance } from "./missing-enrollment";
 import { resolveAttendanceOwnership, type StampedAttendance } from "./attendance-ownership";
 import { buildKpiDataReview } from "./kpi-data-review";
-import { buildKpiCoverage } from "./kpi-coverage";
+import { buildKpiCoverage, buildMvpActiveCoverage } from "./kpi-coverage";
 import { protectMvpGeography, isSmallMvpCount, MVP_SUPPRESSION_REASON } from "./privacy";
 import { loadMvpParticipants } from "./participant-queries";
 import type { MvpLinkedCohort } from "./cohort-queries";
@@ -198,6 +200,7 @@ const selectedRows: MvpProgramRow[] = [];
 const unmappedCoverageRows: MvpProgramRow[] = [];
 const kpiCompletionReasons = new Map<string, string>();
 const selfPacedOfferingIds = new Set<string>();
+const activeLearnersByOffering = new Map<string, string[] | null>();
 let undatedExcluded = 0;
 let statusUnknownExcluded = 0;
 const activityScopes = new Map<string, string[]>();
@@ -290,6 +293,17 @@ function loadCourseRecords(courseSlug: string, courseProgramId: string): MvpCour
   return { learnerIds: ids, attendance: inRosterBatchOrder(attendanceBySlug.get(courseSlug) ?? [], ids) };
 }
 
+// Resolve the same authorized rosters once before batching content evidence.
+for (const row of selectedCandidates) {
+  const key = `${row.programId}:${row.courseSlug}`;
+  if (!courseRecords.has(key)) courseRecords.set(key, loadCourseRecords(row.courseSlug!, row.programId));
+}
+const selfPacedActivity = await loadMvpSelfPacedActiveBatch(db, candidateRows.flatMap((row, index) => {
+  if (!row.courseSlug || scheduled[index]?.overlap !== true || !scheduled[index]?.track?.selfPaced) return [];
+  return [{ programId: row.programId, programSlug: programs.find(program => program.id === row.programId)!.slug,
+    courseSlug: row.courseSlug, learnerIds: courseRecords.get(`${row.programId}:${row.courseSlug}`)!.learnerIds }];
+}), asOf);
+
 const courseSurveyReads: Array<{ row: MvpProgramRow; read: ReturnType<typeof loadMvpSurveyOutcomes> }> = [];
 // Independent per offering, so they run together instead of one per loop turn.
 const missingEnrollmentChecks = new Map(selectedCandidates.map((row) => {
@@ -321,6 +335,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     continue;
   }
   selectedRows.push(row);
+  row.deliveryReviewReason = getMvpDeliveryReviewReason(track, delivery, asOf);
   if (track?.selfPaced === true) selfPacedOfferingIds.add(row.id);
   const program = programs.find((item) => item.id === row.programId)!;
   if (includeParticipants && !canManageStudents(effectiveRoleInProgram(role, homeId, mvpGrants, program.id))) {
@@ -352,7 +367,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
   });
   row.attendanceOwnershipReason = ownership.unavailableReason;
   let records = { ...loadedRecords, attendance: ownership.attendance };
-  if (ownership.unavailableReason) {
+  if (ownership.unavailableReason && !track?.selfPaced) {
     // Preserve the authorized offering and its review reason even under a status
     // filter; unknown attendance must not turn into a known empty population.
     courseRecords.set(recordsKey, records);
@@ -403,6 +418,8 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     buildMvpAdditionalSignals({ learnerId, courseSlug: row.courseSlug!, asOf, activeConfig, submissions,
       policy: signalPolicy, ...signalEvidence })]));
   const fullPerformance = calculateMvpCoursePerformance(track, records.learnerIds, records.attendance, delivery, asOf, row.id, activeRule, requiredWork, verification, additionalSignals);
+  const selfPacedActive = selfPacedActivity.get(recordsKey);
+  if (selfPacedActive) Object.assign(fullPerformance, summarizeMvpSelfPacedActive(selfPacedActive, records.learnerIds));
   const fullCompletion = calculateMvpCompletion(track, records.learnerIds, records.attendance, delivery, asOf);
   const fullLifecycle = resolveMvpLifecycle(track, asOf, fullCompletion.completed !== null);
   const membership = selectMvpLearners(learnerStatus, records.learnerIds, {
@@ -436,6 +453,9 @@ for (const [rowIndex, row] of candidateRows.entries()) {
   row.progressRate = row.videoProgress.percent;
   const performance = rosterUnchanged ? fullPerformance
     : calculateMvpCoursePerformance(track, records.learnerIds, records.attendance, delivery, asOf, row.id, activeRule, requiredWork, verification, additionalSignals);
+  if (selfPacedActive && !rosterUnchanged) Object.assign(performance, summarizeMvpSelfPacedActive(selfPacedActive, records.learnerIds));
+  activeLearnersByOffering.set(row.id, performance.active === null ? null
+    : [...performance.activeByLearner].filter(([, active]) => active === true).map(([id]) => id));
   const remaining = calculateMvpSessionsRemaining(track, delivery, asOf);
   if (includeParticipants) participants.push(...await loadMvpParticipants(db, {
     offering: row, programSlug: program.slug, learnerIds: records.learnerIds, asOf,
@@ -446,7 +466,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
   row.sessionsRemainingReason = remaining.unavailableReason;
   row.attendanceQualified = performance.attendanceQualified;
   row.active = performance.active;
-  row.activeUnavailableReason = activeConfig?.kind === "cohort" && activeConfig.requiredAssignments === null
+  row.activeUnavailableReason = !track?.selfPaced && activeConfig?.kind === "cohort" && activeConfig.requiredAssignments === null
     ? "Missing approved assignment/checkpoint requirements and deadline rules (including time zone) for this offering."
     : performance.activeUnavailableReason;
   if (row.activeUnavailableReason) activeReasons.add(row.activeUnavailableReason);
@@ -521,6 +541,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     (!programId || program.id === programId) && (role === "super_admin" || allowedTrackSlugs(homeId, mvpGrants, program.id) === null)
   ).map(program => program.id), { programId, courseSlug, city: location, learnerStatus, startDate: dateWindow.start, endDate: dateWindow.end }, asOf) : undefined;
 
+  const activeCoverage = buildMvpActiveCoverage([...selectedRows, ...unmappedCoverageRows].map(row => activeLearnersByOffering.get(row.id) ?? null));
   return protectMvpGeography({
     scopeLabel: programId ? programs.find((program) => program.id === programId)!.name
       : role === "super_admin" ? "Organization overview" : "Your accessible programs",
@@ -532,6 +553,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
     },
     summary: {
       ...startSummary, ...completionSummary, upcomingEnrollments,
+      uniqueActiveLearners: activeCoverage.evaluated === activeCoverage.total ? activeCoverage.value : null, activeCoverage,
       coverage: buildKpiCoverage(offeringStarts, offeringCompletions, selectedRows),
     },
     programs: selectedRows, commitments: [], checkInEvaluations, surveyOutcomes,
@@ -572,7 +594,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
         definition: "Current learners with recorded attendance at 80% or more of required sessions verified as held so far, across the selected offering—not only the filter dates. This is the attendance criterion only, not full active status. Future sessions, optional extras, and duplicate check-ins do not add credit.",
         unavailableReason: selectedRows.some((row) => row.attendanceQualified == null) ? "Some offerings have no verified held-session denominator." : null },
       { key: "active", label: "Active learners", denominator: null,
-        definition: "Uses the configured offering rule. Required submissions and incomplete attendance evidence must be resolved before reporting a complete active count; no partial totals are shown.",
+        definition: "Distinct current learners meeting their offering’s configured Active rule. Confirmed self-paced offerings use qualifying submitted work or marked-watched acknowledgments recorded by the evaluation time; acknowledgments are not proof of viewing. Cohort offerings use their approved attendance and required-work rules. Partial totals count only fully evaluated offerings and show coverage; the complete total remains unavailable when any offering is unknown.",
         unavailableReason: activeReasons.size ? [...activeReasons].join(" ") : null },
       { key: "dateWindow", label: "Selected program dates", denominator: null,
         definition: "Dates select overlapping course offerings. Results cover each selected offering in full, using evidence available now—not only activity during the selected dates. Program-wide surveys are omitted when dates are selected because they cannot be attributed to a dated offering.",
