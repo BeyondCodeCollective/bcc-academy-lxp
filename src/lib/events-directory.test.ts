@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  eventCardHref,
   eventsQueryString,
   parseEventsQuery,
   plainText,
@@ -144,5 +145,17 @@ describe("queryEvents builds the expected query", () => {
     const { svc, calls } = fake([]);
     await queryEvents(svc, null, parseEventsQuery({}), NOW);
     expect(calls.some((c) => c[0] === "eq" && c[1] === "program_id")).toBe(false);
+  });
+});
+
+describe("eventCardHref", () => {
+  const base = { slug: "py", landingHref: "/bcc/py" };
+  it("sends every BGC card to the BGC events page, with or without a landing page", () => {
+    expect(eventCardHref({ ...base, bgcSkin: true })).toBe("/events/py/register");
+    expect(eventCardHref({ slug: "py", bgcSkin: true })).toBe("/events/py/register");
+  });
+  it("leaves BCC unchanged", () => {
+    expect(eventCardHref({ ...base, bgcSkin: false })).toBe("/bcc/py");
+    expect(eventCardHref({ slug: "py", bgcSkin: false })).toBe("/events/py/register");
   });
 });
