@@ -9,6 +9,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { EVENT_FORMATS, formatEventWhen, type EventRow } from "@/lib/events";
 import {
   DEFAULT_LIMIT,
+  eventCardHref,
   eventsQueryString,
   listCategories,
   parseEventsQuery,
@@ -86,17 +87,19 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
   for (const l of (landings ?? []) as unknown as { slug: string; event_slug: string; programs: unknown }[]) {
     landingFor.set(l.event_slug, landingPath({ programSlug: embeddedProgramSlug(l.programs), slug: l.slug }));
   }
-  const hrefFor = (e: EventRow) => landingFor.get(e.slug) ?? `/events/${e.slug}/register`;
   const isPast = filters.when === "past";
+  const bgcSkin = brand ? brand === "bgc" : program.slug === "bgc";
+  const hrefFor = (e: EventRow, past: boolean) => eventCardHref({ slug: e.slug, landingHref: landingFor.get(e.slug), past, bgcSkin });
   const cards: EventCardData[] = rows.map((e) => {
     const left = e.capacity == null ? null : Math.max(0, e.capacity - (taken.get(e.id) ?? 0));
     const full = left === 0;
     const isTbc = tbc.has(e.id);
     const badge = isTbc ? { month: "Date", day: "TBA" } : dateBadge(e.starts_at, e.timezone);
     const formatLabel = EVENT_FORMATS.find((f) => f.value === e.format)?.label ?? null;
+    const past = !isTbc && (isPast || e.status === "closed");
     return {
       key: e.id,
-      href: hrefFor(e),
+      href: hrefFor(e, past),
       title: e.title,
       coverUrl: e.cover_image_url,
       month: badge.month,
@@ -118,13 +121,12 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
               : { kind: "full" }
             : { kind: "left", n: left },
       canceled: isCanceledTitle(e.title),
-      past: !isTbc && (isPast || e.status === "closed"),
+      past,
     };
   });
 
   // Entry affordance for the BGC skin: Sign in, or "Go to my dashboard" when signed in.
   let signedIn = false;
-  const bgcSkin = brand ? brand === "bgc" : program.slug === "bgc";
   if (bgcSkin || brand === "bcc") {
     const { data } = await (await createClient()).auth.getClaims();
     signedIn = Boolean(data?.claims?.sub);

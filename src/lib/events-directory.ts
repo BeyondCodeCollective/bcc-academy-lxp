@@ -198,3 +198,14 @@ export function eventsQueryString(f: Partial<EventsFilters>): string {
   const s = sp.toString();
   return s ? `?${s}` : "";
 }
+
+/**
+ * Where an events-directory card links. A published landing page wins, except for a past event on
+ * the BGC skin: landing pages render in the generic app layout, while the register page shows the
+ * past state inside the BGC events layout (header, footer, "this event has ended").
+ */
+export function eventCardHref(opts: { slug: string; landingHref?: string; past: boolean; bgcSkin: boolean }): string {
+  const register = `/events/${opts.slug}/register`;
+  if (opts.past && opts.bgcSkin) return register;
+  return opts.landingHref ?? register;
+}
