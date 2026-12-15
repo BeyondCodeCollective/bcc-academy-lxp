@@ -12,6 +12,8 @@ import {
 } from "@/lib/events";
 import { CAPTCHA_ERROR, useCaptcha } from "@/components/hcaptcha";
 import { registerForEvent, type ParentInput } from "./actions";
+import { EMPTY_MARKETING_CONSENT, MarketingConsentFields, marketingPayload } from "@/components/marketing-consent-fields";
+import type { Org } from "@/lib/programs/org";
 
 const INPUT_CLASS =
   "w-full rounded-lg border border-rule bg-white px-3.5 py-3 text-sm text-ink placeholder:text-ink-faint focus:border-ink focus:ring-1 focus:ring-ink-faint focus:outline-none transition-all";
@@ -43,6 +45,7 @@ export function RegisterForm({
   showSeats,
   hiddenQuestions,
   embedded = false,
+  org,
 }: {
   eventSlug: string;
   eventTitle: string;
@@ -55,6 +58,8 @@ export function RegisterForm({
   hiddenQuestions: string[];
   /** Rendered inside another page's column (a landing page): no outer gutter or max width. */
   embedded?: boolean;
+  /** Brand for the marketing checkbox wording. Without it the checkbox is not shown. */
+  org?: Org;
 }) {
   const show = (key: string) => !hiddenQuestions.includes(key);
   const [parent, setParent] = useState<ParentInput>({
@@ -67,6 +72,7 @@ export function RegisterForm({
   });
   const [attendees, setAttendees] = useState<AttendeeInput[]>([emptyAttendee()]);
   const captcha = useCaptcha();
+  const [marketing, setMarketing] = useState(EMPTY_MARKETING_CONSENT);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ waitlisted: boolean; attendees: { name: string; ticketCode: string }[] } | null>(null);
@@ -91,7 +97,13 @@ export function RegisterForm({
         setError(CAPTCHA_ERROR);
         return;
       }
-      const res = await registerForEvent({ eventSlug, parent, attendees, captchaToken });
+      const res = await registerForEvent({
+        eventSlug,
+        parent,
+        attendees,
+        captchaToken,
+        marketing: org ? marketingPayload(marketing, "event_registration", true) : undefined,
+      });
       if (res.ok) {
         setDone({ waitlisted: res.waitlisted, attendees: res.attendees });
         window.scrollTo({ top: 0 });
@@ -382,6 +394,12 @@ export function RegisterForm({
           <Plus size={16} />
           Add another attendee
         </button>
+      )}
+
+      {org && (
+        <div className="mt-6">
+          <MarketingConsentFields org={org} value={marketing} onChange={setMarketing} adult />
+        </div>
       )}
 
       {error && (

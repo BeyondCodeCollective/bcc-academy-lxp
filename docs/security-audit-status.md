@@ -18,6 +18,7 @@ Last updated 2026-12-12. The audit report's security section (`AUDIT/REPORT.md` 
 | `students` table broad-read RLS | P1 (confirm) | Open. Older notes say an own-row-plus-staff policy is safe; needs the schema baseline (below) and a migration Fonz applies |
 | Unauthenticated `session_content` read | P1 (confirm) | Open. Older notes say fixed by a later RLS pass; confirm against prod |
 | CAPTCHA on public forms | P3 | Built, ships dark. Cloudflare Turnstile (invisible, preferred) or hCaptcha, verified server-side. Live once Fonz sets `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in Vercel and redeploys; either unset = no widget, no check. Covers login, join, camp email, BCC event step 1 and the full event form |
+| Marketing consent on public forms | P2 | Decided 2026-12-15: signing up is not consent. Unticked checkbox on public sign-up and registration forms; nothing syncs to Mailchimp or a CRM without it; under-18 needs guardian consent. Built, see `docs/design/contacts-hub.md` |
 | Leaked-password protection toggle in Supabase Auth | P3 | Open. Dashboard setting, Fonz |
 | In-memory rate limiter resets per instance | P3 | Accepted for now. Upgrade to a shared store (Upstash) if abuse appears: needs a paid service |
 | No reproducible schema (`students`, `cohorts`, `track_features`, `sessions` lack `CREATE TABLE`) | Process | Open. Needs `supabase db dump --schema-only` from prod, which needs credentials |
@@ -40,5 +41,5 @@ Recent `tests.yml` runs are green, so the two jobs can be made required. That is
 
 1. Make `e2e (local stub)` and `rls (local Postgres)` required checks on main (repo settings, or `gh api` on the branch protection). The two suites have been green on every recent PR.
 2. Confirm the two "confirm" rows above against the private audit report.
-3. CAPTCHA provider choice and the Supabase leaked-password toggle.
+3. The Supabase leaked-password toggle. (CAPTCHA provider decided 2026-12-15: Cloudflare Turnstile.)
 4. A prod schema dump for the RLS baseline.

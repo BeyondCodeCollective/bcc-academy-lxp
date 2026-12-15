@@ -6,6 +6,7 @@ import { getProgramBySlug } from "@/lib/programs";
 import { sendSignInEmail } from "@/lib/email";
 import { isPrivilegedEmail, isStaffEmail } from "@/lib/auth/admins";
 import { getLinkOrigin } from "@/lib/link-origin";
+import { captureMarketingConsent, type MarketingConsentInput } from "@/lib/marketing-consent";
 import { CAPTCHA_FAILED_ERROR, isCaptchaEnforced, verifyCaptchaToken } from "@/lib/auth/hcaptcha";
 
 // Result shape for join attempts:
@@ -23,12 +24,7 @@ export type JoinResult =
   | { ok: false; rejected: true }
   | { ok: false; error: string };
 
-export async function sendJoinLink({
-  email,
-  programSlug,
-  trackSlug,
-  captchaToken,
-}: {
+type JoinInput = {
   email: string;
   programSlug: string;
   trackSlug: string | null;
@@ -36,7 +32,31 @@ export async function sendJoinLink({
   captchaToken?: string;
   /** Ignored. Still accepted so cached clients that send it keep working. */
   origin?: string;
-}): Promise<JoinResult> {
+  /** The unticked marketing checkbox. Signing up alone is never consent. */
+  marketing?: Omit<MarketingConsentInput, "source">;
+};
+
+export async function sendJoinLink(input: JoinInput): Promise<JoinResult> {
+  const result = await sendJoinLinkImpl(input);
+  // Record consent only for an allowed signup, so a rejected address is never stored.
+  if (result.ok && input.marketing?.consent) {
+    await captureMarketingConsent({
+      email: input.email,
+      programSlug: input.programSlug,
+      role: "learner",
+      source: { type: "signup", table: "join_form", ref: input.email.trim().toLowerCase() },
+      marketing: { ...input.marketing, source: "join_form" },
+    });
+  }
+  return result;
+}
+
+async function sendJoinLinkImpl({
+  email,
+  programSlug,
+  trackSlug,
+  captchaToken,
+}: JoinInput): Promise<JoinResult> {
   // Resend is the default path; it mints links via the admin API, which
   // Supabase's CAPTCHA check skips, so verify the token ourselves first. The
   // token is single-use, so a Resend failure later must not fall back to the

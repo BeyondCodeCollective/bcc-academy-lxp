@@ -136,6 +136,7 @@ export default async function EventRegisterPage({
           spotsLeft={left}
           showSeats={event.show_remaining_seats}
           hiddenQuestions={effectiveHiddenQuestions(event.hidden_questions, "programOrg" in event ? event.programOrg === "bgc" : bgcSkin)}
+          org={bgcSkin ? "bgc" : "bcc"}
         />
       )}
     </EventDetailView>

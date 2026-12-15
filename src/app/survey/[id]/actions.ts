@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { createServiceClient } from "@/lib/supabase/server";
 import { sendSignupNotification } from "@/lib/email";
 import { enqueueContactSync } from "@/lib/contact-sync";
+import { captureMarketingConsent, type MarketingConsentInput } from "@/lib/marketing-consent";
 import { rateLimit } from "@/lib/rate-limit";
 import { promoteProfileFields, studentIdByEmail } from "@/lib/profile-promotion";
 import { PLATFORM_PUBLIC_SURVEYS } from "@/lib/surveys/platform";
@@ -25,6 +26,8 @@ export async function savePublicSurveyResponse(input: {
   fullName: string;
   consentVersion: string;
   responses: Record<string, unknown>;
+  /** The unticked marketing checkbox. Without it nothing is synced to Mailchimp. */
+  marketing?: Omit<MarketingConsentInput, "source"> & { source?: string };
 }): Promise<Result> {
   // Anonymous surveys (respondents under 13) ask for no identity. Decided from
   // server-side config, never the client. A unique placeholder email keeps each
@@ -105,6 +108,16 @@ export async function savePublicSurveyResponse(input: {
   // in the portal / Survey Insights.
   if (input.surveyType === "learn-more") {
     const [firstName, ...rest] = fullName.split(/\s+/);
+    // Consent first: the queue refuses any contact without a recorded opt-in.
+    await captureMarketingConsent({
+      email,
+      programSlug: lookupSlug,
+      role: "other",
+      firstName: firstName || null,
+      lastName: rest.join(" ") || null,
+      source: { type: "survey", table: "learn_more", ref: email },
+      marketing: input.marketing ? { ...input.marketing, source: input.marketing.source ?? "learn_more" } : null,
+    });
     await enqueueContactSync({
       email,
       firstName: firstName || undefined,

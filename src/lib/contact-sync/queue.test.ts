@@ -43,6 +43,9 @@ vi.mock("./destinations", () => ({
   DESTINATIONS: [{ name: "mailchimp", accepts: (c: any) => c.programSlug !== "bgc", deliver }],
 }));
 
+const consent = vi.hoisted(() => vi.fn());
+vi.mock("./consent", () => ({ hasSyncConsent: consent }));
+
 import { backoffMs, drainContactSync, enqueueContactSync, MAX_ATTEMPTS } from "./queue";
 
 const later = (ms: number) => new Date(Date.now() + ms);
@@ -51,6 +54,7 @@ beforeEach(() => {
   db.rows = [];
   db.broken = false;
   deliver.mockReset().mockResolvedValue({ status: "ok" });
+  consent.mockReset().mockResolvedValue(true);
 });
 
 describe("enqueueContactSync", () => {
@@ -73,6 +77,23 @@ describe("enqueueContactSync", () => {
   it("queues nothing when no destination accepts the program", async () => {
     await enqueueContactSync({ email: "a@x.org", programSlug: "bgc" });
     expect(db.rows).toHaveLength(0);
+    expect(deliver).not.toHaveBeenCalled();
+  });
+
+  it("queues nothing and delivers nothing without a recorded marketing consent", async () => {
+    consent.mockResolvedValue(false);
+    await enqueueContactSync({ email: "a@x.org", programSlug: "catalyst" });
+    expect(db.rows).toHaveLength(0);
+    expect(deliver).not.toHaveBeenCalled();
+  });
+
+  it("stamps queued payloads as consented, and delivers nothing inline without consent when the outbox is down", async () => {
+    await enqueueContactSync({ email: "a@x.org", programSlug: "catalyst" });
+    expect(db.rows[0].payload.consent).toBe(true);
+    db.rows = [];
+    db.broken = true;
+    consent.mockResolvedValue(false);
+    await enqueueContactSync({ email: "b@x.org", programSlug: "catalyst" });
     expect(deliver).not.toHaveBeenCalled();
   });
 

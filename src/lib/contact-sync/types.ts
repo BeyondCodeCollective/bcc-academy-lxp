@@ -3,6 +3,8 @@ export type ContactPayload = {
   firstName?: string;
   lastName?: string;
   programSlug: string;
+  /** Set by enqueueContactSync only after the consent check passes. Adapters refuse any contact without it. */
+  consent?: true;
 };
 
 // retry = transient (network, 429, 5xx); fail = permanent, goes straight to dead.

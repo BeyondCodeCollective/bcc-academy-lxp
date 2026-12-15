@@ -8,7 +8,8 @@ import { getHostBrandSlugs } from "@/lib/programs/brand-server";
 import { JoinForm } from "./join-form";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { brandForHeaders } from "@/lib/programs/brand";
+import { brandForHeaders, orgForProgram } from "@/lib/programs/brand";
+import { createServiceClient } from "@/lib/supabase/server";
 import { siteMetaFor } from "@/lib/site-meta";
 
 
@@ -64,6 +65,8 @@ export default async function JoinPage({
       if (home) redirect(`/join/${home}?track=${encodeURIComponent(slug)}`);
     }
   }
+
+  const org = await orgForProgram(createServiceClient(), { slug });
 
   // The landing pages absorbed the join page: when this program has a
   // PUBLISHED landing page covering the requested track, that page is the
@@ -188,6 +191,7 @@ export default async function JoinPage({
                     programSlug={slug}
                     trackSlug={trackParam ?? null}
                     trackName={track.name}
+                    org={org}
                   />
                 </div>
               </div>
@@ -237,7 +241,7 @@ export default async function JoinPage({
                   </Link>
                 </div>
               ) : (
-                <JoinForm programSlug={slug} trackSlug={null} />
+                <JoinForm programSlug={slug} trackSlug={null} org={org} />
               )}
             </div>
           )}

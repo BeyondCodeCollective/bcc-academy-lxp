@@ -28,8 +28,12 @@ export async function pushMailchimpContact({
   firstName,
   lastName,
   programSlug,
+  consent,
 }: ContactPayload): Promise<DeliveryResult> {
   if (!mailchimpAccepts(programSlug)) return { status: "skipped" };
+  // No explicit marketing consent (decision 2026-12-15), no subscription. Rows
+  // queued before the consent gate carry no flag and are skipped here too.
+  if (consent !== true) return { status: "skipped" };
   if (!API_KEY || !AUDIENCE_ID) {
     console.warn("[mailchimp] MAILCHIMP_API_KEY/AUDIENCE_ID not set, skipping");
     return { status: "skipped" };

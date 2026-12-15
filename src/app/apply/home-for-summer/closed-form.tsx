@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import { saveInterestSignup } from "./actions";
+import {
+  EMPTY_MARKETING_CONSENT,
+  MarketingConsentFields,
+  marketingPayload,
+} from "@/components/marketing-consent-fields";
 
 /**
  * Applications-closed state for Home for the Summer. The cohort is full, but
@@ -14,13 +19,14 @@ export function ClosedForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [marketing, setMarketing] = useState(EMPTY_MARKETING_CONSENT);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setPending(true);
     try {
-      const r = await saveInterestSignup({ email, zip });
+      const r = await saveInterestSignup({ email, zip, marketing: marketingPayload(marketing, "hfs_interest") });
       if (r.ok) setDone(true);
       else setError(r.error);
     } catch {
@@ -95,6 +101,7 @@ export function ClosedForm() {
                   className="w-full border border-rule bg-white px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
                 />
               </div>
+              <MarketingConsentFields org="bcc" value={marketing} onChange={setMarketing} />
               {error && <p className="text-xs text-red-600">{error}</p>}
               <button
                 type="submit"

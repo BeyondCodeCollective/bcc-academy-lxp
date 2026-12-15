@@ -7,3 +7,5 @@ Delivery rules. A transient failure (network, 429, 5xx) is retried with backoff 
 Program rules stay in the adapter: Mailchimp takes Catalyst, Beyond Code Centers and Forte, never BGC. If the table is missing or the database errors, enqueue delivers inline, so applying the migration before or after the code is safe.
 
 Adding a destination (for example the CRM connector): write an adapter that returns a `DeliveryResult`, and append it to `DESTINATIONS` in `src/lib/contact-sync/destinations.ts`. The table is service role only (RLS on, no policies).
+
+Consent gate (2026-12-15): signing up is not marketing consent. `enqueueContactSync` queues a contact only when its `contacts` row is `opted_in` (and has `guardian_consent` when `is_minor`); a missing row, missing table or any error means no consent and nothing is queued. Queued payloads carry `consent: true`, and the Mailchimp adapter skips any payload without it, so rows queued before the gate never deliver. Consent is recorded by `captureMarketingConsent` (`src/lib/marketing-consent.ts`) from a form with an unticked checkbox.

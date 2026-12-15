@@ -2,6 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { savePublicSurveyResponse } from "@/app/survey/[id]/actions";
+import {
+  EMPTY_MARKETING_CONSENT,
+  MarketingConsentFields,
+  marketingPayload,
+} from "@/components/marketing-consent-fields";
 
 /**
  * Minimal "learn more" signup on the marketing homepage. Newsletter lead, not a
@@ -14,6 +19,7 @@ export function LearnMoreForm() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [marketing, setMarketing] = useState(EMPTY_MARKETING_CONSENT);
   const [pending, startTransition] = useTransition();
 
   function submit(e: React.FormEvent) {
@@ -27,6 +33,7 @@ export function LearnMoreForm() {
         fullName: name,
         consentVersion: "learn-more-v1",
         responses: { source: "homepage" },
+        marketing: marketingPayload(marketing, "learn_more"),
       });
       if (res.ok) setDone(true);
       else setError(res.error);
@@ -36,7 +43,7 @@ export function LearnMoreForm() {
   if (done) {
     return (
       <p className="text-center font-mono text-sm text-electric-green tracking-wide">
-        You&apos;re on the list — we&apos;ll be in touch.
+        {marketing.consent ? "You\u2019re on the list. We\u2019ll be in touch." : "Thanks. We\u2019ll be in touch."}
       </p>
     );
   }
@@ -61,6 +68,7 @@ export function LearnMoreForm() {
         autoComplete="email"
         className="w-full bg-white/5 border border-white/15 px-4 py-3 text-sm text-white placeholder:text-ink-faint focus:border-electric-green focus:outline-none"
       />
+      <MarketingConsentFields org="bcc" value={marketing} onChange={setMarketing} tone="dark" />
       <button
         type="submit"
         disabled={pending}

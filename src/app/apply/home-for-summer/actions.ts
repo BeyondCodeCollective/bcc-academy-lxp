@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { savePublicSurveyResponse } from "@/app/survey/[id]/actions";
+import { captureMarketingConsent, type MarketingConsentInput } from "@/lib/marketing-consent";
 import {
   sendApplicationConfirmationEmail,
   sendApplicationNotification,
@@ -24,6 +25,8 @@ function answer(answers: Record<string, unknown>, key: string): string | undefin
 export async function saveInterestSignup(input: {
   email: string;
   zip: string;
+  /** The unticked marketing checkbox. Without it nothing is synced to Mailchimp. */
+  marketing?: Omit<MarketingConsentInput, "source">;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const email = input.email.trim().toLowerCase();
   const zip = input.zip.trim();
@@ -46,6 +49,14 @@ export async function saveInterestSignup(input: {
   if (result.ok) {
     after(async () => {
       const { enqueueContactSync } = await import("@/lib/contact-sync");
+      // Consent first: the queue refuses any contact without a recorded opt-in.
+      await captureMarketingConsent({
+        email,
+        programSlug: "catalyst",
+        role: "applicant",
+        source: { type: "survey", table: "hfs_interest", ref: email },
+        marketing: input.marketing ? { ...input.marketing, source: "hfs_interest" } : null,
+      });
       await enqueueContactSync({ email, programSlug: "catalyst" });
     });
   }
