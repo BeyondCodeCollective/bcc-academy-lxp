@@ -149,13 +149,7 @@ describe("queryEvents builds the expected query", () => {
 });
 
 describe("eventCardHref", () => {
-  const base = { slug: "py", landingHref: "/bcc/py" };
-  it("sends every BGC card to the BGC events page, with or without a landing page", () => {
-    expect(eventCardHref({ ...base, bgcSkin: true })).toBe("/events/py/register");
-    expect(eventCardHref({ slug: "py", bgcSkin: true })).toBe("/events/py/register");
-  });
-  it("leaves BCC unchanged", () => {
-    expect(eventCardHref({ ...base, bgcSkin: false })).toBe("/bcc/py");
-    expect(eventCardHref({ slug: "py", bgcSkin: false })).toBe("/events/py/register");
+  it("opens the shared event page for every card, BGC or BCC", () => {
+    expect(eventCardHref({ slug: "py" })).toBe("/events/py/register");
   });
 });

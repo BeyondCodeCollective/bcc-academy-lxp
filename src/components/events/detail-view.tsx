@@ -39,6 +39,8 @@ export type EventDetailData = {
   calendar: { google: string; ics: string } | null;
   /** Date not set yet: show "Date to be announced" instead of a time. */
   dateTbc?: boolean;
+  /** BCC only: the campaign landing page for this event (schedule, instructors, partners), when one is published. */
+  programDetailsHref?: string | null;
 };
 
 const LINK_BTN =
@@ -183,6 +185,14 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
                 <a href={d.calendar.ics} download="event.ics" className={LINK_BTN}>
                   Download .ics
                 </a>
+              </div>
+            )}
+
+            {d.programDetailsHref && (
+              <div className="mt-3">
+                <Link href={d.programDetailsHref} className={LINK_BTN}>
+                  Full program details
+                </Link>
               </div>
             )}
 

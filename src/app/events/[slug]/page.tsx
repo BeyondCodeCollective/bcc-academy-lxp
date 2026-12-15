@@ -1,4 +1,11 @@
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { EVENT_FORMATS } from "@/lib/events";
+import { brandForHeaders, eventsSkinForBrand } from "@/lib/programs/brand";
+import { createClient } from "@/lib/supabase/server";
+import { EventDetailView } from "@/components/events/detail-view";
+import { ageLabel, isCanceledTitle, isPastEvent } from "@/components/events/types";
+import { calendarLinks } from "@/components/events/calendar";
 import { isRichDescription, sanitizeDescriptionHtml } from "@/lib/rich-description";
 import { formatEventWhen } from "@/lib/events";
 import { currentProgramIdOrNull, getEventBySlug } from "@/lib/events-server";
@@ -21,6 +28,51 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ s
   if (!event || event.status === "draft") notFound();
 
   const inPerson = !event.join_url;
+
+  // BCC host: the same layout as the register page (cover, date and title, register-style sidebar,
+  // description), minus the form. Other hosts keep the plain details page below.
+  const brand = brandForHeaders(await headers());
+  if (brand === "bcc") {
+    const starts = new Date(event.starts_at);
+    const past = isPastEvent(event.starts_at, event.ends_at);
+    const signedIn = Boolean((await (await createClient()).auth.getClaims()).data?.claims?.sub);
+    return (
+      <EventDetailView
+        d={{
+          skin: eventsSkinForBrand(brand),
+          signedIn,
+          orgLabel: event.programName,
+          title: event.title,
+          coverUrl: event.cover_image_url,
+          month: starts.toLocaleDateString("en-US", { month: "short", timeZone: event.timezone }),
+          day: starts.toLocaleDateString("en-US", { day: "numeric", timeZone: event.timezone }),
+          when: formatEventWhen(event.starts_at, event.ends_at, event.timezone),
+          where: event.location ?? (event.join_url ? "Online" : null),
+          isVirtual: event.format === "virtual" || (!event.location && Boolean(event.join_url)),
+          description: event.description,
+          organizer: event.organizer_name,
+          categories: event.categories ?? [],
+          ageLabel: ageLabel(event.age_min, event.age_max),
+          formatLabel: EVENT_FORMATS.find((f) => f.value === event.format)?.label ?? null,
+          seat: { kind: "none" },
+          maxPerRegistration: event.max_attendees_per_registration,
+          canceled: isCanceledTitle(event.title),
+          past,
+          closed: event.status === "closed",
+          calendar: calendarLinks(event),
+        }}
+      >
+        {inPerson && !past ? (
+          <div className="rounded-xl bg-white p-5">
+            <h2 className="text-sm font-bold">When you arrive</h2>
+            <p className="mt-1 text-sm text-ink-soft">
+              Scan the QR code at the door and enter the email you registered with. Check-in opens two hours before the start.
+            </p>
+          </div>
+        ) : null}
+      </EventDetailView>
+    );
+  }
   const rich = isRichDescription(event.description ?? "");
   const [agendaHeading, ...agendaLines] = (rich ? "" : event.description ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
   const hasAgenda = agendaLines.length > 0;
