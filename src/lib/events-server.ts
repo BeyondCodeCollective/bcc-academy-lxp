@@ -40,14 +40,17 @@ export async function currentProgramIdOrNull(): Promise<string | null> {
 
 export async function getEventBySlug(slug: string, preferredProgramId: string | null): Promise<EventWithProgram | null> {
   const svc = createServiceClient();
-  const { data } = await svc
-    .from("events")
-    .select(`${EVENT_COLUMNS}, programs(name, org)`)
-    .eq("slug", slug)
-    .is("archived_at", null)
-    .order("created_at", { ascending: true })
-    .limit(10);
-  const rows = inScope((data ?? []) as unknown as (EventRow & { programs: { name: string; org?: string | null } | null })[], await hostScopeIds());
+  const [{ data }, scopeIds] = await Promise.all([
+    svc
+      .from("events")
+      .select(`${EVENT_COLUMNS}, programs(name, org)`)
+      .eq("slug", slug)
+      .is("archived_at", null)
+      .order("created_at", { ascending: true })
+      .limit(10),
+    hostScopeIds(),
+  ]);
+  const rows = inScope((data ?? []) as unknown as (EventRow & { programs: { name: string; org?: string | null } | null })[], scopeIds);
   const hit = (preferredProgramId && rows.find((e) => e.program_id === preferredProgramId)) || rows[0];
   if (!hit) return null;
   const { programs, ...event } = hit;

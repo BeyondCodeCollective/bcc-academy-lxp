@@ -36,11 +36,18 @@ export default async function EventRegisterPage({
   const externalUrl = "hivebrite" in event ? (event as { hivebrite: { registerUrl: string } }).hivebrite.registerUrl : null;
   const hivebrite = externalUrl ? { registerUrl: externalUrl } : null;
 
-  const isTbc = (await dateTbcIds(createServiceClient(), [event.id])).has(event.id);
   const brand = brandForHeaders(await headers());
+  // Independent lookups: run together instead of one after another.
+  const [tbcIds, taken, program, claims] = await Promise.all([
+    dateTbcIds(createServiceClient(), [event.id]),
+    event.capacity == null ? Promise.resolve(0) : seatsTaken(event.id),
+    getProgram(),
+    brand === "bcc" || brand === "bgc" || brand === null ? createClient().then((c) => c.auth.getClaims()) : null,
+  ]);
+  const isTbc = tbcIds.has(event.id);
   const bcc = brand === "bcc";
   const when = isTbc ? DATE_TBC_LABEL : formatEventWhen(event.starts_at, event.ends_at, event.timezone);
-  const left = event.capacity == null ? null : Math.max(0, event.capacity - (await seatsTaken(event.id)));
+  const left = event.capacity == null ? null : Math.max(0, event.capacity - taken);
   const full = left === 0 && !event.waitlist_enabled;
   const canceled = isCanceledTitle(event.title);
   const starts = new Date(event.starts_at);
@@ -52,10 +59,9 @@ export default async function EventRegisterPage({
         month: starts.toLocaleDateString("en-US", { month: "short", timeZone: event.timezone }),
         day: starts.toLocaleDateString("en-US", { day: "numeric", timeZone: event.timezone }),
       };
-  const program = await getProgram();
   const bgcSkin = brand ? brand === "bgc" : program.slug === "bgc" || /black girls code/i.test(event.programName);
   // The BCC and BGC headers show Sign in or the dashboard link, so they need the session state.
-  const signedIn = bcc || bgcSkin ? Boolean((await (await createClient()).auth.getClaims()).data?.claims?.sub) : false;
+  const signedIn = bcc || bgcSkin ? Boolean(claims?.data?.claims?.sub) : false;
   const seat: EventSeat =
     event.status === "closed" || left == null || !(event.show_remaining_seats || left === 0)
       ? { kind: "none" }
