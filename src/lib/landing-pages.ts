@@ -72,6 +72,7 @@ export function embeddedProgramSlug(v: unknown): string | null {
 }
 
 export type LandingPage = {
+  id: string;
   slug: string;
   /** Owning program's slug, or null for a platform page. Drives the URL. */
   programSlug: string | null;
@@ -116,7 +117,7 @@ export type LandingPage = {
   /** Enroll an existing account at signup rather than when the emailed link is opened. */
   enrollOnSignup: boolean;
   enrollCtaLabel: string | null;
-  /** Phase 6: host this event's multi-attendee registration form in the signup slot. */
+  /** Legacy single event link; superseded by landing_page_events, read only as a fallback. */
   eventSlug: string | null;
   /** Application-based programs: primary CTA links here instead of a form. */
   applyUrl: string | null;
@@ -170,6 +171,7 @@ export const getLandingPage = cache(async function getLandingPage(
   if (landingHasExpired((data.sessions as LandingSession[] | null) ?? [])) return null;
 
   return {
+    id: data.id as string,
     slug: data.slug as string,
     programSlug: embeddedProgramSlug(data.programs),
     headerLabel: (data.header_label as string) ?? "BCC Academy",

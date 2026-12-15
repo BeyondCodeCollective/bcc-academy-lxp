@@ -4,6 +4,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { getProgramId } from "@/lib/programs/server";
 import { EVENT_COLUMNS, type EventRow } from "@/lib/events";
 import { headers } from "next/headers";
+import { isUpcoming } from "@/lib/events-upcoming";
 import { brandForHeaders, programIdsForBrand } from "@/lib/programs/brand";
 
 /**
@@ -71,17 +72,89 @@ export async function getEventForLanding(eventSlug: string, programSlug: string 
   return { ...event, programName: programs?.name ?? "BCC Academy", programOrg: programs?.org === "bgc" ? "bgc" : "bcc" };
 }
 
-/** Events an admin can attach to a landing page (null = every program). */
-export async function listEventOptions(programIds: string[] | null): Promise<{ slug: string; title: string; programSlug: string | null }[]> {
+export type EventOption = {
+  id: string;
+  slug: string;
+  title: string;
+  programSlug: string | null;
+  org: "bcc" | "bgc";
+  startsAt: string;
+  timezone: string;
+};
+
+/** Events an admin can link from a landing page (null = every program). The picker narrows these to the page's brand. */
+export async function listEventOptions(programIds: string[] | null): Promise<EventOption[]> {
   const svc = createServiceClient();
-  let q = svc.from("events").select("slug, title, program_id, programs(slug)").order("starts_at", { ascending: false }).limit(200);
+  let q = svc
+    .from("events")
+    .select("id, slug, title, program_id, starts_at, timezone, programs(slug, org)")
+    .is("archived_at", null)
+    .order("starts_at", { ascending: false })
+    .limit(200);
   if (programIds) q = q.in("program_id", programIds);
   const { data } = await q;
-  return ((data ?? []) as unknown as { slug: string; title: string; programs: { slug: string } | null }[]).map((e) => ({
+  return ((data ?? []) as unknown as { id: string; slug: string; title: string; starts_at: string; timezone: string; programs: { slug: string; org?: string | null } | null }[]).map((e) => ({
+    id: e.id,
     slug: e.slug,
     title: e.title,
     programSlug: e.programs?.slug ?? null,
+    org: e.programs?.org === "bgc" ? "bgc" : "bcc",
+    startsAt: e.starts_at,
+    timezone: e.timezone,
   }));
+}
+
+/**
+ * Ids of the events a landing page links to. Reads landing_page_events (migration
+ * 20261214000000); until that is applied, or for a page it has no rows for, the
+ * page's legacy event_slug is mapped to an event in the page's own program.
+ */
+export async function linkedEventIds(
+  svc: SupabaseClient,
+  page: { id: string; eventSlug: string | null; programSlug: string | null },
+): Promise<string[]> {
+  const { data, error } = await svc
+    .from("landing_page_events")
+    .select("event_id, position")
+    .eq("landing_page_id", page.id)
+    .order("position", { ascending: true });
+  const ids = error ? [] : ((data ?? []) as { event_id: string }[]).map((r) => r.event_id);
+  if (ids.length > 0 || !page.eventSlug) return ids;
+  // Only an event of the page's own program counts; never another program's same-slug event.
+  const { data: legacy } = await svc.from("events").select("id, programs(slug)").eq("slug", page.eventSlug).is("archived_at", null).limit(10);
+  const hit = ((legacy ?? []) as unknown as { id: string; programs: unknown }[]).find((r) => embeddedProgramSlug(r.programs) === page.programSlug);
+  return hit ? [hit.id] : [];
+}
+
+export type LinkedEvent = EventWithProgram & { dateTbc: boolean };
+
+/**
+ * The upcoming, published events a landing page links to, soonest first.
+ * Same brand only: an event whose program is in the other org never renders,
+ * even if a stray link row exists.
+ */
+export async function getLinkedUpcomingEvents(
+  page: { id: string; eventSlug: string | null; programSlug: string | null },
+  brand: "bcc" | "bgc",
+): Promise<LinkedEvent[]> {
+  const svc = createServiceClient();
+  const ids = await linkedEventIds(svc, page);
+  if (ids.length === 0) return [];
+  const { data } = await svc
+    .from("events")
+    .select(`${EVENT_COLUMNS}, programs(name, slug, org)`)
+    .in("id", ids)
+    .neq("status", "draft")
+    .is("archived_at", null);
+  const rows = inScope((data ?? []) as unknown as (EventRow & { programs: { name: string; slug: string; org?: string | null } | null })[], await hostScopeIds());
+  const tbc = await dateTbcIds(svc, rows.map((r) => r.id));
+  return rows
+    .map((row): LinkedEvent => {
+      const { programs, ...event } = row;
+      return { ...event, programName: programs?.name ?? "BCC Academy", programOrg: programs?.org === "bgc" ? "bgc" : "bcc", dateTbc: tbc.has(row.id) };
+    })
+    .filter((e) => e.programOrg === brand && isUpcoming(e, e.dateTbc))
+    .sort((a, b) => Number(a.dateTbc) - Number(b.dateTbc) || a.starts_at.localeCompare(b.starts_at));
 }
 
 /**
@@ -99,11 +172,24 @@ export async function dateTbcIds(svc: SupabaseClient, ids: string[]): Promise<Se
 
 export const DATE_TBC_LABEL = "Date to be announced";
 
-/** Path of the published campaign landing page that hosts an event, or null. Used for the "full program details" link. */
-export async function landingHrefForEvent(svc: SupabaseClient, eventSlug: string): Promise<string | null> {
+/** Path of the published campaign landing page that links an event, or null. Used for the "full program details" link. */
+export async function landingHrefForEvent(svc: SupabaseClient, eventSlug: string, eventId?: string): Promise<string | null> {
+  const select = "slug, programs(slug)";
+  if (eventId) {
+    const { data } = await svc
+      .from("landing_pages")
+      .select(`${select}, landing_page_events!inner(event_id)`)
+      .eq("published", true)
+      .is("archived_at", null)
+      .eq("landing_page_events.event_id", eventId)
+      .limit(1);
+    const hit = (data ?? [])[0] as { slug: string; programs: unknown } | undefined;
+    if (hit) return landingPath({ programSlug: embeddedProgramSlug(hit.programs), slug: hit.slug });
+  }
+  // Legacy single link, kept until every page has been re-saved.
   const { data } = await svc
     .from("landing_pages")
-    .select("slug, programs(slug)")
+    .select(select)
     .eq("published", true)
     .is("archived_at", null)
     .eq("event_slug", eventSlug)

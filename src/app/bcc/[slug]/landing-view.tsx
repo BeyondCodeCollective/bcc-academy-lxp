@@ -11,12 +11,11 @@ import { CampEventbriteRegister } from "../_components/camp-eventbrite-register"
 import { HeroVideo } from "../_components/hero-video";
 import { CampHeaderCta } from "../_components/camp-header-cta";
 import { MobileRegisterBar } from "../_components/mobile-register-bar";
-import { EventSignupReveal } from "../_components/event-signup-reveal";
 import { RichText } from "../_components/rich-text";
-import { RegisterForm } from "@/app/events/[slug]/register/register-form";
-import { formatEventWhen } from "@/lib/events";
-import { getEventForLanding } from "@/lib/events-server";
-import { seatsTaken } from "@/lib/events-waitlist";
+import { UpcomingDates } from "../_components/upcoming-dates";
+import { getLinkedUpcomingEvents } from "@/lib/events-server";
+import { orgForProgram } from "@/lib/programs/brand";
+import { createServiceClient } from "@/lib/supabase/server";
 
 // The one implementation of a campaign landing page. Two routes render it:
 // /bcc/[slug] (platform pages, and the legacy path for everything) and
@@ -81,15 +80,16 @@ export async function LandingView({
 
   const accent = page.accent;
 
-  // Phase 6: a landing page that hosts an event renders the multi-attendee
-  // registration form in its signup slot instead of the cohort/email form.
-  const event = page.eventSlug ? await getEventForLanding(page.eventSlug, page.programSlug) : null;
-  const spotsLeft = event && event.capacity != null ? Math.max(0, event.capacity - (await seatsTaken(event.id))) : null;
-  const eventFull = spotsLeft === 0 && !!event && !event.waitlist_enabled;
+  // One event, one page: the page links to existing events (same brand only)
+  // and lists the upcoming ones; each "Save a seat" goes to /events/<slug>.
+  const brand = page.programSlug ? await orgForProgram(createServiceClient(), { slug: page.programSlug }) : "bcc";
+  const events = await getLinkedUpcomingEvents(page, brand);
+  const hasOtherSignup = page.comingSoon || !!page.applyUrl || !!page.eventbriteEventId || page.nativeEnroll;
+  const datesOnly = events.length > 0 && !hasOtherSignup;
   // Pages that ask signup questions are long enough that the form reads best
   // after all the program info, at every width. An internal secondary link
   // (info sessions) becomes a choice on that form instead of a second page.
-  const formLast = !event && page.nativeEnroll && page.signupQuestions.length > 0;
+  const formLast = page.nativeEnroll && page.signupQuestions.length > 0;
   const companionSlug = formLast ? page.secondaryCtaUrl?.match(/^\/bcc\/([a-z0-9-]+)\/?$/)?.[1] : undefined;
   const companion = companionSlug && page.secondaryCtaLabel ? { slug: companionSlug, label: page.secondaryCtaLabel } : undefined;
 
@@ -124,10 +124,7 @@ export async function LandingView({
   // Phone-only sticky bar that jumps to the signup form (or straight to an
   // external apply link). Nothing to offer when the event is full or closed.
   const stickyCta = ((): { label: string; href?: string } | null => {
-    if (event) {
-      if (event.status === "closed" || eventFull) return null;
-      return { label: spotsLeft === 0 ? "Join the waitlist" : "Register" };
-    }
+    if (datesOnly) return { label: "See dates", href: "#dates" };
     if (page.applyUrl) return { label: page.applyCtaLabel ?? "Apply now", href: page.applyUrl };
     if (page.comingSoon) return { label: "Notify me" };
     if (page.eventbriteEventId) return { label: "Get tickets" };
@@ -285,47 +282,6 @@ export async function LandingView({
               />
             )}
 
-            {event && (
-              // The three facts a parent decides on: when, where, how many
-              // seats. They stay with the headline at every width; on a phone
-              // the form itself lands after the pitch.
-              <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
-                <span className="rounded-full border px-2.5 py-1" style={{ borderColor: `${INK}26`, color: `${INK}b3` }}>
-                  {formatEventWhen(event.starts_at, event.ends_at, event.timezone)}
-                </span>
-                {(event.location || event.join_url) && (
-                  <span className="rounded-full border px-2.5 py-1" style={{ borderColor: `${INK}26`, color: `${INK}b3` }}>
-                    {event.location ?? "Online"}
-                  </span>
-                )}
-                {spotsLeft != null && (event.show_remaining_seats || spotsLeft === 0) && (
-                  <span
-                    className="rounded-full px-2.5 py-1"
-                    style={spotsLeft > 0 ? { background: "rgba(31,211,122,.16)", color: "#0d6b3d" } : { background: `${INK}14`, color: `${INK}b3` }}
-                  >
-                    {spotsLeft > 0
-                      ? `${spotsLeft} of ${event.capacity} seat${event.capacity === 1 ? "" : "s"} left`
-                      : event.waitlist_enabled
-                        ? "Full · waitlist open"
-                        : "Full"}
-                  </span>
-                )}
-              </div>
-            )}
-
-            {event && stickyCta && (
-              // Hero call to action. It sends the visitor to the signup slot
-              // at the end of the column, where the form unfolds on arrival.
-              // Hidden on a phone, where the sticky bar is the same button.
-              <a
-                href="#signup"
-                className="mt-7 hidden h-12 items-center justify-center self-start rounded-full px-7 text-[15px] font-semibold md:inline-flex"
-                style={{ background: accent, color: onAccent }}
-              >
-                {stickyCta.label}
-              </a>
-            )}
-
             {earlySections.length > 0 && (
               // A featured band carries its own top margin.
               <div className={earlySections[0].emphasis ? "" : "mt-10"}>
@@ -342,10 +298,16 @@ export async function LandingView({
                links still land here. A page that lifts a section above the
                form (beforeSignup) keeps the form right after it on a phone
                too: that section already did the selling. */}
+            {events.length > 0 && hasOtherSignup && (
+              <div className="mt-10">
+                <UpcomingDates events={events} ink={INK} accent={accent} onAccent={onAccent} />
+              </div>
+            )}
+
             <div
               id="signup"
               className={
-                event || formLast
+                datesOnly || formLast
                   ? "order-1 mt-12 scroll-mt-8"
                   : earlySections.length > 0
                     ? "mt-8 scroll-mt-8"
@@ -360,26 +322,8 @@ export async function LandingView({
                   {page.formLabel}
                 </p>
               )}
-              {event ? (
-                <div>
-                  {event.status === "closed" || eventFull ? (
-                    <p className="rounded-lg border px-4 py-5 text-sm" style={{ borderColor: `${INK}26`, color: `${INK}b3` }}>
-                      {eventFull ? "This event is full." : "Registration for this event is closed."}
-                    </p>
-                  ) : (
-                    <EventSignupReveal label={stickyCta?.label ?? "Register"} accent={accent}>
-                      <RegisterForm
-                        embedded
-                        eventSlug={event.slug}
-                        eventTitle={event.title}
-                        maxAttendees={event.max_attendees_per_registration}
-                        spotsLeft={spotsLeft}
-                        showSeats={event.show_remaining_seats}
-                        hiddenQuestions={event.hidden_questions ?? []}
-                      />
-                    </EventSignupReveal>
-                  )}
-                </div>
+              {datesOnly ? (
+                <UpcomingDates events={events} ink={INK} accent={accent} onAccent={onAccent} />
               ) : page.comingSoon ? (
                 <CampEnrollForm
                   ink={INK}
@@ -496,7 +440,7 @@ export async function LandingView({
 
             {/* Secondary CTA */}
             {page.secondaryCtaLabel && page.secondaryCtaUrl && !companion && (
-              <p className={`mt-8 text-sm ${event || formLast ? "order-2" : "max-md:order-2"}`} style={{ color: `${INK}a6` }}>
+              <p className={`mt-8 text-sm ${datesOnly || formLast ? "order-2" : "max-md:order-2"}`} style={{ color: `${INK}a6` }}>
                 <a
                   href={page.secondaryCtaUrl}
                   target="_blank"

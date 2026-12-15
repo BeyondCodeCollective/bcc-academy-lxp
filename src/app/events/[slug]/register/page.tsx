@@ -91,7 +91,7 @@ export default async function EventRegisterPage({
         past,
         closed,
         calendar: isTbc ? null : calendarLinks(event),
-        programDetailsHref: bcc ? await landingHrefForEvent(createServiceClient(), event.slug) : null,
+        programDetailsHref: bcc ? await landingHrefForEvent(createServiceClient(), event.slug, event.id) : null,
       }}
     >
       {canceled || past || closed ? null : hivebrite ? (

@@ -14,12 +14,12 @@ import { requireManager, allowedProgramIdsForActor } from "../../actions-shared"
  *  the actor's own for a program admin. The picker decides the page's URL
  *  brand segment, so it reads the live table — a program created in the admin
  *  panel gets its own campaign URLs with no deploy. */
-async function listPrograms(allowedIds: string[] | null): Promise<{ slug: string; name: string }[]> {
+async function listPrograms(allowedIds: string[] | null): Promise<{ slug: string; name: string; org: "bcc" | "bgc" }[]> {
   const svc = createServiceClient();
-  let query = svc.from("programs").select("slug, name").order("name");
+  let query = svc.from("programs").select("slug, name, org").order("name");
   if (allowedIds !== null) query = query.in("id", allowedIds);
   const { data } = await query;
-  return (data ?? []) as { slug: string; name: string }[];
+  return ((data ?? []) as { slug: string; name: string; org?: string | null }[]).map((r) => ({ slug: r.slug, name: r.name, org: r.org === "bgc" ? ("bgc" as const) : ("bcc" as const) }));
 }
 
 const EMPTY: LandingFormInitial = {
@@ -57,6 +57,7 @@ const EMPTY: LandingFormInitial = {
     { heading: "Why it matters", body: "" },
     { heading: "What you'll build", body: "" },
   ],
+  eventIds: [],
   instructor: { name: "", role: "", bio: "", photoUrl: "" },
 };
 
