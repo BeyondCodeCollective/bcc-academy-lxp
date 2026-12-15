@@ -36,32 +36,32 @@ describe("EventDetailView per brand", () => {
   });
 });
 
-describe("EventDetailView register button", () => {
-  for (const skin of ["bcc", "bgc"]) {
-    it(`${skin}: one button, no inline form or #register section`, () => {
-      const html = render({ ...base, skin }, "form");
-      expect(html.match(/Register for this event/g)).toHaveLength(1);
-      expect(html).toContain('aria-haspopup="dialog"');
-      expect(html).not.toContain('id="register"');
-      expect(html).not.toContain("the-form"); // form mounts only once the dialog opens
-    });
-    it(`${skin}: waitlist label`, () => {
-      expect(render({ ...base, skin, seat: { kind: "waitlist" } }, "form")).toContain("Join the waitlist");
-    });
-    it(`${skin}: closed, full, past and canceled render no button and no dialog`, () => {
-      for (const over of [{ closed: true }, { seat: { kind: "full" as const } }, { past: true }, { canceled: true }]) {
-        const html = render({ ...base, skin, ...over }, "form");
-        expect(html).not.toContain("aria-haspopup");
-        expect(html).not.toContain("Register for this event");
-      }
-    });
-  }
-  it("no form to show means no button", () => {
-    expect(render(base)).not.toContain("aria-haspopup");
-  });
-  it("off-site registration links out instead of opening a dialog", () => {
-    const html = render({ ...base, externalRegisterUrl: "https://example.org/r" });
-    expect(html).toContain('href="https://example.org/r"');
+describe("EventDetailView registration form", () => {
+  it("bcc: form sits inline in the right column, with no second button or bottom section", () => {
+    const html = render({ ...base, skin: "bcc" }, "form");
+    const aside = html.slice(html.indexOf("<aside"), html.indexOf("</aside>"));
+    expect(aside).toContain("the-form");
+    expect(html.match(/the-form/g)).toHaveLength(1);
+    expect(html).not.toContain("Register for this event");
     expect(html).not.toContain("aria-haspopup");
+    expect(html.match(/id="register"/g)).toHaveLength(1);
+    expect(html.indexOf("the-form")).toBeLessThan(html.indexOf("About this event"));
+  });
+  it("bcc: closed, full, past and canceled show no form", () => {
+    for (const over of [{ closed: true }, { seat: { kind: "full" as const } }, { past: true }, { canceled: true }]) {
+      const html = render({ ...base, skin: "bcc", ...over }, "form");
+      expect(html).not.toContain("the-form");
+      expect(html).not.toContain('id="register"');
+    }
+  });
+  it("other skins keep the button that jumps to the form below", () => {
+    const html = render({ ...base, skin: "bgc" }, "form");
+    expect(html).toContain('href="#register"');
+    expect(html.match(/Register for this event/g)).toHaveLength(1);
+    expect(html.indexOf("the-form")).toBeGreaterThan(html.indexOf("About this event"));
+  });
+  it("off-site registration links out", () => {
+    const html = render({ ...base, skin: "bcc", externalRegisterUrl: "https://example.org/r" });
+    expect(html).toContain('href="https://example.org/r"');
   });
 });

@@ -111,7 +111,6 @@ export default async function EventRegisterPage({
         />
       ) : (
         <RegisterForm
-          embedded
           eventSlug={event.slug}
           eventTitle={event.title}
           maxAttendees={event.max_attendees_per_registration}
