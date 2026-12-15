@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, CaretDown } from "@phosphor-icons/react/dist/ssr";
+import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 
-// The wearebcc.org header (src/v01/sections/Header.tsx there): yellow bar,
-// then logo, nav with hover menus and the ink button. Labels and
+// The wearebcc.org header (src/v01/sections/Header.tsx there): logo, nav with hover menus and the ink button. Labels and
 // routes are copied from that site's content/site.ts. The site's EN | ES switch
 // is left out because the LXP has no Spanish pages, and its "Sign up" button
 // is "Sign in" here. Styles live in globals.css under [data-events-skin="bcc"]
@@ -46,14 +45,6 @@ export function BccSiteHeader({ signedIn }: { signedIn: boolean }) {
   const accountLabel = signedIn ? "My dashboard" : "Sign in";
   return (
     <>
-      <div className="bcc-hdr-utility">
-        <span className="bcc-hdr-campaign">Who’s coding your future?</span>
-        <a href={`${SITE}/en/donate`} className="bcc-hdr-donate">
-          <span className="bcc-hdr-pill">
-            Donate <ArrowRight size={14} weight="bold" aria-hidden="true" />
-          </span>
-        </a>
-      </div>
       <header className="bcc-hdr">
         <div className="bcc-hdr-bar">
           <a href={`${SITE}/en`} aria-label="Beyond Code Collective, home" className="bcc-hdr-logo">
