@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { buttonClass } from "@/components/ui";
-import { EVENT_FORMATS, EVENT_OPTIONAL_QUESTIONS, EVENT_TIMEZONES } from "@/lib/events";
+import { EVENT_FORMATS, EVENT_TIMEZONES, optionalQuestionsFor } from "@/lib/events";
 import { createEvent, updateEvent, type NewEventInput } from "./actions";
 
 const INPUT_CLASS =
@@ -23,11 +23,14 @@ export function NewEventForm({
   initial,
   programs = [],
   defaultProgramSlug = "",
+  programIsBgc = false,
 }: {
   eventId?: string;
   initial?: NewEventInput;
-  programs?: { slug: string; name: string }[];
+  programs?: { slug: string; name: string; org?: string | null }[];
   defaultProgramSlug?: string;
+  /** Edit mode: whether the event's (fixed) program is Black Girls Code. */
+  programIsBgc?: boolean;
 }) {
   const editing = !!eventId;
   const [v, setV] = useState<NewEventInput>(
@@ -56,6 +59,7 @@ export function NewEventForm({
       programSlug: defaultProgramSlug,
     },
   );
+  const isBgc = editing ? programIsBgc : programs.find((p) => p.slug === v.programSlug)?.org === "bgc";
   const [slugTouched, setSlugTouched] = useState(editing);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -282,7 +286,7 @@ export function NewEventForm({
             Untick a question to leave it off. Names, email and date of birth are always asked.
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
-            {EVENT_OPTIONAL_QUESTIONS.map((q) => (
+            {optionalQuestionsFor(isBgc).map((q) => (
               <label key={q.key} className="flex items-center gap-3 text-sm text-ink">
                 <input
                   type="checkbox"

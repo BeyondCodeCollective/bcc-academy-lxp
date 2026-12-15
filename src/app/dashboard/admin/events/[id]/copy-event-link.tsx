@@ -11,7 +11,7 @@ export function CopyEventLink({ path }: { path: string }) {
   return (
     <button
       type="button"
-      className={`${buttonClass("secondary", "sm")} ml-2 align-middle`}
+      className={`${buttonClass("secondary", "sm")}`}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(`${window.location.origin}${path}`);
