@@ -200,12 +200,10 @@ export function eventsQueryString(f: Partial<EventsFilters>): string {
 }
 
 /**
- * Where an events-directory card links. A published landing page wins, except on the BGC skin:
- * landing pages render in the generic app layout, while the register page shows upcoming and past
- * events inside the BGC events layout (header, footer, "this event has ended"). So every BGC card
- * opens the same experience.
+ * Where an events-directory card links. Every card, on both brands and past or upcoming, opens the
+ * one shared event page (/events/<slug>/register), which the host brand themes (logo, header,
+ * footer, colors, copy). A BCC campaign landing page is linked from that page, not from the card.
  */
-export function eventCardHref(opts: { slug: string; landingHref?: string; bgcSkin: boolean }): string {
-  const register = `/events/${opts.slug}/register`;
-  return opts.bgcSkin ? register : (opts.landingHref ?? register);
+export function eventCardHref(opts: { slug: string }): string {
+  return `/events/${opts.slug}/register`;
 }

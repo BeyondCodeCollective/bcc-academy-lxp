@@ -5,7 +5,7 @@ import { getProgram } from "@/lib/programs/server";
 import { EventDetailView } from "@/components/events/detail-view";
 import { ageLabel, isCanceledTitle, isPastEvent, type EventSeat } from "@/components/events/types";
 import { calendarLinks } from "@/components/events/calendar";
-import { currentProgramIdOrNull, dateTbcIds, DATE_TBC_LABEL, getEventBySlug } from "@/lib/events-server";
+import { currentProgramIdOrNull, dateTbcIds, DATE_TBC_LABEL, getEventBySlug, landingHrefForEvent } from "@/lib/events-server";
 import { brandForHeaders, eventsSkinForBrand } from "@/lib/programs/brand";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { seatsTaken } from "@/lib/events-waitlist";
@@ -91,6 +91,7 @@ export default async function EventRegisterPage({
         past,
         closed,
         calendar: isTbc ? null : calendarLinks(event),
+        programDetailsHref: bcc ? await landingHrefForEvent(createServiceClient(), event.slug) : null,
       }}
     >
       {canceled || past || closed ? null : hivebrite ? (

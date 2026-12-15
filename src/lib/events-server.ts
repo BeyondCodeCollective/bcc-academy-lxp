@@ -1,3 +1,4 @@
+import { embeddedProgramSlug, landingPath } from "@/lib/landing-pages";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getProgramId } from "@/lib/programs/server";
@@ -97,3 +98,16 @@ export async function dateTbcIds(svc: SupabaseClient, ids: string[]): Promise<Se
 }
 
 export const DATE_TBC_LABEL = "Date to be announced";
+
+/** Path of the published campaign landing page that hosts an event, or null. Used for the "full program details" link. */
+export async function landingHrefForEvent(svc: SupabaseClient, eventSlug: string): Promise<string | null> {
+  const { data } = await svc
+    .from("landing_pages")
+    .select("slug, programs(slug)")
+    .eq("published", true)
+    .is("archived_at", null)
+    .eq("event_slug", eventSlug)
+    .limit(1);
+  const row = (data ?? [])[0] as { slug: string; programs: unknown } | undefined;
+  return row ? landingPath({ programSlug: embeddedProgramSlug(row.programs), slug: row.slug }) : null;
+}

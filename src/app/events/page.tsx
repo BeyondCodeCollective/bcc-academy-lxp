@@ -17,7 +17,6 @@ import {
 } from "@/lib/events-directory";
 import { EventsDirectoryView } from "@/components/events/directory-view";
 import { ageLabel, isCanceledTitle, type EventCardData } from "@/components/events/types";
-import { embeddedProgramSlug, landingPath } from "@/lib/landing-pages";
 import { descriptionToText } from "@/lib/rich-description";
 
 // Public events directory for the current program: the page a program's
@@ -79,17 +78,9 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
 
   const tbc = await dateTbcIds(svc, rows.map((e) => e.id));
 
-  // A landing page that hosts the event is the page to send parents to.
-  const { data: landings } = rows.length
-    ? await svc.from("landing_pages").select("slug, event_slug, programs(slug)").eq("published", true).is("archived_at", null).in("event_slug", rows.map((e) => e.slug))
-    : { data: [] };
-  const landingFor = new Map<string, string>();
-  for (const l of (landings ?? []) as unknown as { slug: string; event_slug: string; programs: unknown }[]) {
-    landingFor.set(l.event_slug, landingPath({ programSlug: embeddedProgramSlug(l.programs), slug: l.slug }));
-  }
   const isPast = filters.when === "past";
   const bgcSkin = brand ? brand === "bgc" : program.slug === "bgc";
-  const hrefFor = (e: EventRow) => eventCardHref({ slug: e.slug, landingHref: landingFor.get(e.slug), bgcSkin });
+  const hrefFor = (e: EventRow) => eventCardHref({ slug: e.slug });
   const cards: EventCardData[] = rows.map((e) => {
     const left = e.capacity == null ? null : Math.max(0, e.capacity - (taken.get(e.id) ?? 0));
     const full = left === 0;
