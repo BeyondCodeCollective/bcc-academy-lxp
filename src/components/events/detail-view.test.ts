@@ -12,7 +12,8 @@ const base: EventDetailData = {
   canceled: false, past: false, closed: false, calendar: null,
 };
 
-const render = (d: EventDetailData) => renderToStaticMarkup(createElement(EventDetailView, { d }));
+const render = (d: EventDetailData, form?: string) =>
+  renderToStaticMarkup(createElement(EventDetailView, { d }, form ? createElement("form", { id: "the-form" }) : undefined));
 
 describe("EventDetailView per brand", () => {
   it("BGC: BGC skin, no BCC chrome or details link", () => {
@@ -32,5 +33,35 @@ describe("EventDetailView per brand", () => {
   });
   it("past events use the same layout on both brands", () => {
     for (const skin of ["bgc", "bcc"]) expect(render({ ...base, skin, past: true })).toContain("This event has ended.");
+  });
+});
+
+describe("EventDetailView register button", () => {
+  for (const skin of ["bcc", "bgc"]) {
+    it(`${skin}: one button, no inline form or #register section`, () => {
+      const html = render({ ...base, skin }, "form");
+      expect(html.match(/Register for this event/g)).toHaveLength(1);
+      expect(html).toContain('aria-haspopup="dialog"');
+      expect(html).not.toContain('id="register"');
+      expect(html).not.toContain("the-form"); // form mounts only once the dialog opens
+    });
+    it(`${skin}: waitlist label`, () => {
+      expect(render({ ...base, skin, seat: { kind: "waitlist" } }, "form")).toContain("Join the waitlist");
+    });
+    it(`${skin}: closed, full, past and canceled render no button and no dialog`, () => {
+      for (const over of [{ closed: true }, { seat: { kind: "full" as const } }, { past: true }, { canceled: true }]) {
+        const html = render({ ...base, skin, ...over }, "form");
+        expect(html).not.toContain("aria-haspopup");
+        expect(html).not.toContain("Register for this event");
+      }
+    });
+  }
+  it("no form to show means no button", () => {
+    expect(render(base)).not.toContain("aria-haspopup");
+  });
+  it("off-site registration links out instead of opening a dialog", () => {
+    const html = render({ ...base, externalRegisterUrl: "https://example.org/r" });
+    expect(html).toContain('href="https://example.org/r"');
+    expect(html).not.toContain("aria-haspopup");
   });
 });

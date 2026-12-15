@@ -20,7 +20,7 @@ import EventDetailsPage from "./page";
 describe("/events/<slug> on the BCC host", () => {
   beforeEach(() => { brand.value = "bcc"; registerPage.mockClear(); });
 
-  it("renders the register page, so the #register button lands on the real form", async () => {
+  it("renders the register page, so the Register dialog (with the real form) is on the detail page", async () => {
     const params = Promise.resolve({ slug: "x" });
     expect(await EventDetailsPage({ params })).toBe("REGISTER_VIEW");
     expect(registerPage).toHaveBeenCalledWith({ params });

@@ -97,14 +97,11 @@ export default async function EventRegisterPage({
         past,
         closed,
         calendar: isTbc ? null : calendarLinks(event),
+        externalRegisterUrl: hivebrite && !(canceled || past || closed) ? hivebrite.registerUrl : null,
         programDetailsHref: bcc ? await landingHrefForEvent(createServiceClient(), event.slug) : null,
       }}
     >
-      {canceled || past || closed ? null : hivebrite ? (
-        <a href={hivebrite.registerUrl} className="events-cta flex h-12 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary">
-          Register on Hivebrite
-        </a>
-      ) : bcc ? (
+      {canceled || past || closed || hivebrite ? null : bcc ? (
         <QuickRegisterForm
           eventSlug={event.slug}
           eventTitle={event.title}
@@ -114,6 +111,7 @@ export default async function EventRegisterPage({
         />
       ) : (
         <RegisterForm
+          embedded
           eventSlug={event.slug}
           eventTitle={event.title}
           maxAttendees={event.max_attendees_per_registration}

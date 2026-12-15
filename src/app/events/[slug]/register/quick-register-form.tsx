@@ -64,7 +64,7 @@ export function QuickRegisterForm({
   if (done) return <Done result={done} eventTitle={eventTitle} when={when} />;
 
   return (
-    <form onSubmit={onSubmit} className="max-w-xl py-8" aria-labelledby="qr-heading">
+    <form onSubmit={onSubmit} className="py-2" aria-labelledby="qr-heading">
       <h2 id="qr-heading" className="font-display text-3xl">
         {waitlist ? "Join the waitlist" : "Save your spot"}
       </h2>
@@ -130,7 +130,7 @@ function Done({ result, eventTitle, when }: { result: Extract<QuickRegisterResul
   }
 
   return (
-    <div className="max-w-xl py-8" role="status" aria-live="polite">
+    <div className="py-2" role="status" aria-live="polite">
       <CheckCircle size={40} weight="fill" aria-hidden="true" className="text-[#1d59ff]" />
       <h2 className="mt-3 font-display text-4xl">{result.waitlisted ? "You're on the waitlist." : "You're in."}</h2>
       <p className="mt-3 text-base text-ink">

@@ -6,11 +6,12 @@ import { Chip, EventCoverFallback, EventDateBadge, SeatState } from "./event-car
 import { BccSiteHeader } from "./bcc-site-header";
 import { bccFontClass } from "./bcc-font";
 import { ShareButton } from "./share-button";
+import { RegisterDialog } from "./register-dialog";
 import type { EventSeat } from "./types";
 import { isRichDescription, sanitizeDescriptionHtml } from "@/lib/rich-description";
 
 // Event detail, presentation only. The registration form is passed in as
-// children and rendered below in #register, untouched.
+// children and rendered inside the Register dialog, untouched.
 
 export type EventDetailData = {
   skin: string | null;
@@ -41,6 +42,8 @@ export type EventDetailData = {
   dateTbc?: boolean;
   /** BCC only: the campaign landing page for this event (schedule, instructors, partners), when one is published. */
   programDetailsHref?: string | null;
+  /** Registration happens off-site: the button links there instead of opening the dialog. */
+  externalRegisterUrl?: string | null;
 };
 
 const LINK_BTN =
@@ -165,15 +168,15 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
                   This event is full. Join the waitlist and we will email you if a spot opens.
                 </Notice>
               )}
-              {registrable && (
-                <a
-                  href="#register"
-                  data-bcc-cta
-                  className={`events-cta flex h-12 w-full items-center justify-center bg-primary px-5 ${bgc ? "rounded-full" : "rounded-lg"} text-base font-bold text-[var(--on-primary,#fff)] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]`}
-                >
-                  {d.seat.kind === "waitlist" ? "Join the waitlist" : "Register for this event"}
-                </a>
-              )}
+              {registrable && (children || d.externalRegisterUrl) && (() => {
+                const label = d.seat.kind === "waitlist" ? "Join the waitlist" : "Register for this event";
+                const cls = `events-cta flex h-12 w-full items-center justify-center bg-primary px-5 ${bgc ? "rounded-full" : "rounded-lg"} text-base font-bold text-[var(--on-primary,#fff)] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]`;
+                return d.externalRegisterUrl ? (
+                  <a href={d.externalRegisterUrl} data-bcc-cta className={cls}>{label}</a>
+                ) : (
+                  <RegisterDialog label={label} title={`${label}: ${d.title}`} className={cls}>{children}</RegisterDialog>
+                );
+              })()}
             </div>
 
             {d.calendar && !d.canceled && !d.past && (
@@ -224,11 +227,6 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
           </aside>
         </div>
 
-        {children && (
-          <section id="register" className="mt-14 scroll-mt-6 border-t border-[var(--rule)] pt-4" aria-label="Register">
-            {children}
-          </section>
-        )}
       </main>
     </div>
   );
