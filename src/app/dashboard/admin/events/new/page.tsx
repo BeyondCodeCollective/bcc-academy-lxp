@@ -17,10 +17,10 @@ export default async function NewEventPage() {
 
   const actor = await requireManager();
   const allowedIds = allowedProgramIdsForActor(actor);
-  let query = createServiceClient().from("programs").select("slug, name").order("name");
+  let query = createServiceClient().from("programs").select("slug, name, org").order("name");
   if (allowedIds !== null) query = query.in("id", allowedIds);
   const { data } = await query;
-  const programs = (data ?? []) as { slug: string; name: string }[];
+  const programs = (data ?? []) as { slug: string; name: string; org: string | null }[];
   const current = (await getProgram()).slug;
 
   return (

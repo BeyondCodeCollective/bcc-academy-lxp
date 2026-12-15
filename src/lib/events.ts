@@ -57,6 +57,21 @@ export const EVENT_OPTIONAL_QUESTIONS = [
   { key: "eligibility", label: "Support eligibility (BGC)" },
 ] as const;
 
+/** Questions only the Black Girls Code program asks. Hidden for every other program. */
+const BGC_ONLY_QUESTIONS: readonly string[] = ["eligibility"];
+
+/** The optional questions an admin can toggle for a program of this org. */
+export function optionalQuestionsFor(isBgc: boolean) {
+  return EVENT_OPTIONAL_QUESTIONS.filter((q) => isBgc || !BGC_ONLY_QUESTIONS.includes(q.key));
+}
+
+/** hidden_questions plus the program-restricted ones, so an old row with a
+ *  restricted question still enabled never shows it on a non-BGC event. */
+export function effectiveHiddenQuestions(hidden: string[] | null | undefined, isBgc: boolean): string[] {
+  const base = hidden ?? [];
+  return isBgc ? base : [...new Set([...base, ...BGC_ONLY_QUESTIONS])];
+}
+
 export const EVENT_TIMEZONES = [
   "America/New_York",
   "America/Chicago",

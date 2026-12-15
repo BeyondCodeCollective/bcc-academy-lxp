@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { EVENT_FORMATS, formatEventWhen } from "@/lib/events";
+import { EVENT_FORMATS, effectiveHiddenQuestions, formatEventWhen } from "@/lib/events";
 import { getProgram } from "@/lib/programs/server";
 import { EventDetailView } from "@/components/events/detail-view";
 import { ageLabel, isCanceledTitle, isPastEvent, type EventSeat } from "@/components/events/types";
@@ -113,7 +113,7 @@ export default async function EventRegisterPage({
           maxAttendees={event.max_attendees_per_registration}
           spotsLeft={left}
           showSeats={event.show_remaining_seats}
-          hiddenQuestions={event.hidden_questions ?? []}
+          hiddenQuestions={effectiveHiddenQuestions(event.hidden_questions, "programOrg" in event ? event.programOrg === "bgc" : bgcSkin)}
         />
       )}
     </EventDetailView>
