@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { after } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { captureContact } from "@/lib/contacts";
+import { captureMarketingConsent, type MarketingConsentInput } from "@/lib/marketing-consent";
 import { rateLimit } from "@/lib/rate-limit";
 import { sendEventRegistrationEmail, sendEventWaitlistEmail } from "@/lib/email";
 import { linkEventHistory } from "@/lib/events-bridge";
@@ -62,6 +63,8 @@ export async function quickRegisterForEvent(input: {
   /** Honeypot: a real visitor never sees or fills this field. */
   website?: string;
   captchaToken?: string;
+  /** The unticked marketing checkbox. Age comes from the registrant's date of birth, not from here. */
+  marketing?: Omit<MarketingConsentInput, "source" | "dateOfBirth">;
 }): Promise<QuickRegisterResult> {
   const firstName = String(input.firstName ?? "").trim().slice(0, NAME_MAX);
   const lastName = String(input.lastName ?? "").trim().slice(0, NAME_MAX);
@@ -166,8 +169,8 @@ export async function quickRegisterForEvent(input: {
     waitlisted = outcome === "waitlisted";
     tickets = rows as { first_name: string; last_name: string; ticket_code: string; cancel_token: string }[];
     detailsTokens = tickets.map((t) => t.cancel_token);
-    after(() =>
-      captureContact(svc, {
+    after(async () => {
+      await captureContact(svc, {
         email,
         role: "registrant",
         programId: event.program_id,
@@ -175,8 +178,17 @@ export async function quickRegisterForEvent(input: {
         lastName,
         studentId: studentId ?? null,
         source: { type: "event_registration", table: "event_registrations", ref: reg.id },
-      }),
-    );
+      });
+      await captureMarketingConsent({
+        email,
+        programId: event.program_id,
+        role: "registrant",
+        firstName,
+        lastName,
+        source: { type: "event_registration", table: "event_registrations", ref: reg.id },
+        marketing: input.marketing ? { ...input.marketing, dateOfBirth: input.registrant?.date_of_birth ?? null, source: "event_registration" } : null,
+      });
+    });
     after(() => linkEventHistory(reg.id).catch((e) => console.error("[quickRegister] link pass failed:", e)));
   }
 

@@ -25,6 +25,17 @@ const render = (over: Partial<typeof base> = {}) => renderToStaticMarkup(createE
 
 const ALL_OFF = ["phone", "city_state", "zip", "grade", "school_name", "school_type", "gender", "race_ethnicity", "tshirt_size", "experience_level", "emergency_contact", "allergies", "eligibility"];
 
+describe("BCC registration form marketing consent", () => {
+  it("shows the unticked BCC-only checkbox and no second date field or guardian box up front", () => {
+    const html = render();
+    expect(html).toContain("Send me news and opportunities from Beyond Code Collective");
+    expect(html).not.toMatch(/Black Girls Code|BGC/);
+    expect(html).not.toMatch(/type="checkbox"[^>]*checked/);
+    expect(html).not.toContain("parent or guardian and agree");
+    expect(html.match(/type="date"/g)).toHaveLength(1);
+  });
+});
+
 describe("BCC registration form", () => {
   it("always asks names, email and date of birth, with exactly one submit button", () => {
     const html = render({ hiddenQuestions: ALL_OFF });

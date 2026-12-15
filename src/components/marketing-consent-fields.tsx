@@ -33,6 +33,7 @@ export function MarketingConsentFields({
   value,
   onChange,
   adult = false,
+  dobFromForm = false,
   tone = "light",
 }: {
   org: Org;
@@ -40,6 +41,8 @@ export function MarketingConsentFields({
   onChange: (next: MarketingConsentValue) => void;
   /** The person is known to be 18 or older (for example a parent registering), so no age question. */
   adult?: boolean;
+  /** The form already asks for the date of birth: pass it in `value.dateOfBirth` and skip the extra field. */
+  dobFromForm?: boolean;
   tone?: "light" | "dark";
 }) {
   const id = useId();
@@ -66,7 +69,7 @@ export function MarketingConsentFields({
         <span>{copy.label}</span>
       </label>
 
-      {value.consent && !adult && (
+      {value.consent && !adult && !dobFromForm && (
         <div className="ml-8 space-y-1">
           <label htmlFor={`${id}-dob`} className={`block text-xs ${muted}`}>
             Date of birth, so we know if a parent or guardian needs to agree
