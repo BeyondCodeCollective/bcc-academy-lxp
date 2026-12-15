@@ -1,6 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
-import { listEventOptions } from "@/lib/events-server";
+import { linkedEventIds, listEventOptions } from "@/lib/events-server";
 import { getSessionContext } from "@/lib/auth/session";
 import { canManageStudents } from "@/lib/roles";
 import { PageHeader } from "@/components/page-header";
@@ -18,12 +18,12 @@ export const dynamic = "force-dynamic";
  *  the actor's own for a program admin. The picker decides the page's URL
  *  brand segment, so it reads the live table — a program created in the admin
  *  panel gets its own campaign URLs with no deploy. */
-async function listPrograms(allowedIds: string[] | null): Promise<{ slug: string; name: string }[]> {
+async function listPrograms(allowedIds: string[] | null): Promise<{ slug: string; name: string; org: "bcc" | "bgc" }[]> {
   const svc = createServiceClient();
-  let query = svc.from("programs").select("slug, name").order("name");
+  let query = svc.from("programs").select("slug, name, org").order("name");
   if (allowedIds !== null) query = query.in("id", allowedIds);
   const { data } = await query;
-  return (data ?? []) as { slug: string; name: string }[];
+  return ((data ?? []) as { slug: string; name: string; org?: string | null }[]).map((r) => ({ slug: r.slug, name: r.name, org: r.org === "bgc" ? ("bgc" as const) : ("bcc" as const) }));
 }
 
 
@@ -77,7 +77,7 @@ export default async function EditLandingPage({
     metaTitle: (data.meta_title as string | null) ?? "",
     metaDescription: (data.meta_description as string | null) ?? "",
     nativeEnroll: (data.native_enroll as boolean | null) ?? false,
-    eventSlug: (data.event_slug as string | null) ?? null,
+    eventIds: await linkedEventIds(svc, { id: data.id as string, eventSlug: (data.event_slug as string | null) ?? null, programSlug: embeddedProgramSlug(data.programs) }),
     comingSoon: (data.coming_soon as boolean | null) ?? false,
     hideAgeZip: (data.hide_age_zip as boolean | null) ?? false,
     enrollOnSignup: (data.enroll_on_signup as boolean | null) ?? false,

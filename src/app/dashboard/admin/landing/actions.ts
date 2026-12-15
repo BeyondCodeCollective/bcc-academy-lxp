@@ -54,8 +54,8 @@ export type LandingPageInput = {
   metaDescription: string;
   /** MASS-style native enrollment: pick-a-cohort form instead of the bare email box. */
   nativeEnroll: boolean;
-  /** Phase 6: host an event's registration form (events.slug). */
-  eventSlug?: string | null;
+  /** Events this page links to (events.id), same brand only. */
+  eventIds: string[];
   /** Interest capture only — the signup form enrolls no one. */
   comingSoon: boolean;
   hideAgeZip: boolean;
@@ -256,7 +256,8 @@ export async function saveLandingPageAction(
     enroll_on_signup: input.enrollOnSignup,
     sessions,
     enroll_cta_label: trimToNull(input.enrollCtaLabel),
-    event_slug: trimToNull(input.eventSlug ?? ""),
+    // Superseded by landing_page_events; cleared so a removed link cannot come back via the legacy fallback.
+    event_slug: null,
     body_sections: bodySections,
     instructor,
     updated_at: new Date().toISOString(),
@@ -270,6 +271,9 @@ export async function saveLandingPageAction(
     console.error("[saveLandingPageAction] upsert failed:", error);
     return { success: false, error: "Failed to save landing page. Please try again." };
   }
+
+  const linked = await saveLinkedEvents(actor, svc, slug, programId, input.eventIds ?? []);
+  if (!linked.ok) return { success: false, error: linked.error };
 
   // Slug rename: remove the stale row now that the new one is in place.
   if (originalSlug && originalSlug !== slug) {
@@ -291,6 +295,56 @@ export async function saveLandingPageAction(
   if (wantedProgram) revalidatePath(`/${wantedProgram}/${slug}`);
   if (course.created) revalidatePath("/dashboard/admin");
   return { success: true, slug, courseSlug: trackSlug, courseCreated: course.created };
+}
+
+/**
+ * Replace the page's linked events. Every event must belong to the page's brand
+ * (a platform page is BCC) and to a program the actor may act in.
+ */
+async function saveLinkedEvents(
+  actor: Awaited<ReturnType<typeof requireLandingManager>>,
+  svc: ReturnType<typeof createServiceClient>,
+  slug: string,
+  programId: string | null,
+  eventIds: string[],
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const ids = [...new Set(eventIds)];
+  const { data: page } = await svc.from("landing_pages").select("id").eq("slug", slug).maybeSingle<{ id: string }>();
+  if (!page) return { ok: false, error: "Landing page saved but could not be found to link events." };
+
+  if (ids.length > 0) {
+    const { data: pageProgram } = programId
+      ? await svc.from("programs").select("org").eq("id", programId).maybeSingle<{ org: string | null }>()
+      : { data: { org: "bcc" } };
+    const pageOrg = pageProgram?.org === "bgc" ? "bgc" : "bcc";
+    const { data: rows } = await svc.from("events").select("id, program_id, programs(org)").in("id", ids);
+    const found = (rows ?? []) as unknown as { id: string; program_id: string; programs: { org?: string | null } | { org?: string | null }[] | null }[];
+    const allowed = allowedProgramIdsForActor(actor);
+    for (const id of ids) {
+      const ev = found.find((r) => r.id === id);
+      const prog = Array.isArray(ev?.programs) ? ev?.programs[0] : ev?.programs;
+      const evOrg = prog?.org === "bgc" ? "bgc" : "bcc";
+      if (!ev || evOrg !== pageOrg || (allowed !== null && !allowed.includes(ev.program_id))) {
+        return { ok: false, error: "A linked event is not available for this page's brand." };
+      }
+    }
+  }
+
+  const { error: delError } = await svc.from("landing_page_events").delete().eq("landing_page_id", page.id);
+  if (delError) {
+    console.error("[saveLandingPageAction] event link cleanup failed:", delError);
+    return { ok: false, error: "Page saved, but linked events could not be updated. Please try again." };
+  }
+  if (ids.length > 0) {
+    const { error } = await svc
+      .from("landing_page_events")
+      .insert(ids.map((event_id, position) => ({ landing_page_id: page.id, event_id, position })));
+    if (error) {
+      console.error("[saveLandingPageAction] event link insert failed:", error);
+      return { ok: false, error: "Page saved, but linked events could not be updated. Please try again." };
+    }
+  }
+  return { ok: true };
 }
 
 /** Known anywhere already: the TS registry or a Course Builder row. */
