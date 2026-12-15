@@ -7,12 +7,8 @@ import { captureContact } from "@/lib/contacts";
 import { rateLimit } from "@/lib/rate-limit";
 import { sendEventRegistrationEmail, sendEventWaitlistEmail } from "@/lib/email";
 import { linkEventHistory } from "@/lib/events-bridge";
-import {
-  ATTENDEE_FIELDS,
-  ATTENDEE_SELECTS,
-  type AttendeeInput,
-  type AttendeeSelectField,
-} from "@/lib/events";
+import type { AttendeeInput } from "@/lib/events";
+import { parseAttendees } from "@/lib/events-register";
 import { currentProgramIdOrNull, getEventBySlug } from "@/lib/events-server";
 
 // Public (unauthenticated) event registration. One parent/guardian block, up
@@ -20,7 +16,6 @@ import { currentProgramIdOrNull, getEventBySlug } from "@/lib/events-server";
 // through the service client; never touches students.
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const DOB_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export type ParentInput = {
   firstName: string;
@@ -57,32 +52,9 @@ export async function registerForEvent(input: {
   if (!event) return { ok: false, error: "This event could not be found." };
   if (event.status !== "open") return { ok: false, error: "Registration for this event is closed." };
 
-  const max = event.max_attendees_per_registration;
-  if (input.attendees.length < 1) return { ok: false, error: "Add at least one attendee." };
-  if (input.attendees.length > max) {
-    return { ok: false, error: `You can register up to ${max} attendees at a time.` };
-  }
-
-  const attendees: AttendeeInput[] = [];
-  for (const [i, raw] of input.attendees.entries()) {
-    const a = Object.fromEntries(
-      ATTENDEE_FIELDS.map((f) => [f, String(raw[f] ?? "").trim().slice(0, 200)]),
-    ) as AttendeeInput;
-    const n = i + 1;
-    if (!a.first_name || !a.last_name) {
-      return { ok: false, error: `Attendee ${n}: enter a first and last name.` };
-    }
-    if (!DOB_RE.test(a.date_of_birth) || Number.isNaN(Date.parse(a.date_of_birth))) {
-      return { ok: false, error: `Attendee ${n}: enter a date of birth.` };
-    }
-    for (const field of Object.keys(ATTENDEE_SELECTS) as AttendeeSelectField[]) {
-      const allowed: readonly string[] = ATTENDEE_SELECTS[field];
-      if (a[field] && !allowed.includes(a[field])) {
-        return { ok: false, error: `Attendee ${n}: pick an option from the list.` };
-      }
-    }
-    attendees.push(a);
-  }
+  const parsed = parseAttendees(input.attendees, event.max_attendees_per_registration);
+  if (!parsed.ok) return parsed;
+  const attendees = parsed.attendees;
 
   const hdrs = await headers();
   const ip =

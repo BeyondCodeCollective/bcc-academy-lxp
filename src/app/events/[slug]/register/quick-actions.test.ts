@@ -5,13 +5,13 @@ const m = vi.hoisted(() => {
     student: null as { id: string } | null,
     existingReg: null as unknown,
     rpc: { data: [{ outcome: "confirmed", first_name: "Ada", last_name: "Lovelace", ticket_code: "TCK1", cancel_token: "ctok" }] as unknown, error: null as unknown },
-    event: { id: "ev1", program_id: "prog1", slug: "code-night", title: "Code Night", status: "open", starts_at: "2027-01-10T23:00:00Z", ends_at: null, timezone: "America/New_York", location: null, join_url: null, programName: "Beyond Code Centers" } as Record<string, unknown> | null,
+    event: { id: "ev1", program_id: "prog1", slug: "code-night", title: "Code Night", status: "open", starts_at: "2027-01-10T23:00:00Z", ends_at: null, timezone: "America/New_York", location: null, join_url: null, programName: "Beyond Code Centers", max_attendees_per_registration: 3 } as Record<string, unknown> | null,
     createUser: { data: { user: { id: "auth1" } }, error: null as unknown },
     sessionEmail: null as string | null,
     tbc: false,
     rate: [] as { scope: string; ok: boolean }[],
   };
-  const calls = { inserts: [] as { table: string; row: unknown }[], upserts: [] as { table: string; row: unknown }[], deletes: [] as string[] };
+  const calls = { inserts: [] as { table: string; row: unknown }[], upserts: [] as { table: string; row: unknown }[], deletes: [] as string[], rpcArgs: [] as Record<string, unknown>[] };
   const afterFns: (() => Promise<void> | void)[] = [];
   return {
     state,
@@ -66,14 +66,14 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getClaims: async () => ({ data: { claims: m.state.sessionEmail ? { email: m.state.sessionEmail } : null } }) } }),
   createServiceClient: () => ({
     from: builder,
-    rpc: async () => m.state.rpc,
+    rpc: async (_n: string, args: Record<string, unknown>) => (m.calls.rpcArgs.push(args), m.state.rpc),
     auth: { admin: { createUser: m.createUser, generateLink: m.generateLink } },
   }),
 }));
 
 import { quickRegisterForEvent } from "./quick-actions";
 
-const input = { eventSlug: "code-night", firstName: "Ada", lastName: "Lovelace", email: "  Ada@Example.TEST " };
+const input = { eventSlug: "code-night", firstName: "Ada", lastName: "Lovelace", email: "  Ada@Example.TEST ", registrant: { date_of_birth: "1990-12-10" } };
 const flushAfter = async () => {
   for (const fn of m.afterFns.splice(0)) await fn();
 };
@@ -84,6 +84,7 @@ beforeEach(() => {
   m.calls.inserts.length = 0;
   m.calls.upserts.length = 0;
   m.calls.deletes.length = 0;
+  m.calls.rpcArgs.length = 0;
   m.state.student = null;
   m.state.existingReg = null;
   m.state.sessionEmail = null;
@@ -91,13 +92,13 @@ beforeEach(() => {
   m.state.rate = [];
   m.state.createUser = { data: { user: { id: "auth1" } }, error: null };
   m.state.rpc = { data: [{ outcome: "confirmed", first_name: "Ada", last_name: "Lovelace", ticket_code: "TCK1", cancel_token: "ctok" }], error: null };
-  m.state.event = { id: "ev1", program_id: "prog1", slug: "code-night", title: "Code Night", status: "open", starts_at: "2027-01-10T23:00:00Z", ends_at: null, timezone: "America/New_York", location: null, join_url: null, programName: "Beyond Code Centers" };
+  m.state.event = { id: "ev1", program_id: "prog1", slug: "code-night", title: "Code Night", status: "open", starts_at: "2027-01-10T23:00:00Z", ends_at: null, timezone: "America/New_York", location: null, join_url: null, programName: "Beyond Code Centers", max_attendees_per_registration: 3 };
 });
 
 describe("quickRegisterForEvent", () => {
   it("new account: creates the learner, registers under the event's program, emails confirmation with sign-in", async () => {
     const r = await quickRegisterForEvent(input);
-    expect(r).toEqual({ ok: true, waitlisted: false, email: "ada@example.test", alreadySignedIn: false });
+    expect(r).toEqual({ ok: true, waitlisted: false, email: "ada@example.test", alreadySignedIn: false, attendees: ["Ada Lovelace"], next: "/events/code-night", detailsTokens: ["ctok"] });
     expect(m.createUser).toHaveBeenCalledWith({ email: "ada@example.test", email_confirm: true });
     expect(m.calls.upserts[0]).toMatchObject({ table: "students", row: { id: "auth1", email: "ada@example.test", role: "student", program_id: "prog1" } });
     expect(m.calls.inserts[0]).toMatchObject({ table: "event_registrations", row: { event_id: "ev1", program_id: "prog1", parent_email: "ada@example.test", student_id: "auth1" } });
@@ -107,6 +108,10 @@ describe("quickRegisterForEvent", () => {
     expect(mail.signIn.code).toBe("12345678");
     expect(mail.signIn.url).toContain("https://learn.wearebcc.org/auth/confirm?");
     expect(mail.signIn.url).toContain("token_hash=hash1");
+    // The button lands on the event page on the BCC host, never the generic dashboard.
+    expect(mail.signIn.url).toContain("next=%2Fevents%2Fcode-night");
+    expect(mail.signIn.url).not.toMatch(/bccacademy\.io|wearebgc/);
+    expect(m.generateLink).toHaveBeenCalledWith(expect.objectContaining({ options: { redirectTo: expect.stringContaining("next=%2Fevents%2Fcode-night") } }));
   });
 
   it("existing account: reuses it, creates no auth user, issues no session", async () => {
@@ -145,6 +150,9 @@ describe("quickRegisterForEvent", () => {
     m.state.existingReg = { id: "reg0", event_attendees: [{ first_name: "Ada", last_name: "Lovelace", ticket_code: "OLD1", cancel_token: "oldtok", status: "confirmed" }] };
     const r = await quickRegisterForEvent(input);
     expect(r).toMatchObject({ ok: true, waitlisted: false });
+    // Look-alike tokens: a stranger typing this address must not be able to edit the real answers.
+    expect((r as { detailsTokens: string[] }).detailsTokens).toHaveLength(1);
+    expect((r as { detailsTokens: string[] }).detailsTokens).not.toContain("oldtok");
     expect(m.calls.inserts).toHaveLength(0);
     expect(m.createUser).not.toHaveBeenCalled();
     await flushAfter();
@@ -196,5 +204,55 @@ describe("quickRegisterForEvent", () => {
     expect(m.createUser).not.toHaveBeenCalled();
     expect(m.calls.inserts[0]).toMatchObject({ row: { parent_email: "someone@wearebgc.org" } });
     expect((m.calls.inserts[0].row as Record<string, unknown>).student_id).toBeUndefined();
+  });
+
+  it("date of birth is always required", async () => {
+    expect(await quickRegisterForEvent({ ...input, registrant: {} })).toEqual({ ok: false, error: "Attendee 1: enter a date of birth." });
+    expect(m.calls.inserts).toHaveLength(0);
+  });
+
+  it("step one saves names and dates of birth only, and sends guests as extra attendees", async () => {
+    const r = await quickRegisterForEvent({
+      ...input,
+      guests: [{ first_name: "Grace", last_name: "Hopper", date_of_birth: "2010-05-01" }],
+    });
+    expect(r).toMatchObject({ ok: true });
+    const row = m.calls.inserts[0].row as Record<string, unknown>;
+    expect(row).not.toHaveProperty("parent_phone");
+    expect(row).not.toHaveProperty("zip");
+    const placed = m.calls.rpcArgs[0].p_attendees as Record<string, string>[];
+    expect(placed).toHaveLength(2);
+    expect(placed[0]).toMatchObject({ first_name: "Ada", date_of_birth: "1990-12-10" });
+    expect(placed[1]).toMatchObject({ first_name: "Grace", last_name: "Hopper" });
+  });
+
+  it("returns one secret per person so step two can update this same registration", async () => {
+    m.state.rpc = {
+      data: [
+        { outcome: "confirmed", first_name: "Ada", last_name: "Lovelace", ticket_code: "T1", cancel_token: "tok-ada" },
+        { outcome: "confirmed", first_name: "Grace", last_name: "Hopper", ticket_code: "T2", cancel_token: "tok-grace" },
+      ],
+      error: null,
+    };
+    const r = await quickRegisterForEvent({ ...input, guests: [{ first_name: "Grace", last_name: "Hopper", date_of_birth: "2010-05-01" }] });
+    expect(r).toMatchObject({ ok: true, detailsTokens: ["tok-ada", "tok-grace"] });
+    expect(m.calls.inserts.filter((i) => i.table === "event_registrations")).toHaveLength(1);
+  });
+
+  it("refuses more attendees than the event allows, before any write", async () => {
+    const guest = { first_name: "G", last_name: "H", date_of_birth: "2010-05-01" };
+    const r = await quickRegisterForEvent({ ...input, guests: [guest, guest, guest] });
+    expect(r).toEqual({ ok: false, error: "You can register up to 3 attendees at a time." });
+    expect(m.calls.inserts).toHaveLength(0);
+  });
+
+  it("a guest without a date of birth, or with an option not on the list, is refused", async () => {
+    expect(await quickRegisterForEvent({ ...input, guests: [{ first_name: "G", last_name: "H" }] })).toMatchObject({ ok: false, error: expect.stringContaining("Attendee 2") });
+    expect(await quickRegisterForEvent({ ...input, registrant: { date_of_birth: "1990-12-10", grade: "99" } })).toMatchObject({ ok: false });
+  });
+
+  it("a party that does not fit reports how many spots are open", async () => {
+    m.state.rpc = { data: [{ outcome: "full", seats_open: 1 }], error: null };
+    expect(await quickRegisterForEvent(input)).toEqual({ ok: false, error: "Only 1 spot left." });
   });
 });

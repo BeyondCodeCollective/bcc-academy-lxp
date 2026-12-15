@@ -64,4 +64,26 @@ describe("EventDetailView registration form", () => {
     const html = render({ ...base, skin: "bcc", externalRegisterUrl: "https://example.org/r" });
     expect(html).toContain('href="https://example.org/r"');
   });
+  it("bcc: hybrid shows the address and says it is also online, without any link", () => {
+    const html = render({ ...base, skin: "bcc", where: "12 Main St, Detroit", alsoOnline: true, formatLabel: "Hybrid" });
+    expect(html).toContain("12 Main St, Detroit");
+    expect(html).toContain("Also online");
+    expect(html).not.toMatch(/zoom\.us|https?:\/\/[^"]*join/i);
+  });
+  it("bcc: waitlist and full explain themselves; closed says so and shows no form", () => {
+    expect(render({ ...base, skin: "bcc", seat: { kind: "waitlist" } }, "form")).toContain("Join the waitlist");
+    expect(render({ ...base, skin: "bcc", seat: { kind: "full" } }, "form")).toContain("This event is full.");
+    const closed = render({ ...base, skin: "bcc", closed: true }, "form");
+    expect(closed).toContain("Registration for this event is closed.");
+    expect(closed).not.toContain("the-form");
+  });
+  it("bcc: a registered visitor sees their panel in place of the form", () => {
+    const html = renderToStaticMarkup(createElement(EventDetailView, { d: { ...base, skin: "bcc" }, registered: createElement("p", { id: "mine" }) }, createElement("form", { id: "the-form" })));
+    expect(html).toContain('id="mine"');
+    expect(html).not.toContain("the-form");
+  });
+  it("bcc: more than one person per registration is stated on the ticket row", () => {
+    expect(render({ ...base, skin: "bcc", maxPerRegistration: 3 })).toContain("Up to 3 people per registration.");
+    expect(render({ ...base, skin: "bcc", maxPerRegistration: 1 })).toContain("One spot, in your name.");
+  });
 });

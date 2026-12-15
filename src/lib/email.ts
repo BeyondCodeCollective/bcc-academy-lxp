@@ -634,8 +634,8 @@ export type EventSignIn = { url: string; code: string | null };
 function eventSignInHtml(signIn: EventSignIn | undefined): string {
   if (!signIn) return "";
   return `<div style="margin:28px 0 0;padding:20px;border:1px solid #1a1a1a;">
-      <p style="margin:0 0 12px;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#555;">Your dashboard</p>
-      <a href="${signIn.url}" style="display:inline-block;padding:12px 22px;background:#1D59FF;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;">Go to my dashboard</a>
+      <p style="margin:0 0 12px;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#555;">Your registration</p>
+      <a href="${signIn.url}" style="display:inline-block;padding:12px 22px;background:#1D59FF;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;">View my registration</a>
       ${signIn.code ? `<p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:#555;">Or enter this code on the sign-in page: <strong style="font-family:ui-monospace,Menlo,monospace;letter-spacing:0.12em;color:#1a1a1a;">${escapeHtml(signIn.code)}</strong></p>` : ""}
       <p style="margin:12px 0 0;font-size:12px;line-height:1.5;color:#888;">The button and code work once and expire in an hour. If you did not register, ignore this email and nothing happens.</p>
     </div>`;
@@ -643,7 +643,7 @@ function eventSignInHtml(signIn: EventSignIn | undefined): string {
 
 function eventSignInText(signIn: EventSignIn | undefined): string {
   if (!signIn) return "";
-  return `\nGo to my dashboard: ${signIn.url}${signIn.code ? `\nOr enter this code on the sign-in page: ${signIn.code}` : ""}\nThe link and code work once and expire in an hour. If you did not register, ignore this email.\n`;
+  return `\nView my registration: ${signIn.url}${signIn.code ? `\nOr enter this code on the sign-in page: ${signIn.code}` : ""}\nThe link and code work once and expire in an hour. If you did not register, ignore this email.\n`;
 }
 
 export async function sendEventRegistrationEmail({

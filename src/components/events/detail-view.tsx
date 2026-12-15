@@ -27,6 +27,8 @@ export type EventDetailData = {
   when: string;
   where: string | null;
   isVirtual: boolean;
+  /** Hybrid: the address above, and the event is also streamed. Never carries the join link. */
+  alsoOnline?: boolean;
   description: string | null;
   organizer: string | null;
   categories: string[];
@@ -61,12 +63,37 @@ function Notice({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   );
 }
 
-export function EventDetailView({ d, children }: { d: EventDetailData; children?: ReactNode }) {
+export function EventDetailView({ d, children, registered }: { d: EventDetailData; children?: ReactNode; registered?: ReactNode }) {
   const bgc = d.skin === "bgc";
   const inlineForm = d.skin === "bcc";
   const registrable = !d.canceled && !d.past && !d.closed && d.seat.kind !== "full";
   const WhereIcon = d.isVirtual ? VideoCamera : MapPin;
   const chips = [...(d.ageLabel ? [d.ageLabel] : []), ...d.categories, ...(d.formatLabel ? [d.formatLabel] : [])];
+  const hostedAndCategories = (
+    <>
+            {d.organizer && (
+              <section className="mt-8" aria-labelledby="org-heading">
+                <h2 id="org-heading" className="font-mono text-xs font-semibold tracking-[0.15em] text-ink-soft uppercase">
+                  Hosted by
+                </h2>
+                <p className="mt-1.5 text-base font-medium">{d.organizer}</p>
+              </section>
+            )}
+
+            {chips.length > 0 && (
+              <section className="mt-6" aria-labelledby="cats-heading">
+                <h2 id="cats-heading" className="font-mono text-xs font-semibold tracking-[0.15em] text-ink-soft uppercase">
+                  Categories
+                </h2>
+                <ul className="mt-2 flex flex-wrap gap-1.5">
+                  {chips.map((c) => (
+                    <Chip key={c}>{c}</Chip>
+                  ))}
+                </ul>
+              </section>
+            )}
+    </>
+  );
   return (
     <div data-events-directory data-events-skin={d.skin ?? undefined} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${d.skin === "bcc" ? bccFontClass : ""}`}>
       {bgc && <BgcEventsHeader entry={d.entry ?? null} />}
@@ -101,7 +128,13 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
               {d.where && (
                 <p className="flex items-start gap-2.5">
                   <WhereIcon size={20} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>{d.where}</span>
+                  <span className="whitespace-pre-line">{d.where}</span>
+                </p>
+              )}
+              {d.alsoOnline && (
+                <p className="flex items-start gap-2.5">
+                  <VideoCamera size={20} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>Also online. Registered guests get the link.</span>
                 </p>
               )}
             </div>
@@ -136,7 +169,15 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
               )}
             </div>
 
-            {inlineForm && registrable && children && (
+            {inlineForm && hostedAndCategories}
+
+            {inlineForm && !d.canceled && !d.past && registered && (
+              <section id="register" aria-label="Your registration" className="mt-5 scroll-mt-6">
+                {registered}
+              </section>
+            )}
+
+            {inlineForm && registrable && children && !registered && (
               <section id="register" aria-label="Register" className="mt-5 scroll-mt-6">
                 {children}
               </section>
@@ -162,27 +203,7 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
               </div>
             )}
 
-            {d.organizer && (
-              <section className="mt-8" aria-labelledby="org-heading">
-                <h2 id="org-heading" className="font-mono text-xs font-semibold tracking-[0.15em] text-ink-soft uppercase">
-                  Hosted by
-                </h2>
-                <p className="mt-1.5 text-base font-medium">{d.organizer}</p>
-              </section>
-            )}
-
-            {chips.length > 0 && (
-              <section className="mt-6" aria-labelledby="cats-heading">
-                <h2 id="cats-heading" className="font-mono text-xs font-semibold tracking-[0.15em] text-ink-soft uppercase">
-                  Categories
-                </h2>
-                <ul className="mt-2 flex flex-wrap gap-1.5">
-                  {chips.map((c) => (
-                    <Chip key={c}>{c}</Chip>
-                  ))}
-                </ul>
-              </section>
-            )}
+            {!inlineForm && hostedAndCategories}
 
             <div className="mt-6">
               <ShareButton title={d.title} />
@@ -225,7 +246,7 @@ export function EventDetailView({ d, children }: { d: EventDetailData; children?
                 <div>
                   <p className="font-medium text-ink">General admission</p>
                   <p className="mt-0.5 text-sm text-ink-soft">
-                    {d.skin === "bcc"
+                    {d.skin === "bcc" && d.maxPerRegistration <= 1
                       ? "One spot, in your name."
                       : `Up to ${d.maxPerRegistration} ${d.maxPerRegistration === 1 ? "person" : "people"} per registration.`}
                   </p>
