@@ -95,6 +95,9 @@ const nextConfig: NextConfig = {
     const hcaptcha = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY
       ? " https://hcaptcha.com https://*.hcaptcha.com"
       : "";
+    // Cloudflare Turnstile loads its script and challenge iframe from here.
+    // Only allowlisted once the site key is set.
+    const turnstile = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? " https://challenges.cloudflare.com" : "";
     // Sentry ingest host, derived from the DSN so nothing is allowlisted while
     // error tracking is off (issue #1421).
     let sentryIngest = "";
@@ -114,7 +117,7 @@ const nextConfig: NextConfig = {
       // campaign landing pages loads eb_widgets.js and mounts the checkout
       // iframe from there. img.evbuc.com below was allowlisted all along —
       // these three were missed when CSP went enforced, killing the embed.
-      `script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://va.vercel-scripts.com https://www.googletagmanager.com https://connect.facebook.net https://*.zoom.us https://www.eventbrite.com${hcaptcha}${__impeccableLiveDev}`,
+      `script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://va.vercel-scripts.com https://www.googletagmanager.com https://connect.facebook.net https://*.zoom.us https://www.eventbrite.com${hcaptcha}${turnstile}${__impeccableLiveDev}`,
       `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.zoom.us${hcaptcha}`,
       "img-src 'self' data: blob: https://*.supabase.co https://*.public.blob.vercel-storage.com https://images.pexels.com https://img.evbuc.com https://*.google-analytics.com https://*.googletagmanager.com https://www.facebook.com https://*.zoom.us",
       // The Zoom Meeting SDK spawns its audio/video pipeline as blob: workers.
@@ -128,7 +131,7 @@ const nextConfig: NextConfig = {
       // <video> element renders and then silently refuses to load — the element
       // being present is NOT evidence the media plays.
       "media-src 'self' https://*.supabase.co https://*.blob.vercel-storage.com https://images.pexels.com https://videos.pexels.com",
-      `frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://zoom.us https://*.zoom.us https://www.eventbrite.com${hcaptcha}`,
+      `frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://zoom.us https://*.zoom.us https://www.eventbrite.com${hcaptcha}${turnstile}`,
       // analytics.google.com (bare host, which *.analytics.google.com does not
       // match) and stats.g.doubleclick.net: GA4 sends its collect pings there;
       // the production console showed both blocked on every page.
@@ -136,7 +139,7 @@ const nextConfig: NextConfig = {
       // google.com/g/collect (consent-mode pings) alongside
       // *.google-analytics.com — the sweep's CSP tripwire caught these
       // being dropped on most dashboard pages.
-      `connect-src 'self' https://*.supabase.co https://*.resend.com https://va.vercel-scripts.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://stats.g.doubleclick.net https://*.googletagmanager.com${sentryIngest} https://zoom.us https://*.zoom.us wss://*.zoom.us https://www.eventbrite.com https://www.google.com https://www.facebook.com https://connect.facebook.net${hcaptcha}${__impeccableLiveDev}`,
+      `connect-src 'self' https://*.supabase.co https://*.resend.com https://va.vercel-scripts.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://stats.g.doubleclick.net https://*.googletagmanager.com${sentryIngest} https://zoom.us https://*.zoom.us wss://*.zoom.us https://www.eventbrite.com https://www.google.com https://www.facebook.com https://connect.facebook.net${hcaptcha}${turnstile}${__impeccableLiveDev}`,
       "report-uri /api/csp-report",
     ].join("; ");
 
