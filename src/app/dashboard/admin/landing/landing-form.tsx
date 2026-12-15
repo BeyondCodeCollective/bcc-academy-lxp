@@ -8,6 +8,7 @@ import { useLibraryPicker } from "@/components/library-picker";
 import type { ScheduleDay, LandingPartner, LandingSession, LandingSection } from "@/lib/landing-pages";
 import { CaretDown } from "@phosphor-icons/react";
 import { Field, fieldInput, buttonClass } from "@/components/ui";
+import type { EventOption } from "@/lib/events-server";
 import { toSlug } from "@/lib/programs/slug";
 import { compressImage } from "@/lib/compress-image";
 
@@ -89,13 +90,13 @@ export function LandingForm({
   events = [],
 }: {
   initial: LandingFormInitial;
-  /** Events this admin can attach (slug, title, program). */
-  events?: { slug: string; title: string; programSlug: string | null }[];
+  /** Events this admin can link; the picker narrows them to the page's brand. */
+  events?: EventOption[];
   /** Present when editing — lets the action delete the old row on a slug rename. */
   originalSlug?: string;
   /** Programs the actor may file the page under, for the owner picker that
    *  decides the page's URL. */
-  programs: { slug: string; name: string }[];
+  programs: { slug: string; name: string; org: "bcc" | "bgc" }[];
   /** Offer "BCC Academy (platform)" (a page owned by no program, served at
    *  /bcc/). Off for program admins, whose pages are always their program's. */
   allowPlatform?: boolean;
@@ -121,7 +122,10 @@ export function LandingForm({
     initial.schedule.length ? initial.schedule : [],
   );
   const [nativeEnroll, setNativeEnroll] = useState(initial.nativeEnroll);
-  const [eventSlug, setEventSlug] = useState(initial.eventSlug ?? "");
+  const [eventIds, setEventIds] = useState<string[]>(initial.eventIds);
+  // A platform page (no program) is a BCC page. The picker only offers that brand's events.
+  const pageOrg = programs.find((p) => p.slug === programSlug)?.org ?? "bcc";
+  const brandEvents = events.filter((e) => e.org === pageOrg);
   const [comingSoon, setComingSoon] = useState(initial.comingSoon);
   const [hideAgeZip, setHideAgeZip] = useState(initial.hideAgeZip);
   const [enrollOnSignup, setEnrollOnSignup] = useState(initial.enrollOnSignup);
@@ -212,7 +216,7 @@ export function LandingForm({
           metaTitle,
           metaDescription,
           nativeEnroll,
-          eventSlug: eventSlug || null,
+          eventIds: eventIds.filter((id) => brandEvents.some((e) => e.id === id)),
           comingSoon,
           hideAgeZip,
           enrollOnSignup,
@@ -445,28 +449,45 @@ export function LandingForm({
           </span>
         </label>
 
-        <label className="block">
-          <span className="text-sm text-ink">
-            Event registration{" "}
+        <fieldset className="block">
+          <legend className="text-sm text-ink">
+            Upcoming dates{" "}
             <span className="text-ink-faint">
-              — host an event&apos;s sign-up here: one parent, up to five attendees, ticket per child, waitlist when
-              full. Overrides the cohort form and Eventbrite below.
+              — link existing events. The page lists the ones still ahead, each with a Save a seat button that opens
+              the event&apos;s own page. Only {pageOrg === "bgc" ? "BGC" : "BCC"} events are offered.
             </span>
-          </span>
-          <select
-            value={eventSlug}
-            onChange={(e) => setEventSlug(e.target.value)}
-            className="mt-2 w-full rounded-lg border border-rule bg-white px-3 py-2 text-sm text-ink"
-          >
-            <option value="">No event</option>
-            {events.map((ev) => (
-              <option key={ev.slug} value={ev.slug}>
-                {ev.title}
-                {ev.programSlug ? ` · ${ev.programSlug}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+          </legend>
+          {brandEvents.length === 0 ? (
+            <p className="mt-2 text-sm text-ink-faint">No events for this brand yet. Create one under Events first.</p>
+          ) : (
+            <ul className="mt-2 max-h-64 divide-y divide-rule overflow-y-auto rounded-lg border border-rule bg-white">
+              {brandEvents.map((ev) => {
+                const checked = eventIds.includes(ev.id);
+                const past = new Date(ev.startsAt).getTime() < Date.now();
+                return (
+                  <li key={ev.id}>
+                    <label className="flex cursor-pointer items-start gap-3 px-3 py-2.5">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => setEventIds((ids) => (checked ? ids.filter((i) => i !== ev.id) : [...ids, ev.id]))}
+                        className="mt-0.5 h-4 w-4 accent-[var(--primary)]"
+                      />
+                      <span className="min-w-0 text-sm text-ink">
+                        {ev.title}
+                        <span className="block text-xs text-ink-faint">
+                          {new Date(ev.startsAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: ev.timezone })}
+                          {ev.programSlug ? ` · ${ev.programSlug}` : ""}
+                          {past ? " · past, hidden on the page" : ""}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </fieldset>
 
         <label className="flex items-center gap-3">
           <input
