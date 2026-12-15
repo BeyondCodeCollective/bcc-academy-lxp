@@ -12,7 +12,8 @@ const base: EventDetailData = {
   canceled: false, past: false, closed: false, calendar: null,
 };
 
-const render = (d: EventDetailData) => renderToStaticMarkup(createElement(EventDetailView, { d }));
+const render = (d: EventDetailData, form?: string) =>
+  renderToStaticMarkup(createElement(EventDetailView, { d }, form ? createElement("form", { id: "the-form" }) : undefined));
 
 describe("EventDetailView per brand", () => {
   it("BGC: BGC skin, no BCC chrome or details link", () => {
@@ -32,5 +33,35 @@ describe("EventDetailView per brand", () => {
   });
   it("past events use the same layout on both brands", () => {
     for (const skin of ["bgc", "bcc"]) expect(render({ ...base, skin, past: true })).toContain("This event has ended.");
+  });
+});
+
+describe("EventDetailView registration form", () => {
+  it("bcc: form sits inline in the right column, with no second button or bottom section", () => {
+    const html = render({ ...base, skin: "bcc" }, "form");
+    const aside = html.slice(html.indexOf("<aside"), html.indexOf("</aside>"));
+    expect(aside).toContain("the-form");
+    expect(html.match(/the-form/g)).toHaveLength(1);
+    expect(html).not.toContain("Register for this event");
+    expect(html).not.toContain("aria-haspopup");
+    expect(html.match(/id="register"/g)).toHaveLength(1);
+    expect(html.indexOf("the-form")).toBeLessThan(html.indexOf("About this event"));
+  });
+  it("bcc: closed, full, past and canceled show no form", () => {
+    for (const over of [{ closed: true }, { seat: { kind: "full" as const } }, { past: true }, { canceled: true }]) {
+      const html = render({ ...base, skin: "bcc", ...over }, "form");
+      expect(html).not.toContain("the-form");
+      expect(html).not.toContain('id="register"');
+    }
+  });
+  it("other skins keep the button that jumps to the form below", () => {
+    const html = render({ ...base, skin: "bgc" }, "form");
+    expect(html).toContain('href="#register"');
+    expect(html.match(/Register for this event/g)).toHaveLength(1);
+    expect(html.indexOf("the-form")).toBeGreaterThan(html.indexOf("About this event"));
+  });
+  it("off-site registration links out", () => {
+    const html = render({ ...base, skin: "bcc", externalRegisterUrl: "https://example.org/r" });
+    expect(html).toContain('href="https://example.org/r"');
   });
 });

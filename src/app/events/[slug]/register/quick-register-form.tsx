@@ -64,13 +64,13 @@ export function QuickRegisterForm({
   if (done) return <Done result={done} eventTitle={eventTitle} when={when} />;
 
   return (
-    <form onSubmit={onSubmit} className="max-w-xl py-8" aria-labelledby="qr-heading">
-      <h2 id="qr-heading" className="font-display text-3xl">
+    <form onSubmit={onSubmit} aria-labelledby="qr-heading">
+      <h2 id="qr-heading" className="font-display text-2xl">
         {waitlist ? "Join the waitlist" : "Save your spot"}
       </h2>
       <p className="mt-2 text-base text-ink-soft">Your name and email. That is all we need.</p>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div className="mt-5 grid gap-4">
         <div>
           <label htmlFor="qr-first" className={LABEL}>First name</label>
           <input id="qr-first" name="firstName" autoComplete="given-name" required maxLength={80} className={FIELD} />
@@ -79,7 +79,7 @@ export function QuickRegisterForm({
           <label htmlFor="qr-last" className={LABEL}>Last name</label>
           <input id="qr-last" name="lastName" autoComplete="family-name" required maxLength={80} className={FIELD} />
         </div>
-        <div className="sm:col-span-2">
+        <div>
           <label htmlFor="qr-email" className={LABEL}>Email</label>
           <input id="qr-email" name="email" type="email" autoComplete="email" inputMode="email" required maxLength={254} defaultValue={signedInEmail ?? ""} className={FIELD} />
         </div>
@@ -96,7 +96,7 @@ export function QuickRegisterForm({
         </p>
       )}
 
-      <button type="submit" disabled={pending} data-bcc-cta className={`${CTA} mt-6 sm:w-auto sm:min-w-56`}>
+      <button type="submit" disabled={pending} data-bcc-cta className={`${CTA} mt-5`}>
         {pending ? "Saving..." : waitlist ? "Join the waitlist" : "Register"}
       </button>
       <p className="mt-3 text-xs text-ink-faint">We email you the confirmation and a button that signs you in to your dashboard.</p>
@@ -130,9 +130,9 @@ function Done({ result, eventTitle, when }: { result: Extract<QuickRegisterResul
   }
 
   return (
-    <div className="max-w-xl py-8" role="status" aria-live="polite">
+    <div role="status" aria-live="polite">
       <CheckCircle size={40} weight="fill" aria-hidden="true" className="text-[#1d59ff]" />
-      <h2 className="mt-3 font-display text-4xl">{result.waitlisted ? "You're on the waitlist." : "You're in."}</h2>
+      <h2 className="mt-3 font-display text-3xl">{result.waitlisted ? "You're on the waitlist." : "You're in."}</h2>
       <p className="mt-3 text-base text-ink">
         {eventTitle}
         {when ? `, ${when}` : ""}.
