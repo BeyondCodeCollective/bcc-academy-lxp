@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => {
+  const consent = vi.fn(async (..._a: unknown[]) => {});
   const state = {
     student: null as { id: string } | null,
     existingReg: null as unknown,
@@ -14,6 +15,7 @@ const m = vi.hoisted(() => {
   const calls = { inserts: [] as { table: string; row: unknown }[], upserts: [] as { table: string; row: unknown }[], deletes: [] as string[], rpcArgs: [] as Record<string, unknown>[] };
   const afterFns: (() => Promise<void> | void)[] = [];
   return {
+    consent,
     state,
     calls,
     afterFns,
@@ -71,6 +73,8 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+vi.mock("@/lib/marketing-consent", () => ({ captureMarketingConsent: m.consent }));
+
 import { quickRegisterForEvent } from "./quick-actions";
 
 const input = { eventSlug: "code-night", firstName: "Ada", lastName: "Lovelace", email: "  Ada@Example.TEST ", registrant: { date_of_birth: "1990-12-10" } };
@@ -93,6 +97,21 @@ beforeEach(() => {
   m.state.createUser = { data: { user: { id: "auth1" } }, error: null };
   m.state.rpc = { data: [{ outcome: "confirmed", first_name: "Ada", last_name: "Lovelace", ticket_code: "TCK1", cancel_token: "ctok" }], error: null };
   m.state.event = { id: "ev1", program_id: "prog1", slug: "code-night", title: "Code Night", status: "open", starts_at: "2027-01-10T23:00:00Z", ends_at: null, timezone: "America/New_York", location: null, join_url: null, programName: "Beyond Code Centers", max_attendees_per_registration: 3 };
+});
+
+describe("quickRegisterForEvent marketing consent", () => {
+  it("passes the ticked box with the registrant's own date of birth, never a separate one", async () => {
+    await quickRegisterForEvent({ ...input, marketing: { consent: true, guardian: false, dateOfBirth: "2000-01-01" } as never });
+    await flushAfter();
+    expect(m.consent).toHaveBeenCalledWith(expect.objectContaining({ marketing: expect.objectContaining({ consent: true, dateOfBirth: "1990-12-10", source: "event_registration" }) }));
+    expect(m.consent.mock.calls[0][0]).not.toHaveProperty("assumeAdult");
+  });
+
+  it("no checkbox ticked: nothing to record", async () => {
+    await quickRegisterForEvent(input);
+    await flushAfter();
+    expect(m.consent).toHaveBeenCalledWith(expect.objectContaining({ marketing: null }));
+  });
 });
 
 describe("quickRegisterForEvent", () => {

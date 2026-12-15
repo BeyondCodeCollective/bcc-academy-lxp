@@ -1,12 +1,12 @@
 # BGC Mailchimp audience
 
-Status: proposal, for review. Goal: #1427 (BGC audience joins the hub). Nothing here is applied, no code ships with this document, and no Mailchimp account, list or contact is touched by writing it.
+Status: proposal, for review. Decisions of 2026-12-15 are recorded in the Decisions section before the open questions. Goal: #1427 (BGC audience joins the hub). Nothing here is applied, no code ships with this document, and no Mailchimp account, list or contact is touched by writing it.
 
 ## Summary
 
 BGC leaves Hivebrite in March 2027. Today `src/lib/mailchimp.ts` leaves BGC out on purpose, so BGC people have no newsletter home in the LXP. I propose a separate BGC audience in Mailchimp, fed by the contact sync queue from #1423, with a one-time import from the Hivebrite member export and an ongoing feed from LXP signups and event registrations. This plan sits underneath the contacts hub design in PR #1586 (`docs/design/contacts-hub.md`) and does not redefine its contacts table, consent states or minors rule. It only says what is specific to BGC and Mailchimp, and where the two documents depend on each other.
 
-The decisions I am asking you to approve: BGC gets its own audience, not tags inside the BCC one; people under 18 are never synced; and Hivebrite members are imported only with a documented basis for emailing them, which probably means a re-permission step (section 5). The open questions are batched at the end.
+The decisions I am asking you to approve: BGC gets its own audience, not tags inside the BCC one; people under 18 sync only with guardian consent (decided 2026-12-15); and Hivebrite members are imported only with a documented basis for emailing them, which probably means a re-permission step (section 5). The open questions are batched at the end.
 
 ## 1. What exists
 
@@ -48,7 +48,7 @@ There are four, in order of how clean the consent is.
 
 ## 4. Consent and minors
 
-The hub design's rule applies without change: under-18 people never become marketing contacts unless you decide otherwise, and a parent is the only address we market to. For BGC this needs three concrete checks, because the population skews young.
+Decided 2026-12-15: under-18 people become marketing contacts only with guardian consent recorded; the hub design's rule is updated to match. For BGC this needs three concrete checks, because the population skews young.
 
 First, a learner whose `students.date_of_birth` shows under 18, or who is flagged `is_minor` by a master, is excluded at the adapter gate. Second, a learner with no date of birth on a BGC program is treated as possibly a minor and held back until age is known, not synced by default. This costs us some adult learners who left the field blank, which is the safe direction to fail. Third, the Hivebrite file is screened the same way (section 5), and anything with no usable age signal goes to a quarantine list for review instead of the audience.
 
@@ -64,7 +64,7 @@ Everything in this section is a plan to review, and nothing runs until you appro
 
 **Dedupe.** The key is the lowercase trimmed email, the same rule as the hub design, with no Gmail-dot or plus-tag cleverness. Within the file, duplicates collapse to the most recently active row. Against the LXP, a Hivebrite email that matches a BGC `students` or `event_registrations` row gains `src:hivebrite` as an extra tag instead of becoming a second contact. Against Mailchimp, the `PUT` by email hash makes the import idempotent, so a re-run updates and never duplicates. A Hivebrite email that also exists in the BCC audience is left there and added to BGC separately, since those are two relationships.
 
-**Consent basis.** This is the legal fork, and I do not want to settle it by default. Members consented to Hivebrite's community notices under BGC's terms, which is not obviously the same as consenting to a BGC newsletter from a different tool. There are three honest options:
+**Consent basis.** Decided 2026-12-15: import opted-in members only (option 1, filter in Decisions above). The text below is the original analysis. Members consented to Hivebrite's community notices under BGC's terms, which is not obviously the same as consenting to a BGC newsletter from a different tool. There are three honest options:
 
 1. Import only members whose Hivebrite record shows an opted-in newsletter or notification preference, as `subscribed`, with the basis recorded as `hivebrite_import`.
 2. Import everyone screened as importable with status `pending`, so Mailchimp sends one confirmation email and only confirmers become subscribers. This is the cleanest basis and the one I recommend if you cannot confirm the export carries a usable opt-in flag. It sends mail, so you must approve the wording and send date, and I would not run it without you.
@@ -78,7 +78,7 @@ I recommend option 1 where the flag exists and option 2 for the rest, because a 
 
 The adapter work is small and independent of the full contacts hub, so BGC does not have to wait for it. Two paths, in order.
 
-**Interim, on the existing queue (target: January).** Add `MAILCHIMP_AUDIENCE_ID_BGC` and teach the destination to pick the audience by program: `catalyst`, `beyond-code-centers` and `forte` keep the current audience, `bgc` (and any other BGC program) goes to the BGC one. `ContactPayload` gains optional `tags` and a `consent` flag; the adapter drops any contact without consent from the BGC audience, drops minors, and writes tags through `POST /lists/{id}/members/{hash}/tags` after the upsert. `status_if_new` becomes `subscribed` only when consent is recorded, and the BGC adapter never defaults to it. Because the queue is already one row per contact and destination, I would register BGC as a second destination (`mailchimp-bgc`) instead of overloading the first, so retries and dead letters are tracked per audience. The Sentinel `contact-count` check gets a BGC variant. Whether the same Mailchimp account and API key can serve both audiences is a question for you; I assume yes.
+**Interim, on the existing queue (target: January).** Add `MAILCHIMP_AUDIENCE_ID_BGC` and teach the destination to pick the audience by program: `catalyst`, `beyond-code-centers` and `forte` keep the current audience, `bgc` (and any other BGC program) goes to the BGC one. `ContactPayload` gains optional `tags` and a `consent` flag; the adapter drops any contact without consent from the BGC audience, drops minors without guardian consent, and writes tags through `POST /lists/{id}/members/{hash}/tags` after the upsert. `status_if_new` becomes `subscribed` only when consent is recorded, and the BGC adapter never defaults to it. Because the queue is already one row per contact and destination, I would register BGC as a second destination (`mailchimp-bgc`) instead of overloading the first, so retries and dead letters are tracked per audience. The Sentinel `contact-count` check gets a BGC variant. Whether the same Mailchimp account and API key can serve both audiences is a question for you; I assume yes.
 
 **Target, on the hub (February and later).** When #1586's phases land, the adapter reads `SyncContact` for brand `bgc`, accepts it only when `marketingStatus` is `opted_in` and the contact is not a minor, and handles `contact.unsubscribed` and `contact.deleted`. The interim destination becomes a brand rule in the same adapter and its `contact_key` rows migrate to contact ids. Nothing in the interim design conflicts with that, which is why I keep the interim small.
 
@@ -122,11 +122,18 @@ Dates assume you approve the plan and answer the blocking questions by the date 
 
 The slack is in February. The two things that can move the dates are Hivebrite's export turnaround and legal sign-off on the consent route, and I would ask for both early.
 
+## Decisions (2026-12-15)
+
+1. **Signing up is not marketing consent.** BGC sign-up and event registration forms carry an unticked checkbox, "Send me news and opportunities from Black Girls Code". BGC contacts sync only when it is ticked. This is built (consent flag in the queue, checkbox on the forms); the BGC audience itself is still not wired.
+2. **Under 18 needs guardian consent.** Under-18 BGC contacts may sync to Mailchimp or a CRM only with guardian consent recorded. This replaces the earlier "never sync anyone under 18" default. Unknown age is still held back.
+3. **Hivebrite import filter: opted-in members only.** The one-time import takes only members whose Hivebrite record shows an opted-in newsletter or notification preference, and sets them `subscribed` with basis `hivebrite_import`. Specifically the dry-run filter keeps a row only when all of these hold: the newsletter or notification opt-in field is true, the email is valid and not a role address, and the member is 18 or older by date of birth or age bracket (an under-18 member needs guardian consent, which the export does not carry, so those rows go to the quarantine list). Members without an opt-in flag are not imported and not re-permissioned by email; they can join through the sign-up and event forms. Options 2 and 3 in section 5 are dropped. The import is not built now.
+4. **CAPTCHA on public forms uses Cloudflare Turnstile.** Separate task.
+
 ## Open questions for Fonz
 
 1. **Separate audience, confirmed?** I recommend a BGC audience separate from the BCC one, so unsubscribes never cross brands. The cost is that a person in both is counted twice for billing. Do you agree, and can you create it, since it needs your sender name, reply-to and BGC's postal address?
-2. **Hivebrite consent route.** Option 1 (import only members with a recorded newsletter opt-in), option 2 (re-permission email to everyone importable, sent from Mailchimp as `pending`), or option 3 (no import, announce and let people join)? Option 2 sends email to real people, so I will not run it without your approval of the copy and date.
-3. **Minors.** Is "never sync anyone under 18, and hold back unknown-age BGC learners" correct for BGC as well, or can a BGC program ever market to older teens with guardian consent? Who decides, and is there BGC legal review we should wait on?
+2. **Answered 2026-12-15: option 1, opted-in members only.** Hivebrite consent route. Option 1 (import only members with a recorded newsletter opt-in), option 2 (re-permission email to everyone importable, sent from Mailchimp as `pending`), or option 3 (no import, announce and let people join)? Option 2 sends email to real people, so I will not run it without your approval of the copy and date.
+3. **Answered 2026-12-15: under 18 syncs only with guardian consent.** Minors. Is "never sync anyone under 18, and hold back unknown-age BGC learners" correct for BGC as well, or can a BGC program ever market to older teens with guardian consent? Who decides, and is there BGC legal review we should wait on?
 4. **Who owns the Hivebrite export?** Does BGC hold the admin login, and is the member list BGC's to hand us for BCC-run Mailchimp, or does it need BGC's written approval first? Does Hivebrite's export include a newsletter preference and a birth date or age bracket? I have not seen the file.
 5. **One Mailchimp account?** Can the BGC audience live in the same Mailchimp account and API key as the BCC one, or does BGC have its own account? Separate accounts change the env setup and the billing.
 6. **Signup checkbox wording.** May I add an unticked newsletter checkbox to the BGC signup and event registration forms? Who approves the wording?

@@ -9,6 +9,7 @@ import { verifyLoginCode } from "@/app/login/actions";
 import { CAPTCHA_ERROR, useCaptcha } from "@/components/hcaptcha";
 import { quickRegisterForEvent, type QuickRegisterResult } from "./quick-actions";
 import { QuickDetails } from "./quick-details";
+import { EMPTY_MARKETING_CONSENT, MarketingConsentFields, marketingPayload, type MarketingConsentValue } from "@/components/marketing-consent-fields";
 import { CTA, FIELD, FOCUS, LABEL, Text } from "./quick-ui";
 
 // BCC front door: one form in the event's right column, one email. See quick-actions.ts for the
@@ -49,6 +50,7 @@ export function QuickRegisterForm({
   // After step one: ask the ticked questions (step two) if there are any, else go straight to the success state.
   const [stage, setStage] = useState<"details" | "done">("done");
   const [saved, setSaved] = useState(false);
+  const [consent, setConsent] = useState<MarketingConsentValue>(EMPTY_MARKETING_CONSENT);
   const hasQuestions = visibleGroups(hiddenQuestions).length > 0;
   const setField = (i: number, key: AttendeeField, value: string) =>
     setPeople((list) => list.map((p, idx) => (idx === i ? { ...p, [key]: value } : p)));
@@ -75,6 +77,7 @@ export function QuickRegisterForm({
         guests: people.slice(1),
         website: String(f.get("website") ?? ""),
         captchaToken,
+        marketing: marketingPayload({ ...consent, dateOfBirth: people[0].date_of_birth }, "event_registration"),
       });
       if (res.ok) {
         setStage(hasQuestions && res.detailsTokens.length > 0 ? "details" : "done");
@@ -175,6 +178,15 @@ export function QuickRegisterForm({
           {showSeats ? `Only ${spotsLeft} spot${spotsLeft === 1 ? "" : "s"} left.` : "There are not enough spots for everyone."} Registering {people.length} people puts all of you on the waitlist so you stay together.
         </p>
       )}
+
+      <div className="mt-5">
+        <MarketingConsentFields
+          org="bcc"
+          value={{ ...consent, dateOfBirth: first.date_of_birth }}
+          onChange={(next) => setConsent({ ...consent, consent: next.consent, guardian: next.guardian })}
+          dobFromForm
+        />
+      </div>
 
       <button type="submit" disabled={pending} data-bcc-cta className={`${CTA} mt-5`}>
         {pending ? "Saving..." : hasQuestions ? "Continue" : willWaitlist ? "Join the waitlist" : "Register"}

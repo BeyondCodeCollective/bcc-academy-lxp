@@ -9,6 +9,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { enqueueContactSync } from "@/lib/contact-sync";
 import { orgForProgram } from "@/lib/programs/brand";
 import { isOrg, type Org } from "@/lib/programs/org";
+import { isUnder18 } from "./age";
+
+export { isUnder18 };
 
 export type ContactRole = "learner" | "registrant" | "applicant" | "volunteer" | "partner" | "staff" | "other";
 export type ContactSourceType =
@@ -41,14 +44,6 @@ export type UpsertContactResult =
   | { ok: true; id: string; created: boolean; isMinor: boolean; status: string; queued: boolean }
   | { ok: false; error: string };
 
-/** True when the date of birth (YYYY-MM-DD) is under 18 today. Unparseable means unknown, so false. */
-export function isUnder18(dob: string | null | undefined, now = new Date()): boolean {
-  if (!dob || !/^\d{4}-\d{2}-\d{2}/.test(dob)) return false;
-  const d = new Date(dob.slice(0, 10) + "T00:00:00Z");
-  if (Number.isNaN(d.getTime())) return false;
-  const cutoff = new Date(Date.UTC(now.getUTCFullYear() - 18, now.getUTCMonth(), now.getUTCDate()));
-  return d > cutoff;
-}
 
 /** The outbox flag. Off unless CONTACTS_OUTBOX_ENABLED is exactly "1". */
 export function outboxEnabled(env: Record<string, string | undefined> = process.env): boolean {

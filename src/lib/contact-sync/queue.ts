@@ -1,5 +1,6 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { DESTINATIONS } from "./destinations";
+import { hasSyncConsent } from "./consent";
 import type { ContactPayload, DeliveryResult, Destination } from "./types";
 
 const TABLE = "contact_sync_outbox";
@@ -26,16 +27,22 @@ async function deliverInline(dest: Destination, contact: ContactPayload) {
  * destination: enqueueing again merges names into the pending row and re-arms a
  * done or dead one. Never throws. If the outbox is unavailable (table not yet
  * migrated, DB error) it delivers inline, so a signup is never lost or blocked.
+ *
+ * Consent gate: nothing is queued unless the contact has an explicit marketing
+ * opt-in (and guardian consent when under 18). A lookup failure means no consent.
  */
 export async function enqueueContactSync(contact: ContactPayload): Promise<void> {
   const email = contact.email?.trim();
   if (!email) return;
   const targets = DESTINATIONS.filter((d) => d.accepts(contact));
   if (!targets.length) return;
-  const clean = { ...contact, email };
+  const clean: ContactPayload = { ...contact, email, consent: true };
 
+  let consented = false;
   try {
     const svc = createServiceClient();
+    if (!(await hasSyncConsent(svc, contact.programSlug, email))) return;
+    consented = true;
     for (const dest of targets) {
       const key = contactKey(email);
       const { data: existing, error: readErr } = await svc
@@ -70,6 +77,8 @@ export async function enqueueContactSync(contact: ContactPayload): Promise<void>
     }
   } catch (err) {
     console.error("[contact-sync] enqueue failed, delivering inline:", err);
+    // Inline delivery only after consent was confirmed; if the check itself failed, send nothing.
+    if (!consented) return;
     for (const dest of targets) await deliverInline(dest, clean);
   }
 }

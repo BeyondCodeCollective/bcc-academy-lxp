@@ -3,6 +3,11 @@
 import { useState } from "react";
 import type { LandingSession, SignupQuestion } from "@/lib/landing-pages";
 import { enrollInCourse } from "@/app/bcc/[slug]/enroll-action";
+import {
+  EMPTY_MARKETING_CONSENT,
+  MarketingConsentFields,
+  marketingPayload,
+} from "@/components/marketing-consent-fields";
 import { AGE_RANGES } from "@/lib/age-ranges";
 import { readableTextOn } from "@/lib/color";
 
@@ -66,6 +71,7 @@ export function CampEnrollForm({
   const [status, setStatus] = useState<"idle" | "loading" | "sent" | "error">("idle");
   const [enrolled, setEnrolled] = useState(true);
   const [error, setError] = useState("");
+  const [marketing, setMarketing] = useState(EMPTY_MARKETING_CONSENT);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -95,6 +101,7 @@ export function CampEnrollForm({
         answers,
         otherDetails,
         sessionId: sessions.length > 0 ? sessionId : null,
+        marketing: marketingPayload(marketing, "landing_enroll"),
       });
     }
     if (result.ok && companion && wantInfo) {
@@ -325,6 +332,7 @@ export function CampEnrollForm({
           )}
         </fieldset>
       ))}
+      <MarketingConsentFields org="bcc" value={marketing} onChange={setMarketing} />
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button
         type="submit"

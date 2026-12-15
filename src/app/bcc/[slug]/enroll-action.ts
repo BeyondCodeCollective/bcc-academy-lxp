@@ -1,6 +1,7 @@
 "use server";
 
 import { orgForProgram } from "@/lib/programs/brand";
+import { captureMarketingConsent, type MarketingConsentInput } from "@/lib/marketing-consent";
 import { createServiceClient } from "@/lib/supabase/server";
 import { enrollEmailInTrack } from "@/lib/enroll";
 import { getLandingPage } from "@/lib/landing-pages";
@@ -43,6 +44,8 @@ export async function enrollInCourse(input: {
   sessionId?: string | null;
   /** Ignored. Still accepted so cached clients that send it keep working. */
   origin?: string;
+  /** The unticked marketing checkbox. Without it nothing is synced to Mailchimp. */
+  marketing?: Omit<MarketingConsentInput, "source">;
 }): Promise<EnrollActionResult> {
   const limited = await publicActionLimit({ scope: "bcc-enroll", max: 10, windowMs: 10 * 60_000 });
   if (limited) return { ok: false, error: limited };
@@ -136,6 +139,7 @@ export async function enrollInCourse(input: {
     // (a "notify me" page whose course isn't built yet), or on a "coming soon"
     // page → capture interest only.
     let inviteToken: string | null = null;
+    let consentProgramSlug: string | null = null;
     const enrolls = !!page.trackSlug && !page.comingSoon;
     if (enrolls && page.trackSlug) {
       // Enroll into the chosen session's own course when it has one; the
@@ -143,6 +147,7 @@ export async function enrollInCourse(input: {
       // keeps grouping every date under one course.
       const enrolled = await enrollEmailInTrack(email, session?.trackSlug || page.trackSlug);
       inviteToken = enrolled.inviteToken;
+      consentProgramSlug = enrolled.programSlug;
 
       // A new signup is always confirmed. A repeat is re-confirmed at most once
       // per CONFIRMATION_RESEND_MS, claimed with a conditional update so two
@@ -221,6 +226,18 @@ export async function enrollInCourse(input: {
         answers,
         invite_token: inviteToken,
         last_confirmation_at: enrolls ? nowIso : null,
+      });
+    }
+
+    if (input.marketing?.consent && consentProgramSlug) {
+      await captureMarketingConsent({
+        email,
+        programSlug: consentProgramSlug,
+        role: "learner",
+        firstName: first,
+        lastName: last,
+        source: { type: "signup", table: "landing_signups", ref: `${input.slug}:${email}` },
+        marketing: { ...input.marketing, source: "landing_enroll" },
       });
     }
 

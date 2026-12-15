@@ -1,12 +1,12 @@
 # Contacts hub: contacts live in Supabase and sync out
 
-Status: proposal, for review. Goal: #1422 (Hub: contacts in Supabase). Nothing here is applied to prod, and no app code ships with this document. The SQL below is a proposal, not a migration.
+Status: proposal, for review. Decisions of 2026-12-15 (consent, minors, Hivebrite import, CAPTCHA) are recorded in the Decisions section at the end. Goal: #1422 (Hub: contacts in Supabase). Nothing here is applied to prod, and no app code ships with this document. The SQL below is a proposal, not a migration.
 
 ## Summary
 
 One `contacts` table in the LXP Supabase project becomes the source of truth for people across BGC and BCC: learners, event registrants, applicants, volunteers and partners. Every outside system (Mailchimp today, a CRM later) is a destination fed from a sync queue. We already ship half of that queue (#1423, `contact_sync_outbox`), so this design extends it instead of replacing it.
 
-The decisions I am asking you to approve: email is unique per brand, not globally; contacts are written by one app-level function that also enqueues the sync event, not by database triggers; and minors never become marketing contacts. The open questions are batched at the end.
+The decisions I am asking you to approve: email is unique per brand, not globally; contacts are written by one app-level function that also enqueues the sync event, not by database triggers; and minors become marketing contacts only with guardian consent (decided 2026-12-15). The open questions are batched at the end.
 
 ## 1. Current state
 
@@ -133,7 +133,7 @@ Consent is stored per contact with evidence, because a CRM or Mailchimp will ask
 
 `marketing_status` has four values. `unknown` is the default and means we may send transactional mail (login codes, event confirmations, reminders for something they registered for) but nothing promotional. `opted_in` requires a recorded `marketing_basis` and a `consent_snapshot` of the checkbox and wording. `unsubscribed` is set by an unsubscribe link, a Mailchimp unsubscribe webhook, or an admin. `suppressed` is the hard stop used for deletion requests, bounces and complaints, and it is mirrored in `contact_suppressions` so a backfill or import cannot resurrect it.
 
-Precedence is simple: `suppressed` beats `unsubscribed` beats `opted_in` beats `unknown`, and only an explicit new opt-in recorded after an unsubscribe can move someone back up, never an import. This is a deliberate change from today, where `pushMailchimpContact` subscribes everyone who signs up to a synced program with `status_if_new: "subscribed"` and no checkbox. Whether signup alone counts as opt-in is a legal and policy call, so it is the first open question below.
+Precedence is simple: `suppressed` beats `unsubscribed` beats `opted_in` beats `unknown`, and only an explicit new opt-in recorded after an unsubscribe can move someone back up, never an import. This is a deliberate change from the old behavior, where `pushMailchimpContact` subscribed everyone who signed up to a synced program with no checkbox. Decided 2026-12-15: signing up does not count as marketing consent (decision 1 below). Nothing syncs unless `marketing_status` is `opted_in`, and the queue and the Mailchimp adapter both enforce it.
 
 ### 2.5 RLS
 
@@ -262,9 +262,9 @@ Rollout is flagged: the new write path ships dark, runs in shadow beside `enqueu
 
 ### Minors
 
-BGC serves minors, and the event flow already collects children's data. The rule is that a child is never a marketing contact. Event attendees stay in `event_attendees` and are not copied into `contacts`; the contact is the parent or guardian who registered, and that is the only address we market to. A `students` account that is a minor (date of birth under 18, or `is_minor` set by a master) sets `contacts.is_minor = true`, which every adapter treats as a hard no for marketing destinations. Transactional mail (login code, event confirmation) still works because it does not go through contacts.
+BGC serves minors, and the event flow already collects children's data. The rule, as decided 2026-12-15, is that a child is a marketing contact only with guardian consent. Event attendees stay in `event_attendees` and are not copied into `contacts`; the contact is the parent or guardian who registered, and that is the only address we market to. A `students` account that is a minor (date of birth under 18, or `is_minor` set by a master) sets `contacts.is_minor = true`, which every adapter treats as a hard no for marketing destinations. Transactional mail (login code, event confirmation) still works because it does not go through contacts.
 
-Whether the under-13 threshold needs its own handling (COPPA) and whether a minor with their own email can ever be opted in with guardian consent are legal questions, not engineering ones, so they are in the open questions. Until answered, the safe default stands: minors sync nowhere.
+Decided 2026-12-15: a contact under 18 may sync to a CRM or Mailchimp only with guardian consent (decision 2 below). The `contacts` row carries `guardian_consent` and `guardian_consent_at`, and `is_minor` still blocks every destination unless `guardian_consent` is true. Whether the under-13 threshold needs its own handling (COPPA) remains a legal question in the open questions. Event attendees (children) are still never contacts.
 
 ### What never syncs out
 
@@ -288,11 +288,20 @@ Master reads that cross brands, bulk exports and deletions write to `admin_acces
 
 Phase 1 (Jan): schema, `recordContact` and `upsert_contact`, shadow write from the five `students` writers and event registration, the reconcile check. No destination changes. Phase 2 (Feb): backfill, extend the outbox, new event types, Mailchimp adapter on the new interface with consent and brand gates, unsubscribe webhook, dead-letter view. Phase 3 (Mar): the first CRM adapter, once one is chosen, plus volunteer and partner intake and the deletion action. The outbox work in #1423 is the foundation, so Phase 1 starts ahead of where the roadmap implies.
 
+## Decisions (2026-12-15)
+
+1. **Signing up is not marketing consent.** Every public sign-up and registration form carries an unticked checkbox, "Send me news and opportunities from <brand>", with the brand's own name and never the other brand's. Mailchimp no longer subscribes anyone on sign-up. A contact becomes `opted_in` only through `record_marketing_consent`, which stores the timestamp (`marketing_status_at`) and source (`marketing_basis`), plus a `consent_snapshot` with the wording in `contact_sources`. `enqueueContactSync` looks the contact up and queues nothing without an opt-in; the Mailchimp adapter refuses any payload without the consent stamp. Existing people stay `unknown` until they tick a box.
+2. **Under 18 needs guardian consent.** The date of birth is asked only after the marketing box is ticked (except on forms that only take adults, such as a parent registering for an event) and is used only to decide age, never stored. Under 18 reveals a second checkbox, "I am a parent or guardian and agree...". With no guardian tick, the contact is not opted in and never syncs. An unknown age holds the opt-in back.
+3. **Hivebrite members enter the BGC Mailchimp audience by importing opted-in members only.** See `docs/design/bgc-mailchimp-audience.md`. The import is not built yet.
+4. **CAPTCHA on public forms uses Cloudflare Turnstile.** Separate task.
+
+Questions 1 and 3 below are answered by these decisions and kept for history.
+
 ## Open questions for Fonz
 
-1. **Does signup count as marketing consent?** Today Mailchimp subscribes every learner in Catalyst, Beyond Code Centers and Forte at signup with no checkbox. Do we keep that (and call the basis "signup"), add a checkbox to signup and the event form, or default everyone to `unknown` and ask again? I recommend a checkbox on new flows and `unknown` for existing people not already subscribed. This changes what Mailchimp receives, so it is your call.
+1. **Answered 2026-12-15: no, a checkbox is required (see Decisions). Does signup count as marketing consent?** Today Mailchimp subscribes every learner in Catalyst, Beyond Code Centers and Forte at signup with no checkbox. Do we keep that (and call the basis "signup"), add a checkbox to signup and the event form, or default everyone to `unknown` and ask again? I recommend a checkbox on new flows and `unknown` for existing people not already subscribed. This changes what Mailchimp receives, so it is your call.
 2. **Is email unique per brand, as proposed?** The alternative is one global person with per-brand consent. I recommend per brand for the reasons in 2.1, and I want you to confirm that a person in both orgs should be two contacts.
-3. **Minors:** may any under-18 ever sync to any destination, such as a BGC alumna directory or a CRM record for case management? My default is no for everyone under 18. Also, who decides COPPA and guardian-consent handling, and is there legal review we can wait on?
+3. **Answered 2026-12-15: yes, with guardian consent only (see Decisions). Minors:** may any under-18 ever sync to any destination, such as a BGC alumna directory or a CRM record for case management? My default is no for everyone under 18. Also, who decides COPPA and guardian-consent handling, and is there legal review we can wait on?
 4. **Which CRM is likely?** None is chosen, but HubSpot, Salesforce and Mailchimp-only imply different field mappings, and nonprofit Salesforce (NPSP) wants households and relationships, not flat contacts. Should the schema leave room for a household or guardian link (parent to child) now, or wait until a CRM is picked?
 5. **Where do BGC's people live?** Is there a Hivebrite member export, and is the BGC member list ours to hold, or does BGC keep it? That decides whether backfill includes it and whether BGC contacts are ours at all for deletion purposes.
 6. **Who owns volunteers and partners today, and where?** I found no table and no list in the repo. I need the source files, and I need to know whether either group is a BGC, BCC or shared audience.

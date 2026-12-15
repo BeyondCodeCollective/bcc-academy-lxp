@@ -5,20 +5,30 @@ import { Check } from "@phosphor-icons/react";
 import Link from "next/link";
 import { sendJoinLink } from "./actions";
 import { CAPTCHA_ERROR, useCaptcha } from "@/components/hcaptcha";
+import {
+  EMPTY_MARKETING_CONSENT,
+  MarketingConsentFields,
+  marketingPayload,
+} from "@/components/marketing-consent-fields";
+import type { Org } from "@/lib/programs/org";
 
 export function JoinForm({
   programSlug,
   trackSlug,
   trackName,
+  org,
 }: {
   programSlug: string;
   trackSlug: string | null;
   trackName?: string;
+  /** Brand that owns the program, for the marketing checkbox wording. */
+  org: Org;
 }) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  const [marketing, setMarketing] = useState(EMPTY_MARKETING_CONSENT);
   const captcha = useCaptcha();
 
   const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
@@ -57,6 +67,7 @@ export function JoinForm({
       programSlug,
       trackSlug,
       captchaToken,
+      marketing: marketingPayload(marketing, "join_form"),
     });
 
     // Same "check your inbox" page for both success AND rejection so the
@@ -125,6 +136,8 @@ export function JoinForm({
             </div>
           )}
         </div>
+
+        <MarketingConsentFields org={org} value={marketing} onChange={setMarketing} tone="dark" />
 
         {error && <p className="text-sm text-red-400">{error}</p>}
 
