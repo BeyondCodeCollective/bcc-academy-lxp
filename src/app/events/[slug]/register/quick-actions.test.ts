@@ -98,7 +98,7 @@ beforeEach(() => {
 describe("quickRegisterForEvent", () => {
   it("new account: creates the learner, registers under the event's program, emails confirmation with sign-in", async () => {
     const r = await quickRegisterForEvent(input);
-    expect(r).toEqual({ ok: true, waitlisted: false, email: "ada@example.test", alreadySignedIn: false, attendees: ["Ada Lovelace"], next: "/events/code-night" });
+    expect(r).toEqual({ ok: true, waitlisted: false, email: "ada@example.test", alreadySignedIn: false, attendees: ["Ada Lovelace"], next: "/events/code-night", detailsTokens: ["ctok"] });
     expect(m.createUser).toHaveBeenCalledWith({ email: "ada@example.test", email_confirm: true });
     expect(m.calls.upserts[0]).toMatchObject({ table: "students", row: { id: "auth1", email: "ada@example.test", role: "student", program_id: "prog1" } });
     expect(m.calls.inserts[0]).toMatchObject({ table: "event_registrations", row: { event_id: "ev1", program_id: "prog1", parent_email: "ada@example.test", student_id: "auth1" } });
@@ -150,6 +150,9 @@ describe("quickRegisterForEvent", () => {
     m.state.existingReg = { id: "reg0", event_attendees: [{ first_name: "Ada", last_name: "Lovelace", ticket_code: "OLD1", cancel_token: "oldtok", status: "confirmed" }] };
     const r = await quickRegisterForEvent(input);
     expect(r).toMatchObject({ ok: true, waitlisted: false });
+    // Look-alike tokens: a stranger typing this address must not be able to edit the real answers.
+    expect((r as { detailsTokens: string[] }).detailsTokens).toHaveLength(1);
+    expect((r as { detailsTokens: string[] }).detailsTokens).not.toContain("oldtok");
     expect(m.calls.inserts).toHaveLength(0);
     expect(m.createUser).not.toHaveBeenCalled();
     await flushAfter();
@@ -208,20 +211,32 @@ describe("quickRegisterForEvent", () => {
     expect(m.calls.inserts).toHaveLength(0);
   });
 
-  it("stores the registrant's answers and parent-level answers, and sends guests as extra attendees", async () => {
+  it("step one saves names and dates of birth only, and sends guests as extra attendees", async () => {
     const r = await quickRegisterForEvent({
       ...input,
-      phone: "313-555-0100",
-      zip: "48201",
-      registrant: { date_of_birth: "1990-12-10", grade: "11", tshirt_size: "Adult M" },
       guests: [{ first_name: "Grace", last_name: "Hopper", date_of_birth: "2010-05-01" }],
     });
     expect(r).toMatchObject({ ok: true });
-    expect(m.calls.inserts[0]).toMatchObject({ row: { parent_phone: "313-555-0100", zip: "48201", city_state: null } });
+    const row = m.calls.inserts[0].row as Record<string, unknown>;
+    expect(row).not.toHaveProperty("parent_phone");
+    expect(row).not.toHaveProperty("zip");
     const placed = m.calls.rpcArgs[0].p_attendees as Record<string, string>[];
     expect(placed).toHaveLength(2);
-    expect(placed[0]).toMatchObject({ first_name: "Ada", date_of_birth: "1990-12-10", grade: "11", tshirt_size: "Adult M" });
+    expect(placed[0]).toMatchObject({ first_name: "Ada", date_of_birth: "1990-12-10" });
     expect(placed[1]).toMatchObject({ first_name: "Grace", last_name: "Hopper" });
+  });
+
+  it("returns one secret per person so step two can update this same registration", async () => {
+    m.state.rpc = {
+      data: [
+        { outcome: "confirmed", first_name: "Ada", last_name: "Lovelace", ticket_code: "T1", cancel_token: "tok-ada" },
+        { outcome: "confirmed", first_name: "Grace", last_name: "Hopper", ticket_code: "T2", cancel_token: "tok-grace" },
+      ],
+      error: null,
+    };
+    const r = await quickRegisterForEvent({ ...input, guests: [{ first_name: "Grace", last_name: "Hopper", date_of_birth: "2010-05-01" }] });
+    expect(r).toMatchObject({ ok: true, detailsTokens: ["tok-ada", "tok-grace"] });
+    expect(m.calls.inserts.filter((i) => i.table === "event_registrations")).toHaveLength(1);
   });
 
   it("refuses more attendees than the event allows, before any write", async () => {

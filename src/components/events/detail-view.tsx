@@ -69,6 +69,31 @@ export function EventDetailView({ d, children, registered }: { d: EventDetailDat
   const registrable = !d.canceled && !d.past && !d.closed && d.seat.kind !== "full";
   const WhereIcon = d.isVirtual ? VideoCamera : MapPin;
   const chips = [...(d.ageLabel ? [d.ageLabel] : []), ...d.categories, ...(d.formatLabel ? [d.formatLabel] : [])];
+  const hostedAndCategories = (
+    <>
+            {d.organizer && (
+              <section className="mt-8" aria-labelledby="org-heading">
+                <h2 id="org-heading" className="font-mono text-xs font-semibold tracking-[0.15em] text-ink-soft uppercase">
+                  Hosted by
+                </h2>
+                <p className="mt-1.5 text-base font-medium">{d.organizer}</p>
+              </section>
+            )}
+
+            {chips.length > 0 && (
+              <section className="mt-6" aria-labelledby="cats-heading">
+                <h2 id="cats-heading" className="font-mono text-xs font-semibold tracking-[0.15em] text-ink-soft uppercase">
+                  Categories
+                </h2>
+                <ul className="mt-2 flex flex-wrap gap-1.5">
+                  {chips.map((c) => (
+                    <Chip key={c}>{c}</Chip>
+                  ))}
+                </ul>
+              </section>
+            )}
+    </>
+  );
   return (
     <div data-events-directory data-events-skin={d.skin ?? undefined} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${d.skin === "bcc" ? bccFontClass : ""}`}>
       {bgc && <BgcEventsHeader entry={d.entry ?? null} />}
@@ -144,6 +169,8 @@ export function EventDetailView({ d, children, registered }: { d: EventDetailDat
               )}
             </div>
 
+            {inlineForm && hostedAndCategories}
+
             {inlineForm && !d.canceled && !d.past && registered && (
               <section id="register" aria-label="Your registration" className="mt-5 scroll-mt-6">
                 {registered}
@@ -176,27 +203,7 @@ export function EventDetailView({ d, children, registered }: { d: EventDetailDat
               </div>
             )}
 
-            {d.organizer && (
-              <section className="mt-8" aria-labelledby="org-heading">
-                <h2 id="org-heading" className="font-mono text-xs font-semibold tracking-[0.15em] text-ink-soft uppercase">
-                  Hosted by
-                </h2>
-                <p className="mt-1.5 text-base font-medium">{d.organizer}</p>
-              </section>
-            )}
-
-            {chips.length > 0 && (
-              <section className="mt-6" aria-labelledby="cats-heading">
-                <h2 id="cats-heading" className="font-mono text-xs font-semibold tracking-[0.15em] text-ink-soft uppercase">
-                  Categories
-                </h2>
-                <ul className="mt-2 flex flex-wrap gap-1.5">
-                  {chips.map((c) => (
-                    <Chip key={c}>{c}</Chip>
-                  ))}
-                </ul>
-              </section>
-            )}
+            {!inlineForm && hostedAndCategories}
 
             <div className="mt-6">
               <ShareButton title={d.title} />

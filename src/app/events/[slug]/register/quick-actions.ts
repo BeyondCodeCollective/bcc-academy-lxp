@@ -14,9 +14,10 @@ import { getLinkOrigin } from "@/lib/link-origin";
 import { isPrivilegedEmail, isStaffEmail } from "@/lib/auth/admins";
 import { CAPTCHA_FAILED_ERROR, isCaptchaEnforced, verifyCaptchaToken } from "@/lib/auth/hcaptcha";
 
-// Event registration for the BCC front door (learn.wearebcc.org): the registrant
-// (name, email, date of birth, plus whatever optional questions the admin left
-// on) and up to the event's attendee limit. Attendee validation is shared with
+// Event registration for the BCC front door (learn.wearebcc.org), step one of two:
+// the registrant (name, email, date of birth) and guests (name and date of birth),
+// up to the event's attendee limit. The optional questions are step two, saved onto
+// this same registration by quick-details-actions.ts. Attendee validation is shared with
 // the full form (lib/events-register.ts); seats and waitlisting are the same
 // database step. It finds or creates the learner account, records
 // the registration under the event's own program, and sends ONE email that is
@@ -37,7 +38,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NAME_MAX = 80;
 
 export type QuickRegisterResult =
-  | { ok: true; waitlisted: boolean; email: string; alreadySignedIn: boolean; attendees: string[]; next: string }
+  | { ok: true; waitlisted: boolean; email: string; alreadySignedIn: boolean; attendees: string[]; next: string; detailsTokens: string[] }
   | { ok: false; error: string };
 
 type Placed = {
@@ -54,13 +55,9 @@ export async function quickRegisterForEvent(input: {
   firstName: string;
   lastName: string;
   email: string;
-  /** The registrant's own answers (date of birth and any optional questions). */
+  /** The registrant's date of birth. */
   registrant?: Partial<AttendeeInput>;
-  /** Parent-level optional answers, stored on the registration. */
-  phone?: string;
-  cityState?: string;
-  zip?: string;
-  /** People registered alongside, up to the event's limit minus the registrant. */
+  /** People registered alongside (name and date of birth), up to the event's limit minus the registrant. */
   guests?: Partial<AttendeeInput>[];
   /** Honeypot: a real visitor never sees or fills this field. */
   website?: string;
@@ -71,7 +68,7 @@ export async function quickRegisterForEvent(input: {
   const email = String(input.email ?? "").trim().toLowerCase();
 
   // Bots fill every field. Pretend it worked, write nothing, send nothing.
-  if (input.website) return { ok: true, waitlisted: false, email, alreadySignedIn: false, attendees: [], next: "/dashboard" };
+  if (input.website) return { ok: true, waitlisted: false, email, alreadySignedIn: false, attendees: [], next: "/dashboard", detailsTokens: [] };
 
   if (!firstName || !lastName) return { ok: false, error: "Enter your first and last name." };
   if (email.length > 254 || !EMAIL_RE.test(email)) return { ok: false, error: "Enter a valid email address." };
@@ -118,11 +115,17 @@ export async function quickRegisterForEvent(input: {
 
   let waitlisted = false;
   let tickets: { first_name: string; last_name: string; ticket_code: string; cancel_token: string }[] = [];
+  // One secret per person, handed only to the browser that just registered them. Step two
+  // proves it owns the registration with these, since no session exists yet.
+  let detailsTokens: string[] = [];
 
   if (existingReg) {
     const att = existingReg.event_attendees ?? [];
     waitlisted = att.length > 0 && att.every((a) => a.status === "waitlisted");
     tickets = att.filter((a) => a.status !== "canceled");
+    // An existing registration belongs to whoever owns the inbox, not to whoever typed the
+    // address. Hand back look-alike tokens so the answer is the same and nothing matches.
+    detailsTokens = tickets.map(() => crypto.randomUUID());
   } else {
     const studentId = await ensureAccount(svc, email, firstName, lastName, event.program_id);
     const { data: reg, error: regError } = await svc
@@ -133,9 +136,6 @@ export async function quickRegisterForEvent(input: {
         parent_first_name: firstName,
         parent_last_name: lastName,
         parent_email: email,
-        parent_phone: String(input.phone ?? "").trim().slice(0, 40) || null,
-        city_state: String(input.cityState ?? "").trim().slice(0, 120) || null,
-        zip: String(input.zip ?? "").trim().slice(0, 20) || null,
         ...(studentId ? { student_id: studentId } : {}),
       })
       .select("id")
@@ -165,6 +165,7 @@ export async function quickRegisterForEvent(input: {
     }
     waitlisted = outcome === "waitlisted";
     tickets = rows as { first_name: string; last_name: string; ticket_code: string; cancel_token: string }[];
+    detailsTokens = tickets.map((t) => t.cancel_token);
     after(() =>
       captureContact(svc, {
         email,
@@ -230,7 +231,7 @@ export async function quickRegisterForEvent(input: {
   // dashboard; everyone else proves the inbox first.
   const { data: claims } = await (await createClient()).auth.getClaims();
   const sessionEmail = typeof claims?.claims?.email === "string" ? claims.claims.email.toLowerCase() : null;
-  return { ok: true, waitlisted, email, alreadySignedIn: sessionEmail === email, attendees: attendees.map((a) => a.name), next };
+  return { ok: true, waitlisted, email, alreadySignedIn: sessionEmail === email, attendees: attendees.map((a) => a.name), next, detailsTokens };
 }
 
 /**

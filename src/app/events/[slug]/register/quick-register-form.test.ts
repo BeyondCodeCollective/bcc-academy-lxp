@@ -2,10 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/login/actions", () => ({ verifyLoginCode: vi.fn() }));
 vi.mock("./quick-actions", () => ({ quickRegisterForEvent: vi.fn() }));
+vi.mock("./quick-details-actions", () => ({ saveRegistrationDetails: vi.fn() }));
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QuickRegisterForm } from "./quick-register-form";
+import { QuickDetails } from "./quick-details";
+import { visibleGroups } from "@/lib/events-register";
 
 const base = {
   eventSlug: "code-night",
@@ -30,17 +33,15 @@ describe("BCC registration form", () => {
     expect(html).not.toContain("More about you");
   });
 
-  it("asks every question the admin left ticked, and none that were unticked", () => {
-    const html = render({ hiddenQuestions: ALL_OFF.filter((k) => !["phone", "grade", "allergies"].includes(k)) });
-    expect(html).toContain("Cell phone");
-    expect(html).toContain("Current grade");
-    expect(html).toContain("Food allergies or restrictions");
-    for (const gone of ["Zip code", "City, state", "School name", "T-shirt size", "Gender", "Emergency contact name", "Coding experience"]) expect(html).not.toContain(gone);
+  it("step one never shows the optional questions, even with every one ticked", () => {
+    const html = render();
+    for (const q of ["Cell phone", "City, state", "Zip code", "Current grade", "School name", "School type", "Gender", "Race / ethnicity", "T-shirt size", "Coding experience", "Emergency contact", "Food allergies"]) expect(html).not.toContain(q);
+    expect(html).toContain("A few optional questions come after");
   });
 
-  it("with nothing switched off, shows the full question set", () => {
-    const html = render();
-    for (const q of ["Cell phone", "City, state", "Zip code", "Current grade", "School name", "School type", "Gender", "Race / ethnicity", "T-shirt size", "Coding experience", "Emergency contact name", "Food allergies or restrictions"]) expect(html).toContain(q);
+  it("with no questions ticked, step one says that is all and there is no step two to show", () => {
+    expect(render({ hiddenQuestions: ALL_OFF })).toContain("That is all we need.");
+    expect(visibleGroups(ALL_OFF)).toEqual([]);
   });
 
   it("offers extra guests only up to the attendee limit", () => {
@@ -58,5 +59,70 @@ describe("BCC registration form", () => {
     const html = render({ spotsLeft: 5 });
     expect(html).toContain(">Register<");
     expect(html).not.toContain("Join the waitlist");
+  });
+});
+
+const details = {
+  eventSlug: "code-night",
+  eventTitle: "Code Night",
+  when: "Saturday",
+  waitlisted: false,
+  email: "ada@example.test",
+  // The BCC page always hides the BGC-only question; mirror that here.
+  hiddenQuestions: ["eligibility"] as string[],
+  names: ["Ada Lovelace"],
+  tokens: ["11111111-1111-4111-8111-111111111111"],
+  onFinish: () => {},
+};
+const renderDetails = (over: Partial<Parameters<typeof QuickDetails>[0]> = {}) => renderToStaticMarkup(createElement(QuickDetails, { ...details, ...over }));
+
+describe("BCC registration, step two", () => {
+  it("confirms first, then asks, with Save and Skip for now", () => {
+    const html = renderDetails();
+    expect(html.indexOf("You&#x27;re in.")).toBeGreaterThan(-1);
+    expect(html.indexOf("You&#x27;re in.")).toBeLessThan(html.indexOf("Help us get to know you"));
+    expect(html).toContain(">Save<");
+    expect(html).toContain("Skip for now");
+    expect(html.match(/type="submit"/g)).toHaveLength(1);
+  });
+
+  it("groups the ticked questions into collapsed, labeled sections", () => {
+    const html = renderDetails();
+    for (const g of ["How to reach you", "About you", "School", "Emergency and allergies"]) expect(html).toContain(g);
+    expect(html.match(/aria-expanded="false"/g)).toHaveLength(4);
+    expect(html).not.toContain("Cell phone");
+  });
+
+  it("opens one group at a time and shows only its questions", () => {
+    const html = renderDetails({ initialOpen: "school" });
+    expect(html.match(/aria-expanded="true"/g)).toHaveLength(1);
+    expect(html).toContain("Current grade");
+    expect(html).toContain("School name");
+    expect(html).not.toContain("Cell phone");
+    expect(html).not.toContain("Food allergies");
+  });
+
+  it("leaves out a group when none of its questions are ticked", () => {
+    const html = renderDetails({ hiddenQuestions: ["phone", "city_state", "zip", "gender", "race_ethnicity", "tshirt_size", "experience_level", "eligibility"] });
+    expect(html).toContain("School");
+    expect(html).toContain("Emergency and allergies");
+    expect(html).not.toContain("How to reach you");
+    expect(html).not.toContain("About you");
+  });
+
+  it("asks guests the same per-person questions inside the open group, under their name", () => {
+    const html = renderDetails({ initialOpen: "school", names: ["Ada Lovelace", "Grace Hopper"], tokens: ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"] });
+    expect(html).toContain("Ada Lovelace");
+    expect(html).toContain("Grace Hopper");
+    expect(html.match(/Current grade/g)).toHaveLength(2);
+  });
+
+  it("registrant-only contact questions are asked once, not per guest", () => {
+    const html = renderDetails({ initialOpen: "contact", names: ["Ada Lovelace", "Grace Hopper"], tokens: ["a", "b"] });
+    expect(html.match(/Cell phone/g)).toHaveLength(1);
+  });
+
+  it("skip is a plain button, not a second submit", () => {
+    expect(renderDetails()).toMatch(/<button type="button"[^>]*>Skip for now<\/button>/);
   });
 });
