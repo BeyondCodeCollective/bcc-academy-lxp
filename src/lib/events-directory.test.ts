@@ -150,12 +150,12 @@ describe("queryEvents builds the expected query", () => {
 
 describe("eventCardHref", () => {
   const base = { slug: "py", landingHref: "/bcc/py" };
-  it("sends every BGC card to the BGC events page, with or without a landing page", () => {
-    expect(eventCardHref({ ...base, bgcSkin: true })).toBe("/events/py/register");
-    expect(eventCardHref({ slug: "py", bgcSkin: true })).toBe("/events/py/register");
+  it("sends every branded card to the shared detail template, with or without a landing page", () => {
+    expect(eventCardHref({ ...base, branded: true })).toBe("/events/py/register");
+    expect(eventCardHref({ slug: "py", branded: true })).toBe("/events/py/register");
   });
-  it("leaves BCC unchanged", () => {
-    expect(eventCardHref({ ...base, bgcSkin: false })).toBe("/bcc/py");
-    expect(eventCardHref({ slug: "py", bgcSkin: false })).toBe("/events/py/register");
+  it("keeps landing pages off the brand hosts", () => {
+    expect(eventCardHref({ ...base, branded: false })).toBe("/bcc/py");
+    expect(eventCardHref({ slug: "py", branded: false })).toBe("/events/py/register");
   });
 });

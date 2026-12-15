@@ -89,7 +89,7 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
   }
   const isPast = filters.when === "past";
   const bgcSkin = brand ? brand === "bgc" : program.slug === "bgc";
-  const hrefFor = (e: EventRow) => eventCardHref({ slug: e.slug, landingHref: landingFor.get(e.slug), bgcSkin });
+  const hrefFor = (e: EventRow) => eventCardHref({ slug: e.slug, landingHref: landingFor.get(e.slug), branded: Boolean(brand) || bgcSkin });
   const cards: EventCardData[] = rows.map((e) => {
     const left = e.capacity == null ? null : Math.max(0, e.capacity - (taken.get(e.id) ?? 0));
     const full = left === 0;
