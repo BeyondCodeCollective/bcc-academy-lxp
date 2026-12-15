@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { CopyEventLink } from "./copy-event-link";
+import { EventMoreMenu } from "./event-more-menu";
 import { notFound, redirect } from "next/navigation";
-import { ClipboardCheck, Download, QrCode } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
 import { getSessionContext } from "@/lib/auth/session";
 import { canManageStudents } from "@/lib/roles";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireManager, allowedProgramIdsForActor } from "../../actions-shared";
 import { ATTENDEE_STATUS_LABEL, EVENT_COLUMNS, formatEventWhen, type EventRow } from "@/lib/events";
-import { PageHeader } from "@/components/page-header";
 import { DataTable, buttonClass } from "@/components/ui";
 import { ManageMenu } from "../../manage-menu";
 
@@ -72,48 +72,65 @@ export default async function EventRosterPage({ params }: { params: Promise<{ id
   const fmt = (iso: string) =>
     new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+  // Trailing dot rides on the segment before it, so a wrap never strands a dot at a line start.
+  const dot = "after:mx-1.5 after:text-ink-faint after:content-['·']";
+
   return (
     <div className="mx-auto w-full max-w-4xl px-4 sm:px-5 py-8 space-y-6">
-      <PageHeader
-        title={event.title}
-        subtitle={`${program?.name ?? "Unknown program"} · ${formatEventWhen(event.starts_at, event.ends_at, event.timezone)} · ${active}${event.capacity ? ` of ${event.capacity}` : ""} seated${waiting ? `, ${waiting} waitlisted` : ""} · ${families} famil${families === 1 ? "y" : "ies"}`}
-        noWrap
-        actions={
-          <div className="flex items-center gap-2">
-            <Link href={`/dashboard/admin/events/${event.id}/check-in`} className={buttonClass("primary", "sm")}>
-              <ClipboardCheck size={14} />
-              Check in
-            </Link>
-            <Link href={`/dashboard/admin/events/${event.id}/qr`} className={buttonClass("secondary", "sm")}>
-              <QrCode size={14} />
-              QR code
-            </Link>
-            <a href={`/api/events/${event.id}/csv`} className={buttonClass("secondary", "sm")}>
-              <Download size={14} />
-              Export CSV
-            </a>
-            <Link href={`/dashboard/admin/events/${event.id}/edit`} className={buttonClass("secondary", "sm")}>
-              Edit
-            </Link>
-            <Link href={`/dashboard/admin/events/${event.id}/import`} className={buttonClass("secondary", "sm")}>
-              Import
-            </Link>
-            <Link href={`/dashboard/admin/events/${event.id}/survey`} className={buttonClass("secondary", "sm")}>
-              Survey
-            </Link>
-            <ManageMenu />
-          </div>
-        }
-      />
+      <header className="space-y-3">
+        <div className="space-y-1.5">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">{event.title}</h1>
+          <p className="text-sm leading-relaxed text-ink-soft">
+            <span className={dot}>{program?.name ?? "Unknown program"}</span>
+            <span className={dot}>{formatEventWhen(event.starts_at, event.ends_at, event.timezone)}</span>
+            <span className={`${dot} whitespace-nowrap`}>
+              {active}
+              {event.capacity ? ` of ${event.capacity}` : ""} seated
+              {waiting ? `, ${waiting} waitlisted` : ""}
+            </span>
+            <span className="whitespace-nowrap">
+              {families} famil{families === 1 ? "y" : "ies"}
+            </span>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <Link href={`/dashboard/admin/events/${event.id}/check-in`} className={buttonClass("primary", "sm")}>
+            <ClipboardCheck size={14} />
+            Check in
+          </Link>
+          <Link href={`/dashboard/admin/events/${event.id}/edit`} className={buttonClass("secondary", "sm")}>
+            Edit
+          </Link>
+          <EventMoreMenu
+            items={[
+              { label: "QR code", href: `/dashboard/admin/events/${event.id}/qr` },
+              { label: "Import", href: `/dashboard/admin/events/${event.id}/import` },
+              { label: "Survey", href: `/dashboard/admin/events/${event.id}/survey` },
+              { label: "Export CSV", href: `/api/events/${event.id}/csv`, download: true },
+            ]}
+          />
+          <ManageMenu />
+        </div>
+      </header>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-rule bg-paper-tint-soft px-3.5 py-2.5 text-sm">
+        <span className="text-micro font-semibold uppercase tracking-[0.12em] text-ink-faint">Public link</span>
+        <span className="min-w-0 break-all font-mono text-xs text-ink-soft">/events/{event.slug}/register</span>
+        <span className="flex items-center gap-2 sm:ml-auto">
+          <CopyEventLink path={`/events/${event.slug}/register`} />
+          <Link
+            href={`/events/${event.slug}/register`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonClass("secondary", "sm")}
+          >
+            View page
+          </Link>
+        </span>
+      </div>
       <p className="text-sm">
         <Link href="/dashboard/admin/events" className="text-ink-soft hover:text-ink hover:underline">
           All events
         </Link>
-        <span className="text-ink-faint"> · </span>
-        <span className="text-ink-soft">
-          Public link: <span className="font-mono text-xs">/events/{event.slug}/register</span>
-          <CopyEventLink path={`/events/${event.slug}/register`} />
-        </span>
         {attended > 0 && (
           <>
             <span className="text-ink-faint"> · </span>
