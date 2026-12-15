@@ -10,6 +10,7 @@ import { linkEventHistory } from "@/lib/events-bridge";
 import type { AttendeeInput } from "@/lib/events";
 import { parseAttendees } from "@/lib/events-register";
 import { currentProgramIdOrNull, getEventBySlug } from "@/lib/events-server";
+import { CAPTCHA_FAILED_ERROR, isCaptchaEnforced, verifyCaptchaToken } from "@/lib/auth/hcaptcha";
 
 // Public (unauthenticated) event registration. One parent/guardian block, up
 // to the event's attendee limit. Writes event_registrations + event_attendees
@@ -34,6 +35,7 @@ export async function registerForEvent(input: {
   eventSlug: string;
   parent: ParentInput;
   attendees: AttendeeInput[];
+  captchaToken?: string;
 }): Promise<RegisterResult> {
   const parent = {
     firstName: input.parent.firstName.trim(),
@@ -61,6 +63,10 @@ export async function registerForEvent(input: {
     hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
   const rl = rateLimit({ key: ip, scope: "event-register", max: 10, windowMs: 10 * 60_000 });
   if (!rl.ok) return { ok: false, error: "Too many registrations from this network. Try again in a few minutes." };
+
+  if (isCaptchaEnforced() && !(await verifyCaptchaToken(input.captchaToken))) {
+    return { ok: false, error: CAPTCHA_FAILED_ERROR };
+  }
 
   const svc = createServiceClient();
   const { data: reg, error: regError } = await svc

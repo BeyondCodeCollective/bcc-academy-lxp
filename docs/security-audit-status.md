@@ -17,7 +17,7 @@ Last updated 2026-12-12. The audit report's security section (`AUDIT/REPORT.md` 
 | API routes without a session check (`dev-login`, `video`, `csp-report`, `quiz/results`) | n/a | Reviewed. `dev-login` is dev-only, `video` is locked to the `session-files/` bucket, `csp-report` caps body at 8 KB, `quiz/results` is switched off by constant. Accepted |
 | `students` table broad-read RLS | P1 (confirm) | Open. Older notes say an own-row-plus-staff policy is safe; needs the schema baseline (below) and a migration Fonz applies |
 | Unauthenticated `session_content` read | P1 (confirm) | Open. Older notes say fixed by a later RLS pass; confirm against prod |
-| CAPTCHA on public forms | P3 | Open. Needs a paid or external service (Turnstile or hCaptcha): Fonz decision |
+| CAPTCHA on public forms | P3 | Built, ships dark. Cloudflare Turnstile (invisible, preferred) or hCaptcha, verified server-side. Live once Fonz sets `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in Vercel and redeploys; either unset = no widget, no check. Covers login, join, camp email, BCC event step 1 and the full event form |
 | Leaked-password protection toggle in Supabase Auth | P3 | Open. Dashboard setting, Fonz |
 | In-memory rate limiter resets per instance | P3 | Accepted for now. Upgrade to a shared store (Upstash) if abuse appears: needs a paid service |
 | No reproducible schema (`students`, `cohorts`, `track_features`, `sessions` lack `CREATE TABLE`) | Process | Open. Needs `supabase db dump --schema-only` from prod, which needs credentials |

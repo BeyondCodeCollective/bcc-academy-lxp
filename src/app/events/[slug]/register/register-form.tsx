@@ -10,6 +10,7 @@ import {
   type AttendeeInput,
   type AttendeeSelectField,
 } from "@/lib/events";
+import { CAPTCHA_ERROR, useCaptcha } from "@/components/hcaptcha";
 import { registerForEvent, type ParentInput } from "./actions";
 
 const INPUT_CLASS =
@@ -65,6 +66,7 @@ export function RegisterForm({
     zip: "",
   });
   const [attendees, setAttendees] = useState<AttendeeInput[]>([emptyAttendee()]);
+  const captcha = useCaptcha();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ waitlisted: boolean; attendees: { name: string; ticketCode: string }[] } | null>(null);
@@ -84,7 +86,12 @@ export function RegisterForm({
     setError(null);
     setSubmitting(true);
     try {
-      const res = await registerForEvent({ eventSlug, parent, attendees });
+      const captchaToken = await captcha.getToken();
+      if (captchaToken === null) {
+        setError(CAPTCHA_ERROR);
+        return;
+      }
+      const res = await registerForEvent({ eventSlug, parent, attendees, captchaToken });
       if (res.ok) {
         setDone({ waitlisted: res.waitlisted, attendees: res.attendees });
         window.scrollTo({ top: 0 });
@@ -393,6 +400,7 @@ export function RegisterForm({
         </p>
       )}
 
+      {captcha.widget}
       <div className="mt-8 flex items-center justify-between border-t border-rule pt-6">
         <p className="text-xs text-ink-soft">
           {attendees.length} of {maxAttendees} attendees

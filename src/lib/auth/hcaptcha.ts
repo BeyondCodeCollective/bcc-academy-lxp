@@ -1,13 +1,16 @@
+import { isTurnstileEnforced, verifyTurnstileToken } from "./turnstile";
+
 export const CAPTCHA_FAILED_ERROR =
   "We couldn't confirm you're human. Please try again.";
 
 /**
- * hCaptcha is live only when BOTH the public site key (renders the widget) and
+ * A CAPTCHA is live only when Cloudflare Turnstile is configured (preferred, see
+ * turnstile.ts) or hCaptcha is: hCaptcha is live only when BOTH the public site key (renders the widget) and
  * the secret (verifies the token here) are set. Either one unset = dark: no
  * verification, no behavior change.
  */
 export function isCaptchaEnforced(): boolean {
-  return !!process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY && !!process.env.HCAPTCHA_SECRET_KEY;
+  return isTurnstileEnforced() || !!process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY && !!process.env.HCAPTCHA_SECRET_KEY;
 }
 
 /**
@@ -22,6 +25,8 @@ export function isCaptchaEnforced(): boolean {
  */
 export async function verifyCaptchaToken(token: string | undefined): Promise<boolean> {
   if (!isCaptchaEnforced()) return true;
+  // Turnstile wins when both providers are configured; the widget does the same.
+  if (isTurnstileEnforced()) return verifyTurnstileToken(token);
   if (!token) return false;
   try {
     const res = await fetch("https://api.hcaptcha.com/siteverify", {
