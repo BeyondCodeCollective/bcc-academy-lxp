@@ -91,10 +91,6 @@ export function QuickRegisterForm({
     return (
       <QuickDetails
         eventSlug={eventSlug}
-        eventTitle={eventTitle}
-        when={when}
-        waitlisted={done.waitlisted}
-        email={done.email}
         hiddenQuestions={hiddenQuestions}
         names={done.attendees}
         tokens={done.detailsTokens}
@@ -112,11 +108,12 @@ export function QuickRegisterForm({
 
   return (
     <form onSubmit={onSubmit} aria-labelledby="qr-heading">
+      {hasQuestions && <p className="mb-2 font-mono text-xs font-semibold tracking-[0.15em] uppercase text-ink-soft">Step 1 of 2</p>}
       <h2 id="qr-heading" className="font-display text-2xl">
         {willWaitlist ? "Join the waitlist" : "Save your spot"}
       </h2>
       <p className="mt-2 text-base text-ink-soft">
-        {hasQuestions ? "Your name, email and date of birth. A few optional questions come after, once your spot is saved." : "Your name, email and date of birth. That is all we need."}
+        {hasQuestions ? "Your name, email and date of birth. Next, a few optional details." : "Your name, email and date of birth. That is all we need."}
       </p>
 
       <div className="mt-5 grid gap-4">
@@ -180,9 +177,9 @@ export function QuickRegisterForm({
       )}
 
       <button type="submit" disabled={pending} data-bcc-cta className={`${CTA} mt-5`}>
-        {pending ? "Saving..." : willWaitlist ? "Join the waitlist" : "Register"}
+        {pending ? "Saving..." : hasQuestions ? "Continue" : willWaitlist ? "Join the waitlist" : "Register"}
       </button>
-      <p className="mt-3 text-xs text-ink-faint">We email you the confirmation and a button that opens this event, signed in.</p>
+      <p className="mt-3 text-xs text-ink-faint">{hasQuestions ? "Your confirmation email is sent as soon as you continue, so you can close this tab any time." : "We email you the confirmation and a button that opens this event, signed in."}</p>
       {captcha.widget}
     </form>
   );

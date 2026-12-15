@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CaretDown, CheckCircle } from "@phosphor-icons/react";
+import { CaretDown } from "@phosphor-icons/react";
 import type { AttendeeField, AttendeeInput, AttendeeSelectField } from "@/lib/events";
 import { REGISTRATION_QUESTIONS, visibleGroups } from "@/lib/events-register";
 import { saveRegistrationDetails } from "./quick-details-actions";
@@ -18,10 +18,6 @@ export type Parent = { phone: string; cityState: string; zip: string };
 
 export function QuickDetails({
   eventSlug,
-  eventTitle,
-  when,
-  waitlisted,
-  email,
   hiddenQuestions,
   names,
   tokens,
@@ -29,10 +25,6 @@ export function QuickDetails({
   onFinish,
 }: {
   eventSlug: string;
-  eventTitle: string;
-  when: string;
-  waitlisted: boolean;
-  email: string;
   hiddenQuestions: string[];
   /** Display names, registrant first. */
   names: string[];
@@ -97,20 +89,9 @@ export function QuickDetails({
 
   return (
     <div>
-      <div role="status" aria-live="polite" className="flex items-start gap-3">
-        <CheckCircle size={32} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0 text-[#1d59ff]" />
-        <div>
-          <h2 className="font-display text-2xl">{waitlisted ? "You're on the waitlist." : "You're in."}</h2>
-          <p className="mt-1 text-sm text-ink-soft">
-            {eventTitle}
-            {when ? `, ${when}` : ""}. Confirmation on its way to {email}.
-          </p>
-        </div>
-      </div>
-
-      <form onSubmit={onSave} className="mt-6 border-t border-black pt-5" aria-labelledby="qd-heading">
-        <h3 id="qd-heading" className="font-display text-xl">Help us get to know you</h3>
-        <p className="mt-1 text-sm text-ink-soft">Optional, and you can come back to it. Open a section to answer.</p>
+      <form onSubmit={onSave} aria-labelledby="qd-heading">
+        <h2 id="qd-heading" className="font-display text-2xl">Step 2 of 2: a few details</h2>
+        <p className="mt-2 text-base text-ink-soft">All optional. Open a section to answer, or skip.</p>
 
         <div className="mt-4 border-y border-black">
           {groups.map((g, gi) => {
@@ -154,10 +135,10 @@ export function QuickDetails({
         )}
 
         <button type="submit" disabled={pending} data-bcc-cta className={`${CTA} mt-5`}>
-          {pending ? "Saving..." : "Save"}
+          {pending ? "Saving..." : "Finish registration"}
         </button>
         <button type="button" onClick={() => onFinish(false)} className={`mt-1 flex min-h-11 w-full items-center justify-center text-sm font-semibold underline underline-offset-4 ${FOCUS}`}>
-          Skip for now
+          Skip
         </button>
       </form>
     </div>

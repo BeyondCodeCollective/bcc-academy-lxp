@@ -36,7 +36,10 @@ describe("BCC registration form", () => {
   it("step one never shows the optional questions, even with every one ticked", () => {
     const html = render();
     for (const q of ["Cell phone", "City, state", "Zip code", "Current grade", "School name", "School type", "Gender", "Race / ethnicity", "T-shirt size", "Coding experience", "Emergency contact", "Food allergies"]) expect(html).not.toContain(q);
-    expect(html).toContain("A few optional questions come after");
+    expect(html).toContain("Step 1 of 2");
+    expect(html).toContain("Next, a few optional details.");
+    expect(html).toContain(">Continue<");
+    expect(html).not.toContain(">Register<");
   });
 
   it("with no questions ticked, step one says that is all and there is no step two to show", () => {
@@ -55,19 +58,22 @@ describe("BCC registration form", () => {
     expect(html).not.toContain(">Register<");
   });
 
-  it("open event reads Register, never the waitlist", () => {
+  it("open event with questions reads Continue, never the waitlist", () => {
     const html = render({ spotsLeft: 5 });
-    expect(html).toContain(">Register<");
+    expect(html).toContain(">Continue<");
     expect(html).not.toContain("Join the waitlist");
+  });
+
+  it("with no questions ticked: no step markers, the button says Register", () => {
+    const html = render({ hiddenQuestions: ALL_OFF, spotsLeft: 5 });
+    expect(html).toContain(">Register<");
+    expect(html).not.toContain("Step 1 of 2");
+    expect(html).not.toContain(">Continue<");
   });
 });
 
 const details = {
   eventSlug: "code-night",
-  eventTitle: "Code Night",
-  when: "Saturday",
-  waitlisted: false,
-  email: "ada@example.test",
   // The BCC page always hides the BGC-only question; mirror that here.
   hiddenQuestions: ["eligibility"] as string[],
   names: ["Ada Lovelace"],
@@ -77,12 +83,13 @@ const details = {
 const renderDetails = (over: Partial<Parameters<typeof QuickDetails>[0]> = {}) => renderToStaticMarkup(createElement(QuickDetails, { ...details, ...over }));
 
 describe("BCC registration, step two", () => {
-  it("confirms first, then asks, with Save and Skip for now", () => {
+  it("is headed Step 2 of 2, with no success message yet, Finish registration and Skip", () => {
     const html = renderDetails();
-    expect(html.indexOf("You&#x27;re in.")).toBeGreaterThan(-1);
-    expect(html.indexOf("You&#x27;re in.")).toBeLessThan(html.indexOf("Help us get to know you"));
-    expect(html).toContain(">Save<");
-    expect(html).toContain("Skip for now");
+    expect(html).toContain("Step 2 of 2: a few details");
+    expect(html).not.toContain("You&#x27;re in");
+    expect(html).not.toContain("Help us get to know you");
+    expect(html).toContain(">Finish registration<");
+    expect(html).toContain(">Skip<");
     expect(html.match(/type="submit"/g)).toHaveLength(1);
   });
 
@@ -123,6 +130,6 @@ describe("BCC registration, step two", () => {
   });
 
   it("skip is a plain button, not a second submit", () => {
-    expect(renderDetails()).toMatch(/<button type="button"[^>]*>Skip for now<\/button>/);
+    expect(renderDetails()).toMatch(/<button type="button"[^>]*>Skip<\/button>/);
   });
 });
