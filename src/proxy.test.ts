@@ -104,6 +104,15 @@ describe("proxy: routes that skip the auth check", () => {
     expect(res.cookies.get("program-slug")?.value).toBeTruthy();
   });
 
+  it("refreshes the session on /library so an expired token does not read as signed out", async () => {
+    for (const path of ["/library", "/library/ai-engineering-claude/abc"]) {
+      getClaims.mockClear();
+      const res = await proxy(req(`https://learn.wearebcc.org${path}`));
+      expect(getClaims).toHaveBeenCalledTimes(1);
+      expect(location(res)).toBeNull();
+    }
+  });
+
   it("forwards the program slug and pathname to server components", async () => {
     const res = await proxy(req("https://bccacademy.io/bcc/mass"));
     expect(res.headers.get("x-middleware-request-x-pathname")).toBe("/bcc/mass");

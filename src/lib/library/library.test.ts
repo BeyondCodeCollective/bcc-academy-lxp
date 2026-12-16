@@ -20,6 +20,11 @@ describe("launch switch", () => {
     expect(isAdminRole("student", "someone@example.com")).toBe(false);
     expect(isAdminRole(null, null)).toBe(false);
   });
+  it("counts a super admin by role or by master email, whatever the students row says", () => {
+    expect(isAdminRole("super_admin", "x@example.com")).toBe(true);
+    expect(isAdminRole("student", "fonz.morris@wearebgc.org")).toBe(true);
+    expect(isAdminRole(undefined, "Fonz.Morris@wearebgc.org")).toBe(true);
+  });
 });
 
 describe("catalog helpers", () => {
