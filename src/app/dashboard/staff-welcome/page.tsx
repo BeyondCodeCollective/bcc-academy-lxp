@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { brandForHeaders } from "@/lib/programs/brand";
+import { staffWelcomePath } from "@/lib/auth/staff-welcome";
 import { getSessionContext } from "@/lib/auth/session";
 import { isStaffEmail } from "@/lib/auth/admins";
 import { safeNextPath } from "@/lib/auth/next-path";
@@ -14,6 +17,10 @@ export default async function StaffWelcomePage({
 }: {
   searchParams: Promise<{ next?: string }>;
 }) {
+  // BCC hosts use the BCC-skinned /welcome; this page now serves the BGC host only.
+  if (brandForHeaders(await headers()) !== "bgc") {
+    redirect(staffWelcomePath(null, safeNextPath((await searchParams).next)));
+  }
   const ctx = await getSessionContext();
   if (!ctx) redirect("/login");
   // Only meaningful for staff emails — anyone else routed here lands home.
