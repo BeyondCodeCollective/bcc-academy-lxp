@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { getSessionContext } from "@/lib/auth/session";
-import { continueTarget, getLibrary, getProgress, groupByCategory, watchedCount } from "@/lib/library/data";
+import { continueTarget, getLibrary, getProgress, groupByCategory, videoHref, watchedCount } from "@/lib/library/data";
 import { LibraryShell } from "@/components/library/shell";
 import { SeriesCard } from "@/components/library/series-card";
 
@@ -24,7 +24,7 @@ export default async function LibraryPage() {
     >
       {resume && (
         <Link
-          href={`/library/${resume.series.slug}/${resume.video.youtube_id}`}
+          href={videoHref(resume.series.slug, resume.video)}
           className="mt-8 flex items-center justify-between gap-4 border border-[var(--rule)] p-4 hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] sm:p-5"
         >
           <span className="min-w-0">

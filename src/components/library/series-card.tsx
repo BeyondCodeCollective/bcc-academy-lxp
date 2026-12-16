@@ -13,9 +13,9 @@ export function SeriesCard({ s, index, watched, nextHref }: { s: LibrarySeries; 
   return (
     <li data-bcc-flyer data-tone={TONES[index % TONES.length]} style={{ "--tilt": `${TILTS[index % TILTS.length]}deg` } as React.CSSProperties}>
       <div data-bcc-flyer-photo>
-        {s.videos[0] ? (
+        {s.videos[0] && thumbUrl(s.videos[0]) ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumbUrl(s.videos[0].youtube_id)} alt="" loading="lazy" />
+          <img src={thumbUrl(s.videos[0])!} alt="" loading="lazy" />
         ) : (
           <span className="font-mono">[ {s.platform} ]</span>
         )}

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { isAdminRole, isLibraryLaunched } from "./access";
-import { continueTarget, groupByCategory, type LibrarySeries, type ProgressRow } from "./data";
+import { continueTarget, creditUrl, groupByCategory, thumbUrl, type LibrarySeries, type ProgressRow } from "./data";
 
-const vid = (id: string, position: number) => ({ id, youtube_id: id, title: id, channel_name: "c", description: null, resources: [], position });
+const vid = (id: string, position: number) => ({ id, provider: "youtube" as const, source: id, slug: id, title: id, channel_name: "c", thumbnail_url: null, description: null, resources: [], position });
 const mk = (slug: string, category: string, ids: string[]): LibrarySeries => ({
   id: slug, slug, category, platform: "p", title: slug, description: null, position: 0, videos: ids.map((v, i) => vid(v, i + 1)),
 });
@@ -44,5 +44,19 @@ describe("catalog helpers", () => {
       ["v2", { video_id: "v2", watched: true, last_opened_at: "2026-12-02T00:00:00Z" }],
     ]);
     expect(continueTarget([s], done)).toBeNull();
+  });
+});
+
+describe("providers", () => {
+  it("builds posters and credit links per provider", () => {
+    expect(thumbUrl({ provider: "youtube", source: "abc", thumbnail_url: null })).toBe("https://i.ytimg.com/vi/abc/hqdefault.jpg");
+    expect(thumbUrl({ provider: "mux", source: "pb1", thumbnail_url: null })).toBe("https://image.mux.com/pb1/thumbnail.jpg");
+    expect(thumbUrl({ provider: "file", source: "https://x/y.mp4", thumbnail_url: null })).toBeNull();
+    expect(thumbUrl({ provider: "file", source: "https://x/y.mp4", thumbnail_url: "https://x/p.jpg" })).toBe("https://x/p.jpg");
+  });
+  it("shows no credit link for BCC-made videos", () => {
+    expect(creditUrl({ provider: "file", source: "https://x/y.mp4", channel_name: null })).toBeNull();
+    expect(creditUrl({ provider: "youtube", source: "abc", channel_name: null })).toBeNull();
+    expect(creditUrl({ provider: "youtube", source: "abc", channel_name: "Chan" })).toBe("https://www.youtube.com/watch?v=abc");
   });
 });

@@ -4,9 +4,10 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowSquareOut, Lock } from "@phosphor-icons/react/dist/ssr";
 import { getSessionContext } from "@/lib/auth/session";
 import { createServiceClient } from "@/lib/supabase/server";
-import { embedUrl, getLibrary, getProgress, thumbUrl } from "@/lib/library/data";
+import { creditUrl, getLibrary, getProgress, thumbUrl, videoHref } from "@/lib/library/data";
 import { setWatched } from "@/lib/library/actions";
 import { LibraryShell } from "@/components/library/shell";
+import { VideoPlayer } from "@/components/library/player";
 import { VideoList } from "@/components/library/video-list";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ type Params = { params: Promise<{ series: string; video: string }> };
 
 export async function generateMetadata({ params }: Params) {
   const { series, video } = await params;
-  const v = (await getLibrary()).find((s) => s.slug === series)?.videos.find((x) => x.youtube_id === video);
+  const v = (await getLibrary()).find((s) => s.slug === series)?.videos.find((x) => x.slug === video);
   return { title: v ? `${v.title} | Library | Beyond Code Collective` : "Library" };
 }
 
@@ -24,13 +25,15 @@ export default async function VideoPage({ params }: Params) {
   const ctx = await getSessionContext();
   const [all, progress] = await Promise.all([getLibrary(), getProgress(ctx?.userId ?? null)]);
   const series = all.find((s) => s.slug === slug);
-  const idx = series?.videos.findIndex((v) => v.youtube_id === ytId) ?? -1;
+  const idx = series?.videos.findIndex((v) => v.slug === ytId) ?? -1;
   if (!series || idx < 0) notFound();
   const video = series.videos[idx];
   const prev = series.videos[idx - 1];
   const next = series.videos[idx + 1];
   const watched = progress.get(video.id)?.watched === true;
-  const here = `/library/${series.slug}/${video.youtube_id}`;
+  const here = videoHref(series.slug, video);
+  const poster = thumbUrl(video);
+  const credit = creditUrl(video);
 
   // "Continue where you left off" keys off the last video a learner opened. Insert-or-touch only
   // last_opened_at, so a watched mark is never undone by just opening the page again.
@@ -56,18 +59,13 @@ export default async function VideoPage({ params }: Params) {
         <div className="min-w-0">
           <div className="relative aspect-video w-full overflow-hidden bg-black">
             {ctx ? (
-              <iframe
-                src={embedUrl(video.youtube_id)}
-                title={video.title}
-                className="absolute inset-0 h-full w-full"
-                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
+              <VideoPlayer video={video} />
             ) : (
               <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={thumbUrl(video.youtube_id)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />
+                {poster && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />
+                )}
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center text-white">
                   <Lock size={32} weight="bold" aria-hidden="true" />
                   <p className="max-w-sm text-lg font-semibold">Free to watch. Sign up or log in to press play.</p>
@@ -84,14 +82,22 @@ export default async function VideoPage({ params }: Params) {
           </div>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-ink-faint">
-              By{" "}
-              <a href={`https://www.youtube.com/watch?v=${video.youtube_id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-ink underline underline-offset-2 hover:text-[var(--primary)]">
-                {video.channel_name}
-                <ArrowSquareOut size={14} aria-hidden="true" />
-              </a>{" "}
-              on YouTube
-            </p>
+            {video.channel_name ? (
+              <p className="text-sm text-ink-faint">
+                By{" "}
+                {credit ? (
+                  <a href={credit} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-ink underline underline-offset-2 hover:text-[var(--primary)]">
+                    {video.channel_name}
+                    <ArrowSquareOut size={14} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <span className="font-semibold text-ink">{video.channel_name}</span>
+                )}
+                {video.provider === "youtube" && " on YouTube"}
+              </p>
+            ) : (
+              <span />
+            )}
             {ctx && (
               <form action={setWatched}>
                 <input type="hidden" name="videoId" value={video.id} />
@@ -126,14 +132,14 @@ export default async function VideoPage({ params }: Params) {
 
           <nav aria-label="Series navigation" className="mt-8 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-5">
             {prev ? (
-              <Link href={`/library/${series.slug}/${prev.youtube_id}`} className="inline-flex min-h-11 items-center gap-2 font-mono text-sm hover:text-[var(--primary)]">
+              <Link href={videoHref(series.slug, prev)} className="inline-flex min-h-11 items-center gap-2 font-mono text-sm hover:text-[var(--primary)]">
                 <ArrowLeft size={16} weight="bold" aria-hidden="true" /> Previous
               </Link>
             ) : (
               <span />
             )}
             {next ? (
-              <Link href={`/library/${series.slug}/${next.youtube_id}`} className="inline-flex min-h-11 items-center gap-2 font-mono text-sm hover:text-[var(--primary)]">
+              <Link href={videoHref(series.slug, next)} className="inline-flex min-h-11 items-center gap-2 font-mono text-sm hover:text-[var(--primary)]">
                 Next <ArrowRight size={16} weight="bold" aria-hidden="true" />
               </Link>
             ) : (

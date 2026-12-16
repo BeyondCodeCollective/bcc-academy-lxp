@@ -6,9 +6,13 @@ import { createClient } from "@/lib/supabase/server";
 
 export type LibraryVideo = {
   id: string;
-  youtube_id: string;
+  provider: "youtube" | "file" | "mux";
+  source: string;
+  slug: string;
   title: string;
-  channel_name: string;
+  /** Outside creator credit. Null for BCC-made videos. */
+  channel_name: string | null;
+  thumbnail_url: string | null;
   description: string | null;
   resources: { label: string; url: string }[];
   position: number;
@@ -27,12 +31,21 @@ export type LibrarySeries = {
 
 export type ProgressRow = { video_id: string; watched: boolean; last_opened_at: string };
 
-export function thumbUrl(youtubeId: string): string {
-  return `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
+/** Poster image for a video: an explicit thumbnail_url wins, else the provider's own, else none. */
+export function thumbUrl(v: Pick<LibraryVideo, "provider" | "source" | "thumbnail_url">): string | null {
+  if (v.thumbnail_url) return v.thumbnail_url;
+  if (v.provider === "youtube") return `https://i.ytimg.com/vi/${v.source}/hqdefault.jpg`;
+  if (v.provider === "mux") return `https://image.mux.com/${v.source}/thumbnail.jpg`;
+  return null;
 }
 
-export function embedUrl(youtubeId: string): string {
-  return `https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&modestbranding=1`;
+/** Where to credit the creator, only when there is an outside creator. */
+export function creditUrl(v: Pick<LibraryVideo, "provider" | "source" | "channel_name">): string | null {
+  return v.channel_name && v.provider === "youtube" ? `https://www.youtube.com/watch?v=${v.source}` : null;
+}
+
+export function videoHref(seriesSlug: string, v: Pick<LibraryVideo, "slug">): string {
+  return `/library/${seriesSlug}/${v.slug}`;
 }
 
 function cleanResources(raw: unknown): { label: string; url: string }[] {
@@ -51,13 +64,13 @@ export const getLibrary = cache(async (): Promise<LibrarySeries[]> => {
     supabase.from("library_series").select("id, slug, category, platform, title, description, position").order("position"),
     supabase
       .from("library_videos")
-      .select("id, series_id, youtube_id, title, channel_name, description, resources, position")
+      .select("id, series_id, provider, source, slug, title, channel_name, thumbnail_url, description, resources, position")
       .order("position"),
   ]);
   const bySeries = new Map<string, LibraryVideo[]>();
   for (const v of videos ?? []) {
     const list = bySeries.get(v.series_id) ?? [];
-    list.push({ ...v, resources: cleanResources(v.resources) });
+    list.push({ ...v, provider: v.provider as LibraryVideo["provider"], resources: cleanResources(v.resources) });
     bySeries.set(v.series_id, list);
   }
   return (series ?? []).map((s) => ({ ...s, videos: bySeries.get(s.id) ?? [] }));

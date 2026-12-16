@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { getSessionContext } from "@/lib/auth/session";
-import { getLibrary, getProgress, nextUnwatched, watchedCount } from "@/lib/library/data";
+import { getLibrary, getProgress, nextUnwatched, videoHref, watchedCount } from "@/lib/library/data";
 import { LibraryShell } from "@/components/library/shell";
 import { VideoList } from "@/components/library/video-list";
 
@@ -47,7 +47,7 @@ export default async function SeriesPage({ params }: Params) {
             </div>
             {next && (
               <Link
-                href={`/library/${series.slug}/${next.youtube_id}`}
+                href={videoHref(series.slug, next)}
                 className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 bg-ink px-5 font-mono text-base text-white hover:bg-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
               >
                 {watched === 0 ? "Start watching" : watched >= total ? "Watch again" : "Continue"}
