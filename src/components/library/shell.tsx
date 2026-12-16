@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LibraryCrumbs } from "@/components/library/crumbs";
 import { BccSiteHeader } from "@/components/events/bcc-site-header";
 import { bccFontClass } from "@/components/events/bcc-font";
 
@@ -22,22 +22,7 @@ export async function LibraryShell({
       <BccSiteHeader signedIn={signedIn} library current="library" />
       <header data-events-directory-hero className="bg-[var(--events-hero,var(--paper-tint))] text-[var(--events-hero-ink,var(--ink))]">
         <div className="mx-auto w-full max-w-7xl px-4 pt-12 pb-10 sm:px-6 sm:pt-16 sm:pb-14">
-          <nav aria-label="Breadcrumb" className="font-mono text-sm text-black/85">
-            <a href="https://www.wearebcc.org/en" className="hover:text-[var(--primary)]">Home</a> /{" "}
-            {crumbs.length === 0 ? (
-              <span aria-current="page">Library</span>
-            ) : (
-              <>
-                <Link href="/library" className="hover:text-[var(--primary)]">Library</Link>
-                {crumbs.map((c, i) => (
-                  <span key={c.href}>
-                    {" / "}
-                    {i === crumbs.length - 1 ? <span aria-current="page">{c.label}</span> : <Link href={c.href} className="hover:text-[var(--primary)]">{c.label}</Link>}
-                  </span>
-                ))}
-              </>
-            )}
-          </nav>
+          <LibraryCrumbs crumbs={crumbs} />
           <h1 className="mt-3 max-w-4xl font-display text-4xl font-black sm:text-6xl">{title}</h1>
           {intro && <p className="mt-4 max-w-xl text-base text-black/80 sm:text-lg">{intro}</p>}
         </div>
