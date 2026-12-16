@@ -16,8 +16,12 @@ const from = vi.fn((table: string) => ({
   }),
 }));
 
+let cookieOpts: { setAll: (c: { name: string; value: string; options?: object }[]) => void } | null = null;
 vi.mock("@supabase/ssr", () => ({
-  createServerClient: () => ({ auth: { getClaims }, from }),
+  createServerClient: (_u: string, _k: string, o: { cookies: NonNullable<typeof cookieOpts> }) => {
+    cookieOpts = o.cookies;
+    return { auth: { getClaims }, from };
+  },
 }));
 
 import { proxy } from "@/proxy";
@@ -111,6 +115,21 @@ describe("proxy: routes that skip the auth check", () => {
       expect(getClaims).toHaveBeenCalledTimes(1);
       expect(location(res)).toBeNull();
     }
+  });
+
+  it("forwards a refreshed session cookie to the page, not the stale one", async () => {
+    // An expired access token is refreshed inside getClaims, which calls setAll. The page renders
+    // in the same request and must read the NEW cookie: the refresh token was just rotated, so
+    // the old one cannot be refreshed a second time and the admin would read as signed out.
+    getClaims.mockImplementation(async () => {
+      cookieOpts!.setAll([{ name: "sb-auth-token", value: "NEW" }]);
+      return { data: { claims: { sub: "user-1" } } };
+    });
+    const res = await proxy(req("https://learn.wearebcc.org/library", { "sb-auth-token": "OLD", other: "1" }));
+    const forwarded = res.headers.get("x-middleware-request-cookie") ?? "";
+    expect(forwarded).toContain("sb-auth-token=NEW");
+    expect(forwarded).not.toContain("OLD");
+    expect(forwarded).toContain("other=1");
   });
 
   it("forwards the program slug and pathname to server components", async () => {
