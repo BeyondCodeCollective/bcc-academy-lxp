@@ -31,6 +31,7 @@ const FIELD =
 
 export function EventsDirectoryView({
   entry,
+  showLibrary = false,
   skin,
   orgLabel,
   intro,
@@ -44,6 +45,8 @@ export function EventsDirectoryView({
 }: {
   /** Sign-in affordance for programs where this page is the front door. */
   entry: { signedIn: boolean } | null;
+  /** Show the Library tab in the BCC header (admins only until launch). */
+  showLibrary?: boolean;
   skin: string | null;
   orgLabel: string;
   intro: string;
@@ -63,7 +66,7 @@ export function EventsDirectoryView({
   return (
     <div data-events-directory data-events-skin={skin ?? undefined} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${skin === "bcc" ? bccFontClass : ""}`}>
       {bgc && <BgcEventsHeader entry={entry} />}
-      {skin === "bcc" && <BccSiteHeader signedIn={Boolean(entry?.signedIn)} />}
+      {skin === "bcc" && <BccSiteHeader signedIn={Boolean(entry?.signedIn)} library={showLibrary} />}
       <header data-events-directory-hero className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]">
         <div className={`mx-auto w-full max-w-7xl px-4 ${entry && skin !== "bcc" && !bgc ? "pt-6 sm:pt-8" : bgc ? "pt-10 sm:pt-16" : "pt-12 sm:pt-16"} pb-10 sm:px-6 sm:pb-14`}>
           {entry && skin !== "bcc" && !bgc && (

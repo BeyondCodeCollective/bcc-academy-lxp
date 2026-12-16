@@ -19,6 +19,8 @@ export type EventDetailData = {
   entry?: { signedIn: boolean } | null;
   /** Signed-in state, shown in the BCC site header. */
   signedIn?: boolean;
+  /** Show the Library tab in the BCC header (admins only until launch). */
+  showLibrary?: boolean;
   orgLabel: string;
   title: string;
   coverUrl: string | null;
@@ -97,7 +99,7 @@ export function EventDetailView({ d, children, registered }: { d: EventDetailDat
   return (
     <div data-events-directory data-events-skin={d.skin ?? undefined} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${d.skin === "bcc" ? bccFontClass : ""}`}>
       {bgc && <BgcEventsHeader entry={d.entry ?? null} />}
-      {d.skin === "bcc" && <BccSiteHeader signedIn={Boolean(d.signedIn)} />}
+      {d.skin === "bcc" && <BccSiteHeader signedIn={Boolean(d.signedIn)} library={Boolean(d.showLibrary)} />}
       <div className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))]">
         <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6">
           <Link

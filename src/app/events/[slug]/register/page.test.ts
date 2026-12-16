@@ -21,6 +21,7 @@ vi.mock("@/lib/events-server", () => ({
   DATE_TBC_LABEL: "Date to be announced",
   landingHrefForEvent: async () => null,
 }));
+vi.mock("@/lib/library/access", () => ({ canSeeLibrary: async () => false }));
 vi.mock("@/components/events/bcc-font", () => ({ bccFontClass: "" }));
 vi.mock("@/components/events/share-button", () => ({ ShareButton: () => null }));
 vi.mock("./quick-actions", () => ({ quickRegisterForEvent: vi.fn() }));

@@ -17,6 +17,7 @@ import {
 } from "@/lib/events-directory";
 import { EventsDirectoryView } from "@/components/events/directory-view";
 import { ageLabel, isCanceledTitle, type EventCardData } from "@/components/events/types";
+import { canSeeLibrary } from "@/lib/library/access";
 import { descriptionToText } from "@/lib/rich-description";
 
 // Public events directory for the current program: the page a program's
@@ -126,6 +127,7 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
   return (
     <EventsDirectoryView
       entry={bgcSkin || brand === "bcc" ? { signedIn } : null}
+      showLibrary={brand === "bcc" ? await canSeeLibrary() : false}
       skin={bgcSkin ? "bgc" : eventsSkinForBrand(brand)}
       orgLabel={brand === "bgc" ? "Black Girls Code" : (program.organization ?? program.name)}
       intro={INTRO[program.slug] ?? (brand === "bcc" ? BCC_INTRO : DEFAULT_INTRO)}

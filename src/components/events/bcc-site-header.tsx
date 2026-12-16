@@ -24,7 +24,7 @@ const NAV: Item[] = [
       { title: "Code Along Beyond", text: "Free video lessons on YouTube", href: `${SITE}/en/code-along` },
     ],
   },
-  { label: "Events", href: "/events", current: true },
+  { label: "Events", href: "/events" },
   { label: "Impact", href: `${SITE}/en/impact-report` },
   {
     label: "About",
@@ -41,7 +41,12 @@ const NAV: Item[] = [
   { label: "Hire & partner", href: `${SITE}/en/partners` },
 ];
 
-export function BccSiteHeader({ signedIn }: { signedIn: boolean }) {
+// `current` marks the open tab. The Library tab shows only to people allowed to see it (admins until launch).
+export function BccSiteHeader({ signedIn, library = false, current = "events" }: { signedIn: boolean; library?: boolean; current?: "events" | "library" }) {
+  const nav: Item[] = NAV.flatMap((n) => [
+    { ...n, current: n.label === "Events" && current === "events" },
+    ...(n.label === "Events" && library ? [{ label: "Library", href: "/library", current: current === "library" }] : []),
+  ]);
   const accountHref = signedIn ? "/dashboard" : "/login";
   const accountLabel = signedIn ? "My dashboard" : "Sign in";
   return (
@@ -62,7 +67,7 @@ export function BccSiteHeader({ signedIn }: { signedIn: boolean }) {
           </a>
           <nav aria-label="Primary" className="bcc-hdr-nav font-mono">
             <ul>
-              {NAV.map((n) => (
+              {nav.map((n) => (
                 <li key={n.label} className="bcc-hdr-item">
                   <a href={n.href} aria-current={n.current ? "page" : undefined} className="bcc-hdr-link">
                     {n.label}
@@ -93,7 +98,10 @@ export function BccSiteHeader({ signedIn }: { signedIn: boolean }) {
         <nav aria-label="Sections" className="bcc-hdr-sub font-mono">
           <ul>
             <li><a href={`${SITE}/en#programs`}>Programs</a></li>
-            <li><Link href="/events" aria-current="page">Events</Link></li>
+            <li><Link href="/events" aria-current={current === "events" ? "page" : undefined}>Events</Link></li>
+            {library && (
+              <li><Link href="/library" aria-current={current === "library" ? "page" : undefined}>Library</Link></li>
+            )}
             <li><a href={`${SITE}/en/impact-report`}>Impact</a></li>
             <li><a href={`${SITE}/en/about`}>About</a></li>
           </ul>
