@@ -12,6 +12,7 @@ import { courseLandingPath, primaryTrack } from "@/lib/enrollment";
 import { completePendingSetup } from "@/lib/auth/deferred-setup";
 import { determineRole, isMasterEmail, isPrivilegedEmail, isStaffEmail, staffHomeProgramSlug } from "@/lib/auth/admins";
 import { brandForHeaders, crossBrandOrigin } from "@/lib/programs/brand";
+import { staffWelcomePath } from "@/lib/auth/staff-welcome";
 import { resolveIsStaff } from "@/lib/auth/staff";
 import { enqueueContactSync } from "@/lib/contact-sync";
 import { captureContact } from "@/lib/contacts";
@@ -511,9 +512,7 @@ export async function GET(request: Request) {
         // (SUPER_ADMIN/ADMIN lists) skip this — their fresh account is correct.
         if (!existing && !isPrivilegedByEnv && isStaffEmail(email) && !trackParam) {
           after(() => sendStaffAccountNotification({ email }));
-          const welcome = nextDestination
-            ? `/dashboard/staff-welcome?next=${encodeURIComponent(nextDestination)}`
-            : "/dashboard/staff-welcome";
+          const welcome = staffWelcomePath(brandForHeaders(request.headers), nextDestination);
           return withProgramCookies(redirectWithCookies(`${origin}${welcome}`));
         }
 
