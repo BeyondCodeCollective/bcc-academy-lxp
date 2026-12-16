@@ -13,6 +13,7 @@ import { overlayEventBySlug } from "@/lib/events-overlay";
 import { CheckCircle } from "@phosphor-icons/react/dist/ssr";
 import { RegisterForm } from "./register-form";
 import { QuickRegisterForm } from "./quick-register-form";
+import { canSeeLibrary } from "@/lib/library/access";
 
 // Public event registration. Outside /dashboard/* so the proxy does not gate
 // it: a parent with no account registers one or more children here.
@@ -91,6 +92,7 @@ export default async function EventRegisterPage({
         skin: bgcSkin ? "bgc" : bcc ? eventsSkinForBrand(brand) : null,
         entry: bgcSkin ? { signedIn } : null,
         signedIn,
+        showLibrary: bcc ? await canSeeLibrary() : false,
         dateTbc: isTbc,
         orgLabel: event.programName,
         title: event.title,

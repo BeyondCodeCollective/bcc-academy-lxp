@@ -9,13 +9,15 @@
  * Returns the path when it is safe to redirect to, else null.
  */
 const EVENT_PAGE_RE = /^\/events\/[a-z0-9][a-z0-9-]*$/;
+// A Library series or video page: the sign-in that starts at "Sign up to watch" lands back on it.
+const LIBRARY_PAGE_RE = /^\/library(\/[A-Za-z0-9][A-Za-z0-9_-]*){1,2}$/;
 
 export function safeNextPath(next: string | null | undefined): string | null {
   if (!next) return null;
   // Must be a same-origin absolute path into the dashboard...
   // An event page is also allowed: the sign-in email sent after registering lands
   // on the event itself, which shows the registrant their join link.
-  if (!next.startsWith("/dashboard") && !EVENT_PAGE_RE.test(next)) return null;
+  if (!next.startsWith("/dashboard") && !EVENT_PAGE_RE.test(next) && !LIBRARY_PAGE_RE.test(next)) return null;
   // ...and not a protocol-relative URL ("//host"), nor the backslash variant
   // some browsers normalize into one ("/\host").
   if (next.startsWith("//") || next.startsWith("/\\")) return null;

@@ -13,6 +13,12 @@ describe("safeNextPath", () => {
     for (const bad of ["/events", "/events/", "/events/a/register", "/events/../admin", "/events/A b", "/events//evil.test", "/eventsx/y"]) expect(safeNextPath(bad)).toBeNull();
   });
 
+  it("allows a Library series or video page, nothing off-pattern", () => {
+    expect(safeNextPath("/library/ai-engineering-claude")).toBe("/library/ai-engineering-claude");
+    expect(safeNextPath("/library/ai-engineering-claude/9oJySubZRSA")).toBe("/library/ai-engineering-claude/9oJySubZRSA");
+    for (const bad of ["/library/", "/library/a/b/c", "/library/../admin", "/library//evil.test", "/libraryx/y"]) expect(safeNextPath(bad)).toBeNull();
+  });
+
   it("returns null for empty input", () => {
     expect(safeNextPath(null)).toBeNull();
     expect(safeNextPath(undefined)).toBeNull();
