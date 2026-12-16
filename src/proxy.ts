@@ -157,6 +157,10 @@ export async function proxy(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
+          // requestHeaders is a copy taken before this point, so request.cookies.set alone never
+          // reaches the page. Forward the refreshed cookie, or the page re-uses the rotated-out
+          // refresh token and reads the signed-in admin as logged out (404 on /library).
+          requestHeaders.set("cookie", request.cookies.toString());
           supabaseResponse = NextResponse.next({
             request: { headers: requestHeaders },
           });
