@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 // Servers: a Supabase stub on :54399 and `next start` on :3100 (needs a prior
 // `next build` made with the same fake NEXT_PUBLIC_* values, see tests/e2e/README.md).
 const PORT = Number(process.env.E2E_PORT || 3100);
+const LAUNCHED_PORT = Number(process.env.E2E_LAUNCHED_PORT || 3101);
 const STUB_PORT = Number(process.env.E2E_STUB_PORT || 54399);
 const baseURL = process.env.E2E_BASE_URL || `http://localhost:${PORT}`;
 
@@ -52,6 +53,14 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
       env: { ...fakeEnv, PORT: String(PORT) },
+    },
+    {
+      // Same build with the Library launch gate open (library-session.spec.ts).
+      command: `pnpm exec next start -p ${LAUNCHED_PORT}`,
+      url: `http://localhost:${LAUNCHED_PORT}/login`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: { ...fakeEnv, PORT: String(LAUNCHED_PORT), LIBRARY_LAUNCHED: "true" },
     },
   ],
 });

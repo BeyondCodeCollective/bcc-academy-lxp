@@ -5,6 +5,10 @@ import { FIXTURES, USERS } from "./fixtures.mjs";
 
 const PORT = Number(process.env.STUB_PORT || 54399);
 const log = [];
+// Library progress written by a signed-in learner (keyed by the user id found in the bearer token).
+const libraryProgress = new Map();
+// Refresh tokens are single use, like the real auth server: a second use is refused.
+const spentRefresh = new Set();
 
 function tokenUser(req) {
   const auth = req.headers["authorization"] || "";
@@ -47,7 +51,8 @@ const server = http.createServer(async (req, res) => {
     res.end(obj === undefined ? "" : JSON.stringify(obj));
   };
   if (url.pathname === "/__log") return send(200, log);
-  if (url.pathname === "/__reset") { log.length = 0; return send(200, { ok: true }); }
+  if (url.pathname === "/__reset") { log.length = 0; libraryProgress.clear(); spentRefresh.clear(); return send(200, { ok: true }); }
+  if (url.pathname === "/__progress") return send(200, [...libraryProgress.values()]);
   const user = tokenUser(req);
   log.push(`${req.method} ${url.pathname}${url.search.slice(0, 120)}`);
 
@@ -57,7 +62,17 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname.startsWith("/auth/v1/")) {
     if (url.pathname.endsWith("/otp") || url.pathname.endsWith("/verify")) return send(200, {});
-    if (url.pathname.endsWith("/token")) return send(400, { error: "invalid_grant", error_description: "stub" });
+    if (url.pathname.endsWith("/token")) {
+      // Refresh grant: "rt-<userKey>-<n>" is accepted once and rotated to n+1.
+      let rt = ""; try { rt = JSON.parse(body || "{}").refresh_token || ""; } catch {}
+      const m = /^rt-(\w+)-(\d+)$/.exec(rt);
+      const u = m && USERS.find((x) => x.key === m[1]);
+      if (!u || spentRefresh.has(rt)) return send(400, { error: "invalid_grant", error_code: "refresh_token_already_used", error_description: "Invalid Refresh Token: Already Used" });
+      spentRefresh.add(rt);
+      log.push(`REFRESH ${u.key}`);
+      const user = { id: u.id, email: u.email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
+      return send(200, { access_token: u.token, refresh_token: `rt-${u.key}-${Number(m[2]) + 1}`, token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user });
+    }
     if (url.pathname.endsWith("/logout")) return send(204);
     return send(200, {});
   }
@@ -65,12 +80,17 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith("/rest/v1/")) {
     const table = url.pathname.slice("/rest/v1/".length);
     if (req.method !== "GET" && req.method !== "HEAD") {
-      log.push(`WRITE ${req.method} ${table} ${body.slice(0, 200)}`);
+      log.push(`WRITE ${req.method} ${table} as ${user ? user.key : "anon"} ${body.slice(0, 200)}`);
       let parsed = []; try { parsed = JSON.parse(body || "[]"); } catch {}
       const arr = Array.isArray(parsed) ? parsed : [parsed];
+      if (table === "library_progress" && user) {
+        // Like the owner-only RLS policy: only the caller's own rows are written.
+        for (const r of arr) if (r.student_id === user.id) libraryProgress.set(`${r.student_id}:${r.video_id}`, { last_opened_at: new Date().toISOString(), watched: false, ...libraryProgress.get(`${r.student_id}:${r.video_id}`), ...r });
+      }
       return send(req.method === "POST" ? 201 : 200, (req.headers.prefer || "").includes("return=representation") ? arr : undefined);
     }
     let rows = (FIXTURES(user)[table] || []).slice();
+    if (table === "library_progress") rows = user ? [...libraryProgress.values()].filter((r) => r.student_id === user.id) : [];
     for (const f of parseFilters(url)) rows = rows.filter((r) => matches(r, f));
     const lim = url.searchParams.get("limit"); if (lim) rows = rows.slice(0, Number(lim));
     const accept = req.headers.accept || "";
