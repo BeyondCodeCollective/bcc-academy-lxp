@@ -4,6 +4,8 @@ const today = new Date();
 const addDays = (n) => new Date(today.getTime() + n * 86400000);
 
 export const PROGRAM_ID = "00000000-0000-4000-8000-000000000001";
+export const LIB_SERIES_ID = "30000000-0000-4000-8000-000000000001";
+export const LIB_VIDEO_IDS = ["30000000-0000-4000-8000-0000000000a1", "30000000-0000-4000-8000-0000000000a2"];
 export const COHORT_ID = "00000000-0000-4000-8000-0000000000c1";
 
 const cohort = {
@@ -28,8 +30,9 @@ const RAW_USERS = [
 
 export const USERS = RAW_USERS.map((u) => ({ ...u, token: fakeJwt(u.id, u.email) }));
 
-export function sessionCookie(u) {
-  const sess = { access_token: u.token, refresh_token: "r", expires_at: 4102444800, expires_in: 86400, token_type: "bearer", user: { id: u.id, email: u.email, aud: "authenticated" } };
+/** `expired: true` gives a session whose access token has lapsed, with a fresh single-use refresh token. */
+export function sessionCookie(u, { expired = false } = {}) {
+  const sess = { access_token: u.token, refresh_token: expired ? `rt-${u.key}-1` : "r", expires_at: expired ? Math.floor(Date.now() / 1000) - 600 : 4102444800, expires_in: 86400, token_type: "bearer", user: { id: u.id, email: u.email, aud: "authenticated" } };
   return { name: "sb-localhost-auth-token", value: "base64-" + Buffer.from(JSON.stringify(sess)).toString("base64url") };
 }
 
@@ -62,5 +65,11 @@ export function FIXTURES(/* caller */) {
       coming_soon: false, hide_age_zip: false, enroll_on_signup: false,
     }],
     session_content: [],
+    library_series: [{ id: LIB_SERIES_ID, slug: "e2e-series", category: "E2E", platform: "Test", title: "E2E series", description: null, position: 1 }],
+    library_videos: [
+      { id: LIB_VIDEO_IDS[0], series_id: LIB_SERIES_ID, provider: "youtube", source: "aaaaaaaaaaa", slug: "aaaaaaaaaaa", title: "E2E video one", channel_name: "Chan", thumbnail_url: null, description: null, resources: [], position: 1 },
+      { id: LIB_VIDEO_IDS[1], series_id: LIB_SERIES_ID, provider: "youtube", source: "bbbbbbbbbbb", slug: "bbbbbbbbbbb", title: "E2E video two", channel_name: "Chan", thumbnail_url: null, description: null, resources: [], position: 2 },
+    ],
+    library_progress: [],
   };
 }

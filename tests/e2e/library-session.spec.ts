@@ -1,0 +1,90 @@
+import { test as base, expect, type BrowserContext } from "@playwright/test";
+import { USERS, sessionCookie, LIB_VIDEO_IDS } from "./support/fixtures.mjs";
+
+// The Library is served from learn.wearebcc.org. These tests drive a real browser at that
+// hostname (mapped to the local server) so cookies are scoped to the real learn host, not
+// localhost: the signed-in session must be recognised on /library, and a learner's progress must
+// save. Port 3100 runs with the launch gate closed (admins only), 3101 with LIBRARY_LAUNCHED=true.
+const HOST = "learn.wearebcc.org";
+const CLOSED = `http://${HOST}:${process.env.E2E_PORT || 3100}`;
+const OPEN = `http://${HOST}:${process.env.E2E_LAUNCHED_PORT || 3101}`;
+const STUB = `http://localhost:${process.env.E2E_STUB_PORT || 54399}`;
+
+const test = base.extend({
+  context: async ({ context }, use) => {
+    // Nothing leaves the machine: only the mapped learn host and the local stub are reachable.
+    await context.route(
+      (url) => ![HOST, "localhost", "127.0.0.1"].includes(url.hostname) && url.protocol.startsWith("http"),
+      (route) => route.abort("blockedbyclient"),
+    );
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- Playwright fixture use(), not a React hook
+    await use(context);
+  },
+});
+test.use({ launchOptions: { args: [`--host-resolver-rules=MAP ${HOST} 127.0.0.1`] } });
+test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop", "host mapping is checked once, on desktop"));
+test.beforeEach(async ({ request }) => { await request.get(`${STUB}/__reset`); });
+
+type Key = "student" | "admin";
+async function signIn(context: BrowserContext, key: Key, base: string, opts: { expired?: boolean } = {}) {
+  const u = USERS.find((x: { key: string }) => x.key === key);
+  const c = sessionCookie(u, { expired: opts.expired });
+  await context.addCookies([{ name: c.name, value: c.value, url: base }]);
+  return u as { id: string; key: string };
+}
+const stubLog = async (request: { get(u: string): Promise<{ json(): Promise<string[]> }> }) => (await (await request.get(`${STUB}/__log`)).json()) as string[];
+
+test("signed-out visitor is refused while the gate is closed", async ({ page }) => {
+  expect((await page.goto(`${CLOSED}/library`))?.status()).toBe(404);
+});
+
+test("a student is refused while the gate is closed", async ({ page, context }) => {
+  await signIn(context, "student", CLOSED);
+  expect((await page.goto(`${CLOSED}/library`))?.status()).toBe(404);
+});
+
+test("an admin signed in on the learn host is recognised on /library and its series pages", async ({ page, context }) => {
+  await signIn(context, "admin", CLOSED);
+  expect((await page.goto(`${CLOSED}/library`))?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "Library", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "My dashboard" }).first()).toBeVisible();
+  expect((await page.goto(`${CLOSED}/library/e2e-series/aaaaaaaaaaa`))?.status()).toBe(200);
+  await expect(page.getByRole("button", { name: "Mark as watched" })).toBeVisible();
+});
+
+test("an admin whose access token has expired is refreshed once and still recognised", async ({ page, context, request }) => {
+  await signIn(context, "admin", CLOSED, { expired: true });
+  expect((await page.goto(`${CLOSED}/library`))?.status()).toBe(200);
+  await expect(page.getByRole("link", { name: "My dashboard" }).first()).toBeVisible();
+  expect((await stubLog(request)).filter((l) => l.startsWith("REFRESH"))).toHaveLength(1);
+  // The rotated cookie is what the browser now holds, so the next request needs no refresh.
+  expect((await page.goto(`${CLOSED}/library/e2e-series/aaaaaaaaaaa`))?.status()).toBe(200);
+  expect((await stubLog(request)).filter((l) => l.startsWith("REFRESH"))).toHaveLength(1);
+});
+
+test("after launch a signed-in learner sees themselves signed in and their progress saves", async ({ page, context, request }) => {
+  const u = await signIn(context, "student", OPEN);
+  expect((await page.goto(`${OPEN}/library/e2e-series/aaaaaaaaaaa`))?.status()).toBe(200);
+  await expect(page.getByRole("link", { name: "My dashboard" }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Mark as watched" }).click();
+  await expect(page.getByRole("button", { name: /Watched\. Undo/ })).toBeVisible();
+  const rows = (await (await request.get(`${STUB}/__progress`)).json()) as { student_id: string; video_id: string; watched: boolean }[];
+  expect(rows.find((r) => r.video_id === LIB_VIDEO_IDS[0])).toMatchObject({ student_id: u.id, watched: true });
+  expect((await stubLog(request)).some((l) => l.startsWith("WRITE POST library_progress as student"))).toBe(true);
+});
+
+test("after launch a learner whose token expired still saves progress", async ({ page, context, request }) => {
+  const u = await signIn(context, "student", OPEN, { expired: true });
+  expect((await page.goto(`${OPEN}/library/e2e-series/bbbbbbbbbbb`))?.status()).toBe(200);
+  await page.getByRole("button", { name: "Mark as watched" }).click();
+  await expect(page.getByRole("button", { name: /Watched\. Undo/ })).toBeVisible();
+  const rows = (await (await request.get(`${STUB}/__progress`)).json()) as { student_id: string; video_id: string; watched: boolean }[];
+  expect(rows.find((r) => r.video_id === LIB_VIDEO_IDS[1])).toMatchObject({ student_id: u.id, watched: true });
+  expect((await stubLog(request)).filter((l) => l.startsWith("REFRESH"))).toHaveLength(1);
+});
+
+test("after launch a signed-out visitor is offered sign in, not a player", async ({ page }) => {
+  expect((await page.goto(`${OPEN}/library/e2e-series/aaaaaaaaaaa`))?.status()).toBe(200);
+  await expect(page.getByRole("link", { name: /Sign up or log in/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark as watched" })).toHaveCount(0);
+});
