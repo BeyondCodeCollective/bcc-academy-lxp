@@ -123,11 +123,17 @@ export async function proxy(request: NextRequest) {
 
   // Auth check only runs for routes whose redirect rules depend on it:
   // /dashboard/* (kick unauth'd users out) and "/" (kick auth'd users to
-  // their dashboard). Everywhere else, skip the Supabase Auth network
+  // their dashboard). /library/* needs it too, only to refresh an expired
+  // access token: server components cannot write cookies, so without the
+  // refresh here a signed-in admin reads as logged out after an hour and the
+  // hidden-until-launch gate 404s. Everywhere else, skip the Supabase Auth network
   // round-trip — running it on every marketing page would add ~100–300ms.
   const pathname = request.nextUrl.pathname;
   const needsAuthCheck =
-    pathname === "/" || pathname.startsWith("/dashboard");
+    pathname === "/" ||
+    pathname.startsWith("/dashboard") ||
+    pathname === "/library" ||
+    pathname.startsWith("/library/");
   if (!needsAuthCheck) {
     return applyProgramCookies(
       NextResponse.next({ request: { headers: requestHeaders } }),
