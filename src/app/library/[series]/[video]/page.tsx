@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowSquareOut, Lock } from "@phosphor-icons/rea
 import { getSessionContext } from "@/lib/auth/session";
 import { createServiceClient } from "@/lib/supabase/server";
 import { creditUrl, getLibrary, getProgress, thumbUrl, videoHref } from "@/lib/library/data";
-import { setWatched } from "@/lib/library/actions";
+import { WatchedToggle } from "@/components/library/watched-toggle";
 import { LibraryShell } from "@/components/library/shell";
 import { VideoPlayer } from "@/components/library/player";
 import { VideoList } from "@/components/library/video-list";
@@ -99,17 +99,7 @@ export default async function VideoPage({ params }: Params) {
               <span />
             )}
             {ctx && (
-              <form action={setWatched}>
-                <input type="hidden" name="videoId" value={video.id} />
-                <input type="hidden" name="watched" value={String(!watched)} />
-                <button
-                  type="submit"
-                  aria-pressed={watched}
-                  className={`inline-flex min-h-11 items-center px-5 font-mono text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${watched ? "border border-ink text-ink hover:bg-[var(--paper-tint)]" : "bg-ink text-white hover:bg-[var(--primary)]"}`}
-                >
-                  {watched ? "Watched. Undo" : "Mark as watched"}
-                </button>
-              </form>
+              <WatchedToggle videoId={video.id} watched={watched} />
             )}
           </div>
 
