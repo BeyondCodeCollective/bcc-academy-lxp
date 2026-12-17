@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { UserMenu } from "@/components/user-menu";
 import { CommandPalette, type SearchItem } from "@/components/command-palette";
 
@@ -25,6 +27,7 @@ export function DashboardTopBar({
   tutorAvailable = false,
   workshopsAvailable = false,
   showAdminPanel = false,
+  bcc,
 }: {
   firstName: string;
   lastName: string;
@@ -44,10 +47,53 @@ export function DashboardTopBar({
   workshopsAvailable?: boolean;
   /** Staff taking a course get the admin panel in the account menu. */
   showAdminPanel?: boolean;
+  /** BCC hosts: render as the compact app header (logo, learner nav, account menu) on every viewport. */
+  bcc?: { library: boolean };
 }) {
+  const pathname = usePathname() ?? "";
   // Breadcrumbs moved to a dedicated <Breadcrumbs> bar below the top bar (it
   // renders a full trail on all viewports). The top bar now just hosts search
   // and the account menu.
+  if (bcc) {
+    const links = [
+      { label: "My courses", href: "/dashboard", on: pathname.startsWith("/dashboard") },
+      ...(bcc.library ? [{ label: "Library", href: "/library", on: pathname.startsWith("/library") }] : []),
+      { label: "Events", href: "/events", on: pathname.startsWith("/events") },
+    ];
+    return (
+      <header className="bcc-app-hdr sticky top-0 z-30">
+        <div className="bcc-app-hdr-bar">
+          <Link href="/dashboard" aria-label="Beyond Code Collective, my dashboard" className="bcc-app-hdr-logo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/bcc-logo-horizontal.svg" alt="" width={1047} height={84} />
+          </Link>
+          <nav aria-label="Learner" className="bcc-app-hdr-nav font-mono">
+            {links.map((l) => (
+              <Link key={l.href} href={l.href} aria-current={l.on ? "page" : undefined}>
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="bcc-app-hdr-tools">
+            {!hideSearch && (
+              <CommandPalette items={searchItems} confined={confined} tutorAvailable={tutorAvailable} workshopsAvailable={workshopsAvailable} />
+            )}
+            <UserMenu
+              variant="topbar"
+              firstName={firstName}
+              lastName={lastName}
+              email={email}
+              avatarUrl={avatarUrl}
+              canSwitch={canSwitch}
+              programs={programs}
+              currentProgramSlug={currentProgramSlug}
+              showAdminPanel={showAdminPanel}
+            />
+          </div>
+        </div>
+      </header>
+    );
+  }
   return (
     <div className="sticky top-0 z-20 hidden md:block">
       <div className="shell-topbar flex h-14 items-center gap-3 px-4 sm:px-6">

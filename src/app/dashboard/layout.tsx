@@ -43,8 +43,8 @@ import type { ProgramConfig, TrackConfig } from "@/lib/programs/types";
 import { trackHasStarted } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 import { brandForHeaders } from "@/lib/programs/brand";
-import { BccSiteHeader } from "@/components/events/bcc-site-header";
-import { BccSiteFooter } from "@/components/events/bcc-site-footer";
+import { canSeeLibrary } from "@/lib/library/access";
+import { BccAppFooter } from "@/components/events/bcc-app-footer";
 import { bccFontClass } from "@/components/events/bcc-font";
 
 function NavSkeleton() {
@@ -243,7 +243,7 @@ export default async function DashboardLayout({
               <PreviewBanner />
             </Suspense>
           )}
-          {!hideChrome && (
+          {!hideChrome && !bccSkin && (
             <Suspense fallback={null}>
               <TopBarShell />
             </Suspense>
@@ -259,7 +259,7 @@ export default async function DashboardLayout({
             // bubble both float fixed bottom-right and stack over Privacy/Terms
             // at phone widths. Desktop has room; mobile gets a spacer.
             bccSkin ? (
-              <BccSiteFooter />
+              <BccAppFooter />
             ) : (
             <footer className="border-t border-rule px-6 py-6 pb-20 text-xs text-ink-soft sm:pb-6">
               <div className="flex flex-col items-center gap-1 sm:flex-row sm:justify-between">
@@ -288,7 +288,9 @@ export default async function DashboardLayout({
   if (!bccSkin) return shell;
   return (
     <div data-events-skin="bcc" data-bcc-learner className={`flex min-h-screen flex-col bg-white ${bccFontClass}`}>
-      <BccSiteHeader signedIn library={false} current="dashboard" />
+      <Suspense fallback={<div className="bcc-app-hdr-bar" aria-hidden />}>
+        <TopBarShell bcc />
+      </Suspense>
       {shell}
     </div>
   );
@@ -818,7 +820,7 @@ async function BreadcrumbBar() {
 }
 
 // sidebar with its in-nav account menu, so we render nothing for them.
-async function TopBarShell() {
+async function TopBarShell({ bcc = false }: { bcc?: boolean } = {}) {
   const program = await getProgram();
   if (!isSupabaseConfigured()) return null;
   const ctx = await getSessionContext();
@@ -885,6 +887,7 @@ async function TopBarShell() {
       showAdminPanel={showAdminPanel}
       tutorAvailable={isTutorAvailable(program)}
       workshopsAvailable={program.slug === "bgc"}
+      bcc={bcc ? { library: await canSeeLibrary() } : undefined}
     />
   );
 }
