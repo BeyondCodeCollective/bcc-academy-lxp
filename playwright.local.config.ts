@@ -52,7 +52,7 @@ export default defineConfig({
       url: `${baseURL}/login`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
-      env: { ...fakeEnv, PORT: String(PORT) },
+      env: { ...fakeEnv, MASTER_EMAILS: "admin@example.test", PORT: String(PORT) },
     },
     {
       // Same build with the Library launch gate open (library-session.spec.ts).

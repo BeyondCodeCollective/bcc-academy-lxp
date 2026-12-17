@@ -94,14 +94,31 @@ test("the last step finishes the video and the chapter list jumps back to any st
   await page.getByText("Preview shows a row").click();
   await page.getByRole("button", { name: "Next step" }).click();
   await page.getByText("The list scrolls").click();
-  await page.getByRole("button", { name: "Finish and back to the series" }).click();
-  await expect(page).toHaveURL(/\/library\/code-along-test$/);
+  await page.getByRole("button", { name: "Finish and watch the next video" }).click();
+  await expect(page).toHaveURL(/\/library\/code-along-test\/episode-two$/);
   expect((await saved(request)).filter((r) => r.done)).toHaveLength(3);
 
   await page.goto(PAGE);
   await page.getByRole("list", { name: "All steps" }).getByRole("button", { name: /Create the project/ }).click();
   await expect(page.getByRole("heading", { name: "Create the project", level: 3 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Next step" })).toBeEnabled();
+});
+
+test("moving from a long episode to a one-step episode with no checklist does not crash", async ({ page, context }) => {
+  await signIn(context, "admin");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(PAGE);
+  // Walk to the last step of episode one, then follow the Next link in client navigation.
+  await page.getByRole("list", { name: "All steps" }).getByRole("button", { name: /Show the list/ }).click();
+  await expect(page.getByRole("heading", { name: "Show the list", level: 3 })).toBeVisible();
+  await page.getByRole("link", { name: /^Next/ }).click();
+  await expect(page).toHaveURL(/episode-two$/);
+  await expect(page.getByRole("heading", { name: "Watch", level: 3 })).toBeVisible();
+  await expect(page.getByTestId("steps-done")).toHaveText("0");
+  // No checklist means nothing to tick: Next is open straight away.
+  await expect(page.getByRole("button", { name: "Back to the series" }).or(page.getByRole("button", { name: /Finish and back to the series/ }))).toBeEnabled();
+  expect(errors).toEqual([]);
 });
 
 test("desktop layout puts the steps beside the video", async ({ page, context }) => {

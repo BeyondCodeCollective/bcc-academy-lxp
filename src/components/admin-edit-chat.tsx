@@ -44,7 +44,12 @@ function Panel({ course }: { course: string | null }) {
       sessionStorage.setItem(OPEN_KEY, open ? "1" : "0");
     } catch {}
   }, [open]);
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [msgs, open]);
+  // Block body on purpose: React calls whatever an effect returns as its cleanup on close. A
+  // browser extension that wraps scrollIntoView and returns a Promise made that a "not a
+  // function" crash into the error page.
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [msgs, open]);
 
   if (!pathname.startsWith("/dashboard/admin")) return null;
 
