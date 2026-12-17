@@ -150,7 +150,7 @@ export default async function CertificatePage({
             ) : (
               <p className="text-xs text-neutral-400">{orgName}</p>
             )}
-            <p className="mt-1 break-all text-[11px] normal-case tracking-normal text-neutral-500 font-mono">
+            <p className="mt-1 break-all text-micro normal-case tracking-normal text-neutral-500 font-mono">
               Verify at {host}/certificate/{id}
             </p>
           </div>
