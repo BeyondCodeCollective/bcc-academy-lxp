@@ -90,7 +90,8 @@ const BCC_HOST_SKIN: HostSkin = {
   supportEmail: "programs@wearebcc.org",
   cobalt: "#0048FF",
   green: "#E5F701",
-  logoUrl: "https://www.wearebcc.org/images/bcc/bcc-logo-email.png",
+  // Served by this app, not the marketing site (www.wearebcc.org 404s on this path).
+  logoUrl: "https://learn.wearebcc.org/images/bcc/bcc-logo-email.png",
 };
 
 export function hostSkinFor(org: Org | null | undefined, link: string): HostSkin | null {

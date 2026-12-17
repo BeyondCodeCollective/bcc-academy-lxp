@@ -76,6 +76,12 @@ describe("learner email sender copy follows the program org", () => {
     await sendSignInEmail({ to: "a@example.com", magicLink: "https://x/y", programName: "Black Girls Code", org: "bgc" });
     expect(sent[0].from).toMatch(/^Black Girls Code </);
   });
+  it("BCC host sign-in logo is served by this app (learn.wearebcc.org), not the marketing site", async () => {
+    const { sendSignInEmail } = await import("./email");
+    await sendSignInEmail({ to: "a@example.com", magicLink: "https://learn.wearebcc.org/auth/confirm?token_hash=abc&type=magiclink", programName: "Catalyst", org: "bcc" });
+    expect(sent[0].html).toContain('src="https://learn.wearebcc.org/images/bcc/bcc-logo-email.png"');
+    expect(sent[0].html).not.toContain("www.wearebcc.org/images");
+  });
   it("sign-in from a wearebcc.org host gets the BCC skin: no BCC Academy, no bccacademy.io, link kept", async () => {
     const { sendSignInEmail } = await import("./email");
     const link = "https://learn.wearebcc.org/auth/confirm?token_hash=abc&type=magiclink";
