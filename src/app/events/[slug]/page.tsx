@@ -4,6 +4,7 @@ import EventRegisterPage from "./register/page";
 import { notFound } from "next/navigation";
 import { isRichDescription, sanitizeDescriptionHtml } from "@/lib/rich-description";
 import { formatEventWhen } from "@/lib/events";
+import { redirectEventToItsHost } from "@/lib/events-host-redirect";
 import { currentProgramIdOrNull, getEventBySlug } from "@/lib/events-server";
 
 // Read-only details for people who are already registered (a roster imported
@@ -18,14 +19,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: event ? `${event.title} — Details` : "Event" };
 }
 
-export default async function EventDetailsPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function EventDetailsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { slug } = await params;
   const event = await getEventBySlug(slug, await currentProgramIdOrNull());
   if (!event || event.status === "draft") notFound();
+  await redirectEventToItsHost(event.programOrg, `/events/${slug}`, await searchParams);
 
   // BCC host: the register page already renders the themed layout, so reuse it whole. The
   // "Register" button on that layout jumps to #register, which must hold the real form.
-  if (brandForHeaders(await headers()) === "bcc") return EventRegisterPage({ params });
+  if (brandForHeaders(await headers()) === "bcc") return EventRegisterPage({ params, searchParams });
   const inPerson = !event.join_url;
   const rich = isRichDescription(event.description ?? "");
   const [agendaHeading, ...agendaLines] = (rich ? "" : event.description ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
