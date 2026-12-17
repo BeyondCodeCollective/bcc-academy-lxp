@@ -736,6 +736,12 @@ h1 {
   [data-bcc-learner] #dashboard-main { padding-left: 0 !important; }
 }
 [data-bcc-learner] { --paper: #ffffff; }
+/* Error pages on BCC hosts: no course rail (it is only a loading spinner when the page broke), cobalt buttons. */
+[data-bcc-learner]:has([data-error-view]) .js-sidebar { display: none; }
+[data-events-skin="bcc"] [data-error-view] .err-primary { background: var(--bcc-cobalt); color: #fff; }
+[data-events-skin="bcc"] [data-error-view] .err-primary:hover { background: #000; }
+[data-events-skin="bcc"] [data-error-view] .err-secondary { border-color: #000; color: #000; }
+[data-events-skin="bcc"] [data-error-view] .err-secondary:hover { background: #000; color: #fff; }
 /* Compact signed-in header: logo to the learner home, learner nav, search, account menu. */
 [data-bcc-learner] .bcc-app-hdr { background: var(--bcc-cream); border-bottom: 1px solid var(--bcc-gray-200); color: #000; }
 [data-bcc-learner] .bcc-app-hdr-bar { display: flex; align-items: center; gap: 8px 20px; min-height: 56px; padding: 6px clamp(16px, 2.8vw, 40px); flex-wrap: wrap; }
