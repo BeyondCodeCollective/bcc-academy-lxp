@@ -76,4 +76,46 @@ describe("learner email sender copy follows the program org", () => {
     await sendSignInEmail({ to: "a@example.com", magicLink: "https://x/y", programName: "Black Girls Code", org: "bgc" });
     expect(sent[0].from).toMatch(/^Black Girls Code </);
   });
+  it("sign-in from a wearebcc.org host gets the BCC skin: no BCC Academy, no bccacademy.io, link kept", async () => {
+    const { sendSignInEmail } = await import("./email");
+    const link = "https://learn.wearebcc.org/auth/confirm?token_hash=abc&type=magiclink";
+    await sendSignInEmail({ to: "a@example.com", magicLink: link, programName: "Catalyst", org: "bcc", otpCode: "123456" });
+    const m = sent[0];
+    expect(m.from).toMatch(/^Beyond Code Collective </);
+    expect(m.html).toContain(link);
+    expect(m.html).toContain("123456");
+    expect(m.html).toContain("programs@wearebcc.org");
+    expect(m.text).toContain(link);
+    // Only the display name is checked: the sending address stays on the Resend-verified domain.
+    for (const body of [m.html, m.text ?? "", m.from.split("<")[0]]) {
+      expect(body).not.toMatch(/BCC Academy|bccacademy\.io/i);
+      expect(body).not.toMatch(/Black Girls Code|wearebgc/i);
+    }
+  });
+
+  it("sign-in on a bccacademy.io host keeps the existing look", async () => {
+    const { sendSignInEmail } = await import("./email");
+    await sendSignInEmail({ to: "a@example.com", magicLink: "https://bccacademy.io/auth/confirm?x=1", programName: "Catalyst", org: "bcc" });
+    expect(sent[0].from).toMatch(/^BCC Academy </);
+  });
+
+  it("BGC is never reskinned, even if the link were a wearebcc.org one", async () => {
+    const { sendSignInEmail } = await import("./email");
+    await sendSignInEmail({ to: "a@example.com", magicLink: "https://learn.wearebcc.org/x", programName: "BGC", org: "bgc" });
+    expect(sent[0].from).toMatch(/^Black Girls Code </);
+    expect(sent[0].html).not.toContain("Beyond Code Collective");
+  });
+
+  it("welcome on a wearebcc.org host gets the BCC skin", async () => {
+    const { sendWelcomeEmail } = await import("./email");
+    await sendWelcomeEmail({
+      to: "a@example.com", firstName: "Sam", org: "bcc",
+      program: { slug: "catalyst", name: "Catalyst", tagline: "t", organization: "BCC Academy" } as never,
+      enrolledTracks: [{ name: "AI Basics", type: "cohort", totalWeeks: 4, sessionTimes: [], instructor: "X" } as never],
+      signInUrl: "https://learn.wearebcc.org/invite/tok",
+    });
+    expect(sent[0].from).toMatch(/^Beyond Code Collective </);
+    expect(sent[0].html).toContain("https://learn.wearebcc.org/invite/tok");
+    expect(sent[0].html).not.toMatch(/BCC Academy|bccacademy\.io/i);
+  });
 });
