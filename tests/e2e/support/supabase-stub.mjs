@@ -42,6 +42,7 @@ function matches(row, f) {
   }
 }
 
+const broken = new Set();
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const chunks = [];
@@ -52,7 +53,10 @@ const server = http.createServer(async (req, res) => {
     res.end(obj === undefined ? "" : JSON.stringify(obj));
   };
   if (url.pathname === "/__log") return send(200, log);
-  if (url.pathname === "/__reset") { log.length = 0; libraryProgress.clear(); stepProgress.clear(); spentRefresh.clear(); return send(200, { ok: true }); }
+  if (url.pathname === "/__reset") { log.length = 0; broken.clear(); libraryProgress.clear(); stepProgress.clear(); spentRefresh.clear(); return send(200, { ok: true }); }
+  // Test-only: /__break?table=x answers reads of x with a wrong-shaped body, /__break?table=write:x
+  // fails writes to x with a 500, so a page that depends on it throws while rendering. /__reset clears both.
+  if (url.pathname === "/__break") { broken.add(url.searchParams.get("table")); return send(200, { ok: true }); }
   if (url.pathname === "/__progress") return send(200, [...libraryProgress.values()]);
   if (url.pathname === "/__steps") return send(200, [...stepProgress.values()]);
   const user = tokenUser(req);
@@ -82,6 +86,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith("/rest/v1/")) {
     const table = url.pathname.slice("/rest/v1/".length);
     if (req.method !== "GET" && req.method !== "HEAD") {
+      if (broken.has(`write:${table}`)) return send(500, { message: "stub: write failed" });
       log.push(`WRITE ${req.method} ${table} as ${user ? user.key : "anon"} ${body.slice(0, 200)}`);
       let parsed = []; try { parsed = JSON.parse(body || "[]"); } catch {}
       const arr = Array.isArray(parsed) ? parsed : [parsed];
@@ -95,6 +100,7 @@ const server = http.createServer(async (req, res) => {
       }
       return send(req.method === "POST" ? 201 : 200, (req.headers.prefer || "").includes("return=representation") ? arr : undefined);
     }
+    if (broken.has(table)) return send(200, { broken: true });
     let rows = (FIXTURES(user)[table] || []).slice();
     if (table === "library_progress") rows = user ? [...libraryProgress.values()].filter((r) => r.student_id === user.id) : [];
     if (table === "library_step_progress") rows = user ? [...stepProgress.values()].filter((r) => r.student_id === user.id) : [];

@@ -16,7 +16,7 @@ export default function DashboardError({
   }, [error]);
 
   return (
-    <div className="flex flex-1 items-center justify-center px-4 py-16">
+    <div data-error-view className="flex flex-1 items-center justify-center px-4 py-16">
       <div className="mx-auto max-w-md text-center">
         <p className="text-micro font-mono uppercase tracking-[0.18em] text-ink-faint mb-4">
           Something went wrong
@@ -31,14 +31,14 @@ export default function DashboardError({
         <div className="flex items-center justify-center gap-3">
           <button
             onClick={reset}
-            className="inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-ink-soft"
+            className="err-primary inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-ink-soft"
           >
             Try again
           </button>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
           <a
             href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-lg border border-rule px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-paper-tint"
+            className="err-secondary inline-flex items-center gap-2 rounded-lg border border-rule px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-paper-tint"
           >
             Back to dashboard
           </a>
