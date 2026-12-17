@@ -25,7 +25,7 @@ export default function DashboardError({
           We hit a snag
         </h1>
         <p className="text-sm text-ink-soft mb-6 leading-relaxed">
-          This page couldn&apos;t load. Try again — it&apos;s usually
+          This page couldn&apos;t load. Try again, it&apos;s usually
           temporary.
         </p>
         <div className="flex items-center justify-center gap-3">
