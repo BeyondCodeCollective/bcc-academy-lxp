@@ -1,5 +1,8 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionContext } from "@/lib/auth/session";
+import { isAdminRole } from "@/lib/library/access";
+import { cleanChecklist, normalizeChecked, safeCodeUrl } from "@/lib/library/steps";
 
 // Library catalog and progress reads. Catalog tables are public-read under RLS, progress is
 // owner-only, so everything here goes through the user's own client.
@@ -26,6 +29,8 @@ export type LibrarySeries = {
   title: string;
   description: string | null;
   position: number;
+  /** Admin-only until launched. */
+  hidden: boolean;
   videos: LibraryVideo[];
 };
 
@@ -61,7 +66,7 @@ function cleanResources(raw: unknown): { label: string; url: string }[] {
 export const getLibrary = cache(async (): Promise<LibrarySeries[]> => {
   const supabase = await createClient();
   const [{ data: series }, { data: videos }] = await Promise.all([
-    supabase.from("library_series").select("id, slug, category, platform, title, description, position").order("position"),
+    supabase.from("library_series").select("id, slug, category, platform, title, description, position, hidden").order("position"),
     supabase
       .from("library_videos")
       .select("id, series_id, provider, source, slug, title, channel_name, thumbnail_url, description, resources, position")
@@ -73,8 +78,38 @@ export const getLibrary = cache(async (): Promise<LibrarySeries[]> => {
     list.push({ ...v, provider: v.provider as LibraryVideo["provider"], resources: cleanResources(v.resources) });
     bySeries.set(v.series_id, list);
   }
-  return (series ?? []).map((s) => ({ ...s, videos: bySeries.get(s.id) ?? [] }));
+  // A hidden series is for admins only, even after the Library launches.
+  const ctx = await getSessionContext();
+  const admin = Boolean(ctx && isAdminRole(ctx.student?.role, ctx.userEmail));
+  return (series ?? []).filter((s) => admin || !s.hidden).map((s) => ({ ...s, hidden: s.hidden === true, videos: bySeries.get(s.id) ?? [] }));
 });
+
+export type LibraryStep = {
+  id: string;
+  position: number;
+  title: string;
+  body: string | null;
+  start_seconds: number;
+  checklist: string[];
+  code_url: string | null;
+};
+
+export type StepProgress = { checked: number[]; done: boolean };
+
+/** The steps of one video in order. Empty for a plain video. */
+export async function getSteps(videoId: string): Promise<LibraryStep[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("library_steps").select("id, position, title, body, start_seconds, checklist, code_url").eq("video_id", videoId).order("position");
+  return (data ?? []).map((r) => ({ ...r, checklist: cleanChecklist(r.checklist), code_url: safeCodeUrl(r.code_url) }));
+}
+
+export async function getStepProgress(userId: string | null, steps: LibraryStep[]): Promise<Map<string, StepProgress>> {
+  if (!userId || steps.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data } = await supabase.from("library_step_progress").select("step_id, checked, done").eq("student_id", userId).in("step_id", steps.map((s) => s.id));
+  const lengths = new Map(steps.map((s) => [s.id, s.checklist.length]));
+  return new Map((data ?? []).map((r) => [r.step_id, { checked: normalizeChecked(r.checked, lengths.get(r.step_id) ?? 0), done: r.done === true }]));
+}
 
 export async function getProgress(userId: string | null): Promise<Map<string, ProgressRow>> {
   if (!userId) return new Map();

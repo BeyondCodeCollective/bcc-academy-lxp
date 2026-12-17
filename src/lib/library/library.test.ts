@@ -4,7 +4,7 @@ import { continueTarget, creditUrl, groupByCategory, thumbUrl, type LibrarySerie
 
 const vid = (id: string, position: number) => ({ id, provider: "youtube" as const, source: id, slug: id, title: id, channel_name: "c", thumbnail_url: null, description: null, resources: [], position });
 const mk = (slug: string, category: string, ids: string[]): LibrarySeries => ({
-  id: slug, slug, category, platform: "p", title: slug, description: null, position: 0, videos: ids.map((v, i) => vid(v, i + 1)),
+  id: slug, slug, category, platform: "p", title: slug, description: null, position: 0, hidden: false, videos: ids.map((v, i) => vid(v, i + 1)),
 });
 
 describe("launch switch", () => {

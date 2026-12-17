@@ -93,3 +93,26 @@ Deleting a video also deletes learners' progress rows for it. To retire a whole 
 ## Access rules
 
 Catalog tables are readable by everyone. `library_progress` can be read and written only by the learner who owns the row. Insert and update on the catalog needs the service role (the SQL editor, or the LXP bot).
+
+## Steps (Code Along)
+
+A video can be split into steps. The video page then shows a step panel beside the video (under it on a narrow window): the current step with its instructions and checklist, a "Catch me up" zip, a Next step button that stays locked until every box is ticked, and a chapter list that seeks the player. A video with no steps is unchanged. Tables: `library_steps`, `library_step_progress` (migration `20261217000000_library_steps.sql`). Progress is keyed by step id and the step belongs to the video row, so a YouTube to self-hosted swap keeps every learner's steps.
+
+Hide a series until you launch it (admins still see it, even after `LIBRARY_LAUNCHED=true`):
+
+```sql
+update library_series set hidden = true where slug = 'code-along';   -- false to launch
+```
+
+Add steps to a video. `checklist` is a JSON array of strings, `start_seconds` is where the step begins, `body` is plain text with `backticks` for inline code:
+
+```sql
+insert into library_steps (video_id, position, title, body, start_seconds, checklist, code_url)
+select v.id, 1, 'Create the project', 'Open Xcode and make a new `App` project.', 0,
+       '["Xcode is open", "Project is named MusicApp"]'::jsonb,
+       'https://<project>.supabase.co/storage/v1/object/public/code-along/ep1-step1.zip'
+from library_videos v join library_series s on s.id = v.series_id
+where s.slug = 'code-along' and v.slug = 'episode-1';
+```
+
+Code zips live in the public `code-along` storage bucket (created by the migration; zip files up to 50 MB). Upload from the Supabase dashboard (Storage, code-along) and paste the public URL into `code_url`. Only https URLs are linked. Seeking: YouTube and self-hosted files seek in place; Mux reloads the embed at the start time. The YouTube IFrame API script is allowed in `script-src` for this.
