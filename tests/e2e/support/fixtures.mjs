@@ -43,7 +43,7 @@ export function FIXTURES(/* caller */) {
     welcome_seen_at: "2026-01-02T00:00:00Z", cohorts: cohort, zip: "30301", date_of_birth: "2000-01-01",
   }));
   return {
-    programs: [{ id: PROGRAM_ID, slug: "atg", name: "Beyond the Game", is_dynamic: false }, { id: "00000000-0000-4000-8000-000000000002", slug: "catalyst", name: "Catalyst", is_dynamic: false }],
+    programs: [{ id: PROGRAM_ID, slug: "atg", name: "Beyond the Game", is_dynamic: false, org: "bcc" }, { id: "00000000-0000-4000-8000-000000000002", slug: "catalyst", name: "Catalyst", is_dynamic: false, org: "bcc" }],
     cohorts: [cohort],
     students,
     student_tracks: USERS.flatMap((u) => u.tracks.map((t) => ({ student_id: u.id, track_slug: t, program_id: PROGRAM_ID, enrolled_at: "2026-01-03T00:00:00Z", status: "active" }))),
