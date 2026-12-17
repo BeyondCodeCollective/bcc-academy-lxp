@@ -5,7 +5,7 @@ import { buildGoogleCalendarUrl } from "@/lib/gcal";
 import { enqueueContactSync } from "@/lib/contact-sync";
 import { digestText, type Digest } from "@/lib/ta-changes";
 import type { Org } from "@/lib/programs/org";
-import { emailBrandFor, fromAddressFor } from "@/lib/email-brand";
+import { emailBrandFor, fromAddressFor, hostSkinFor, type HostSkin } from "@/lib/email-brand";
 
 const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
@@ -13,6 +13,52 @@ const resend = process.env.RESEND_API_KEY
 
 const FROM_ADDRESS =
   process.env.RESEND_FROM_ADDRESS ?? "BCC Academy <noreply@mail.bccacademy.io>";
+
+/** Shared wearebcc.org-branded frame for sign-in and welcome mail. */
+function bccHostShell(skin: HostSkin, bodyHtml: string): string {
+  return `
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:520px;margin:0 auto;background:#fffdf7;">
+  <div style="background:${skin.cobalt};padding:24px;text-align:center;" bgcolor="${skin.cobalt}">
+    <img src="${skin.logoUrl}" alt="${skin.orgName}" width="120" height="63" style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;" />
+  </div>
+  <div style="height:6px;background:${skin.green};" bgcolor="${skin.green}"></div>
+  <div style="padding:32px 24px;">
+${bodyHtml}
+  </div>
+  <div style="padding:20px 24px 24px;border-top:1px solid #ececec;">
+    <p style="margin:0;font-size:12px;line-height:1.55;color:#666;">
+      <strong style="color:#2d2d2d;">${skin.orgName}</strong> · <a href="${skin.siteUrl}" style="color:${skin.cobalt};text-decoration:none;font-weight:600;">${skin.siteLabel}</a>
+    </p>
+  </div>
+</div>`;
+}
+
+function bccCta(skin: HostSkin, href: string, label: string): string {
+  return `<div style="text-align:center;margin:0 0 28px;">
+      <a href="${href}" style="display:inline-block;padding:14px 36px;background:${skin.cobalt};color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;letter-spacing:0.02em;">${label}</a>
+    </div>`;
+}
+
+function bccSignInContent(skin: HostSkin, magicLink: string, otpCode?: string): { html: string; text: string } {
+  const codeHtml = otpCode
+    ? `<p style="margin:0 0 8px;font-size:13px;color:#555;text-align:center;">Link not working? Type this code on the sign-in page.</p>
+    <p style="margin:0 0 28px;font-size:26px;font-weight:700;letter-spacing:0.2em;text-align:center;color:#1a1a1a;">${otpCode}</p>`
+    : "";
+  const html = bccHostShell(
+    skin,
+    `    <p style="margin:0 0 8px;font-size:22px;font-weight:700;color:#1a1a1a;">Here is your sign-in link.</p>
+    <p style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#444;">Use the button to sign in. The link works for 24 hours.</p>
+    ${bccCta(skin, magicLink, "Sign in")}
+    ${codeHtml}
+    <p style="margin:0;font-size:12px;color:#777;line-height:1.5;">Didn't ask for this? Ignore this email and nothing happens. Questions? Write to <a href="mailto:${skin.supportEmail}" style="color:${skin.cobalt};">${skin.supportEmail}</a>.</p>`,
+  );
+  const text = `Here is your ${skin.orgName} sign-in link.
+
+${magicLink}
+${otpCode ? `\nLink not working? Type this code on the sign-in page: ${otpCode}\n` : ""}
+The link works for 24 hours. Didn't ask for this? Ignore this email. Questions: ${skin.supportEmail}`;
+  return { html, text };
+}
 
 export async function sendSignInEmail({
   to,
@@ -40,6 +86,20 @@ export async function sendSignInEmail({
     <p style="margin:0 0 8px;font-size:13px;color:#555;text-align:center;">Link not working? Enter this code on the sign-in page instead:</p>
     <p style="margin:0 0 28px;font-size:26px;font-weight:700;letter-spacing:0.2em;text-align:center;color:#1a1a1a;">${otpCode}</p>`
     : "";
+  const skin = hostSkinFor(org, magicLink);
+  if (skin) {
+    const { error } = await resend.emails.send({
+      from: `${skin.fromName} <${fromAddressFor(FROM_ADDRESS, org).match(/<([^>]+)>/)?.[1] ?? FROM_ADDRESS}>`,
+      to,
+      subject: "Your Beyond Code Collective sign-in link",
+      ...bccSignInContent(skin, magicLink, otpCode),
+    });
+    if (error) {
+      console.error("[email] sendSignInEmail failed:", JSON.stringify(error));
+      throw new Error("Failed to send sign-in email");
+    }
+    return;
+  }
   const { error } = await resend.emails.send({
     from: fromAddressFor(FROM_ADDRESS, org),
     to,
@@ -1072,6 +1132,38 @@ export async function sendWelcomeEmail({
     .join("");
 
   const hasTutor = isTutorAvailable(program);
+
+  const skin = hostSkinFor(org, signInUrl);
+  if (skin) {
+    const trackLines = enrolledTracks
+      .map((t) => `<li style="margin:0 0 6px;"><strong>${t.name}</strong></li>`)
+      .join("");
+    const { error: bccErr } = await resend.emails.send({
+      from: `${skin.fromName} <${fromAddressFor(FROM_ADDRESS, org).match(/<([^>]+)>/)?.[1] ?? FROM_ADDRESS}>`,
+      to,
+      subject: `Welcome to ${program.name}`,
+      text: `Welcome${firstName ? `, ${firstName}` : ""}.
+
+You're enrolled in:
+${enrolledTracks.map((t) => `- ${t.name}`).join("\n")}
+
+Open your account, no password needed:
+
+${signInUrl}
+
+Questions? Write to ${skin.supportEmail}.`,
+      html: bccHostShell(
+        skin,
+        `    <p style="margin:0 0 8px;font-size:22px;font-weight:700;color:#1a1a1a;">Welcome${firstName ? `, ${firstName}` : ""}.</p>
+    <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#444;">You're enrolled in ${program.name}.</p>
+    ${enrolledTracks.length > 0 ? `<ul style="margin:0 0 24px;padding-left:20px;font-size:15px;line-height:1.5;color:#1a1a1a;">${trackLines}</ul>` : ""}
+    ${bccCta(skin, signInUrl, "Open my account")}
+    <p style="margin:0;font-size:13px;color:#555;line-height:1.5;">Questions? Write to <a href="mailto:${skin.supportEmail}" style="color:${skin.cobalt};">${skin.supportEmail}</a>.</p>`,
+      ),
+    });
+    if (bccErr) console.error("[email] welcome send failed:", bccErr);
+    return;
+  }
 
   const html = `
 <!DOCTYPE html>

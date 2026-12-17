@@ -54,3 +54,46 @@ export function fromAddressFor(base: string, org: Org | null | undefined): strin
   const addr = m ? m[1] : base.trim();
   return `${brand.fromName} <${addr}>`;
 }
+
+/** True when a link points at a wearebcc.org host (learn.wearebcc.org etc.). */
+export function isBccHostUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === "wearebcc.org" || host.endsWith(".wearebcc.org");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sign-in and welcome mail for learners who signed up on a wearebcc.org host
+ * carries the Beyond Code Collective brand (cobalt, electric green) and never
+ * BCC Academy or bccacademy.io. BGC mail is never reskinned, whatever the host.
+ */
+export type HostSkin = {
+  fromName: string;
+  orgName: string;
+  siteUrl: string;
+  siteLabel: string;
+  supportEmail: string;
+  cobalt: string;
+  green: string;
+  logoUrl: string;
+};
+
+const BCC_HOST_SKIN: HostSkin = {
+  fromName: "Beyond Code Collective",
+  orgName: "Beyond Code Collective",
+  siteUrl: "https://www.wearebcc.org",
+  siteLabel: "wearebcc.org",
+  supportEmail: "programs@wearebcc.org",
+  cobalt: "#0048FF",
+  green: "#E5F701",
+  logoUrl: "https://www.wearebcc.org/images/bcc/bcc-logo-email.png",
+};
+
+export function hostSkinFor(org: Org | null | undefined, link: string): HostSkin | null {
+  if (org === "bgc") return null;
+  return isBccHostUrl(link) ? BCC_HOST_SKIN : null;
+}
