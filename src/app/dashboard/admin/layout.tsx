@@ -5,7 +5,6 @@ import { canManageRoles } from "@/lib/roles";
 import { ManageMenuProvider } from "./manage-menu-context";
 import { manageGroupsFor } from "./manage-menu-items";
 import { AdminNotice } from "./admin-notice";
-import { AdminEditChat } from "@/components/admin-edit-chat";
 
 // While a super-admin is "previewing as a student", the entire admin subtree is
 // off-limits — preview must mean "treated as a student everywhere", not just
@@ -28,7 +27,6 @@ export default async function AdminLayout({
     <ManageMenuProvider groups={groups}>
       <AdminNotice />
       {children}
-      {ctx && canManageRoles(ctx.userEmail) && <AdminEditChat />}
     </ManageMenuProvider>
   );
 }

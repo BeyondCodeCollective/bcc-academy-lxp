@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { ManageMenuProvider } from "@/app/dashboard/admin/manage-menu-context";
+import { ManageMenu } from "@/app/dashboard/admin/manage-menu";
+import type { ManageGroup } from "@/app/dashboard/admin/manage-menu-items";
 import { UserMenu } from "@/components/user-menu";
 import { CommandPalette, type SearchItem } from "@/components/command-palette";
 
@@ -48,14 +51,38 @@ export function DashboardTopBar({
   /** Staff taking a course get the admin panel in the account menu. */
   showAdminPanel?: boolean;
   /** BCC hosts: render as the compact app header (logo, learner nav, account menu) on every viewport. */
-  bcc?: { library: boolean };
+  bcc?: {
+    library: boolean;
+    /** Set on admin pages: the header carries the admin navigation instead of the learner links. */
+    admin?: { isManager: boolean; showInsights: boolean; showMvp: boolean; manage: ManageGroup[] };
+  };
 }) {
   const pathname = usePathname() ?? "";
+  const tab = useSearchParams()?.get("tab") ?? "";
   // Breadcrumbs moved to a dedicated <Breadcrumbs> bar below the top bar (it
   // renders a full trail on all viewports). The top bar now just hosts search
   // and the account menu.
   if (bcc) {
-    const links = [
+    const admin = bcc.admin;
+    const adminLinks = admin
+      ? [
+          { label: "Courses", href: "/dashboard/admin", on: pathname === "/dashboard/admin" && (!tab || tab === "courses") },
+          ...(admin.isManager
+            ? [
+                { label: "People", href: "/dashboard/admin?tab=students", on: pathname === "/dashboard/admin" && tab === "students" },
+                {
+                  label: admin.showInsights ? "Analytics" : "Attendance",
+                  href: "/dashboard/admin?tab=attendance",
+                  on: pathname === "/dashboard/admin" && ["attendance", "insights", "analytics", "course-progress"].includes(tab),
+                },
+              ]
+            : []),
+          ...(admin.isManager && admin.showMvp
+            ? [{ label: "MVP Dashboard", href: "/dashboard/admin/mvp", on: pathname.startsWith("/dashboard/admin/mvp") }]
+            : []),
+        ]
+      : null;
+    const links = adminLinks ?? [
       { label: "My courses", href: "/dashboard", on: pathname.startsWith("/dashboard") },
       ...(bcc.library ? [{ label: "Library", href: "/library", on: pathname.startsWith("/library") }] : []),
       { label: "Events", href: "/events", on: pathname.startsWith("/events") },
@@ -63,11 +90,11 @@ export function DashboardTopBar({
     return (
       <header className="bcc-app-hdr sticky top-0 z-30">
         <div className="bcc-app-hdr-bar">
-          <Link href="/dashboard" aria-label="Beyond Code Collective, my dashboard" className="bcc-app-hdr-logo">
+          <Link href={admin ? "/dashboard/admin" : "/dashboard"} aria-label={admin ? "Beyond Code Collective, admin home" : "Beyond Code Collective, my dashboard"} className="bcc-app-hdr-logo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/bcc-logo-horizontal.svg" alt="" width={1047} height={84} />
           </Link>
-          <nav aria-label="Learner" className="bcc-app-hdr-nav font-mono">
+          <nav aria-label={admin ? "Admin" : "Learner"} className="bcc-app-hdr-nav font-mono">
             {links.map((l) => (
               <Link key={l.href} href={l.href} aria-current={l.on ? "page" : undefined}>
                 {l.label}
@@ -77,6 +104,11 @@ export function DashboardTopBar({
           <div className="bcc-app-hdr-tools">
             {!hideSearch && (
               <CommandPalette items={searchItems} confined={confined} tutorAvailable={tutorAvailable} workshopsAvailable={workshopsAvailable} />
+            )}
+            {admin && admin.isManager && admin.manage.length > 0 && (
+              <ManageMenuProvider groups={admin.manage}>
+                <ManageMenu />
+              </ManageMenuProvider>
             )}
             <UserMenu
               variant="topbar"

@@ -50,7 +50,7 @@ export function ManageMenu() {
   }, [open]);
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} data-manage-menu className="relative">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

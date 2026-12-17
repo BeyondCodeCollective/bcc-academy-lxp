@@ -748,7 +748,14 @@ h1 {
 [data-bcc-learner] .bcc-app-hdr-tools { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 [data-bcc-learner] .bcc-app-hdr-tools > div:first-child { width: 280px; max-width: 40vw; }
 /* Phones already have the account menu in the mobile bar below, and never had search. */
-@media (max-width: 767px) { [data-bcc-learner] .bcc-app-hdr-tools { display: none; } }
+@media (max-width: 767px) {
+  [data-bcc-learner] .bcc-app-hdr-tools { display: none; }
+  /* Admin pages have no sidebar or mobile bar, so the header keeps its tools (Manage, account) on phones. */
+  [data-bcc-admin] .bcc-app-hdr-tools { display: flex; }
+  [data-bcc-admin] .bcc-app-hdr-tools > div:first-child { display: none; }
+}
+/* On admin pages the header already carries Courses, People, Analytics and Manage, so the in-page copies go. */
+[data-bcc-admin] [data-admin-tabs], [data-bcc-admin] #dashboard-main [data-manage-menu] { display: none; }
 @media (min-width: 768px) {
   [data-bcc-learner] .bcc-app-hdr-nav { order: 0; width: auto; margin-left: 12px; }
 }
