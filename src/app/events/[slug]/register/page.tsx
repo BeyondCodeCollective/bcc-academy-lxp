@@ -14,6 +14,7 @@ import { CheckCircle } from "@phosphor-icons/react/dist/ssr";
 import { RegisterForm } from "./register-form";
 import { QuickRegisterForm } from "./quick-register-form";
 import { canSeeLibrary } from "@/lib/library/access";
+import { redirectEventToItsHost } from "@/lib/events-host-redirect";
 
 // Public event registration. Outside /dashboard/* so the proxy does not gate
 // it: a parent with no account registers one or more children here.
@@ -28,12 +29,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function EventRegisterPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { slug } = await params;
   const event = (await getEventBySlug(slug, await currentProgramIdOrNull())) ?? overlayEventBySlug(slug, null);
   if (!event || event.status === "draft") notFound();
+  if ("programOrg" in event) await redirectEventToItsHost(event.programOrg, `/events/${slug}/register`, await searchParams);
   // Local-preview overlay events link out; imported events never do (source_url stays in the DB for reference only).
   const externalUrl = "hivebrite" in event ? (event as { hivebrite: { registerUrl: string } }).hivebrite.registerUrl : null;
   const hivebrite = externalUrl ? { registerUrl: externalUrl } : null;

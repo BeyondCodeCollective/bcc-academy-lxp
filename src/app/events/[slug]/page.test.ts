@@ -13,6 +13,7 @@ vi.mock("@/lib/events-server", () => ({
     timezone: "America/New_York", location: "Hall", join_url: null, description: null, programName: "Org",
   }),
 }));
+vi.mock("@/lib/events-host-redirect", () => ({ redirectEventToItsHost: async () => {} }));
 vi.mock("./register/page", () => ({ default: registerPage }));
 
 import EventDetailsPage from "./page";
@@ -23,7 +24,7 @@ describe("/events/<slug> on the BCC host", () => {
   it("renders the register page, so the real form is inline on the detail page", async () => {
     const params = Promise.resolve({ slug: "x" });
     expect(await EventDetailsPage({ params })).toBe("REGISTER_VIEW");
-    expect(registerPage).toHaveBeenCalledWith({ params });
+    expect(registerPage).toHaveBeenCalledWith({ params, searchParams: undefined });
   });
 
   it("other hosts keep the plain details page", async () => {

@@ -11,6 +11,7 @@ const st = vi.hoisted(() => ({
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("notFound"); } }));
 vi.mock("@/lib/programs/brand", () => ({ brandForHeaders: () => "bcc", eventsSkinForBrand: () => "bcc" }));
+vi.mock("@/lib/events-host-redirect", () => ({ redirectEventToItsHost: async () => {} }));
 vi.mock("@/lib/programs/server", () => ({ getProgram: async () => ({ slug: "catalyst" }) }));
 vi.mock("@/lib/events-waitlist", () => ({ seatsTaken: async () => st.taken }));
 vi.mock("@/lib/events-overlay", () => ({ overlayEventBySlug: () => null }));
