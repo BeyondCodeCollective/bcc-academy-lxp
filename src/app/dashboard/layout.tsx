@@ -19,7 +19,8 @@ import { getProgram, getProgramWithOverrides, resolveHomeProgramSlug, fetchDynam
 import { getProgramBySlug, getAllPrograms, getJoinablePrograms, isTutorAvailable } from "@/lib/programs";
 import { ProgramProvider } from "@/lib/programs/context";
 import { ToastProvider } from "@/components/motion/toast";
-import { canAccessAdminPanel, canSwitchPrograms, canAccessStaffContent } from "@/lib/roles";
+import { canAccessAdminPanel, canSwitchPrograms, canAccessStaffContent, canManageStudents, canViewInsights, canManageRoles } from "@/lib/roles";
+import { manageGroupsFor } from "./admin/manage-menu-items";
 import { getSessionContext } from "@/lib/auth/session";
 import { getGrantedProgramSlugs } from "@/lib/auth/program-access";
 import { getPreviewTrackSlug, getPreviewTrackSlugs, LUNCH_LEARN_PREVIEW_SLUG } from "@/lib/auth/preview-mode";
@@ -182,10 +183,11 @@ export default async function DashboardLayout({
   }
 
   const hideChrome = isSurveyPage || confinedToChecklist || isImmersive;
-  // BCC hosts wear the wearebcc.org header and footer around the learner pages. Admin pages keep
-  // the old chrome for now, and BGC hosts never see any of it.
-  const bccSkin =
-    brandForHeaders(headersList) === "bcc" && !isImmersive && !pathname.startsWith("/dashboard/admin");
+  // BCC hosts wear the wearebcc.org app header and footer around learner and admin pages alike.
+  // BGC hosts never see any of it. On admin pages the header carries the admin navigation, so the
+  // left sidebar is dropped.
+  const bccSkin = brandForHeaders(headersList) === "bcc" && !isImmersive;
+  const bccAdmin = bccSkin && pathname.startsWith("/dashboard/admin");
 
   const shell = (
     <ProgramProvider program={baseProgram}>
@@ -222,7 +224,7 @@ export default async function DashboardLayout({
           } as React.CSSProperties
         }
       >
-        {!isImmersive && (
+        {!isImmersive && !bccAdmin && (
           <Suspense fallback={hideChrome ? null : <NavSkeleton />}>
             <NavShell isSurveyPage={hideChrome} />
           </Suspense>
@@ -236,7 +238,7 @@ export default async function DashboardLayout({
           // intrinsic width, so one wide table (or a nowrap slug) pushed the
           // whole page past the viewport at 768px instead of scrolling inside
           // its own overflow-x-auto wrapper.
-          className={`min-w-0 flex-1 bg-paper${isImmersive ? "" : " md:pl-60"}`}
+          className={`min-w-0 flex-1 bg-paper${isImmersive || bccAdmin ? "" : " md:pl-60"}`}
           style={{ fontSize: "16px" }}
         >
           {!hideChrome && (
@@ -288,7 +290,7 @@ export default async function DashboardLayout({
 
   if (!bccSkin) return shell;
   return (
-    <div data-events-skin="bcc" data-bcc-learner className={`flex min-h-screen flex-col bg-white ${bccFontClass}`}>
+    <div data-events-skin="bcc" data-bcc-learner {...(bccAdmin ? { "data-bcc-admin": "" } : {})} className={`flex min-h-screen flex-col bg-white ${bccFontClass}`}>
       <Suspense fallback={<div className="bcc-app-hdr-bar" aria-hidden />}>
         <TopBarShell bcc />
       </Suspense>
@@ -355,8 +357,7 @@ const runningLearnerCourse = cache(runningLearnerCourseUncached);
 async function NavShell({ isSurveyPage: isSurvey }: { isSurveyPage: boolean }) {
   const program = await resolveLearnerBrand(await getProgram());
   const nsHeaders = await headers();
-  const bccSkin =
-    brandForHeaders(nsHeaders) === "bcc" && !(nsHeaders.get("x-pathname") ?? "").startsWith("/dashboard/admin");
+  const bccSkin = brandForHeaders(nsHeaders) === "bcc";
 
   let isAdmin = false;
   let canSwitch = false;
@@ -868,6 +869,17 @@ async function TopBarShell({ bcc = false }: { bcc?: boolean } = {}) {
     (isLearner && program.slug === "bgc") ||
     topBarPathname.startsWith("/dashboard/agreement");
 
+  // On BCC admin pages the header carries the admin navigation (the sidebar is gone).
+  const adminNav =
+    bcc && canAccessAdminPanel(role) && !isPreviewing && topBarPathname.startsWith("/dashboard/admin")
+      ? {
+          isManager: canManageStudents(role),
+          showInsights: canViewInsights(role),
+          showMvp: role === "super_admin",
+          manage: manageGroupsFor({ role, isMaster: canManageRoles(ctx.userEmail) }),
+        }
+      : undefined;
+
   return (
     <DashboardTopBar
       firstName={ctx.student?.first_name ?? ""}
@@ -891,7 +903,14 @@ async function TopBarShell({ bcc = false }: { bcc?: boolean } = {}) {
       showAdminPanel={showAdminPanel}
       tutorAvailable={isTutorAvailable(program)}
       workshopsAvailable={program.slug === "bgc"}
-      bcc={bcc ? { library: await canSeeLibrary() } : undefined}
+      bcc={
+        bcc
+          ? {
+              library: await canSeeLibrary(),
+              admin: adminNav,
+            }
+          : undefined
+      }
     />
   );
 }

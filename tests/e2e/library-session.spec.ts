@@ -156,3 +156,32 @@ test("signed-in learner pages on the BCC host use the compact app header, not th
   expect(html).not.toContain(`class="bcc-hdr-utility`);
   expect(html).not.toContain("Who’s coding your future?");
 });
+
+// Admin pages carry the same shell on the BCC host: compact header with the admin navigation, no left sidebar.
+// The BGC host keeps its own sidebar and never picks up the BCC header. Rendered server side, scripts stripped.
+async function adminHtml(request: { get(u: string, o: object): Promise<{ text(): Promise<string> }> }, host: string) {
+  const u = USERS.find((x: { key: string }) => x.key === "admin");
+  const c = sessionCookie(u);
+  const res = await request.get(`${CLOSED.replace(HOST, "localhost")}/dashboard/admin`, {
+    headers: { "x-forwarded-host": host, cookie: `${c.name}=${c.value}; program-override=atg` },
+  });
+  return (await res.text()).replace(/<script[\s\S]*?<\/script>/g, "");
+}
+
+test("admin pages on the BCC host use the compact app header with admin navigation and no old sidebar", async ({ request }) => {
+  const html = await adminHtml(request, HOST);
+  expect(html).toContain(`class="bcc-app-hdr`);
+  expect(html).toContain("data-bcc-admin");
+  expect(html).toContain('aria-label="Admin"');
+  expect(html).toContain(">Courses<");
+  expect(html).toContain(">People<");
+  expect(html).not.toContain("js-sidebar");
+  expect(html).not.toContain(`class="bcc-hdr-utility`);
+});
+
+test("admin pages on the BGC host keep their own sidebar and get no BCC header", async ({ request }) => {
+  const html = await adminHtml(request, "learn.wearebgc.org");
+  expect(html).toContain("js-sidebar");
+  expect(html).not.toContain("bcc-app-hdr");
+  expect(html).not.toContain("data-bcc-admin");
+});

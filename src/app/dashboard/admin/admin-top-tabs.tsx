@@ -68,7 +68,7 @@ export function AdminTopTabs({
   const visibleSegments = segments.filter((t) => t.show);
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-x-1 border-b border-rule">
+      <div data-admin-tabs className="flex flex-wrap items-center gap-x-1 border-b border-rule">
         {actions && <span className="order-last ml-auto pb-1.5">{actions}</span>}
         {tabs.map(({ id, label, href, Icon }) => (
           <Link
