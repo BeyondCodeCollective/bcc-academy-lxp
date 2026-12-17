@@ -761,7 +761,9 @@ h1 {
   [data-bcc-admin] .bcc-app-hdr-tools > div:first-child { display: none; }
 }
 /* On admin pages the header already carries Courses, People, Analytics and Manage, so the in-page copies go. */
-[data-bcc-admin] [data-admin-tabs], [data-bcc-admin] #dashboard-main [data-manage-menu] { display: none; }
+[data-bcc-admin] [data-admin-tabs], [data-bcc-admin] #dashboard-main [data-manage-menu],
+body:has(.bcc-app-hdr-nav[aria-label="Admin"]) [data-admin-tabs],
+body:has(.bcc-app-hdr-nav[aria-label="Admin"]) #dashboard-main [data-manage-menu] { display: none !important; }
 @media (min-width: 768px) {
   [data-bcc-learner] .bcc-app-hdr-nav { order: 0; width: auto; margin-left: 12px; }
 }
