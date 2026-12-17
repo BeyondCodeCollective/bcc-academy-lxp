@@ -6,6 +6,8 @@ import { getProgram } from "@/lib/programs/server";
 import { sendSignInEmail } from "@/lib/email";
 import { isPrivilegedEmail, isStaffEmail } from "@/lib/auth/admins";
 import { getLinkOrigin } from "@/lib/link-origin";
+import { headers } from "next/headers";
+import { brandForHeaders } from "@/lib/programs/brand";
 import { CAPTCHA_FAILED_ERROR, isCaptchaEnforced, verifyCaptchaToken } from "@/lib/auth/hcaptcha";
 
 type SendLoginLinkResult =
@@ -143,7 +145,10 @@ export async function sendLoginLink({
   // add, seeding, migration). Scoped to generic logins — track-specific camp
   // signups (joinTrack) stay allowlist-strict so an existing student of one
   // program can't slip into a different camp.
-  const isAdmitted = onAllowlist || isPrivileged || (!joinTrack && !!existingStudent);
+  // The BCC front door (learn.wearebcc.org) is open sign-up: the Library and event pages say
+  // "sign up or log in", and an email with no account yet gets one from the same link.
+  const bccOpenSignup = !joinTrack && brandForHeaders(await headers()) === "bcc";
+  const isAdmitted = onAllowlist || isPrivileged || (!joinTrack && !!existingStudent) || bccOpenSignup;
 
   if (!isAdmitted) {
     return {

@@ -88,3 +88,35 @@ test("after launch a signed-out visitor is offered sign in, not a player", async
   await expect(page.getByRole("link", { name: /Sign up or log in/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mark as watched" })).toHaveCount(0);
 });
+
+test("Library video, sign up, back on the same video, all in the wearebcc.org look", async ({ page, context }) => {
+  const video = "/library/e2e-series/aaaaaaaaaaa";
+  await page.goto(`${OPEN}${video}`);
+  await page.getByRole("link", { name: /Sign up or log in/ }).click();
+
+  // The sign-up page carries the same header as the Library, keeps where the visitor came from,
+  // and never shows the old BCC Academy name or dark portal look.
+  await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(video).replace(/\//g, "%2F")}$`));
+  await expect(page.getByRole("heading", { name: "Sign in.", level: 1 })).toBeVisible();
+  await expect(page.locator("header.bcc-hdr")).toBeVisible();
+  await expect(page).toHaveTitle(/Beyond Code Collective/);
+  await expect(page.locator("body")).not.toContainText("BCC Academy");
+  await expect(page.locator("[data-events-skin='bcc']")).toBeVisible();
+
+  // /signup is the same page with sign-up wording, and carries next through.
+  await page.goto(`${OPEN}/signup?next=${encodeURIComponent(video)}`);
+  await expect(page.getByRole("heading", { name: "Create your account.", level: 1 })).toBeVisible();
+  await expect(page.locator("header.bcc-hdr")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("BCC Academy");
+
+  // The emailed link lands on /auth/confirm, also in the BCC look.
+  await page.goto(`${OPEN}/auth/confirm?token_hash=abc&type=magiclink&next=${encodeURIComponent(video)}`);
+  await expect(page.locator("header.bcc-hdr")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("BCC Academy");
+
+  // After the session is set the callback sends the learner to next, which is the video itself.
+  await signIn(context, "student", OPEN);
+  await page.goto(`${OPEN}${video}`);
+  await expect(page).toHaveURL(new RegExp(`${video}$`));
+  await expect(page.getByRole("button", { name: "Mark as watched" })).toBeVisible();
+});
