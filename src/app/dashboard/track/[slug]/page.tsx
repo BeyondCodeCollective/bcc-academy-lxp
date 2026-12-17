@@ -566,7 +566,7 @@ export default async function TrackOverviewPage({
   const latestNews = whatsNew[0] ?? null;
 
   return (
-    <div className="mx-auto w-full max-w-2xl md:max-w-3xl px-4 sm:px-5 py-8 space-y-8">
+    <div data-course-overview className="mx-auto w-full max-w-2xl md:max-w-3xl px-4 sm:px-5 py-8 space-y-8">
       {/* Wrap up: the certificate and the exit check-in as one card, with a
          count of what is left. Collapses to the certificate link when done. */}
       {certificateId && <WrapUpCard items={wrapUpItems(certificateId, checkInState)} />}

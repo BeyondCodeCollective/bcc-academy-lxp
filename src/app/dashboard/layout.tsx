@@ -188,6 +188,9 @@ export default async function DashboardLayout({
   // left sidebar is dropped.
   const bccSkin = brandForHeaders(headersList) === "bcc" && !isImmersive;
   const bccAdmin = bccSkin && pathname.startsWith("/dashboard/admin");
+  // Course and session pages on BCC hosts use the header alone: no left rail.
+  const bccFlat = bccSkin && pathname.startsWith("/dashboard/track/");
+  const noRail = bccAdmin || bccFlat;
 
   const shell = (
     <ProgramProvider program={baseProgram}>
@@ -224,7 +227,7 @@ export default async function DashboardLayout({
           } as React.CSSProperties
         }
       >
-        {!isImmersive && !bccAdmin && (
+        {!isImmersive && !noRail && (
           <Suspense fallback={hideChrome ? null : <NavSkeleton />}>
             <NavShell isSurveyPage={hideChrome} />
           </Suspense>
@@ -238,7 +241,7 @@ export default async function DashboardLayout({
           // intrinsic width, so one wide table (or a nowrap slug) pushed the
           // whole page past the viewport at 768px instead of scrolling inside
           // its own overflow-x-auto wrapper.
-          className={`min-w-0 flex-1 bg-paper${isImmersive || bccAdmin ? "" : " md:pl-60"}`}
+          className={`min-w-0 flex-1 bg-paper${isImmersive || noRail ? "" : " md:pl-60"}`}
           style={{ fontSize: "16px" }}
         >
           {!hideChrome && (
@@ -290,7 +293,7 @@ export default async function DashboardLayout({
 
   if (!bccSkin) return shell;
   return (
-    <div data-events-skin="bcc" data-bcc-learner {...(bccAdmin ? { "data-bcc-admin": "" } : {})} className={`flex min-h-screen flex-col bg-white ${bccFontClass}`}>
+    <div data-events-skin="bcc" data-bcc-learner {...(bccAdmin ? { "data-bcc-admin": "" } : {})} {...(bccFlat ? { "data-bcc-flat": "" } : {})} className={`flex min-h-screen flex-col bg-white ${bccFontClass}`}>
       <Suspense fallback={<div className="bcc-app-hdr-bar" aria-hidden />}>
         <TopBarShell bcc />
       </Suspense>

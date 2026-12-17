@@ -767,7 +767,13 @@ h1 {
   /* Admin pages have no sidebar or mobile bar, so the header keeps its tools (Manage, account) on phones. */
   [data-bcc-admin] .bcc-app-hdr-tools { display: flex; }
   [data-bcc-admin] .bcc-app-hdr-tools > div:first-child { display: none; }
+  /* Course and session pages have no rail or mobile bar either: same rule. */
+  [data-bcc-flat] .bcc-app-hdr-tools { display: flex; }
+  [data-bcc-flat] .bcc-app-hdr-tools > div:first-child { display: none; }
 }
+/* Session page: buttons inside the shared work forms, uploads and survey are square, not pills. */
+[data-bcc-session] :is(button, a).rounded-full { border-radius: 2px; }
+[data-bcc-session] #dashboard-main, [data-bcc-flat] #dashboard-main { background: var(--bcc-cream); }
 /* On admin pages the header already carries Courses, People, Analytics and Manage, so the in-page copies go. */
 [data-bcc-admin] [data-admin-tabs], [data-bcc-admin] #dashboard-main [data-manage-menu],
 body:has(.bcc-app-hdr-nav[aria-label="Admin"]) [data-admin-tabs],
@@ -882,3 +888,22 @@ body:has(.bcc-app-hdr-nav[aria-label="Admin"]) #dashboard-main [data-manage-menu
   [data-events-skin="bcc"] [data-bcc-flyer]:hover,
   [data-events-skin="bcc"] [data-bcc-flyer]:focus-within { transform: rotate(var(--tilt, 0deg)); }
 }
+
+/* Course overview on BCC hosts: same shell, type, buttons and cards as the session page. Scoped by
+   data-bcc-flat, which only exists on BCC hosts, so BGC pages are untouched. */
+[data-bcc-flat] [data-course-overview] { max-width: 1180px; padding-inline: clamp(20px, 4vw, 48px); }
+[data-bcc-flat] [data-course-overview] h1 {
+  font-family: "BCC Display", "Arial Narrow", sans-serif; font-weight: 700; text-transform: uppercase;
+  letter-spacing: -0.02em; line-height: 0.92; font-size: clamp(2rem, 3.6vw, 3.25rem); color: #000; text-wrap: balance;
+}
+[data-bcc-flat] [data-course-overview] :is(a, button).rounded-full,
+[data-bcc-flat] [data-course-overview] :is(a, button)[class*="bg-primary"] {
+  border-radius: 2px; font-family: var(--bcc-mono, "Space Mono"), Menlo, monospace; text-transform: uppercase; letter-spacing: var(--bcc-tracking-mono);
+}
+[data-bcc-flat] [data-course-overview] :is(a, button)[class*="bg-primary"] { background: #000; border-color: #000; color: var(--bcc-cream); }
+[data-bcc-flat] [data-course-overview] :is(a, button)[class*="bg-primary"]:hover { background: var(--bcc-cobalt); border-color: var(--bcc-cobalt); }
+[data-bcc-flat] [data-course-overview] :is(.rounded-lg, .rounded-xl, .rounded-2xl) { border-radius: 0; box-shadow: none; }
+/* BCC course and session pages: the crumb trail lines up with the page column and wears the mono label type. */
+[data-bcc-flat] [data-crumbs] { max-width: 1180px; padding-inline: clamp(20px, 4vw, 48px); padding-top: 20px; }
+[data-bcc-flat] [data-crumbs] ol { font-family: var(--bcc-mono, "Space Mono"), Menlo, monospace; text-transform: uppercase; letter-spacing: var(--bcc-tracking-mono); font-size: 0.8125rem; color: var(--bcc-gray-700); }
+[data-bcc-flat] [data-course-overview] .grid-cols-7 > [class*="bg-paper-tint/40"] { background: var(--bcc-cream); }

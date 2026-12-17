@@ -1,6 +1,10 @@
 import type { CSSProperties } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { headers } from "next/headers";
+import { brandForHeaders } from "@/lib/programs/brand";
+import { SessionStrip, TopicLine, Takeaways, SessionCard, type StripItem } from "@/components/bcc/session-parts";
+import { oneLine, plainText, takeawaysFromHtml } from "@/lib/bcc-session";
 import { resolveCurrentUnit, trackHasStarted, formatCohortDate } from "@/lib/utils";
 import {
   ArrowLeft as ArrowLeftIcon,
@@ -45,6 +49,10 @@ import { InstructorPanel } from "@/components/instructor-panel";
 import {
   weekBtnPrimary,
   weekBtnQuiet,
+  bccBtnPrimary,
+  bccBtnLemon,
+  bccBtnOnDark,
+  bccHeading,
   weekHeading,
   weekState,
   weekStateDone,
@@ -74,6 +82,8 @@ export default async function TrackWeekPage({
 }) {
   const { slug: trackSlug, week: weekStr } = await params;
   const weekNum = parseInt(weekStr, 10);
+  // BCC hosts get the shared BCC shell and session layout; BGC hosts render exactly as before.
+  const bcc = brandForHeaders(await headers()) === "bcc";
 
   const [resolved, gateCtx] = await Promise.all([
     resolveTrackProgram(trackSlug),
@@ -712,7 +722,7 @@ export default async function TrackWeekPage({
   // allows while a 16:9 frame still fits the viewport height, so a presenter's
   // shared screen is legible. Notes and homework keep the column.
   // On phones the max() keeps the block at column width.
-  const breakout = selZoom || selReplay
+  const breakout = !bcc && (selZoom || selReplay)
     ? ({
         "--bw": "max(100%, min(100cqw - 6rem, (100dvh - 7rem) * 16 / 9))",
         width: "var(--bw)",
@@ -720,102 +730,23 @@ export default async function TrackWeekPage({
       } as CSSProperties)
     : undefined;
   const blockClass = "scroll-mt-24 py-7 first:pt-6 lg:py-9 lg:first:pt-8";
-  const cardClass =
-    "flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-lg border border-rule bg-surface-elevated px-5 py-[18px]";
+  const cardClass = bcc
+    ? "flex min-h-[200px] flex-col items-center justify-center gap-4 border border-black bg-black px-6 py-8 text-center text-[var(--bcc-cream)] sm:aspect-video [&_strong]:text-[var(--bcc-cream)] [&_span]:text-[#d6d6d6]"
+    : "flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-lg border border-rule bg-surface-elevated px-5 py-[18px]";
+  const frameBtnPrimary = bcc ? bccBtnLemon : weekBtnPrimary;
+  const frameBtnQuiet = bcc ? bccBtnOnDark : weekBtnQuiet;
+  const headingClass = bcc ? bccHeading : weekHeading;
 
-  return (
-    <div className="@container">
-    <div
-      className="mx-auto w-full max-w-[720px] px-4 pb-16 pt-2 sm:px-5"
-    >
-      <WeekKeyboardNav
-        prevHref={prevWeek ? weekHref(prevWeek) : null}
-        nextHref={nextWeek ? weekHref(nextWeek) : null}
-      />
-
-      {/* Plain header. The course is the breadcrumb above; the week's field
-         banner is gone from this page so the session's work starts at the top. */}
-      <header>
-        <h1 className="text-balance text-[26px] font-bold leading-[1.15] text-ink lg:text-[32px]">
-          {displayTitle}
-        </h1>
-        {headerMeta && <p className="mt-2 text-[15px] text-ink-soft">{headerMeta}</p>}
-      </header>
-
-      {/* Admin-only empty-state callout. Admins bypass the pre-start and
-         coming-soon gates to prep future sessions, which means a contentless
-         session renders as a silent blank page, indistinguishable from a bug
-         (HFS Day 2, 2026-08-08). Name the state instead. Learners never see
-         this: the gates redirect them or show the "opens on" placeholder. */}
-      {isAdminViewer &&
-        !displayDescription &&
-        !(displayObjectives?.length) &&
-        resources.length === 0 &&
-        !hasRecording && (
-          <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
-            <p className="text-sm font-semibold text-amber-800">
-              Nothing here yet (admin preview)
-            </p>
-            <p className="mt-1 text-xs text-amber-800">
-              This session has no description, objectives, resources, or recording, so
-              learners will see an empty page once it unlocks. Add content in Manage
-              Course → Session Content.
-            </p>
-          </div>
-        )}
-
-      {/* Monday hours question: before the first session of a week after week 1,
-         once, until answered. */}
-      {exitSurvey && asksHours(weekNum, 1) && weekNum === currentWeek && !exitSurvey[1]?.hours_text && (
-        <ExitHoursPopup trackSlug={trackSlug} weekNumber={weekNum} />
-      )}
-
-      {/* Session picker, multi-session weeks only. Links, not tabs: each
-         session is its own view of the page, and the state word tells a
-         learner which one to open before they open it. */}
-      {!isSingleSession && (
-        <nav
-          aria-label={`Sessions this ${unit.toLowerCase()}`}
-          className="mt-5 grid gap-2 sm:gap-3 lg:mt-7"
-          style={{ gridTemplateColumns: `repeat(${sessionCount}, minmax(0, 1fr))` }}
-        >
-          {weekContent.sessions.map((session, i) => (
-            <Link
-              key={i}
-              href={`${weekHref(weekNum)}?session=${i + 1}`}
-              scroll={false}
-              aria-current={i === sel ? "true" : undefined}
-              className={`flex min-h-16 flex-col items-start gap-1.5 rounded-lg border bg-surface-elevated p-3 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4 ${
-                i === sel
-                  ? "border-ink shadow-[inset_0_0_0_1px_var(--ink)]"
-                  : "border-rule hover:border-ink-faint"
-              }`}
-            >
-              <span className="min-w-0">
-                <span className="block text-[15px] font-semibold leading-snug text-ink">
-                  Session {i + 1}
-                </span>
-                <span className="block text-[13px] leading-snug text-ink-faint">
-                  {[dayText(sessionDateList[i]), session.time].filter(Boolean).join(" · ")}
-                </span>
-              </span>
-              <SessionStateWord state={sessionStates[i]} />
-            </Link>
-          ))}
-        </nav>
-      )}
-
-      <div className="mt-2">
-        <div className="min-w-0">
-          <div className="divide-y divide-rule">
-            {hasSessionBlock && (
-              <section id="session" className={blockClass}>
+const sessionSection = hasSessionBlock && (
+              <section id="session" className={bcc ? "scroll-mt-24" : blockClass}>
                 <div style={breakout}>
-                <h2 className={weekHeading}>
-                  Class
-                  {isSingleSession && <SessionStateWord state={selState} />}
-                </h2>
-                {selTitle && <p className="-mt-1.5 mb-3.5 text-ink-soft">{selTitle}</p>}
+                {!bcc && (
+                  <h2 className={weekHeading}>
+                    Class
+                    {isSingleSession && <SessionStateWord state={selState} />}
+                  </h2>
+                )}
+                {!bcc && selTitle && <p className="-mt-1.5 mb-3.5 text-ink-soft">{selTitle}</p>}
                 {/* The meeting ID never appears in the DOM; learners join
                    through the SDK inside the frame. */}
                 {selZoom && (
@@ -841,7 +772,7 @@ export default async function TrackWeekPage({
                           href={selExternalJoin}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className={weekBtnPrimary}
+                          className={frameBtnPrimary}
                         >
                           Join the live session
                         </a>
@@ -896,7 +827,7 @@ export default async function TrackWeekPage({
                       </div>
                       <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                         {calendarHrefFor(selDate, sel) && (
-                          <a href={calendarHrefFor(selDate, sel)} className={weekBtnQuiet}>
+                          <a href={calendarHrefFor(selDate, sel)} className={frameBtnQuiet}>
                             <CalendarPlus size={18} aria-hidden />
                             Add to calendar
                           </a>
@@ -905,7 +836,7 @@ export default async function TrackWeekPage({
                         {sel === 0 && hasStage && isAdminViewer && (
                           <Link
                             href={`${weekHref(weekNum)}/live`}
-                            className={weekBtnQuiet}
+                            className={frameBtnQuiet}
                           >
                             Staff preview: start session
                           </Link>
@@ -926,7 +857,7 @@ export default async function TrackWeekPage({
                           code. Turn your sound on before you start.
                         </span>
                       </div>
-                      <Link href={`${weekHref(weekNum)}/live`} className={weekBtnPrimary}>
+                      <Link href={`${weekHref(weekNum)}/live`} className={frameBtnPrimary}>
                         Start {unitName}
                         <ArrowRight size={16} aria-hidden />
                       </Link>
@@ -954,9 +885,9 @@ export default async function TrackWeekPage({
                   )}
                 </div>
               </section>
-            )}
+  );
 
-            {hasNotes && (
+const notesSection = hasNotes && (
               <section id="notes" className={blockClass}>
                 <h2 className={weekHeading}>
                   {isSingleSession ? "About this week" : "About this session"}
@@ -989,11 +920,11 @@ export default async function TrackWeekPage({
                   </details>
                 )}
               </section>
-            )}
+  );
 
-            {readingList.length > 0 && (
+const materialsSection = readingList.length > 0 && (
               <section id="materials" className={blockClass}>
-                <h2 className={weekHeading}>Watch and read</h2>
+                <h2 className={headingClass}>Watch and read</h2>
                 <ul className="divide-y divide-rule border-y border-rule">
                   {readingList.map((r, i) => (
                     <li key={i}>
@@ -1002,11 +933,11 @@ export default async function TrackWeekPage({
                   ))}
                 </ul>
               </section>
-            )}
+  );
 
-            {hasWork && (
+const workSection = hasWork && (
               <section id="work" className={blockClass}>
-                <h2 className={weekHeading}>
+                <h2 className={headingClass}>
                   {weekSubmissionsEnabled ? "Homework" : "Your work"}
                   {weekSubmissionsEnabled &&
                     !multiPart &&
@@ -1049,9 +980,9 @@ export default async function TrackWeekPage({
                   parts={multiPart ? homeworkLinks : undefined}
                 />
               </section>
-            )}
+  );
 
-            {hasSurvey && (
+const surveySection = hasSurvey && (
               <section id="survey" className={blockClass}>
                 {surveyOpen ? (
                   <ExitSurveyForm
@@ -1070,18 +1001,33 @@ export default async function TrackWeekPage({
                   />
                 ) : (
                   <>
-                    <h2 className={weekHeading}>Survey</h2>
+                    <h2 className={headingClass}>Survey</h2>
                     <p className="text-ink-faint">
                       Three quick questions. Opens when the session starts.
                     </p>
                   </>
                 )}
               </section>
-            )}
-          </div>
+  );
 
-          {/* Previous and next live at the foot of the page, where a learner
-             is when they have finished the session. */}
+const adminCallout = isAdminViewer &&
+        !displayDescription &&
+        !(displayObjectives?.length) &&
+        resources.length === 0 &&
+        !hasRecording && (
+          <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+            <p className="text-sm font-semibold text-amber-800">
+              Nothing here yet (admin preview)
+            </p>
+            <p className="mt-1 text-xs text-amber-800">
+              This session has no description, objectives, resources, or recording, so
+              learners will see an empty page once it unlocks. Add content in Manage
+              Course → Session Content.
+            </p>
+          </div>
+  );
+
+const prevNextNav = (
           <nav
             aria-label={`${unit}s`}
             className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-rule pt-5 text-sm sm:text-[15px] lg:mt-10"
@@ -1109,6 +1055,198 @@ export default async function TrackWeekPage({
               <span className="ml-auto text-ink-faint">End of course</span>
             )}
           </nav>
+);
+
+  if (bcc) {
+    const topics = displayObjectives;
+    const takeaways = takeawaysFromHtml(displayDescription);
+    const lead = oneLine(displayDescription);
+    const more = displayDescription && plainText(displayDescription) !== lead ? displayDescription : null;
+    const stripItems: StripItem[] = !isSingleSession
+      ? weekContent.sessions.map((_, i) => ({
+          label: `S${i + 1}`,
+          href: `${weekHref(weekNum)}?session=${i + 1}`,
+          done: sessionStates[i] === "ended",
+          current: i === sel,
+        }))
+      : track.weeks.length > 1
+        ? track.weeks.map((w, i) => ({
+            label: `S${i + 1}`,
+            href: weekHref(w.week),
+            done: w.week < currentWeek,
+            current: w.week === weekNum,
+          }))
+        : [];
+    const badge =
+      watched || turnedIn
+        ? { text: "✓ Done", tone: "done" as const }
+        : selState === "live"
+          ? { text: "Live now", tone: "live" as const }
+          : selState === "upcoming"
+            ? { text: "Upcoming", tone: "quiet" as const }
+            : selState === "ended"
+              ? { text: "Ended", tone: "quiet" as const }
+              : null;
+    const nextHref =
+      !isSingleSession && sel < sessionCount - 1
+        ? `${weekHref(weekNum)}?session=${sel + 2}`
+        : nextWeek
+          ? weekHref(nextWeek)
+          : null;
+    const action = selZoom ? (
+      <a href="#session" className={bccBtnPrimary}>
+        Join the live session
+      </a>
+    ) : selExternalJoin ? (
+      <a href={selExternalJoin} target="_blank" rel="noopener noreferrer" className={bccBtnPrimary}>
+        Join the live session
+      </a>
+    ) : showLabStart ? (
+      <Link href={`${weekHref(weekNum)}/live`} className={bccBtnPrimary}>
+        Start {unitName}
+        <ArrowRight size={16} aria-hidden />
+      </Link>
+    ) : selReplay ? (
+      <a href="#session" className={bccBtnPrimary}>
+        Watch the recording
+      </a>
+    ) : nextHref ? (
+      <Link href={nextHref} className={bccBtnPrimary}>
+        Next session
+        <ArrowRight size={16} aria-hidden />
+      </Link>
+    ) : null;
+    const hasBelow = readingList.length > 0 || hasWork || hasSurvey;
+    const hasLeft = hasSessionBlock || takeaways.length > 0;
+    return (
+      <div data-bcc-session className="relative mx-auto w-full max-w-[1180px] px-[clamp(20px,4vw,48px)] pb-16 pt-2">
+        <WeekKeyboardNav prevHref={prevWeek ? weekHref(prevWeek) : null} nextHref={nextWeek ? weekHref(nextWeek) : null} />
+        {stripItems.length > 1 && <SessionStrip items={stripItems} label={unit} ariaLabel={`${unit}s in this course`} />}
+        <h1 className="font-display mt-4 text-[clamp(1.75rem,3vw,2.75rem)] leading-[0.92] text-black">{displayTitle}</h1>
+        <TopicLine topics={topics} />
+        {adminCallout}
+        {exitSurvey && asksHours(weekNum, 1) && weekNum === currentWeek && !exitSurvey[1]?.hours_text && (
+          <ExitHoursPopup trackSlug={trackSlug} weekNumber={weekNum} />
+        )}
+        <div
+          className={`mt-6 grid items-start gap-6 lg:gap-8 ${
+            hasLeft
+              ? "lg:grid-cols-[minmax(0,1fr)_340px] lg:[grid-template-areas:'v_s'_'t_s']"
+              : "lg:max-w-[340px]"
+          }`}
+        >
+          {hasSessionBlock && <div className="min-w-0 lg:[grid-area:v]">{sessionSection}</div>}
+          <div className="min-w-0 lg:[grid-area:s]">
+            <SessionCard
+              dateText={dayText(selDate) ?? (isSingleSession ? scheduledDay : null)}
+              badge={badge}
+              instructor={track.instructor || null}
+              meta={[selSession.time, subtitleSansDate].filter(Boolean).join(" · ") || null}
+              lead={lead}
+              moreHtml={more}
+              action={action}
+            />
+          </div>
+          <div className="min-w-0 lg:[grid-area:t]">
+            <Takeaways items={takeaways} />
+          </div>
+        </div>
+        {hasBelow && (
+          <div className="mt-10 divide-y divide-black border-t border-black">
+            {materialsSection}
+            {workSection}
+            {surveySection}
+          </div>
+        )}
+        {prevNextNav}
+      </div>
+    );
+  }
+
+  return (
+    <div className="@container">
+    <div
+      className="mx-auto w-full max-w-[720px] px-4 pb-16 pt-2 sm:px-5"
+    >
+      <WeekKeyboardNav
+        prevHref={prevWeek ? weekHref(prevWeek) : null}
+        nextHref={nextWeek ? weekHref(nextWeek) : null}
+      />
+
+      {/* Plain header. The course is the breadcrumb above; the week's field
+         banner is gone from this page so the session's work starts at the top. */}
+      <header>
+        <h1 className="text-balance text-[26px] font-bold leading-[1.15] text-ink lg:text-[32px]">
+          {displayTitle}
+        </h1>
+        {headerMeta && <p className="mt-2 text-[15px] text-ink-soft">{headerMeta}</p>}
+      </header>
+
+      {/* Admin-only empty-state callout. Admins bypass the pre-start and
+         coming-soon gates to prep future sessions, which means a contentless
+         session renders as a silent blank page, indistinguishable from a bug
+         (HFS Day 2, 2026-08-08). Name the state instead. Learners never see
+         this: the gates redirect them or show the "opens on" placeholder. */}
+      {adminCallout}
+
+      {/* Monday hours question: before the first session of a week after week 1,
+         once, until answered. */}
+      {exitSurvey && asksHours(weekNum, 1) && weekNum === currentWeek && !exitSurvey[1]?.hours_text && (
+        <ExitHoursPopup trackSlug={trackSlug} weekNumber={weekNum} />
+      )}
+
+      {/* Session picker, multi-session weeks only. Links, not tabs: each
+         session is its own view of the page, and the state word tells a
+         learner which one to open before they open it. */}
+      {!isSingleSession && (
+        <nav
+          aria-label={`Sessions this ${unit.toLowerCase()}`}
+          className="mt-5 grid gap-2 sm:gap-3 lg:mt-7"
+          style={{ gridTemplateColumns: `repeat(${sessionCount}, minmax(0, 1fr))` }}
+        >
+          {weekContent.sessions.map((session, i) => (
+            <Link
+              key={i}
+              href={`${weekHref(weekNum)}?session=${i + 1}`}
+              scroll={false}
+              aria-current={i === sel ? "true" : undefined}
+              className={`flex min-h-16 flex-col items-start gap-1.5 rounded-lg border bg-surface-elevated p-3 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4 ${
+                i === sel
+                  ? "border-ink shadow-[inset_0_0_0_1px_var(--ink)]"
+                  : "border-rule hover:border-ink-faint"
+              }`}
+            >
+              <span className="min-w-0">
+                <span className="block text-[15px] font-semibold leading-snug text-ink">
+                  Session {i + 1}
+                </span>
+                <span className="block text-[13px] leading-snug text-ink-faint">
+                  {[dayText(sessionDateList[i]), session.time].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+              <SessionStateWord state={sessionStates[i]} />
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      <div className="mt-2">
+        <div className="min-w-0">
+          <div className="divide-y divide-rule">
+            {sessionSection}
+
+            {notesSection}
+
+            {materialsSection}
+
+            {workSection}
+
+            {surveySection}
+          </div>
+
+          {/* Previous and next live at the foot of the page, where a learner
+             is when they have finished the session. */}
+          {prevNextNav}
         </div>
 
       </div>
