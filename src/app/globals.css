@@ -654,6 +654,14 @@ h1 {
   font-size: clamp(4rem, 10vw, 9.75rem);
   line-height: 0.84;
 }
+/* Library series title: one or two lines, not the events-page headline. Episode pages (compact) go smaller still. */
+[data-events-skin="bcc"] [data-events-directory-hero] h1[data-library-title] {
+  font-size: clamp(2.5rem, 5vw, 5rem);
+  line-height: 0.9;
+}
+[data-events-skin="bcc"] [data-events-directory-hero] h1[data-library-title="compact"] {
+  font-size: clamp(1.5rem, 2.6vw, 2.5rem);
+}
 [data-events-skin="bcc"] h2.font-display { line-height: 0.9; }
 [data-events-skin="bcc"] h3.font-display { line-height: 1; letter-spacing: -0.01em; }
 /* Events are rows on the site: a black rule on top, cobalt 6% wash on hover. Cards drop their box. */
