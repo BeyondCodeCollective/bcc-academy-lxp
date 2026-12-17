@@ -1,4 +1,6 @@
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { brandForHeaders } from "@/lib/programs/brand";
 import { loadCertificate } from "@/lib/certificates/data";
 import { BCC_ORG } from "@/lib/certificates/org";
 import { PrintButton } from "./print-button";
@@ -13,12 +15,17 @@ export default async function CertificatePage({
   const { id } = await params;
   const cert = await loadCertificate(id);
   if (!cert) notFound();
+  const h = await headers();
+  const bcc = brandForHeaders(h) === "bcc";
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "bccacademy.io";
   const {
-    studentName, trackName, programLine, programName, skills, orgName, primaryColor, completedDate, completedYear,
+    studentName, trackName, programLine, programName, skills, orgName, completedDate, completedYear,
   } = cert;
+  // BCC hosts print the certificate in BCC cobalt, whatever the program's own accent is.
+  const primaryColor = bcc ? "#0048ff" : cert.primaryColor;
 
   return (
-    <div className="min-h-screen bg-neutral-50 flex items-center justify-center p-6 print:p-0 print:bg-white">
+    <div data-events-skin={bcc ? "bcc" : undefined} className="min-h-screen bg-neutral-50 flex items-center justify-center p-6 print:p-0 print:bg-white">
       <div className="w-full max-w-xl bg-white rounded-2xl shadow-lg print:shadow-none overflow-hidden">
         {/* Header bar — relative so the seal can sit on the seam below it */}
         <div
@@ -28,7 +35,7 @@ export default async function CertificatePage({
           <p className="text-xs font-semibold tracking-widest uppercase text-white/70">
             Certificate of Completion
           </p>
-          <h1 className="mt-2 text-2xl font-bold text-white">
+          <h1 className="mt-2 text-2xl font-bold text-white max-sm:pr-20">
             {programName}
           </h1>
 
@@ -143,8 +150,8 @@ export default async function CertificatePage({
             ) : (
               <p className="text-xs text-neutral-400">{orgName}</p>
             )}
-            <p className="mt-1 text-[10px] text-neutral-300 font-mono">
-              Verify at bccacademy.io/certificate/{id}
+            <p className="mt-1 break-all text-[11px] normal-case tracking-normal text-neutral-500 font-mono">
+              Verify at {host}/certificate/{id}
             </p>
           </div>
         </div>

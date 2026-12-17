@@ -50,6 +50,7 @@ export function FIXTURES(/* caller */) {
     programs: [{ id: PROGRAM_ID, slug: "atg", name: "Beyond the Game", is_dynamic: false, org: "bcc" }, { id: "00000000-0000-4000-8000-000000000002", slug: "catalyst", name: "Catalyst", is_dynamic: false, org: "bcc" }],
     cohorts: [cohort],
     students,
+    track_completions: [{ certificate_id: "00000000-0000-4000-8000-000000000999", student_id: USERS[0].id, track_slug: "mass", program_id: PROGRAM_ID, completed_at: "2026-03-01T17:00:00Z", students: { first_name: USERS[0].first, last_name: USERS[0].last }, programs: { slug: "atg", name: "Beyond the Game" } }],
     student_tracks: USERS.flatMap((u) => u.tracks.map((t) => ({ student_id: u.id, track_slug: t, program_id: PROGRAM_ID, enrolled_at: "2026-01-03T00:00:00Z", status: "active" }))),
     instructor_tracks: USERS.flatMap((u) => (u.teaches || []).map((t) => ({ student_id: u.id, track_slug: t, program_id: PROGRAM_ID }))),
     track_overrides: [{ track_slug: "techplus", program_id: PROGRAM_ID, programs: { slug: "atg" }, start_date: iso(addDays(30)), total_weeks: 6 }],
