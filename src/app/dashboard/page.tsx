@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { brandForHeaders } from "@/lib/programs/brand";
 import { createClient, createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { computeCurrentWeek, trackHasStarted, easternDayKey, formatCohortDate } from "@/lib/utils";
 import { numberedUnitCount, unitDisplayMap } from "@/lib/programs/unit-display";
@@ -201,6 +202,8 @@ async function DashboardContent({
 
   const firstName = currentUser.firstName;
   const userRole = currentUser.userRole;
+  // BCC hosts never print the BCC Academy / program marketing name.
+  const shownName = brandForHeaders(await headers()) === "bcc" ? "Beyond Code Collective" : program.name;
   let cohortName = program.defaultCohort.displayName;
   let cohortStartDate = program.defaultCohort.startDate;
   let noCohort = false;
@@ -750,12 +753,12 @@ async function DashboardContent({
           <h1 className="text-2xl font-bold text-ink tracking-tight">
             Welcome{firstName ? `, ${firstName}` : ""}
           </h1>
-          <p className="mt-1 text-sm text-ink-soft">{program.name}</p>
+          <p className="mt-1 text-sm text-ink-soft">{shownName}</p>
         </div>
         <div className="panel p-6 sm:p-8">
           <h2 className="text-lg font-semibold text-ink">No courses assigned yet</h2>
           <p className="mt-2 max-w-prose text-sm text-ink-soft">
-            You are set up as an instructor for {program.name}, but no courses
+            You are set up as an instructor for {shownName}, but no courses
             have been assigned to you. An admin can assign them from Manage
             Courses, and they will appear here as soon as they do.
           </p>
@@ -789,14 +792,14 @@ async function DashboardContent({
           <h1 className="text-2xl font-bold text-ink tracking-tight">
             Welcome{firstName ? `, ${firstName}` : ""}
           </h1>
-          <p className="mt-1 text-sm text-ink-soft">{program.name}</p>
+          <p className="mt-1 text-sm text-ink-soft">{shownName}</p>
         </div>
 
         {!agreementSigned && program.slug === "catalyst" && (
           <div className="panel p-6 sm:p-8">
             <h2 className="text-lg font-semibold text-ink">Participation Agreement</h2>
             <p className="mt-2 text-sm text-ink-soft">
-              Review and sign your participation agreement — it takes about two
+              Review and sign your participation agreement. It takes about two
               minutes.
             </p>
             <Link
@@ -812,7 +815,7 @@ async function DashboardContent({
         <div className="panel p-6 sm:p-8">
           <p className="text-sm font-medium text-ink">
             {agreementSigned
-              ? "You're all set — no courses assigned yet."
+              ? "You're all set. No courses assigned yet."
               : "No courses assigned yet."}
           </p>
           <p className="mt-1 text-sm text-ink-soft">
@@ -1002,7 +1005,7 @@ async function DashboardContent({
       {program.welcomeVideo && (
         <WelcomeVideo
           videoSrc={program.welcomeVideo}
-          title={`Welcome to ${program.name}`}
+          title={`Welcome to ${shownName}`}
           presenter={program.welcomeVideoPresenter}
         />
       )}
@@ -1016,7 +1019,7 @@ async function DashboardContent({
         <DashboardBento
           tracks={bentoTracks}
           otherCourses={bentoOtherCourses}
-          programName={program.name}
+          programName={shownName}
           showTutor={isTutorAvailable(program)}
           showResources={showResourcesTile}
           dedupeHref={nextUp?.href}
