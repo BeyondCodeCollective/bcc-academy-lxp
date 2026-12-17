@@ -46,6 +46,16 @@ test("enrolled learner on the BCC learn host is sent to their course, not back t
   expect(new URL(res.headers()["location"]).pathname).toBe("/dashboard/track/mass");
 });
 
+test("certificate on the BCC host is cobalt and verifies against that host", async ({ request }) => {
+  const res = await request.get("/certificate/00000000-0000-4000-8000-000000000999", { headers: { "x-forwarded-host": HOST } });
+  expect(res.status()).toBe(200);
+  const html = (await res.text()).replace(/<script[\s\S]*?<\/script>/g, "").replace(/<!-- -->/g, "");
+  expect(html).toContain('data-events-skin="bcc"');
+  expect(html).toContain("background-color:#0048ff");
+  expect(html).toContain(`Verify at ${HOST}/certificate/`);
+  expect(html).not.toContain("bccacademy.io");
+});
+
 test("signed-out visitor is refused while the gate is closed", async ({ page }) => {
   expect((await page.goto(`${CLOSED}/library`))?.status()).toBe(404);
 });
