@@ -34,6 +34,18 @@ async function signIn(context: BrowserContext, key: Key, base: string, opts: { e
 }
 const stubLog = async (request: { get(u: string): Promise<{ json(): Promise<string[]> }> }) => (await (await request.get(`${STUB}/__log`)).json()) as string[];
 
+test("enrolled learner on the BCC learn host is sent to their course, not back to /dashboard", async ({ request }) => {
+  const u = USERS.find((x: { key: string }) => x.key === "student");
+  const c = sessionCookie(u);
+  // x-forwarded-host fakes the learn host (brandForHeaders reads it first); the redirect's origin is localhost under next start, so only the path is checked.
+  const res = await request.get(`${CLOSED.replace(HOST, "localhost")}/dashboard/switch-program?track=mass`, {
+    maxRedirects: 0,
+    headers: { "x-forwarded-host": HOST, cookie: `${c.name}=${c.value}` },
+  });
+  expect(res.status()).toBe(307);
+  expect(new URL(res.headers()["location"]).pathname).toBe("/dashboard/track/mass");
+});
+
 test("signed-out visitor is refused while the gate is closed", async ({ page }) => {
   expect((await page.goto(`${CLOSED}/library`))?.status()).toBe(404);
 });
@@ -119,16 +131,4 @@ test("Library video, sign up, back on the same video, all in the wearebcc.org lo
   await page.goto(`${OPEN}${video}`);
   await expect(page).toHaveURL(new RegExp(`${video}$`));
   await expect(page.getByRole("button", { name: "Mark as watched" })).toBeVisible();
-});
-
-test("enrolled learner on the BCC learn host is sent to their course, not back to /dashboard", async ({ request }) => {
-  const u = USERS.find((x: { key: string }) => x.key === "student");
-  const c = sessionCookie(u);
-  // x-forwarded-host fakes the learn host (brandForHeaders reads it first); the redirect's origin is localhost under next start, so only the path is checked.
-  const res = await request.get(`${CLOSED.replace(HOST, "localhost")}/dashboard/switch-program?track=mass`, {
-    maxRedirects: 0,
-    headers: { "x-forwarded-host": HOST, cookie: `${c.name}=${c.value}` },
-  });
-  expect(res.status()).toBe(307);
-  expect(new URL(res.headers()["location"]).pathname).toBe("/dashboard/track/mass");
 });
