@@ -1002,3 +1002,14 @@ body:has(.bcc-app-hdr-nav[aria-label="Admin"]) #dashboard-main [data-manage-menu
   [data-bcc-landing] .bcc-lp-instructor img { width: 88px; }
   [data-bcc-landing] .bcc-lp-takes li { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* BCC hosts: page and section titles are cobalt (the one --bcc-cobalt token). BGC never carries these scopes.
+   Titles that sit on a dark, black, cobalt or lemon surface keep their own ink or cream so contrast stays AA
+   (cobalt on black is 3.6:1, cobalt on lemon is under 4.5:1). Item titles inside cards and flyers are untouched. */
+[data-events-skin="bcc"] :is(h1, h2, h3).font-display:not(
+  [class*="text-white"], [class*="text-[var(--bcc-cream"], [data-bcc-flyer-title],
+  .stage-surface *, .bcc-lp-band *, .bcc-ftr *, [data-events-card] *, .bg-black *, [class*="bg-black"] *
+) { color: var(--bcc-cobalt); }
+[data-bcc-flat] #dashboard-main [data-page-title]:not([class*="text-white"], .stage-surface *, .bg-black *) { color: var(--bcc-cobalt); }
+[data-bcc-landing] .bcc-lp-h2:not(.bcc-lp-band *) { color: var(--bcc-cobalt); }
+[data-bcc-flat] #dashboard-main h1:not([class*="text-white"], .stage-surface *, .bg-black *, [class*="bg-black"] *) { color: var(--bcc-cobalt); }
