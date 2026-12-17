@@ -1,4 +1,6 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { brandForHeaders } from "@/lib/programs/brand";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { getSessionContext } from "@/lib/auth/session";
 import { canAccessAdminPanel } from "@/lib/roles";
@@ -56,12 +58,12 @@ export default async function ResourcesPage() {
       <PageHeader
         onField
         title="Resources"
-        subtitle={`Tools, materials, and links for ${program.name}.`}
+        subtitle={`Tools, materials, and links for ${brandForHeaders(await headers()) === "bcc" ? "Beyond Code Collective" : program.name}.`}
       />
 
       {resources.length === 0 ? (
         <p className="panel px-5 py-10 text-center text-sm text-ink-soft">
-          No resources yet — check back soon.
+          No resources yet. Check back soon.
         </p>
       ) : (
         Array.from(groups.entries()).map(([category, items]) => (
