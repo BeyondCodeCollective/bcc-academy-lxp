@@ -124,12 +124,13 @@ test("Library video, sign up, back on the same video, all in the wearebcc.org lo
 test("signed-in learner pages on the BCC host use the compact app header, not the marketing header", async ({ request }) => {
   const u = USERS.find((x: { key: string }) => x.key === "student");
   const c = sessionCookie(u);
-  // Same Host-header trick as above: the app header renders server side, so the HTML tells us.
+  // x-forwarded-host fakes the learn host (brandForHeaders reads it first). The header renders server side;
+  // scripts are stripped because the flight payload also carries the 404 page tree.
   const res = await request.get(`${CLOSED.replace(HOST, "localhost")}/dashboard/track/mass`, {
-    headers: { host: `${HOST}:${process.env.E2E_PORT || 3100}`, cookie: `${c.name}=${c.value}` },
+    headers: { "x-forwarded-host": HOST, cookie: `${c.name}=${c.value}` },
   });
-  const html = await res.text();
-  expect(html).toContain("bcc-app-hdr");
-  expect(html).not.toContain("bcc-hdr-utility");
+  const html = (await res.text()).replace(/<script[\s\S]*?<\/script>/g, "");
+  expect(html).toContain(`class="bcc-app-hdr`);
+  expect(html).not.toContain(`class="bcc-hdr-utility`);
   expect(html).not.toContain("Who’s coding your future?");
 });
