@@ -67,6 +67,7 @@ export function PageHeader({
             </div>
           )}
           <h1
+            data-page-title
             className={`text-2xl font-bold tracking-tight ${onField ? "text-white" : "text-ink"}${hasEyebrow ? " mt-1.5" : ""}`}
           >
             {title}
@@ -100,7 +101,7 @@ export function Section({
   return (
     <section className="space-y-4">
       <div className="flex items-baseline justify-between border-b border-rule pb-2.5">
-        <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
+        <h2 data-section-label className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
           {label}
         </h2>
         {count !== undefined && (

@@ -40,3 +40,10 @@ test("signed-in session page keeps the BGC layout: no BCC app header", async ({ 
   await page.goto(closed("/dashboard/track/mass/1"));
   await expect(page.locator(".bcc-app-hdr, .bcc-hdr, [data-events-skin='bcc']")).toHaveCount(0);
 });
+
+test("settings and 404 keep the BGC layout: no BCC skin or flat shell", async ({ page }) => {
+  await page.goto(closed("/dashboard/settings"));
+  await expect(page.locator(".bcc-app-hdr, .bcc-hdr, [data-events-skin='bcc'], [data-bcc-flat]")).toHaveCount(0);
+  await page.goto(closed("/nope-xyz"));
+  await expect(page.locator(".bcc-app-hdr, .bcc-hdr, [data-events-skin='bcc'], [data-bcc-flat]")).toHaveCount(0);
+});

@@ -53,12 +53,15 @@ export default async function ResourcesPage() {
     groups.set(key, list);
   }
 
+  // BCC hosts show the title flat on cream; BGC keeps the dark program field.
+  const bcc = brandForHeaders(await headers()) === "bcc";
+
   return (
     <div className="mx-auto w-full max-w-2xl md:max-w-5xl px-4 sm:px-5 py-8 space-y-10">
       <PageHeader
-        onField
+        onField={!bcc}
         title="Resources"
-        subtitle={`Tools, materials, and links for ${brandForHeaders(await headers()) === "bcc" ? "Beyond Code Collective" : program.name}.`}
+        subtitle={`Tools, materials, and links for ${bcc ? "Beyond Code Collective" : program.name}.`}
       />
 
       {resources.length === 0 ? (
