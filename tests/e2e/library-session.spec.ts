@@ -120,3 +120,15 @@ test("Library video, sign up, back on the same video, all in the wearebcc.org lo
   await expect(page).toHaveURL(new RegExp(`${video}$`));
   await expect(page.getByRole("button", { name: "Mark as watched" })).toBeVisible();
 });
+
+test("enrolled learner on the BCC learn host is sent to their course, not back to /dashboard", async ({ request }) => {
+  const u = USERS.find((x: { key: string }) => x.key === "student");
+  const c = sessionCookie(u);
+  // The learn host is faked with a Host header; the redirect's origin is localhost under next start, so only the path is checked.
+  const res = await request.get(`${CLOSED.replace(HOST, "localhost")}/dashboard/switch-program?track=mass`, {
+    maxRedirects: 0,
+    headers: { host: `${HOST}:${process.env.E2E_PORT || 3100}`, cookie: `${c.name}=${c.value}` },
+  });
+  expect(res.status()).toBe(307);
+  expect(new URL(res.headers()["location"]).pathname).toBe("/dashboard/track/mass");
+});
