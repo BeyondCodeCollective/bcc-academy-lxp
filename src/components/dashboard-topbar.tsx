@@ -66,7 +66,8 @@ export function DashboardTopBar({
     const admin = bcc.admin;
     const adminLinks = admin
       ? [
-          { label: "Courses", href: "/dashboard/admin", on: pathname === "/dashboard/admin" && (!tab || tab === "courses") },
+          { label: "Admin", href: "/dashboard/admin", on: pathname === "/dashboard/admin" && !tab },
+          { label: "Courses", href: "/dashboard/admin", on: pathname === "/dashboard/admin" && !!tab && !["home", "students", "student-work", "attendance", "insights", "analytics", "course-progress", "lunch-learn"].includes(tab) },
           ...(admin.isManager
             ? [
                 { label: "People", href: "/dashboard/admin?tab=students", on: pathname === "/dashboard/admin" && tab === "students" },
