@@ -119,4 +119,16 @@ test("Library video, sign up, back on the same video, all in the wearebcc.org lo
   await page.goto(`${OPEN}${video}`);
   await expect(page).toHaveURL(new RegExp(`${video}$`));
   await expect(page.getByRole("button", { name: "Mark as watched" })).toBeVisible();
+
+test("signed-in learner pages on the BCC host use the compact app header, not the marketing header", async ({ request }) => {
+  const u = USERS.find((x: { key: string }) => x.key === "student");
+  const c = sessionCookie(u);
+  // Same Host-header trick as above: the app header renders server side, so the HTML tells us.
+  const res = await request.get(`${CLOSED.replace(HOST, "localhost")}/dashboard/track/mass`, {
+    headers: { host: `${HOST}:${process.env.E2E_PORT || 3100}`, cookie: `${c.name}=${c.value}` },
+  });
+  const html = await res.text();
+  expect(html).toContain("bcc-app-hdr");
+  expect(html).not.toContain("bcc-hdr-utility");
+  expect(html).not.toContain("Who’s coding your future?");
 });
