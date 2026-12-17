@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getLandingPage, landingPath, landingPrefix, type LandingSection } from "@/lib/landing-pages";
 import { getProgramBySlug } from "@/lib/programs";
@@ -14,7 +15,9 @@ import { MobileRegisterBar } from "../_components/mobile-register-bar";
 import { RichText } from "../_components/rich-text";
 import { UpcomingDates } from "../_components/upcoming-dates";
 import { getLinkedUpcomingEvents } from "@/lib/events-server";
-import { orgForProgram } from "@/lib/programs/brand";
+import { brandForHeaders, orgForProgram } from "@/lib/programs/brand";
+import { getSessionContext } from "@/lib/auth/session";
+import { BccLandingView } from "./landing-view-bcc";
 import { createServiceClient } from "@/lib/supabase/server";
 
 // The one implementation of a campaign landing page. Two routes render it:
@@ -58,6 +61,17 @@ export async function buildLandingMetadata(slug: string): Promise<Metadata> {
   };
 }
 
+type LandingPageData = NonNullable<Awaited<ReturnType<typeof getLandingPage>>>;
+
+function stickyCtaFor(page: LandingPageData, datesOnly: boolean): { label: string; href?: string } | null {
+  if (datesOnly) return { label: "See dates", href: "#dates" };
+  if (page.applyUrl) return { label: page.applyCtaLabel ?? "Apply now", href: page.applyUrl };
+  if (page.comingSoon) return { label: "Notify me" };
+  if (page.eventbriteEventId) return { label: "Get tickets" };
+  if (page.nativeEnroll) return { label: page.enrollCtaLabel ?? "Enroll" };
+  return { label: "Sign up" };
+}
+
 export async function LandingView({
   slug,
   prefix,
@@ -93,6 +107,23 @@ export async function LandingView({
   const companionSlug = formLast ? page.secondaryCtaUrl?.match(/^\/bcc\/([a-z0-9-]+)\/?$/)?.[1] : undefined;
   const companion = companionSlug && page.secondaryCtaLabel ? { slug: companionSlug, label: page.secondaryCtaLabel } : undefined;
 
+  // BCC hosts render the page in the shared BCC shell; every other host keeps the layout below.
+  if (brandForHeaders(await headers()) === "bcc") {
+    const signedIn = Boolean(await getSessionContext());
+    return (
+      <BccLandingView
+        page={page}
+        events={events}
+        signedIn={signedIn}
+        datesOnly={datesOnly}
+        hasOtherSignup={hasOtherSignup}
+        formLast={formLast}
+        companion={companion}
+        stickyCta={stickyCtaFor(page, datesOnly)}
+      />
+    );
+  }
+
   // Per-page theme: `dark` flips the page onto logo black with cream ink.
   // INK stays 6-digit hex so the 2-digit alpha suffixes below compose.
   const dark = page.pageTheme === "dark";
@@ -123,14 +154,7 @@ export async function LandingView({
   const onGround = "#fffdf7";
   // Phone-only sticky bar that jumps to the signup form (or straight to an
   // external apply link). Nothing to offer when the event is full or closed.
-  const stickyCta = ((): { label: string; href?: string } | null => {
-    if (datesOnly) return { label: "See dates", href: "#dates" };
-    if (page.applyUrl) return { label: page.applyCtaLabel ?? "Apply now", href: page.applyUrl };
-    if (page.comingSoon) return { label: "Notify me" };
-    if (page.eventbriteEventId) return { label: "Get tickets" };
-    if (page.nativeEnroll) return { label: page.enrollCtaLabel ?? "Enroll" };
-    return { label: "Sign up" };
-  })();
+  const stickyCta = stickyCtaFor(page, datesOnly);
   // Beside a hero, the copy column sits against the image instead of the
   // panel's far edge: on a wide screen the panel is ~1000px and a 460px column
   // left-aligned in it opened a dead gap between the copy and the picture.
