@@ -119,6 +119,7 @@ test("Library video, sign up, back on the same video, all in the wearebcc.org lo
   await page.goto(`${OPEN}${video}`);
   await expect(page).toHaveURL(new RegExp(`${video}$`));
   await expect(page.getByRole("button", { name: "Mark as watched" })).toBeVisible();
+});
 
 test("signed-in learner pages on the BCC host use the compact app header, not the marketing header", async ({ request }) => {
   const u = USERS.find((x: { key: string }) => x.key === "student");
