@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(join(__dirname, "globals.css"), "utf8");
-const block = css.slice(css.indexOf("BCC hosts: page and section titles are cobalt")).replace(/\/\*[\s\S]*?\*\//g, "");
+const block = css.slice(css.indexOf("BCC hosts: page and section titles are cobalt")).replace(/^[\s\S]*?\*\//, "");
 
 describe("BGC titles", () => {
   it("are not touched by the BCC cobalt title rules", () => {
