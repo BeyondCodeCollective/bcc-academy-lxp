@@ -50,7 +50,7 @@ export function FIXTURES(/* caller */) {
     welcome_seen_at: "2026-01-02T00:00:00Z", cohorts: cohort, zip: "30301", date_of_birth: "2000-01-01",
   }));
   return {
-    programs: [{ id: PROGRAM_ID, slug: "atg", name: "Beyond the Game", is_dynamic: false, org: "bcc" }, { id: "00000000-0000-4000-8000-000000000002", slug: "catalyst", name: "Catalyst", is_dynamic: false, org: "bcc" }],
+    programs: [{ id: PROGRAM_ID, slug: "atg", name: "Beyond the Game", is_dynamic: false, org: "bcc" }, { id: "00000000-0000-4000-8000-000000000002", slug: "catalyst", name: "Catalyst", is_dynamic: false, org: "bcc" }, { id: "00000000-0000-4000-8000-000000000003", slug: "bgc", name: "Black Girls Code", is_dynamic: false, org: "bgc" }],
     cohorts: [cohort],
     students,
     track_completions: [{ certificate_id: "00000000-0000-4000-8000-000000000999", student_id: USERS[0].id, track_slug: "mass", program_id: PROGRAM_ID, completed_at: "2026-03-01T17:00:00Z", students: { first_name: USERS[0].first, last_name: USERS[0].last }, programs: { slug: "atg", name: "Beyond the Game" } }],
@@ -71,6 +71,19 @@ export function FIXTURES(/* caller */) {
       eyebrow: "E2E", headline: "E2E Landing Headline", subhead: "Fixture landing page.", accent: "#1D59FF",
       schedule: [], partners: [], body_sections: [], sessions: [], signup_questions: [], native_enroll: false,
       coming_soon: false, hide_age_zip: false, enroll_on_signup: false,
+    }, {
+      // Platform-level page (no program), used by the BCC landing spec.
+      slug: "e2e-platform-landing", published: true, program_id: null, programs: null, header_label: "Catalyst Labs",
+      eyebrow: "Ready to build?", headline: "Build your first project\nin 90 minutes", subhead: "No tech background needed.", accent: "#1D59FF",
+      schedule: [{ label: "Jan 12", title: "Live session" }], partners: [],
+      body_sections: [{ heading: "What you will learn", body: "How AI works in plain English." }, { heading: "Free and live", body: "Join from anywhere.", emphasis: true }],
+      sessions: [], signup_questions: [], native_enroll: false, coming_soon: false, hide_age_zip: false, enroll_on_signup: false,
+    }, {
+      // BGC-owned page, used by the BGC landing spec.
+      slug: "e2e-bgc-landing", published: true, program_id: "00000000-0000-4000-8000-000000000003", programs: { slug: "bgc" }, header_label: "Black Girls Code",
+      eyebrow: "Workshop", headline: "Build your first project\nin 90 minutes", subhead: "No tech background needed.", accent: "#6D2DD9",
+      schedule: [], partners: [], body_sections: [{ heading: "What you will learn", body: "How AI works in plain English." }],
+      sessions: [], signup_questions: [], native_enroll: false, coming_soon: false, hide_age_zip: false, enroll_on_signup: false,
     }],
     session_content: [],
     library_series: [{ id: LIB_SERIES_ID, slug: "e2e-series", category: "E2E", platform: "Test", title: "E2E series", description: null, position: 1, hidden: false }, { id: CA_SERIES_ID, slug: "code-along-test", category: "E2E", platform: "Test", title: "Code Along test series", description: null, position: 2, hidden: true }],
