@@ -471,16 +471,19 @@ async function NavShell({ isSurveyPage: isSurvey }: { isSurveyPage: boolean }) {
       // switch-program, which repoints the program cookie at their course's
       // home program and returns them to a working dashboard.
       if (program.slug === "marketing") {
-        const { data: anyEnrollment } = await createServiceClient()
+        const { data: enrollments } = await createServiceClient()
           .from("student_tracks")
           .select("track_slug")
-          .eq("student_id", ctx.userId)
-          .limit(1)
-          .maybeSingle();
-        if (anyEnrollment?.track_slug) {
-          redirect(
-            `/dashboard/switch-program?track=${encodeURIComponent(anyEnrollment.track_slug)}`,
-          );
+          .eq("student_id", ctx.userId);
+        // Same rule as the page: on a brand host only an in-brand enrollment
+        // heals, because switch-program refuses the rest and would bounce back here.
+        const brandSlugs = await getViewerBrandSlugs();
+        for (const e of enrollments ?? []) {
+          if (brandSlugs) {
+            const home = await resolveHomeProgramSlug(e.track_slug);
+            if (!home || !brandSlugs.has(home)) continue;
+          }
+          redirect(`/dashboard/switch-program?track=${encodeURIComponent(e.track_slug)}`);
         }
       }
 
