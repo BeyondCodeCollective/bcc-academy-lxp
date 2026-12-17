@@ -1,5 +1,6 @@
 import { LibraryCrumbs } from "@/components/library/crumbs";
 import { BccSiteHeader } from "@/components/events/bcc-site-header";
+import { BccAppHeader } from "@/components/bcc/app-header";
 import { bccFontClass } from "@/components/events/bcc-font";
 
 // Page frame for every Library route: the BCC header with the Library tab open, a hero with
@@ -22,7 +23,7 @@ export async function LibraryShell({
 }) {
   return (
     <div data-events-directory data-events-skin="bcc" className={`min-h-screen bg-white text-ink ${bccFontClass}`}>
-      <BccSiteHeader signedIn={signedIn} library current="library" />
+      {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library current="library" />}
       <header data-events-directory-hero className="bg-[var(--events-hero,var(--paper-tint))] text-[var(--events-hero-ink,var(--ink))]">
         <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 ${compact ? "pt-3 pb-3 sm:pt-6 sm:pb-5" : "pt-12 pb-10 sm:pt-16 sm:pb-14"}`}>
           <LibraryCrumbs crumbs={crumbs} />
