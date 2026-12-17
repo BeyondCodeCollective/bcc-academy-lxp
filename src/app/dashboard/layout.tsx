@@ -203,19 +203,20 @@ export default async function DashboardLayout({
         className={`flex flex-col md:flex-row ${bccSkin ? "flex-1" : "min-h-screen"}`}
         style={
           {
-            "--primary": skinAccent,
-            "--accent": skinAccent,
+            // BCC hosts take BCC's cobalt, not the course program's color.
+            "--primary": bccSkin ? "var(--bcc-cobalt)" : skinAccent,
+            "--accent": bccSkin ? "var(--bcc-cobalt)" : skinAccent,
             // Green is BCC's signal, not a neutral UI color, and never
             // appears on a BGC page — there the live/active role goes to the
             // Lift purple (docs/brand-and-landing-playbook.md). `lift` already
             // carries exactly that: BGC sets #A78BFA, Catalyst sets none, so
             // the rule falls out of program config instead of a special case.
-            ...(activeProgram.colors.lift
+            ...(!bccSkin && activeProgram.colors.lift
               ? { "--signal": activeProgram.colors.lift }
               : {}),
             // A program that hand-picked its dark ground gets that hue for the
             // stage field; everyone else derives it from the accent.
-            ...(activeProgram.colors.ground
+            ...(!bccSkin && activeProgram.colors.ground
               ? { "--stage-base": activeProgram.colors.ground }
               : {}),
           } as React.CSSProperties
