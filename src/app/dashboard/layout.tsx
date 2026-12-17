@@ -185,8 +185,8 @@ export default async function DashboardLayout({
   // left sidebar is dropped.
   const bccSkin = brandForHeaders(headersList) === "bcc" && !isImmersive;
   const bccAdmin = bccSkin && pathname.startsWith("/dashboard/admin");
-  // Course and session pages on BCC hosts use the header alone: no left rail.
-  const bccFlat = bccSkin && pathname.startsWith("/dashboard/track/");
+  // Every learner page on BCC hosts uses the header alone: no left rail.
+  const bccFlat = bccSkin && !bccAdmin;
   const noRail = bccAdmin || bccFlat;
 
   const shell = (

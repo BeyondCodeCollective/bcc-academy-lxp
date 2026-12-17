@@ -78,7 +78,7 @@ export function DashboardBento({
 
       {(rest.length > 0 || otherCourses.length > 0) && (
         <section className="mt-8">
-          <h2 className="mb-4 text-[17px] font-bold tracking-[-0.015em] text-ink">
+          <h2 data-section-label className="mb-4 text-[17px] font-bold tracking-[-0.015em] text-ink">
             Also enrolled in
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -169,6 +169,7 @@ function HeroCourseCard({
     <section className="group relative overflow-hidden panel p-6 shadow-sm sm:p-8">
       <span
         aria-hidden
+        data-monogram
         className="pointer-events-none absolute -top-8 right-2 select-none text-[170px] font-extrabold leading-none tracking-[-0.06em] text-ink opacity-[0.045] sm:text-[220px]"
       >
         {monogram(t.name)}
@@ -179,7 +180,7 @@ function HeroCourseCard({
           {program}
           {t.schedule && <span className="normal-case tracking-normal"> · {t.schedule}</span>}
         </p>
-        <h2 className="mt-2 max-w-xl text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[32px]">
+        <h2 data-card-title className="mt-2 max-w-xl text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[32px]">
           {t.name}
         </h2>
         {t.instructor && (
@@ -288,13 +289,14 @@ function CourseCard({
     >
       <span
         aria-hidden
+        data-monogram
         className="pointer-events-none absolute -top-5 right-1 select-none text-[110px] font-extrabold leading-none tracking-[-0.06em] text-ink opacity-[0.045]"
       >
         {monogram(name)}
       </span>
       <div>
         <p className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">{program}</p>
-        <p className="mt-1 text-xl font-bold leading-tight tracking-[-0.02em] text-ink">{name}</p>
+        <p data-card-title className="mt-1 text-xl font-bold leading-tight tracking-[-0.02em] text-ink">{name}</p>
         {instructor && <p className="mt-0.5 text-xs text-ink-soft">with {instructor}</p>}
         {schedule && (
           <p className="mt-1.5 text-xs font-medium tabular-nums text-ink">{schedule}</p>

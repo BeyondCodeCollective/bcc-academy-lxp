@@ -1,4 +1,5 @@
 import { BccSiteHeader } from "./bcc-site-header";
+import { BccAppHeader } from "@/components/bcc/app-header";
 import { bccFontClass } from "./bcc-font";
 import Link from "next/link";
 import { CalendarBlank, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
@@ -66,7 +67,7 @@ export function EventsDirectoryView({
   return (
     <div data-events-directory data-events-skin={skin ?? undefined} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${skin === "bcc" ? bccFontClass : ""}`}>
       {bgc && <BgcEventsHeader entry={entry} />}
-      {skin === "bcc" && <BccSiteHeader signedIn={Boolean(entry?.signedIn)} library={showLibrary} />}
+      {skin === "bcc" && (entry?.signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library={showLibrary} />)}
       <header data-events-directory-hero className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]">
         <div className={`mx-auto w-full max-w-7xl px-4 ${entry && skin !== "bcc" && !bgc ? "pt-6 sm:pt-8" : bgc ? "pt-10 sm:pt-16" : "pt-12 sm:pt-16"} pb-10 sm:px-6 sm:pb-14`}>
           {entry && skin !== "bcc" && !bgc && (
@@ -187,7 +188,7 @@ export function EventsDirectoryView({
         </h2>
 
         {events.length === 0 ? (
-          <div className={`mt-6 flex flex-col items-center rounded-2xl px-6 py-14 text-center ${bgc ? "bg-white" : "bg-paper-tint"}`}>
+          <div data-events-empty className={`mt-6 flex flex-col items-center rounded-2xl px-6 py-14 text-center ${bgc ? "bg-white" : "bg-paper-tint"}`}>
             <CalendarBlank size={36} weight="duotone" aria-hidden="true" className="text-ink" />
             <p className="mt-3 font-display text-lg font-bold text-ink">
               {filtered ? "No events match those filters" : isPast ? "No past events yet" : "Nothing scheduled right now"}

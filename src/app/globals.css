@@ -789,6 +789,41 @@ body:has(.bcc-app-hdr-nav[aria-label="Admin"]) #dashboard-main [data-manage-menu
 .bcc-app-ftr nav { display: flex; gap: 20px; }
 .bcc-app-ftr a { color: inherit; text-decoration: none; }
 .bcc-app-ftr a:hover { color: var(--bcc-cobalt); text-decoration: underline; text-underline-offset: 4px; }
+/* Short learner pages (settings, resources, empty states): the footer sits at the bottom of the window, not mid-page. */
+[data-bcc-flat] #dashboard-main { display: flex; flex-direction: column; }
+[data-bcc-flat] #dashboard-main > :not(footer) { width: 100%; flex: none; }
+[data-bcc-flat] #dashboard-main > .bcc-app-ftr { margin-top: auto; }
+/* Learner pages on BCC hosts (My courses, settings, resources): the same flat system as the course and session
+   pages. Scoped by data-bcc-flat, which only exists on BCC hosts, so BGC pages are untouched. */
+[data-bcc-flat] #dashboard-main [data-page-title] {
+  font-family: "BCC Display", "Arial Narrow", sans-serif; font-weight: 700; text-transform: uppercase;
+  letter-spacing: -0.02em; line-height: 0.92; font-size: clamp(2rem, 3.6vw, 3.25rem); color: #000; text-wrap: balance;
+}
+[data-bcc-flat] #dashboard-main [data-card-title] {
+  font-family: "BCC Display", "Arial Narrow", sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: -0.01em; line-height: 0.95;
+}
+[data-bcc-flat] #dashboard-main [data-section-label] {
+  font-family: var(--bcc-mono, "Space Mono"), Menlo, monospace; font-weight: 500; font-size: 0.8125rem; text-transform: uppercase; letter-spacing: var(--bcc-tracking-mono); color: var(--bcc-gray-700);
+}
+[data-bcc-flat] #dashboard-main [data-monogram] { display: none; }
+[data-bcc-flat] #dashboard-main :is(.panel, .rounded-lg, .rounded-xl, .rounded-2xl) { border-radius: 0; box-shadow: none; }
+[data-bcc-flat] #dashboard-main .panel { border-color: #000; background: #fff; }
+[data-bcc-flat] #dashboard-main :is(a, button)[class*="bg-primary"]:not([role="switch"], [class*=" bg-primary/"], [class^="bg-primary/"]) {
+  border-radius: 2px; background: #000; border-color: #000; color: var(--bcc-cream);
+  font-family: var(--bcc-mono, "Space Mono"), Menlo, monospace; text-transform: uppercase; letter-spacing: var(--bcc-tracking-mono);
+}
+[data-bcc-flat] #dashboard-main :is(a, button)[class*="bg-primary"]:not([role="switch"], [class*=" bg-primary/"], [class^="bg-primary/"]):hover { background: var(--bcc-cobalt); border-color: var(--bcc-cobalt); }
+/* The dark overview band and the course-card watermark lose their gradient, dot grid and glow: ink slab, square corners. */
+[data-bcc-flat] #dashboard-main .stage-surface { background: #000; border-radius: 0; }
+[data-bcc-flat] #dashboard-main .stage-surface::before, [data-bcc-flat] #dashboard-main .stage-surface::after { display: none; }
+[data-bcc-flat] #dashboard-main section[aria-label="Overview"] * { border-radius: 0; }
+/* Required-survey callout: flat ink-bordered card, not an amber tint. */
+[data-bcc-flat] #dashboard-main a[class*="bg-amber-50"] { background: #fff; border: 1px solid #000; }
+[data-bcc-flat] #dashboard-main a[class*="bg-amber-50"]:hover { background: var(--bcc-cream-warm); }
+[data-bcc-flat] #dashboard-main a[class*="bg-amber-50"] :is(p, span) { color: #000; }
+[data-bcc-flat] #dashboard-main a[class*="bg-amber-50"] p:first-child, [data-bcc-flat] #dashboard-main a[class*="bg-amber-50"] span { font-family: var(--bcc-mono, "Space Mono"), Menlo, monospace; letter-spacing: var(--bcc-tracking-mono); }
+/* Empty state on the events directory: flat ink-bordered card, not a gray rounded block. */
+[data-events-skin="bcc"] [data-events-empty] { background: transparent; border: 1px solid #000; border-radius: 0; }
 [data-bcc-learner] .shell-topbar img { display: none; }
 [data-events-skin="bcc"] .bcc-ftr { margin-top: auto; background: #000; color: var(--bcc-cream); padding: 40px clamp(20px, 2.8vw, 40px) 24px; }
 [data-events-skin="bcc"] .bcc-ftr-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; }
