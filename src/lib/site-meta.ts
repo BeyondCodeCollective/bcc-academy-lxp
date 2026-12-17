@@ -42,10 +42,18 @@ const BGC: SiteMeta = {
   titleTemplate: "%s · Black Girls Code",
 };
 
-/** BCC on its own learn host keeps the BCC copy but links to that host. */
+/** BCC on its own learn host: the Beyond Code Collective name only, never BCC Academy. */
+const BCC_LEARN: SiteMeta = {
+  ...BCC_APEX,
+  origin: BRAND_ORIGINS.bcc,
+  title: "Learn | Beyond Code Collective",
+  siteName: "Beyond Code Collective",
+  titleTemplate: null,
+};
+
 export function siteMetaFor(brand: Org | null): SiteMeta {
   if (brand === "bgc") return BGC;
-  if (brand === "bcc") return { ...BCC_APEX, origin: BRAND_ORIGINS.bcc };
+  if (brand === "bcc") return BCC_LEARN;
   return BCC_APEX;
 }
 

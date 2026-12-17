@@ -42,6 +42,10 @@ import { filterProgramsForViewer, getViewerBrandSlugs } from "@/lib/programs/bra
 import type { ProgramConfig, TrackConfig } from "@/lib/programs/types";
 import { trackHasStarted } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
+import { brandForHeaders } from "@/lib/programs/brand";
+import { BccSiteHeader } from "@/components/events/bcc-site-header";
+import { BccSiteFooter } from "@/components/events/bcc-site-footer";
+import { bccFontClass } from "@/components/events/bcc-font";
 
 function NavSkeleton() {
   // Empty light rail — holds the sidebar's space (main is md:pl-60 regardless)
@@ -178,8 +182,12 @@ export default async function DashboardLayout({
   }
 
   const hideChrome = isSurveyPage || confinedToChecklist || isImmersive;
+  // BCC hosts wear the wearebcc.org header and footer around the learner pages. Admin pages keep
+  // the old chrome for now, and BGC hosts never see any of it.
+  const bccSkin =
+    brandForHeaders(headersList) === "bcc" && !isImmersive && !pathname.startsWith("/dashboard/admin");
 
-  return (
+  const shell = (
     <ProgramProvider program={baseProgram}>
     <ToastProvider>
       {/* Set the collapsed-rail attribute before paint so the sidebar width
@@ -192,7 +200,7 @@ export default async function DashboardLayout({
       />
       <ActivityBeacon />
       <div
-        className="flex min-h-screen flex-col md:flex-row"
+        className={`flex flex-col md:flex-row ${bccSkin ? "flex-1" : "min-h-screen"}`}
         style={
           {
             "--primary": skinAccent,
@@ -250,6 +258,9 @@ export default async function DashboardLayout({
             // pb-40 on phones: the staff "Preview as student" pill and the tutor
             // bubble both float fixed bottom-right and stack over Privacy/Terms
             // at phone widths. Desktop has room; mobile gets a spacer.
+            bccSkin ? (
+              <BccSiteFooter />
+            ) : (
             <footer className="border-t border-rule px-6 py-6 pb-20 text-xs text-ink-soft sm:pb-6">
               <div className="flex flex-col items-center gap-1 sm:flex-row sm:justify-between">
                 <p>© 2026 Beyond Code Collective</p>
@@ -263,6 +274,7 @@ export default async function DashboardLayout({
                 </nav>
               </div>
             </footer>
+            )
           )}
         </main>
       </div>
@@ -271,6 +283,14 @@ export default async function DashboardLayout({
       </Suspense>
     </ToastProvider>
     </ProgramProvider>
+  );
+
+  if (!bccSkin) return shell;
+  return (
+    <div data-events-skin="bcc" data-bcc-learner className={`flex min-h-screen flex-col bg-white ${bccFontClass}`}>
+      <BccSiteHeader signedIn library={false} current="dashboard" />
+      {shell}
+    </div>
   );
 }
 
@@ -331,6 +351,9 @@ const runningLearnerCourse = cache(runningLearnerCourseUncached);
 
 async function NavShell({ isSurveyPage: isSurvey }: { isSurveyPage: boolean }) {
   const program = await resolveLearnerBrand(await getProgram());
+  const nsHeaders = await headers();
+  const bccSkin =
+    brandForHeaders(nsHeaders) === "bcc" && !(nsHeaders.get("x-pathname") ?? "").startsWith("/dashboard/admin");
 
   let isAdmin = false;
   let canSwitch = false;
@@ -745,8 +768,8 @@ async function NavShell({ isSurveyPage: isSurvey }: { isSurveyPage: boolean }) {
       <Nav
         isAdmin={isAdmin}
         canAccessStaff={canAccessStaff}
-        logo={program.logoLight ?? program.logo}
-        programName={program.name}
+        logo={bccSkin ? "/brand/bcc-logo-horizontal.svg" : (program.logoLight ?? program.logo)}
+        programName={bccSkin ? "Beyond Code Collective" : program.name}
         showTutor={showTutor}
         showResources={showResources}
         minimal={isSurvey}

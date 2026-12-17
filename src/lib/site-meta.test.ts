@@ -39,7 +39,7 @@ describe("title template and page titles", () => {
     for (const brand of ["bcc", null] as const) {
       expect(siteMetaFor(brand).titleTemplate).toBeNull();
       expect(pageTitleFor(brand, "Events", "Beyond Code Collective")).toBe("Events · Beyond Code Collective");
-      expect(siteMetaFor(brand).siteName).toBe("BCC Academy");
+      expect(siteMetaFor(brand).siteName).toBe(brand === "bcc" ? "Beyond Code Collective" : "BCC Academy");
     }
   });
 });
