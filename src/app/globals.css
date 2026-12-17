@@ -728,6 +728,23 @@ h1 {
 [data-events-skin="bcc"] .bcc-hdr-menutext { color: var(--bcc-gray-700); font-family: "BCC Sans", "Helvetica Neue", Arial, sans-serif; font-size: 0.8125rem; letter-spacing: 0; line-height: 1.35; text-transform: none; }
 [data-events-skin="bcc"] .bcc-hdr-actions { display: flex; flex: none; align-items: center; gap: 8px; }
 [data-events-skin="bcc"] .bcc-hdr-cta { padding-inline: 12px; font-size: 1rem; }
+/* Learner pages on BCC hosts: the rail sits in the page flow under the header and sticks as it scrolls,
+   instead of being pinned to the viewport edge. */
+@media (min-width: 768px) {
+  [data-bcc-learner] .js-sidebar { position: relative; inset-block: auto; height: auto; align-self: stretch; flex: none; }
+  [data-bcc-learner] .js-sidebar > div { position: sticky; top: 0; height: 100%; max-height: 100vh; }
+  [data-bcc-learner] #dashboard-main { padding-left: 0 !important; }
+}
+[data-bcc-learner] { --paper: #ffffff; }
+[data-bcc-learner] .shell-topbar img { display: none; }
+[data-events-skin="bcc"] .bcc-ftr { margin-top: auto; background: #000; color: var(--bcc-cream); padding: 40px clamp(20px, 2.8vw, 40px) 24px; }
+[data-events-skin="bcc"] .bcc-ftr-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; }
+[data-events-skin="bcc"] .bcc-ftr-logo img { height: 18px; width: auto; filter: invert(1); }
+[data-events-skin="bcc"] .bcc-ftr-nav { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 1rem; }
+[data-events-skin="bcc"] .bcc-ftr a { color: inherit; text-decoration: none; }
+[data-events-skin="bcc"] .bcc-ftr a:hover, [data-events-skin="bcc"] .bcc-ftr a:focus-visible { color: var(--bcc-lemon); text-decoration: underline; text-underline-offset: 4px; }
+[data-events-skin="bcc"] .bcc-ftr-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--bcc-gray-700); font-size: 0.875rem; color: var(--bcc-gray-200); }
+[data-events-skin="bcc"] .bcc-ftr-legal nav { display: flex; gap: 20px; }
 [data-events-skin="bcc"] .bcc-hdr-sub { display: flex; align-items: center; padding: 0 clamp(20px, 2.8vw, 40px); font-size: 1.0625rem; }
 [data-events-skin="bcc"] .bcc-hdr-sub ul { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; }
 [data-events-skin="bcc"] .bcc-hdr-sub a { display: inline-flex; align-items: center; min-height: 40px; padding-inline: 4px; text-decoration: none; }

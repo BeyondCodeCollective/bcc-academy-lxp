@@ -42,7 +42,7 @@ const NAV: Item[] = [
 ];
 
 // `current` marks the open tab. The Library tab shows only to people allowed to see it (admins until launch).
-export function BccSiteHeader({ signedIn, library = false, current = "events" }: { signedIn: boolean; library?: boolean; current?: "events" | "library" }) {
+export function BccSiteHeader({ signedIn, library = false, current = "events" }: { signedIn: boolean; library?: boolean; current?: "events" | "library" | "dashboard" }) {
   const nav: Item[] = NAV.flatMap((n) => [
     { ...n, current: n.label === "Events" && current === "events" },
     ...(n.label === "Events" && library ? [{ label: "Library", href: "/library", current: current === "library" }] : []),
