@@ -174,6 +174,8 @@ export function Breadcrumbs({
   return (
     <nav
       aria-label="Breadcrumb"
+      data-crumbs=""
+      {...(trail.length === 1 && trail[0].label === "Admin" ? { "data-lone-admin": "" } : {})}
       className={`print:hidden mx-auto w-full max-w-2xl md:max-w-5xl px-4 pt-5 sm:px-5${homeOnly ? " md:hidden" : ""}`}
     >
       <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-faint">

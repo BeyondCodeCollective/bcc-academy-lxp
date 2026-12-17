@@ -173,6 +173,7 @@ test("admin pages on the BCC host use the compact app header with admin navigati
   expect(html).toContain(`class="bcc-app-hdr`);
   expect(html).toContain("data-bcc-admin");
   expect(html).toContain('aria-label="Admin"');
+  expect(html).toContain(">Admin<");
   expect(html).toContain(">Courses<");
   expect(html).toContain(">People<");
   expect(html).not.toContain("js-sidebar");
