@@ -296,16 +296,25 @@ export async function verifyLoginCode({
   }
 
   const anon = await createClient();
-  const { error } = await anon.auth.verifyOtp({
-    email: trimmed,
-    token: digits,
-    type: "email",
-  });
-  if (error) {
+  // generateLink mints the code, and GoTrue files it under a different token
+  // slot depending on the account: an existing user gets a recovery token
+  // (the auth log shows user_recovery_requested for type magiclink), a new
+  // one a confirmation/magiclink token. verifyOtp only accepts the code under
+  // the type that matches that slot, so try each until one takes. A failed
+  // attempt consumes nothing.
+  let verified = false;
+  for (const type of ["email", "recovery", "magiclink"] as const) {
+    const { error } = await anon.auth.verifyOtp({ email: trimmed, token: digits, type });
+    if (!error) {
+      verified = true;
+      break;
+    }
+  }
+  if (!verified) {
     return {
       ok: false,
       error:
-        "That code didn't work. Codes expire after an hour and each one only works once — request a new sign-in email to get a fresh code.",
+        "That code didn't work. Only the code in your newest sign-in email works, and each code can be used once and expires after an hour. Request a new sign-in email and use the code from that one.",
     };
   }
 
