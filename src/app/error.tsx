@@ -25,7 +25,7 @@ export default function GlobalError({
           We hit a snag
         </h1>
         <p className="text-sm text-ink-soft mb-6 leading-relaxed">
-          The page couldn&apos;t load. This is usually temporary — try again
+          The page couldn&apos;t load. This is usually temporary. Try again
           in a moment.
         </p>
         <button
