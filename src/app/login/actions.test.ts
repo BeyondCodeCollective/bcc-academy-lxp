@@ -7,9 +7,10 @@ const mocks = vi.hoisted(() => ({
   signInWithOtp: vi.fn(async (..._a: unknown[]) => ({ error: null })),
   allow: [] as { track_slug: string }[],
   student: null as { role: string } | null,
+  host: "bccacademy.io",
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "bccacademy.io" }) }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: mocks.host }) }));
 vi.mock("@/lib/email", () => ({ sendSignInEmail: mocks.sendSignInEmail }));
 vi.mock("@/lib/programs/server", () => ({
   getProgram: async () => ({ name: "Catalyst" }),
@@ -37,6 +38,7 @@ beforeEach(() => {
   delete process.env.LOGIN_VIA_RESEND;
   mocks.allow = [{ track_slug: "catalyst-labs" }];
   mocks.student = null;
+  mocks.host = "bccacademy.io";
   mocks.generateLink.mockResolvedValue({
     data: { properties: { hashed_token: "hash123", email_otp: "123456" } },
     error: null,
@@ -50,6 +52,22 @@ describe("sendLoginLink admission", () => {
     expect(r.ok).toBe(false);
     expect(mocks.generateLink).not.toHaveBeenCalled();
     expect(mocks.sendSignInEmail).not.toHaveBeenCalled();
+  });
+
+  it("admits a brand-new email on the BCC learn host (open sign-up)", async () => {
+    mocks.allow = [];
+    mocks.host = "learn.wearebcc.org";
+    const r = await sendLoginLink({ email: "new@example.test", next: "/library/series/abcdefghijk" });
+    expect(r.ok).toBe(true);
+    expect(mocks.generateLink).toHaveBeenCalledTimes(1);
+  });
+
+  it("still rejects an unknown email on the BGC host", async () => {
+    mocks.allow = [];
+    mocks.host = "learn.wearebgc.org";
+    const r = await sendLoginLink({ email: "new@example.test" });
+    expect(r.ok).toBe(false);
+    expect(mocks.generateLink).not.toHaveBeenCalled();
   });
 
   it("normalizes email case and whitespace", async () => {

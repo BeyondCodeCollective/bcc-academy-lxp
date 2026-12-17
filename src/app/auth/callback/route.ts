@@ -13,6 +13,7 @@ import { completePendingSetup } from "@/lib/auth/deferred-setup";
 import { determineRole, isMasterEmail, isPrivilegedEmail, isStaffEmail, staffHomeProgramSlug } from "@/lib/auth/admins";
 import { brandForHeaders, crossBrandOrigin } from "@/lib/programs/brand";
 import { staffWelcomePath } from "@/lib/auth/staff-welcome";
+import { bccDefaultLanding } from "@/lib/auth/bcc-landing";
 import { resolveIsStaff } from "@/lib/auth/staff";
 import { enqueueContactSync } from "@/lib/contact-sync";
 import { captureContact } from "@/lib/contacts";
@@ -382,7 +383,11 @@ export async function GET(request: Request) {
             ? "catalyst"
             : (joinSlug && joinSlug !== "marketing")
               ? joinSlug
-              : // Staff with no join link and no allowlist entry fall to their
+              : // A new learner signing up on the BCC front door (from the Library or an
+                // event) has no program yet. They get the Catalyst home, which holds no
+                // courses until they enroll, instead of being turned away.
+                (brandForHeaders(request.headers) === "bcc" && !isStaffEmail(email) ? "catalyst" : null) ??
+                // Staff with no join link and no allowlist entry fall to their
                 // own org, by email domain, instead of defaulting into Catalyst
                 // (or, with nothing resolved at all, bouncing to
                 // /login?status=not-enrolled).
@@ -580,6 +585,32 @@ export async function GET(request: Request) {
               redirectWithCookies(`${origin}${courseLandingPath(joinTrackCfg)}`),
             );
           }
+        }
+
+        // A new learner on a BCC host with nowhere to go: finish setup here (idempotent, same as
+        // the dashboard would on ?setup=1), then land on the BCC page they came from instead of
+        // the old dashboard shell. Anyone who ended up enrolled by setup still goes to their course.
+        if (!safeNext && !canBypassInviteGate && brandForHeaders(request.headers) === "bcc") {
+          await completePendingSetup(
+            user.id,
+            email,
+            effectiveProgram,
+            trackParam,
+            (existing?.cohort_id as string | null) ?? null,
+            envRole,
+            (existing?.welcome_seen_at as string | null) ?? null,
+          );
+          const { data: enrAfter } = await admin.from("student_tracks").select("track_slug").eq("student_id", user.id);
+          if (!enrAfter?.length) {
+            return withProgramCookies(redirectWithCookies(`${origin}${bccDefaultLanding()}`));
+          }
+          const cfgs = enrAfter
+            .map((e) => getTrackBySlug(effectiveProgram, e.track_slug as string))
+            .filter((t): t is NonNullable<typeof t> => !!t);
+          const first = primaryTrack(cfgs);
+          return withProgramCookies(
+            redirectWithCookies(`${origin}${first ? courseLandingPath(first) : `/dashboard/track/${enrAfter[0].track_slug}`}`),
+          );
         }
 
         const setupParams = new URLSearchParams({ setup: "1" });

@@ -20,6 +20,8 @@ function clearErrorParam() {
 export function CentralLoginForm({
   programs = [],
   compact = false,
+  skin,
+  mode = "signin",
 }: {
   /**
    * Programs to surface on the "No account found" CTA list. `defaultTrack`
@@ -34,7 +36,15 @@ export function CentralLoginForm({
    * /login page leaves this false and renders unchanged.
    */
   compact?: boolean;
+  /**
+   * "bcc" renders the light wearebcc.org look used inside BccAuthShell (BCC hosts).
+   * Unset keeps the original dark BCC Academy look for every other host.
+   */
+  skin?: "bcc";
+  /** BCC skin only: wording for the heading. Same passwordless flow either way. */
+  mode?: "signin" | "signup";
 }) {
+  const bcc = skin === "bcc";
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -55,12 +65,29 @@ export function CentralLoginForm({
     process.env.NODE_ENV === "development" &&
     !process.env.NEXT_PUBLIC_SUPABASE_URL;
 
-  const headingCls = compact
+  const headingCls = bcc
+    ? "font-display text-3xl font-black text-ink sm:text-5xl"
+    : compact
     ? "font-display text-lg font-bold text-white uppercase mb-1"
     : "font-display text-3xl md:text-5xl text-white mb-3 md:mb-4 leading-[0.9] uppercase font-bold";
-  const subCls = compact
+  const subCls = bcc
+    ? "mt-3 text-base text-ink-soft sm:text-lg"
+    : compact
     ? "text-sm text-neutral-300"
     : "text-base md:text-lg text-white/70 leading-relaxed";
+
+  const inputCls = bcc
+    ? "w-full border border-ink bg-white px-4 py-3 text-lg text-ink placeholder:text-ink-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+    : "";
+  const ctaCls = (on: boolean) =>
+    `min-h-11 w-full font-mono text-sm font-bold uppercase tracking-[0.06em] px-6 py-3 ${
+      on
+        ? "bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+        : "cursor-not-allowed bg-black/10 text-ink-faint"
+    }`;
+  const linkBtn = bcc
+    ? "text-sm text-ink-soft underline underline-offset-2 hover:text-ink"
+    : "text-sm text-white/40 hover:text-white transition-colors";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -135,7 +162,7 @@ export function CentralLoginForm({
         <div>
           <h1 className={headingCls}>Check your email.</h1>
           <p className={subCls}>
-            We sent a sign-in link to <span className="text-white">{email}</span>.
+            We sent a sign-in link to <span className={bcc ? "font-semibold text-ink break-all" : "text-white"}>{email}</span>.
             Click it, or enter the code from the email here:
           </p>
         </div>
@@ -150,26 +177,30 @@ export function CentralLoginForm({
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
             placeholder="00000000"
             aria-label="Sign-in code"
-            className="w-full max-w-[260px] bg-white text-black placeholder-gray-400 px-5 py-3 text-lg tracking-[0.3em] text-center focus:outline-none focus:ring-2 focus:ring-electric-green border-0"
+            className={bcc
+              ? `${inputCls} max-w-[260px] text-center tracking-[0.3em]`
+              : "w-full max-w-[260px] bg-white text-black placeholder-gray-400 px-5 py-3 text-lg tracking-[0.3em] text-center focus:outline-none focus:ring-2 focus:ring-electric-green border-0"}
           />
           {codeError && (
-            <p role="alert" className="text-sm text-red-400">{codeError}</p>
+            <p role="alert" className={`text-sm ${bcc ? "text-red-700" : "text-red-400"}`}>{codeError}</p>
           )}
           <button
             type="submit"
             disabled={verifying || code.length < 6}
-            className={`block w-full max-w-[260px] py-3 text-sm font-bold uppercase tracking-wider transition-all ${
-              code.length >= 6
-                ? "bg-electric-green text-true-black hover:brightness-110"
-                : "bg-white/10 text-white/30 cursor-not-allowed"
-            }`}
+            className={bcc
+              ? `${ctaCls(code.length >= 6)} block max-w-[260px]`
+              : `block w-full max-w-[260px] py-3 text-sm font-bold uppercase tracking-wider transition-all ${
+                  code.length >= 6
+                    ? "bg-electric-green text-true-black hover:brightness-110"
+                    : "bg-white/10 text-white/30 cursor-not-allowed"
+                }`}
           >
             {verifying ? "Signing in..." : "Sign in with code"}
           </button>
         </form>
         <button
           onClick={() => { setSent(false); setEmail(""); setCode(""); setCodeError(""); }}
-          className="text-sm text-white/40 hover:text-white transition-colors"
+          className={linkBtn}
         >
           Use a different email
         </button>
@@ -183,7 +214,9 @@ export function CentralLoginForm({
         <div>
           <h1 className={headingCls}>No account found.</h1>
           <p className={subCls}>
-            If you have an invite link from your instructor, use that to sign up.
+            {bcc
+              ? "We couldn't find an account for that email. Try another address, or use the invite link from your instructor."
+              : "If you have an invite link from your instructor, use that to sign up."}
           </p>
         </div>
 
@@ -214,7 +247,7 @@ export function CentralLoginForm({
               setEmail("");
               window.history.replaceState(null, "", "/login");
             }}
-            className="text-sm text-white/40 hover:text-white transition-colors"
+            className={linkBtn}
           >
             Try a different email
           </button>
@@ -227,9 +260,11 @@ export function CentralLoginForm({
     <div className={compact ? "space-y-3" : "space-y-6 md:space-y-8"}>
       {!compact && (
         <div>
-          <h1 className={headingCls}>Sign in.</h1>
+          <h1 className={headingCls}>{bcc && mode === "signup" ? "Create your account." : "Sign in."}</h1>
           <p className={subCls}>
-            Enter your email and we&rsquo;ll send you a sign-in link.
+            {bcc
+              ? "Enter your email and we'll send you a link. New here? That same link creates your account."
+              : "Enter your email and we\u2019ll send you a sign-in link."}
           </p>
         </div>
       )}
@@ -245,24 +280,27 @@ export function CentralLoginForm({
           autoComplete="email"
           autoFocus={!compact}
           className={
-            compact
+            bcc
+              ? inputCls
+              : compact
               ? "w-full border border-electric-green/70 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-neutral-500 focus:border-electric-green focus:outline-none"
               : "w-full bg-white text-black placeholder-gray-400 px-5 py-4 text-lg focus:outline-none focus:ring-2 focus:ring-electric-green border-0"
           }
         />
         {isValid && (
-          <div className={`absolute right-4 top-1/2 -translate-y-1/2 ${compact ? "text-electric-green" : "text-black"}`}>
+          <div className={`absolute right-4 top-1/2 -translate-y-1/2 ${bcc ? "text-[var(--primary)]" : compact ? "text-electric-green" : "text-black"}`}>
             <Check size={compact ? 18 : 24} weight="bold" />
           </div>
         )}
       </div>
 
-      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className={`text-sm ${bcc ? "text-red-700" : "text-red-400"}`}>{error}</p>}
 
       <button
         type="submit"
         disabled={loading || !isValid}
-        className={`w-full font-bold transition-all uppercase tracking-wider ${
+        data-bcc-cta={bcc ? "" : undefined}
+        className={bcc ? ctaCls(isValid && !loading) : `w-full font-bold transition-all uppercase tracking-wider ${
           compact ? "py-3 text-sm" : "py-4 text-lg"
         } ${
           isValid
@@ -270,11 +308,11 @@ export function CentralLoginForm({
             : "bg-white/10 text-white/30 cursor-not-allowed"
         }`}
       >
-        {loading ? "Sending..." : compact ? "Sign in" : "Let's Go →"}
+        {loading ? "Sending..." : bcc ? "Email me a link" : compact ? "Sign in" : "Let's Go →"}
       </button>
 
-      <p className={`text-white/40 uppercase tracking-wider ${compact ? "text-micro" : "text-xs"}`}>
-          No password needed — we&rsquo;ll email you a link.
+      <p className={bcc ? "text-sm text-ink-faint" : `text-white/40 uppercase tracking-wider ${compact ? "text-micro" : "text-xs"}`}>
+          {bcc ? "No password to remember." : "No password needed — we\u2019ll email you a link."}
         </p>
         {captcha.widget}
       </form>
