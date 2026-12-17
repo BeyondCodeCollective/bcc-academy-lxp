@@ -4,10 +4,11 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowSquareOut, Lock } from "@phosphor-icons/react/dist/ssr";
 import { getSessionContext } from "@/lib/auth/session";
 import { createServiceClient } from "@/lib/supabase/server";
-import { creditUrl, getLibrary, getProgress, thumbUrl, videoHref } from "@/lib/library/data";
+import { creditUrl, getLibrary, getProgress, getStepProgress, getSteps, thumbUrl, videoHref } from "@/lib/library/data";
 import { WatchedToggle } from "@/components/library/watched-toggle";
 import { LibraryShell } from "@/components/library/shell";
-import { VideoPlayer } from "@/components/library/player";
+import { PlayerSeekProvider, VideoPlayer } from "@/components/library/player";
+import { StepPanel } from "@/components/library/step-panel";
 import { VideoList } from "@/components/library/video-list";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,10 @@ export default async function VideoPage({ params }: Params) {
   const prev = series.videos[idx - 1];
   const next = series.videos[idx + 1];
   const watched = progress.get(video.id)?.watched === true;
+  // Code Along style videos carry steps; plain videos get exactly the page they always had.
+  const steps = ctx ? await getSteps(video.id) : [];
+  const stepProgress = Object.fromEntries(await getStepProgress(ctx?.userId ?? null, steps));
+  const hasSteps = steps.length > 0;
   const here = videoHref(series.slug, video);
   const poster = thumbUrl(video);
   const credit = creditUrl(video);
@@ -50,14 +55,16 @@ export default async function VideoPage({ params }: Params) {
     <LibraryShell
       signedIn={Boolean(ctx)}
       title={video.title}
+      compact={hasSteps}
       crumbs={[
         { label: series.title, href: `/library/${series.slug}` },
         { label: `Part ${idx + 1}`, href: here },
       ]}
     >
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
-        <div className="min-w-0">
-          <div className="relative aspect-video w-full overflow-hidden bg-black">
+      <PlayerSeekProvider>
+        <div className={`mt-4 grid gap-x-12 ${hasSteps ? "lg:grid-cols-[minmax(0,1fr)_400px]" : "lg:grid-cols-[minmax(0,1fr)_360px]"}`}>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <div className={`relative mx-auto aspect-video overflow-hidden bg-black ${hasSteps ? "w-[min(100%,calc(34svh*16/9))] lg:w-full" : "w-full"}`}>
             {ctx ? (
               <VideoPlayer video={video} />
             ) : (
@@ -81,6 +88,18 @@ export default async function VideoPage({ params }: Params) {
             )}
           </div>
 
+          </div>
+          {hasSteps && (
+            <div className="mt-4 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+              <StepPanel
+                steps={steps}
+                progress={stepProgress}
+                nextHref={next ? videoHref(series.slug, next) : `/library/${series.slug}`}
+                nextLabel={next ? "Finish and watch the next video" : "Finish and back to the series"}
+              />
+            </div>
+          )}
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             {video.channel_name ? (
               <p className="text-sm text-ink-faint">
@@ -138,12 +157,13 @@ export default async function VideoPage({ params }: Params) {
               </Link>
             )}
           </nav>
+          </div>
+          <aside aria-label={`${series.title}, all videos`} className={`mt-8 min-w-0 lg:col-start-2 ${hasSteps ? "lg:row-start-3" : "lg:row-span-2 lg:row-start-1 lg:mt-0"}`}>
+            <p className="mb-3 font-mono text-xs uppercase tracking-[0.12em] text-ink-faint">{series.title}</p>
+            <VideoList series={series} progress={progress} currentId={video.id} />
+          </aside>
         </div>
-        <aside aria-label={`${series.title}, all videos`}>
-          <p className="mb-3 font-mono text-xs uppercase tracking-[0.12em] text-ink-faint">{series.title}</p>
-          <VideoList series={series} progress={progress} currentId={video.id} />
-        </aside>
-      </div>
+      </PlayerSeekProvider>
     </LibraryShell>
   );
 }

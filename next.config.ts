@@ -117,7 +117,7 @@ const nextConfig: NextConfig = {
       // campaign landing pages loads eb_widgets.js and mounts the checkout
       // iframe from there. img.evbuc.com below was allowlisted all along —
       // these three were missed when CSP went enforced, killing the embed.
-      `script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://va.vercel-scripts.com https://www.googletagmanager.com https://connect.facebook.net https://*.zoom.us https://www.eventbrite.com${hcaptcha}${turnstile}${__impeccableLiveDev}`,
+      `script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://www.youtube.com https://va.vercel-scripts.com https://www.googletagmanager.com https://connect.facebook.net https://*.zoom.us https://www.eventbrite.com${hcaptcha}${turnstile}${__impeccableLiveDev}`,
       `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.zoom.us${hcaptcha}`,
       "img-src 'self' data: blob: https://*.supabase.co https://*.public.blob.vercel-storage.com https://images.pexels.com https://img.evbuc.com https://i.ytimg.com https://image.mux.com https://*.google-analytics.com https://*.googletagmanager.com https://www.facebook.com https://*.zoom.us",
       // The Zoom Meeting SDK spawns its audio/video pipeline as blob: workers.

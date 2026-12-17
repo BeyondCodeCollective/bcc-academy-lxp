@@ -9,21 +9,24 @@ export async function LibraryShell({
   title,
   intro,
   crumbs = [],
+  compact = false,
   children,
 }: {
   signedIn: boolean;
   title: string;
   intro?: string;
   crumbs?: { label: string; href: string }[];
+  /** Shorter hero, for pages worked beside another window (Code Along steps). */
+  compact?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div data-events-directory data-events-skin="bcc" className={`min-h-screen bg-white text-ink ${bccFontClass}`}>
       <BccSiteHeader signedIn={signedIn} library current="library" />
       <header data-events-directory-hero className="bg-[var(--events-hero,var(--paper-tint))] text-[var(--events-hero-ink,var(--ink))]">
-        <div className="mx-auto w-full max-w-7xl px-4 pt-12 pb-10 sm:px-6 sm:pt-16 sm:pb-14">
+        <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 ${compact ? "pt-3 pb-3 sm:pt-6 sm:pb-5" : "pt-12 pb-10 sm:pt-16 sm:pb-14"}`}>
           <LibraryCrumbs crumbs={crumbs} />
-          <h1 className="mt-3 max-w-4xl font-display text-4xl font-black sm:text-6xl">{title}</h1>
+          <h1 className={`mt-2 max-w-4xl font-display font-black ${compact ? "text-xl sm:text-3xl" : "mt-3 text-4xl sm:text-6xl"}`}>{title}</h1>
           {intro && <p className="mt-4 max-w-xl text-base text-black/80 sm:text-lg">{intro}</p>}
         </div>
       </header>

@@ -6,6 +6,10 @@ const addDays = (n) => new Date(today.getTime() + n * 86400000);
 export const PROGRAM_ID = "00000000-0000-4000-8000-000000000001";
 export const LIB_SERIES_ID = "30000000-0000-4000-8000-000000000001";
 export const LIB_VIDEO_IDS = ["30000000-0000-4000-8000-0000000000a1", "30000000-0000-4000-8000-0000000000a2"];
+// Hidden test series for Code Along steps: one video, three steps, a dummy zip. Fixture only, never prod data.
+export const CA_SERIES_ID = "30000000-0000-4000-8000-000000000002";
+export const CA_VIDEO_ID = "30000000-0000-4000-8000-0000000000b1";
+export const CA_STEP_IDS = ["30000000-0000-4000-8000-0000000000c1", "30000000-0000-4000-8000-0000000000c2", "30000000-0000-4000-8000-0000000000c3"];
 export const COHORT_ID = "00000000-0000-4000-8000-0000000000c1";
 
 const cohort = {
@@ -65,11 +69,17 @@ export function FIXTURES(/* caller */) {
       coming_soon: false, hide_age_zip: false, enroll_on_signup: false,
     }],
     session_content: [],
-    library_series: [{ id: LIB_SERIES_ID, slug: "e2e-series", category: "E2E", platform: "Test", title: "E2E series", description: null, position: 1 }],
+    library_series: [{ id: LIB_SERIES_ID, slug: "e2e-series", category: "E2E", platform: "Test", title: "E2E series", description: null, position: 1, hidden: false }, { id: CA_SERIES_ID, slug: "code-along-test", category: "E2E", platform: "Test", title: "Code Along test series", description: null, position: 2, hidden: true }],
     library_videos: [
+      { id: CA_VIDEO_ID, series_id: CA_SERIES_ID, provider: "youtube", source: "ccccccccccc", slug: "episode-one", title: "Code Along episode one", channel_name: null, thumbnail_url: null, description: null, resources: [], position: 1 },
       { id: LIB_VIDEO_IDS[0], series_id: LIB_SERIES_ID, provider: "youtube", source: "aaaaaaaaaaa", slug: "aaaaaaaaaaa", title: "E2E video one", channel_name: "Chan", thumbnail_url: null, description: null, resources: [], position: 1 },
       { id: LIB_VIDEO_IDS[1], series_id: LIB_SERIES_ID, provider: "youtube", source: "bbbbbbbbbbb", slug: "bbbbbbbbbbb", title: "E2E video two", channel_name: "Chan", thumbnail_url: null, description: null, resources: [], position: 2 },
     ],
     library_progress: [],
+    library_steps: [
+      { id: CA_STEP_IDS[0], video_id: CA_VIDEO_ID, position: 1, title: "Create the project", body: "Open Xcode and make a new `App` project.", start_seconds: 0, checklist: ["Xcode is open", "Project is named MusicApp"], code_url: "https://example.test/code-along/step-1.zip" },
+      { id: CA_STEP_IDS[1], video_id: CA_VIDEO_ID, position: 2, title: "Add a song row", body: "Build one row with a title and an artist.", start_seconds: 95, checklist: ["SongRow compiles", "Preview shows a row"], code_url: "https://example.test/code-along/step-2.zip" },
+      { id: CA_STEP_IDS[2], video_id: CA_VIDEO_ID, position: 3, title: "Show the list", body: "Put rows in a `List`.", start_seconds: 210, checklist: ["The list scrolls"], code_url: "https://example.test/code-along/step-3.zip" },
+    ],
   };
 }

@@ -7,6 +7,7 @@ const PORT = Number(process.env.STUB_PORT || 54399);
 const log = [];
 // Library progress written by a signed-in learner (keyed by the user id found in the bearer token).
 const libraryProgress = new Map();
+const stepProgress = new Map();
 // Refresh tokens are single use, like the real auth server: a second use is refused.
 const spentRefresh = new Set();
 
@@ -51,8 +52,9 @@ const server = http.createServer(async (req, res) => {
     res.end(obj === undefined ? "" : JSON.stringify(obj));
   };
   if (url.pathname === "/__log") return send(200, log);
-  if (url.pathname === "/__reset") { log.length = 0; libraryProgress.clear(); spentRefresh.clear(); return send(200, { ok: true }); }
+  if (url.pathname === "/__reset") { log.length = 0; libraryProgress.clear(); stepProgress.clear(); spentRefresh.clear(); return send(200, { ok: true }); }
   if (url.pathname === "/__progress") return send(200, [...libraryProgress.values()]);
+  if (url.pathname === "/__steps") return send(200, [...stepProgress.values()]);
   const user = tokenUser(req);
   log.push(`${req.method} ${url.pathname}${url.search.slice(0, 120)}`);
 
@@ -87,10 +89,15 @@ const server = http.createServer(async (req, res) => {
         // Like the owner-only RLS policy: only the caller's own rows are written.
         for (const r of arr) if (r.student_id === user.id) libraryProgress.set(`${r.student_id}:${r.video_id}`, { last_opened_at: new Date().toISOString(), watched: false, ...libraryProgress.get(`${r.student_id}:${r.video_id}`), ...r });
       }
+      if (table === "library_step_progress" && user) {
+        // Owner-only like the RLS policy; an upsert merges, so omitted columns (done) keep their value.
+        for (const r of arr) if (r.student_id === user.id) stepProgress.set(`${r.student_id}:${r.step_id}`, { checked: [], done: false, ...stepProgress.get(`${r.student_id}:${r.step_id}`), ...r });
+      }
       return send(req.method === "POST" ? 201 : 200, (req.headers.prefer || "").includes("return=representation") ? arr : undefined);
     }
     let rows = (FIXTURES(user)[table] || []).slice();
     if (table === "library_progress") rows = user ? [...libraryProgress.values()].filter((r) => r.student_id === user.id) : [];
+    if (table === "library_step_progress") rows = user ? [...stepProgress.values()].filter((r) => r.student_id === user.id) : [];
     for (const f of parseFilters(url)) rows = rows.filter((r) => matches(r, f));
     const lim = url.searchParams.get("limit"); if (lim) rows = rows.slice(0, Number(lim));
     const accept = req.headers.accept || "";
