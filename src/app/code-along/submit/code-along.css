@@ -1,0 +1,63 @@
+/* Code Along submit page. Colors and type follow the live wearebcc.org Code Along page. */
+.ca{--navy:rgb(8 21 38);--mint:rgb(237 254 250);--sky:rgb(145 192 209);--lemon:rgb(244 255 112);--cream:rgb(255 253 247);--cobalt:rgb(0 72 255);--err:#b00020;
+  --mono:var(--bcc-mono,"Space Mono"),Menlo,monospace;--display:"BCC Display","Arial Narrow",sans-serif;
+  background:var(--cream);color:var(--navy);font-size:1.0625rem;line-height:1.55}
+.ca *{box-sizing:border-box}
+.ca-mono{font-family:var(--mono);text-transform:uppercase;letter-spacing:.04em;font-size:.8125rem;line-height:1.4}
+.ca-display{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:-.02em;line-height:1.05;text-wrap:balance}
+.ca-mark{background:var(--lemon);padding:0 10px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.ca-wrap{max-width:1180px;margin:0 auto;padding:0 clamp(20px,4vw,40px)}
+.ca-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 26px;background:var(--navy);color:var(--lemon);border:1px solid var(--navy);border-radius:0;font-family:var(--mono);text-transform:uppercase;letter-spacing:.04em;font-size:.9375rem;text-decoration:none;cursor:pointer}
+.ca-btn:hover{background:var(--cobalt);border-color:var(--cobalt)}
+.ca-btn:disabled{opacity:.6;cursor:wait}
+.ca-btn.sec{background:transparent;color:var(--navy)}.ca-btn.sec:hover{background:var(--navy);color:var(--lemon)}
+.ca :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.ca-hero{background:var(--mint);padding:20px 0 64px}
+.ca-trail{font-family:var(--mono);text-transform:uppercase;font-size:.8125rem;letter-spacing:.04em}
+.ca-hgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;margin-top:28px}
+.ca-badge{display:inline-block;padding:8px 12px;background:var(--navy);color:var(--lemon);font-family:var(--mono);text-transform:uppercase;font-size:.8125rem;line-height:14px}
+.ca-logo{width:150px;height:auto;margin-top:20px}
+.ca-hero h1{font-size:clamp(2.75rem,6vw,5.25rem);margin-top:16px;color:var(--navy)}
+.ca-lede{max-width:36rem;font-size:1.1875rem;margin-top:20px}
+.ca-photo{position:relative;margin:0;border:1px solid var(--navy);box-shadow:12px 12px 0 var(--navy);background:var(--navy)}
+.ca-photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 25%}
+.ca-photo figcaption{position:absolute;left:0;bottom:0;background:var(--lemon);padding:6px 12px;font-family:var(--mono);text-transform:uppercase;font-size:.75rem;letter-spacing:.04em}
+.ca-sky{background:var(--sky);padding:72px 0 80px}
+.ca-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:start}
+.ca-sky h2{font-size:clamp(2rem,3.6vw,3rem);color:var(--navy)}
+.ca-takes{list-style:none;padding:0;margin:20px 0 0;border-top:1px solid var(--navy)}
+.ca-takes li{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:14px 0;border-bottom:1px solid var(--navy);align-items:baseline}
+.ca-takes .ca-mono{background:var(--lemon);padding:2px 6px;justify-self:start}
+.ca-card{background:var(--cream);border:1px solid var(--navy);padding:32px;box-shadow:12px 12px 0 var(--navy)}
+.ca-lab{display:block;margin-top:20px}
+.ca-in{display:block;width:100%;min-height:48px;border:1px solid var(--navy);border-radius:0;background:#fff;padding:10px 14px;margin-top:6px;font:inherit;font-size:1rem;color:var(--navy)}
+textarea.ca-in{min-height:96px;resize:vertical}
+.ca-hint{font-size:.875rem;margin-top:6px}
+.ca-opt{opacity:.7}
+.ca-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ca-bad .ca-in,.ca-in[aria-invalid="true"]{border-color:var(--err);border-width:2px}
+.ca-msg{margin-top:8px;color:var(--err);font-weight:500;font-size:.9375rem}
+.ca-check{display:grid;grid-template-columns:24px 1fr;gap:12px;margin-top:20px;align-items:start;font-size:.9375rem}
+.ca-check input{width:22px;height:22px;margin-top:2px;accent-color:var(--navy)}
+.ca-guard{margin-top:4px;padding:4px 16px 16px;border-left:4px solid var(--navy);background:#fff}
+.ca-opts{border:0;padding:0;margin:0;min-width:0}.ca-opts legend{padding:0}
+.ca-optc{border:1px solid var(--navy);background:#fff;padding:4px 16px 14px;margin-top:10px}.ca-optc.on{border-width:2px;background:var(--cream)}
+.ca-optc .ca-check{margin-top:12px}.ca-optc small{font-size:.875rem}.ca-sub{margin-left:36px}
+.ca-drop{margin-top:6px;border:2px dashed var(--navy);background:#fff;padding:20px;display:grid;gap:14px}
+.ca-drop.over{background:var(--mint)}
+.ca-drop .top{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ca-drop .ca-btn{min-height:44px;padding:6px 18px;font-size:.8125rem}
+.ca-files{display:flex;gap:12px;flex-wrap:wrap}
+.ca-thumb{position:relative;width:88px}
+.ca-thumb img{width:88px;aspect-ratio:9/16;object-fit:cover;border:1px solid var(--navy);display:block;background:var(--mint)}
+.ca-thumb .x{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:var(--lemon);border:0;font-size:14px;line-height:1;cursor:pointer}
+.ca-thumb small{display:block;font-family:var(--mono);font-size:.6875rem;text-transform:uppercase;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ca-file{display:flex;align-items:center;gap:10px;font-size:.9375rem;word-break:break-all}
+.ca-or{font-family:var(--mono);text-transform:uppercase;font-size:.75rem;margin-top:14px}
+.ca-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.ca-night{background:var(--navy);color:var(--mint);padding:56px 0}
+.ca-night p{margin:0;font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:-.02em;line-height:1.1;font-size:clamp(1.75rem,3.4vw,2.75rem);text-wrap:balance;max-width:48rem}
+.ca-night .ca-mark{color:var(--navy)}
+.ca-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+@media(max-width:860px){.ca-hgrid,.ca-grid{grid-template-columns:1fr;gap:40px}.ca-row{grid-template-columns:1fr}.ca-card{padding:20px;box-shadow:8px 8px 0 var(--navy)}.ca-photo{box-shadow:8px 8px 0 var(--navy)}.ca-sky,.ca-hero{padding-bottom:48px}.ca-logo{width:120px}.ca-sub{margin-left:0}.ca-sticky{position:static!important}}
+@media(prefers-reduced-motion:reduce){.ca *{transition:none!important}}

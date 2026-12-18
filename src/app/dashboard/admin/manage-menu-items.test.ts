@@ -6,12 +6,12 @@ const items = (role: string, isMaster: boolean) =>
 const labels = (role: string, isMaster: boolean) => items(role, isMaster).map((i) => i.label);
 
 describe("manageGroupsFor", () => {
-  it("gives a master all nine items in three groups", () => {
+  it("gives a master all ten items in three groups", () => {
     const groups = manageGroupsFor({ role: "super_admin", isMaster: true });
     expect(groups.map((g) => g.label)).toEqual(["Content", "People", "Platform"]);
     expect(labels("super_admin", true)).toEqual([
       "Courses", "Landing pages", "Photo library",
-      "Applications", "Signups", "Events",
+      "Applications", "Signups", "Events", "Code Along submissions",
       "Program access and organizations", "Insights", "Settings",
     ]);
   });
@@ -19,14 +19,14 @@ describe("manageGroupsFor", () => {
   it("gives a super_admin everything except the master-only page", () => {
     expect(labels("super_admin", false)).toEqual([
       "Courses", "Landing pages", "Photo library",
-      "Applications", "Signups", "Events",
+      "Applications", "Signups", "Events", "Code Along submissions",
       "Insights", "Settings",
     ]);
     expect(labels("super_admin", false)).not.toContain("Program access and organizations");
   });
 
-  it("gives a program admin five items they can open", () => {
-    expect(labels("admin", false)).toEqual(["Courses", "Landing pages", "Applications", "Signups", "Events"]);
+  it("gives a program admin six items they can open", () => {
+    expect(labels("admin", false)).toEqual(["Courses", "Landing pages", "Applications", "Signups", "Events", "Code Along submissions"]);
   });
 
   it("points Insights at the page the actor can open", () => {
