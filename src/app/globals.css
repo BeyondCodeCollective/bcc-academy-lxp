@@ -320,15 +320,18 @@ html {
   display: none;
 }
 
+/* Not `inline`: utilities must read var(--text-micro) so the readable-type scope below can override it. */
+@theme {
+  --text-micro: 0.6875rem; /* 11px */
+  --text-micro--line-height: 1.45;
+}
+
 @theme inline {
   /* Fourth type step, below DESIGN.md's 12px caption. The admin had 169
      arbitrary `text-[Npx]` sizes across 9 different values (9, 10, 11, 12, 13,
      14, 15, 17px); `text-micro` alone appeared 78 times, which is a token
      asking to be named. One step, documented in DESIGN.md, replaces the 9/10/11
      px spread — nothing in the product goes below 11px now. */
-  --text-micro: 0.6875rem; /* 11px */
-  --text-micro--line-height: 1.45;
-
   --color-background: var(--background);
   --color-surface-elevated: var(--surface-elevated);
   --color-surface-soft: var(--surface-soft);
@@ -367,6 +370,25 @@ body {
   color: var(--foreground);
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* Readable type scale. BCC pages (and every admin page, both brands) read about 110% of the base ramp,
+   with floors: body 16px+, secondary and table text 14px+, nothing under 12px. The other brand's public and
+   learner pages sit outside both scopes and are unchanged. Tokens carry the Tailwind steps; the attribute rules
+   below catch the arbitrary text-[Npx] sizes that tokens cannot reach. */
+[data-events-skin="bcc"], [data-type-floor] {
+  --text-micro: 0.75rem;   /* 12px, was 11 */
+  --text-xs: 0.875rem;     /* 14px, was 12 */
+  --text-sm: 0.9688rem;    /* 15.5px, was 14 */
+  --text-base: 1.0625rem;  /* 17px, was 16 */
+  --text-lg: 1.1875rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.625rem;
+  --text-3xl: 2rem;
+}
+:is([data-events-skin="bcc"], [data-type-floor]) :is([class~="text-[9px]"], [class~="text-[9.5px]"], [class~="text-[10px]"], [class~="text-[10.5px]"], [class~="text-[11px]"], [class~="text-[11.5px]"], [class~="text-[0.6875rem]"]) { font-size: 0.75rem; } /* us-english-allow: matches existing classes */
+:is([data-events-skin="bcc"], [data-type-floor]) :is([class~="text-[12.5px]"], [class~="text-[13px]"], [class~="text-[13.5px]"], [class~="text-[0.8125rem]"]) { font-size: 0.9rem; }
+:is([data-events-skin="bcc"], [data-type-floor]) [class~="text-[15px]"] { font-size: 1.0313rem; }
+:is([data-events-skin="bcc"], [data-type-floor]) [class~="text-[17px]"] { font-size: 1.1875rem; }
 
 /* iOS Safari auto-zooms inputs below 16px — set minimum to prevent it */
 input, textarea, select {

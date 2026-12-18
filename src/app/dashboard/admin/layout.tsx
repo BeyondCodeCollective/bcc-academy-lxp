@@ -25,8 +25,10 @@ export default async function AdminLayout({
   const groups = ctx ? manageGroupsFor({ role, isMaster: canManageRoles(ctx.userEmail) }) : [];
   return (
     <ManageMenuProvider groups={groups}>
-      <AdminNotice />
-      {children}
+      <div data-type-floor className="contents">
+        <AdminNotice />
+        {children}
+      </div>
     </ManageMenuProvider>
   );
 }
