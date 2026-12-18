@@ -867,12 +867,12 @@ body:has(.bcc-app-hdr-nav[aria-label="Admin"]) #dashboard-main [data-manage-menu
   /* Badge or pill with text in it: square mono chip. Circles (avatars, dots, switches) have no horizontal padding and stay round. */
   & .rounded-full[class*="px-"]:not([role="switch"]) { border-radius: 2px; }
   /* Button set: filled = black, mono caps, square; hover goes cobalt. Outline buttons keep their ink border, same radius. */
-  & :is(a, button)[class*="bg-ink"]:not([role="switch"], [class*="bg-ink/"]),
+  & :is(a, button)[class*="bg-ink"]:not([role="switch"], [class*="bg-ink/"], .err-primary),
   & :is(a, button)[class*="bg-blue-"][class*="text-white"] {
     border-radius: 2px; background: #000; border-color: #000; color: var(--bcc-cream);
     font-family: var(--bcc-mono, "Space Mono"), Menlo, monospace; text-transform: uppercase; letter-spacing: var(--bcc-tracking-mono);
   }
-  & :is(a, button)[class*="bg-ink"]:not([role="switch"], [class*="bg-ink/"]):hover { background: var(--bcc-cobalt); border-color: var(--bcc-cobalt); }
+  & :is(a, button)[class*="bg-ink"]:not([role="switch"], [class*="bg-ink/"], .err-primary):hover { background: var(--bcc-cobalt); border-color: var(--bcc-cobalt); }
   & :is(a, button):is([class*="border-rule"], [class*="border-ink"]):not([class*="bg-"], [role="switch"], [role="tab"]) { border-radius: 2px; border-color: #000; }
   /* Field: white, 1px black border, square, one height. */
   & :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"]) {
