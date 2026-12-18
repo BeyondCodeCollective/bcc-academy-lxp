@@ -914,7 +914,7 @@ export function Nav({
           <img src={logo} alt={programName} className="h-7 w-auto" />
         </Link>
         <div className="flex items-center gap-1">
-          <UserMenu variant="topbar" {...userMenuProps} />
+          <span className="bcc-mobile-account contents"><UserMenu variant="topbar" {...userMenuProps} /></span>
           <button
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"

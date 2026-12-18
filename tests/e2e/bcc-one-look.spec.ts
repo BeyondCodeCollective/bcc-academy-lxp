@@ -75,3 +75,25 @@ test("SegmentedTabs wear the header nav style on admin pages (mono caps, square,
   await expect(tab).toHaveCSS("border-radius", "0px");
   await expect(tab).toHaveCSS("box-shadow", "none");
 });
+
+for (const who of ["student", "admin"] as const) {
+  test(`${who} header at 390: logo, search icon and avatar share one row, nav sits under it`, async ({ page, context }) => {
+    await signIn(context, who);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(url(who === "admin" ? "/dashboard/admin" : "/dashboard"));
+    const logo = page.locator(".bcc-app-hdr-logo");
+    const search = page.getByRole("button", { name: "Search", exact: true });
+    const nav = page.locator(".bcc-app-hdr-nav");
+    await expect(search).toBeVisible();
+    await expect(page.locator(".bcc-search-wide")).toBeHidden();
+    const [l, s, n] = await Promise.all([logo.boundingBox(), search.boundingBox(), nav.boundingBox()]);
+    expect(Math.abs(l!.y + l!.height / 2 - (s!.y + s!.height / 2))).toBeLessThan(8);
+    expect(n!.y).toBeGreaterThan(s!.y + s!.height - 1);
+    expect(s!.width).toBeGreaterThanOrEqual(44);
+    expect(s!.height).toBeGreaterThanOrEqual(44);
+    await expect(search).toHaveCSS("border-radius", "0px");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await search.click();
+    await expect(page.getByRole("dialog", { name: "Search" })).toBeVisible();
+  });
+}
