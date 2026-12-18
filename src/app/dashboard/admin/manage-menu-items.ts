@@ -26,6 +26,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
       { href: "/dashboard/admin/applications", label: "Applications", allow: (a) => canManageStudents(a.role) },
       { href: "/dashboard/admin/landing-signups", label: "Signups", allow: (a) => canManageStudents(a.role) },
       { href: "/dashboard/admin/events", label: "Events", allow: (a) => canManageStudents(a.role) },
+      { href: "/dashboard/admin/code-along-submissions", label: "Code Along submissions", allow: (a) => canManageStudents(a.role) },
     ],
   },
   {
