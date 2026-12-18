@@ -7,6 +7,7 @@ import {
   type FieldErrors, type SubmissionInput,
 } from "@/lib/code-along/validate";
 import { prepareUploadsAction, submitAppAction } from "./actions";
+import { Showcase } from "./showcase";
 import { TurnstileWidget } from "./turnstile-widget";
 
 const BUCKET = "code-along-submissions";
@@ -17,10 +18,10 @@ const TRAIL = (
 );
 
 type Fields = Omit<SubmissionInput, "recordingFile" | "screenshots">;
-const FIELD_ORDER: (keyof FieldErrors)[] = ["name", "email", "guardianEmail", "appName", "how", "githubUrl", "recording", "screenshots", "screenshotNote", "playlistAbout", "episode", "addedText"];
+const FIELD_ORDER: (keyof FieldErrors)[] = ["name", "email", "guardianEmail", "appName", "how", "githubUrl", "recording", "screenshots", "screenshotNote", "playlistAbout", "episode", "addedText", "zip", "guardianPermission"];
 const ID: Record<keyof FieldErrors, string> = {
   name: "name", email: "email", guardianEmail: "gem", appName: "app", how: "how", githubUrl: "gh", recording: "rec-link",
-  screenshots: "shots", screenshotNote: "note", playlistAbout: "theme", episode: "ep", addedText: "add",
+  screenshots: "shots", screenshotNote: "note", playlistAbout: "theme", episode: "ep", addedText: "add", zip: "zip", guardianPermission: "perm",
 };
 
 export function SubmitForm({ turnstileSiteKey }: { turnstileSiteKey: string }) {
@@ -174,7 +175,7 @@ export function SubmitForm({ turnstileSiteKey }: { turnstileSiteKey: string }) {
               <li><span className="ca-mono">02</span><div><b>Show it running. Pick at least one:</b> a link to your code on GitHub, a screen recording (30 to 60 seconds), or 1 to 3 screenshots with a short note.</div></li>
               <li><span className="ca-mono">03</span><div><b>What your playlist is about.</b> A theme and a few of the songs on it.</div></li>
               <li><span className="ca-mono">04</span><div><b>Which episode you got to.</b> Finished or not, we want to see it.</div></li>
-              <li><span className="ca-mono">05</span><div><b>One thing you added.</b> Something that wasn’t in the episodes, big or small.</div></li>
+              <li><span className="ca-mono">05</span><div><b>One thing you added (optional).</b> Something that wasn’t in the episodes, big or small.</div></li>
               <li><span className="ca-mono">06</span><div><b>Who reviews it.</b> The BCC team reads every submission. Nothing goes public without your OK.</div></li>
             </ul>
           </div>
@@ -289,9 +290,16 @@ export function SubmitForm({ turnstileSiteKey }: { turnstileSiteKey: string }) {
               {EPISODES.map((x) => <option key={x}>{x}</option>)}
             </select>
             {err("episode")}
-            <label className="ca-mono ca-lab" htmlFor="add">What did you add that wasn’t in the episodes?</label>
+            <label className="ca-mono ca-lab" htmlFor="add">What did you add that wasn’t in the episodes? <span className="ca-opt">(optional)</span></label>
             <textarea className="ca-in" id="add" placeholder="A shuffle button, a different layout, a feature from Apple Intelligence…" value={f.addedText} onChange={(e) => set("addedText", e.target.value)} {...inv("addedText")} />
             {err("addedText")}
+            <label className="ca-mono ca-lab" htmlFor="zip">Zip code</label>
+            <input className="ca-in" id="zip" inputMode="numeric" autoComplete="postal-code" maxLength={5} placeholder="30303" value={f.zip} onChange={(e) => set("zip", e.target.value)} {...inv("zip")} />
+            <p className="ca-hint">A US 5-digit zip code. It helps us see where our learners are.</p>
+            {err("zip")}
+            {/* Wording is a placeholder, pending legal review. */}
+            <label className="ca-check"><input type="checkbox" id="perm" checked={f.guardianPermission} onChange={(e) => set("guardianPermission", e.target.checked)} {...inv("guardianPermission")} /><span>I have permission from my parent or guardian to submit this information. <span className="ca-opt">Required</span></span></label>
+            {err("guardianPermission")}
             <label className="ca-check"><input type="checkbox" id="consent" checked={f.consent} onChange={(e) => set("consent", e.target.checked)} /><span>BCC can feature my app on its channels, with my first name and app name. I know BCC reviews it first and nothing goes public without my OK. <span className="ca-opt">Optional</span></span></label>
 
             <div className="ca-hp" aria-hidden="true"><label>Website<input tabIndex={-1} autoComplete="off" name="website" value={hp} onChange={(e) => setHp(e.target.value)} /></label></div>
@@ -303,6 +311,8 @@ export function SubmitForm({ turnstileSiteKey }: { turnstileSiteKey: string }) {
           </form>
         </div>
       </section>
+
+      <Showcase />
 
       <section className="ca-night"><div className="ca-wrap"><p>Not finished? <span className="ca-mark">Send what you have.</span> A half-built app still counts.</p></div></section>
     </>

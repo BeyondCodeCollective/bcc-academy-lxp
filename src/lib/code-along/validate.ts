@@ -26,11 +26,14 @@ export type SubmissionInput = {
   playlistAbout: string;
   episode: string;
   addedText: string;
+  zip: string;
+  /** Required: parent or guardian permission (wording pending legal review). Separate from the optional `consent` to be featured. */
+  guardianPermission: boolean;
   consent: boolean;
 };
 
 export type FieldErrors = Partial<Record<
-  "name" | "email" | "guardianEmail" | "appName" | "how" | "githubUrl" | "recording" | "screenshots" | "screenshotNote" | "playlistAbout" | "episode" | "addedText",
+  "name" | "email" | "guardianEmail" | "appName" | "how" | "githubUrl" | "recording" | "screenshots" | "screenshotNote" | "playlistAbout" | "episode" | "addedText" | "zip" | "guardianPermission",
   string
 >>;
 
@@ -38,7 +41,7 @@ export const EMPTY_INPUT: SubmissionInput = {
   name: "", email: "", under18: false, guardianEmail: "", appName: "",
   wantGithub: false, githubUrl: "", wantRecording: false, recordingUrl: "", recordingFile: null,
   wantShots: false, screenshots: [], screenshotNote: "",
-  playlistAbout: "", episode: "", addedText: "", consent: false,
+  playlistAbout: "", episode: "", addedText: "", zip: "", guardianPermission: false, consent: false,
 };
 
 const VIDEO_TYPES: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mov" };
@@ -58,6 +61,11 @@ export function normalizedType(f: { name: string; type: string }): string {
   if (f.type) return f.type.toLowerCase();
   const ext = f.name.toLowerCase().split(".").pop() ?? "";
   return ({ mp4: "video/mp4", mov: "video/quicktime", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", heic: "image/heic", heif: "image/heif" } as Record<string, string>)[ext] ?? "";
+}
+
+/** US 5-digit zip code. */
+export function isZip(v: string): boolean {
+  return /^\d{5}$/.test(v.trim());
 }
 
 export function isEmail(v: string): boolean {
@@ -132,7 +140,9 @@ export function validateSubmission(i: SubmissionInput): FieldErrors {
   if (!i.playlistAbout.trim()) e.playlistAbout = "Tell us what your playlist is about.";
   else if (i.playlistAbout.trim().length > MAX.text) e.playlistAbout = "That is a bit long. Trim it down.";
   if (!(EPISODES as readonly string[]).includes(i.episode)) e.episode = "Pick the episode you got to.";
-  if (!i.addedText.trim()) e.addedText = "Tell us one thing you added.";
-  else if (i.addedText.trim().length > MAX.text) e.addedText = "That is a bit long. Trim it down.";
+  // "What did you add" is optional: empty is fine, only an over-long answer is rejected.
+  if (i.addedText.trim().length > MAX.text) e.addedText = "That is a bit long. Trim it down.";
+  if (!isZip(i.zip)) e.zip = "Enter a 5-digit US zip code.";
+  if (i.guardianPermission !== true) e.guardianPermission = "Tick this box to continue.";
   return e;
 }

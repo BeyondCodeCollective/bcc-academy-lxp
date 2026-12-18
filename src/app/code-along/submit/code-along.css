@@ -63,3 +63,12 @@ textarea.ca-in{min-height:96px;resize:vertical}
 .ca-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
 @media(max-width:860px){.ca-hgrid,.ca-grid{grid-template-columns:1fr;gap:40px}.ca-row{grid-template-columns:1fr}.ca-card{padding:20px;box-shadow:8px 8px 0 var(--navy)}.ca-photo{box-shadow:8px 8px 0 var(--navy)}.ca-sky,.ca-hero{padding-bottom:48px}.ca-logo{width:120px}.ca-sub{margin-left:0}.ca-sticky{position:static!important}}
 @media(prefers-reduced-motion:reduce){.ca *{transition:none!important}}
+.ca-show{background:var(--cream);padding:72px 0 80px}
+.ca-show h2{font-size:clamp(2rem,3.6vw,3rem);margin-top:12px}
+.ca-apps{list-style:none;padding:0;margin:32px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.ca-app{background:#fff;border:1px solid var(--navy);display:flex;flex-direction:column}
+.ca-app img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-bottom:1px solid var(--navy)}
+.ca-app-body{padding:20px;display:grid;gap:10px;align-content:start}
+.ca-app-body h3{font-size:1.5rem;margin:0}.ca-app-body p{margin:0}
+@media(max-width:860px){.ca-apps{grid-template-columns:1fr}.ca-show{padding:48px 0}}
+.ca-app-body .ca-btn{justify-self:start}
