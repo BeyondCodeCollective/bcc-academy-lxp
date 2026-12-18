@@ -827,8 +827,7 @@ body:has(.bcc-admin-bar) #dashboard-main [data-manage-menu] { display: none !imp
 [data-bcc-learner] .bcc-admin-bar a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 [data-bcc-learner] .bcc-admin-bar-tools { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 [data-bcc-learner] .bcc-admin-bar-tools [data-manage-menu] > button { color: #fff; }
-/* BCC admin: the header carries Admin, so a lone "Admin" crumb goes; deeper trails align with the header, not a centered column. */
-[data-bcc-admin] [data-crumbs][data-lone-admin] { display: none; }
+/* BCC admin: trails align with the header, not a centered column. */
 [data-bcc-admin] [data-crumbs] { max-width: none; margin: 0; padding-left: clamp(16px, 2.8vw, 40px); padding-top: 16px; }
 @media (min-width: 768px) {
   [data-bcc-learner] .bcc-app-hdr-nav { order: 0; width: auto; margin-left: 12px; }

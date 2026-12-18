@@ -67,3 +67,16 @@ test("the Code Along series page shows 0 of 2 and starts at part 1, then continu
   await expect(cont).toHaveAttribute("href", "/library/code-along-test/episode-two");
   await expect(page.locator("[data-part-state]").first()).toHaveAttribute("data-part-state", "watched");
 });
+
+test("signed in, the series page has no breadcrumb and an episode has one back link to its series", async ({ page, context }) => {
+  await signIn(context, "admin");
+  await page.goto(`${OPEN}/library/code-along-test`);
+  await expect(page.locator("[data-code-along-hero]")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
+
+  await page.goto(`${OPEN}/library/code-along-test/episode-one`);
+  const trail = page.getByRole("navigation", { name: "Breadcrumb" });
+  await expect(trail.getByRole("link")).toHaveCount(1);
+  await expect(trail.getByRole("link")).toHaveAttribute("href", "/library/code-along-test");
+  await expect(trail.getByRole("link", { name: "Library" })).toHaveCount(0);
+});
