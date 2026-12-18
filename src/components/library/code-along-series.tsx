@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Check, Play } from "@phosphor-icons/react/dist/ssr";
 import { thumbUrl, videoHref, type LibrarySeries, type ProgressRow } from "@/lib/library/data";
-import { partStates, startTarget, type PartState } from "@/lib/library/series-start";
+import { mainCtaLabel, partStates, startTarget, type PartState } from "@/lib/library/series-start";
 import { BccSiteHeader } from "@/components/events/bcc-site-header";
 import { BccAppHeader } from "@/components/bcc/app-header";
 import { LibraryCrumbs } from "@/components/library/crumbs";
@@ -36,7 +36,7 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
   const pct = Math.round((watched / Math.max(total, 1)) * 100);
   const first = series.videos[0];
   const partNo = (target?.index ?? 0) + 1;
-  const heroCta = !target ? null : target.done ? "Watch again" : watched === 0 ? "Start episode 1" : `Continue episode ${partNo}`;
+  const heroCta = target ? mainCtaLabel(target) : null;
 
   return (
     <div data-events-directory data-events-skin="bcc" data-code-along className={`min-h-screen bg-white text-ink ${bccFontClass}`}>
@@ -93,7 +93,7 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
             </div>
             {target && (
               <div>
-                <Link href={videoHref(series, target.video)} className="relative block border border-black bg-black shadow-[8px_8px_0_#000] min-[900px]:shadow-[12px_12px_0_#000]" aria-label={`${target.done ? "Watch again" : watched === 0 ? "Start" : "Continue"}: ${target.video.title}`}>
+                <Link href={videoHref(series, target.video)} className="relative block border border-black bg-black shadow-[8px_8px_0_#000] min-[900px]:shadow-[12px_12px_0_#000]" aria-label={`${mainCtaLabel(target)}: ${target.video.title}`}>
                   {thumbUrl(target.video) && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={thumbUrl(target.video)!} alt="" className="aspect-video w-full object-cover" />
@@ -119,7 +119,7 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
           <ol className="mt-10 grid gap-10 min-[900px]:grid-cols-2">
             {series.videos.map((v, i) => {
               const st = states[i];
-              const label = st === "watched" ? "Watch again" : st === "next" ? (watched === 0 ? "Start episode 1" : `Continue episode ${i + 1}`) : `Start episode ${i + 1}`;
+              const label = st === "watched" ? "Watch again" : st === "next" ? (watched === 0 ? "Start Part 1" : `Continue Part ${i + 1}`) : `Start Part ${i + 1}`;
               return (
                 <li key={v.id} data-part-state={st} className={`flex flex-col border border-black bg-white ${st === "next" ? "shadow-[6px_6px_0_#000] min-[900px]:shadow-[10px_10px_0_#000]" : ""}`}>
                   <Link href={videoHref(series, v)} tabIndex={-1} aria-hidden="true" className="relative block border-b border-black bg-black">
