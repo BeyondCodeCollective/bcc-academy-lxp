@@ -63,8 +63,9 @@ export function DashboardTopBar({
   // renders a full trail on all viewports). The top bar now just hosts search
   // and the account menu.
   if (bcc) {
-    const admin = bcc.admin;
     const onAdmin = pathname.startsWith("/dashboard/admin");
+    const admin = onAdmin ? bcc.admin : undefined;
+    const hasAdmin = !!bcc.admin;
     const adminLinks = admin
       ? [
           { label: "Admin", href: "/dashboard/admin", on: pathname === "/dashboard/admin" && (!tab || !["students", "student-work", "attendance", "insights", "analytics", "course-progress", "lunch-learn"].includes(tab)) },
@@ -83,12 +84,12 @@ export function DashboardTopBar({
             : []),
         ]
       : null;
-    // One header for everyone signed in. Admin is a mode entered from the account menu, so the
-    // learner links never change under the user.
+    // One header for everyone signed in. Admins get one extra Admin link after Events.
     const links = [
       { label: "My courses", href: "/dashboard", on: pathname.startsWith("/dashboard") && !onAdmin },
       ...(bcc.library ? [{ label: "Library", href: "/library", on: pathname.startsWith("/library") }] : []),
       { label: "Events", href: "/events", on: pathname.startsWith("/events") },
+      ...(hasAdmin ? [{ label: "Admin", href: "/dashboard/admin", on: onAdmin }] : []),
     ];
     return (
       <header className="bcc-app-hdr sticky top-0 z-30">
@@ -124,7 +125,6 @@ export function DashboardTopBar({
         </div>
         {admin && adminLinks && (
           <div className="bcc-admin-bar" data-bcc-admin-bar>
-            <span className="bcc-admin-bar-label font-mono">Admin mode</span>
             <nav aria-label="Admin" className="bcc-admin-bar-nav font-mono">
               {adminLinks.map((l) => (
                 <Link key={l.href} href={l.href} aria-current={l.on ? "page" : undefined}>
@@ -138,9 +138,6 @@ export function DashboardTopBar({
                 <ManageMenu />
               </ManageMenuProvider>
             )}
-              <Link href="/dashboard" className="bcc-admin-bar-back font-mono">
-                Back to learning
-              </Link>
             </div>
           </div>
         )}

@@ -116,9 +116,10 @@ export async function TopBarShell({ bcc = false }: { bcc?: boolean } = {}) {
     (isLearner && program.slug === "bgc") ||
     topBarPathname.startsWith("/dashboard/agreement");
 
-  // On BCC admin pages the header carries the admin navigation (the sidebar is gone).
+  // Every BCC admin gets the admin data. The client shows the section bar only on admin pages, because
+  // the layout persists across soft navigation and a server-side path check goes stale.
   const adminNav =
-    bcc && canAccessAdminPanel(role) && !isPreviewing && topBarPathname.startsWith("/dashboard/admin")
+    bcc && canAccessAdminPanel(role) && !isPreviewing
       ? {
           isManager: canManageStudents(role),
           showInsights: canViewInsights(role),
