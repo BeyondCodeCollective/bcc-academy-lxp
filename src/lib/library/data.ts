@@ -2,6 +2,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
 import { isAdminRole } from "@/lib/library/access";
+import { partHref } from "@/lib/library/part-url";
 import { cleanChecklist, normalizeChecked, safeCodeUrl } from "@/lib/library/steps";
 
 // Library catalog and progress reads. Catalog tables are public-read under RLS, progress is
@@ -49,8 +50,8 @@ export function creditUrl(v: Pick<LibraryVideo, "provider" | "source" | "channel
   return v.channel_name && v.provider === "youtube" ? `https://www.youtube.com/watch?v=${v.source}` : null;
 }
 
-export function videoHref(seriesSlug: string, v: Pick<LibraryVideo, "slug">): string {
-  return `/library/${seriesSlug}/${v.slug}`;
+export function videoHref(series: Pick<LibrarySeries, "slug" | "videos">, v: Pick<LibraryVideo, "id" | "slug">): string {
+  return partHref(series, v);
 }
 
 function cleanResources(raw: unknown): { label: string; url: string }[] {

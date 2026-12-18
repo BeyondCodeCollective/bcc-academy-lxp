@@ -4,6 +4,7 @@ import { thumbUrl, videoHref, type LibrarySeries, type ProgressRow } from "@/lib
 import { partStates, startTarget, type PartState } from "@/lib/library/series-start";
 import { BccSiteHeader } from "@/components/events/bcc-site-header";
 import { BccAppHeader } from "@/components/bcc/app-header";
+import { LibraryCrumbs } from "@/components/library/crumbs";
 import { bccFontClass } from "@/components/events/bcc-font";
 
 // The series page for Code Along: the course home (progress, the parts, where learners come
@@ -42,7 +43,8 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
       {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library current="library" />}
       <header data-code-along-hero className={`${SKY} border-b border-black pb-14 pt-6 text-black sm:pb-[72px]`}>
         <div className="mx-auto w-full max-w-[1180px] px-5 sm:px-10">
-          <div className="grid items-center gap-10 min-[900px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-[900px]:gap-14">
+          <LibraryCrumbs trail={{ series: { title: series.title, href: `/library/${series.slug}` } }} />
+          <div className="mt-6 grid items-center gap-10 min-[900px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-[900px]:gap-14">
             <div>
               <div className="flex items-center gap-5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -71,12 +73,12 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
               </div>
               {target && heroCta && (
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Link href={videoHref(series.slug, target.video)} className={`${BTN_SOLID} w-full sm:w-auto`}>
+                  <Link href={videoHref(series, target.video)} className={`${BTN_SOLID} w-full sm:w-auto`}>
                     {heroCta}
                     <ArrowRight size={16} weight="bold" aria-hidden="true" />
                   </Link>
                   {watched > 0 && !target.done && target.index > 0 && first && (
-                    <Link href={videoHref(series.slug, first)} className={`${BTN_LINE} w-full sm:w-auto`}>Part 1 again</Link>
+                    <Link href={videoHref(series, first)} className={`${BTN_LINE} w-full sm:w-auto`}>Part 1 again</Link>
                   )}
                 </div>
               )}
@@ -84,7 +86,7 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
             </div>
             {target && (
               <div>
-                <Link href={videoHref(series.slug, target.video)} className="relative block border border-black bg-black shadow-[8px_8px_0_#000] min-[900px]:shadow-[12px_12px_0_#000]" aria-label={`${target.done ? "Watch again" : watched === 0 ? "Start" : "Continue"}: ${target.video.title}`}>
+                <Link href={videoHref(series, target.video)} className="relative block border border-black bg-black shadow-[8px_8px_0_#000] min-[900px]:shadow-[12px_12px_0_#000]" aria-label={`${target.done ? "Watch again" : watched === 0 ? "Start" : "Continue"}: ${target.video.title}`}>
                   {thumbUrl(target.video) && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={thumbUrl(target.video)!} alt="" className="aspect-video w-full object-cover" />
@@ -113,7 +115,7 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
               const label = st === "watched" ? "Watch again" : st === "next" ? (watched === 0 ? "Start part 1" : "Continue") : `Start part ${i + 1}`;
               return (
                 <li key={v.id} data-part-state={st} className={`flex flex-col border border-black bg-white ${st === "next" ? "shadow-[6px_6px_0_#000] min-[900px]:shadow-[10px_10px_0_#000]" : ""}`}>
-                  <Link href={videoHref(series.slug, v)} tabIndex={-1} aria-hidden="true" className="relative block border-b border-black bg-black">
+                  <Link href={videoHref(series, v)} tabIndex={-1} aria-hidden="true" className="relative block border-b border-black bg-black">
                     {thumbUrl(v) ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={thumbUrl(v)!} alt="" loading="lazy" className={`aspect-video w-full object-cover ${st === "watched" ? "saturate-[0.6]" : ""}`} />
@@ -128,10 +130,10 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
                       {STATE_LABEL[st]}
                     </span>
                     <h3 className="text-balance font-display text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold uppercase leading-[1.05]! tracking-[-0.01em] text-black!">
-                      <Link href={videoHref(series.slug, v)} className="outline-none hover:underline focus-visible:underline">{v.title.replace(/^episode \d+:\s*/i, "")}</Link>
+                      <Link href={videoHref(series, v)} className="outline-none hover:underline focus-visible:underline">{v.title.replace(/^episode \d+:\s*/i, "")}</Link>
                     </h3>
                     {v.channel_name && <p className="text-base text-black/70">{v.channel_name}</p>}
-                    <Link href={videoHref(series.slug, v)} className={`${st === "next" ? BTN_SOLID : BTN_LINE} mt-auto w-full self-start sm:w-auto`}>
+                    <Link href={videoHref(series, v)} className={`${st === "next" ? BTN_SOLID : BTN_LINE} mt-auto w-full self-start sm:w-auto`}>
                       {label}
                       {st === "next" && <ArrowRight size={16} weight="bold" aria-hidden="true" />}
                     </Link>

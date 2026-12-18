@@ -13,7 +13,7 @@ export function VideoList({ series, progress, currentId }: { series: LibrarySeri
         return (
           <li key={v.id}>
             <Link
-              href={videoHref(series.slug, v)}
+              href={videoHref(series, v)}
               aria-current={current ? "page" : undefined}
               className={`flex items-center gap-3 border p-3 transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${current ? "border-ink bg-[var(--paper-tint)]" : "border-[var(--rule)]"}`}
             >

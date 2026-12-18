@@ -32,12 +32,12 @@ test("the Library card jumps to the first part, then to the next unwatched part"
   await signIn(context, "student");
   await page.goto(`${OPEN}/library`);
   const card = page.getByRole("link", { name: "E2E series", exact: true });
-  await expect(card).toHaveAttribute("href", "/library/e2e-series/aaaaaaaaaaa");
-  await page.goto(`${OPEN}/library/e2e-series/aaaaaaaaaaa`);
+  await expect(card).toHaveAttribute("href", "/library/e2e-series/part-1");
+  await page.goto(`${OPEN}/library/e2e-series/part-1`);
   await page.getByRole("button", { name: "Mark as watched" }).click();
   await expect(page.getByRole("button", { name: /watched/i }).first()).toBeVisible();
   await page.goto(`${OPEN}/library`);
-  await expect(page.getByRole("link", { name: "E2E series", exact: true })).toHaveAttribute("href", "/library/e2e-series/bbbbbbbbbbb");
+  await expect(page.getByRole("link", { name: "E2E series", exact: true })).toHaveAttribute("href", "/library/e2e-series/part-2");
   await expect(page.getByText("Continue", { exact: true }).first()).toBeVisible();
 });
 
@@ -53,30 +53,67 @@ test("the Code Along series page shows 0 of 2 and starts at part 1, then continu
   await expect(page.locator("[data-code-along-hero]")).toBeVisible();
   await expect(page.getByText("0 of 2 watched")).toBeVisible();
   const start = page.locator("[data-code-along-hero]").getByRole("link", { name: "Start part 1" });
-  await expect(start).toHaveAttribute("href", "/library/code-along-test/episode-one");
+  await expect(start).toHaveAttribute("href", "/library/code-along-test/part-1");
   await expect(page.locator("[data-part-state]")).toHaveCount(2);
   await expect(page.locator("[data-part-state='next']")).toHaveCount(1);
 
-  await page.goto(`${OPEN}/library/code-along-test/episode-one`);
+  await page.goto(`${OPEN}/library/code-along-test/part-1`);
   await page.getByRole("button", { name: "Mark as watched" }).click();
   await expect(page.getByRole("button", { name: /watched/i }).first()).toBeVisible();
 
   await page.goto(`${OPEN}/library/code-along-test`);
   await expect(page.getByText("1 of 2 watched")).toBeVisible();
   const cont = page.locator("[data-code-along-hero]").getByRole("link", { name: "Continue with part 2" });
-  await expect(cont).toHaveAttribute("href", "/library/code-along-test/episode-two");
+  await expect(cont).toHaveAttribute("href", "/library/code-along-test/part-2");
   await expect(page.locator("[data-part-state]").first()).toHaveAttribute("data-part-state", "watched");
 });
 
-test("signed in, the series page has no breadcrumb and an episode has one back link to its series", async ({ page, context }) => {
-  await signIn(context, "admin");
-  await page.goto(`${OPEN}/library/code-along-test`);
-  await expect(page.locator("[data-code-along-hero]")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
+for (const signedIn of [true, false]) {
+  test(`${signedIn ? "signed in" : "signed out"}: one trail, Library / series / Part N`, async ({ page, context }) => {
+    // The hidden test series only shows to an admin; the e2e series is public once launched.
+    if (signedIn) await signIn(context, "admin");
+    const slug = signedIn ? "code-along-test" : "e2e-series";
+    const trail = page.getByRole("navigation", { name: "Breadcrumb" });
 
-  await page.goto(`${OPEN}/library/code-along-test/episode-one`);
-  const trail = page.getByRole("navigation", { name: "Breadcrumb" });
-  await expect(trail.getByRole("link")).toHaveCount(1);
-  await expect(trail.getByRole("link")).toHaveAttribute("href", "/library/code-along-test");
-  await expect(trail.getByRole("link", { name: "Library" })).toHaveCount(0);
+    await page.goto(`${OPEN}/library/${slug}`);
+    await expect(trail.getByRole("link")).toHaveCount(2);
+    await expect(trail.getByRole("link").first()).toHaveAttribute("href", "/library");
+    await expect(trail.getByRole("link").nth(1)).toHaveAttribute("href", `/library/${slug}`);
+    await expect(trail).not.toContainText("Part");
+    await expect(trail).not.toContainText("My Courses");
+
+    await page.goto(`${OPEN}/library/${slug}/part-1`);
+    await expect(trail.getByRole("link")).toHaveCount(2);
+    await expect(trail.getByRole("link").first()).toHaveAttribute("href", "/library");
+    await expect(trail.getByRole("link").nth(1)).toHaveAttribute("href", `/library/${slug}`);
+    await expect(trail.locator("[aria-current='page']")).toHaveText("Part 1");
+    await expect(trail).not.toContainText("My Courses");
+  });
+}
+
+test("old video-id URLs permanently redirect to part-N, and bad parts 404", async ({ page, request }) => {
+  // The API request context ignores the browser's host mapping, so hit the port and send the Host header.
+  const raw = `http://127.0.0.1:${process.env.E2E_LAUNCHED_PORT || 3101}`;
+  const get = (path: string) => request.get(`${raw}${path}`, { maxRedirects: 0, headers: { host: HOST } });
+  const old = await get("/library/e2e-series/bbbbbbbbbbb");
+  expect(old.status()).toBe(308);
+  expect(old.headers()["location"]).toContain("/library/e2e-series/part-2");
+  // part-0 and unknown slugs go through the redirect handler (a real 404); a part past the end is
+  // the page's own notFound, which streams behind the loading skeleton, so check what renders.
+  expect((await get("/library/e2e-series/part-0")).status()).toBe(404);
+  await page.goto(`${OPEN}/library/e2e-series/part-99`);
+  await expect(page.locator("[data-library-title]")).toHaveCount(0);
+  expect((await get("/library/e2e-series/nope")).status()).toBe(404);
+  await page.goto(`${OPEN}/library/e2e-series/bbbbbbbbbbb`);
+  await expect(page).toHaveURL(/\/library\/e2e-series\/part-2$/);
+});
+
+test("Previous, Next and the series list all use part-N links", async ({ page }) => {
+  await page.goto(`${OPEN}/library/e2e-series/part-1`);
+  await expect(page.getByRole("link", { name: /Next/ })).toHaveAttribute("href", "/library/e2e-series/part-2");
+  await page.goto(`${OPEN}/library/e2e-series/part-2`);
+  await expect(page.getByRole("link", { name: /Previous/ })).toHaveAttribute("href", "/library/e2e-series/part-1");
+  for (const href of await page.locator("aside a[href^='/library/e2e-series/']").evaluateAll((els) => els.map((e) => e.getAttribute("href")))) {
+    expect(href).toMatch(/\/part-\d+$/);
+  }
 });
