@@ -103,7 +103,8 @@ export default async function VideoPage({ params }: Params) {
             </div>
           )}
           <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y border-black py-3">
+          {(video.channel_name || ctx) && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             {video.channel_name ? (
               <p className="text-sm text-ink-faint">
                 By{" "}
@@ -124,6 +125,7 @@ export default async function VideoPage({ params }: Params) {
               <WatchedToggle videoId={video.id} watched={watched} />
             )}
           </div>
+          )}
 
           {video.description && <p className="mt-6 max-w-2xl whitespace-pre-line text-base leading-relaxed text-ink">{video.description}</p>}
           {video.resources.length > 0 && (
@@ -142,7 +144,7 @@ export default async function VideoPage({ params }: Params) {
             </section>
           )}
 
-          <nav aria-label="Series navigation" className="mt-8 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-5">
+          <nav aria-label="Series navigation" className="mt-6 flex items-center justify-between gap-3">
             {prev ? (
               <Link href={videoHref(series.slug, prev)} className="inline-flex min-h-11 items-center gap-2 font-mono text-sm hover:text-[var(--primary)]">
                 <ArrowLeft size={16} weight="bold" aria-hidden="true" /> Previous
