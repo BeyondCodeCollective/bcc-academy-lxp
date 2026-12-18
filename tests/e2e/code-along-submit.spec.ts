@@ -36,9 +36,14 @@ test("a signed-out visitor submits a GitHub link and sees the success state", as
   await page.getByLabel("GitHub link").fill("https://gitlab.com/x/y");
   await page.getByLabel("What’s your playlist about?").fill("Songs for coding at night.");
   await page.getByLabel("Episode you got to").selectOption("Episode 3");
-  await page.getByLabel("What did you add that wasn’t in the episodes?").fill("A sleep timer.");
+  await page.getByLabel(/What did you add that wasn’t in the episodes\?/).fill("A sleep timer.");
+  await page.getByLabel("Zip code").fill("3030");
   await page.getByRole("button", { name: /Submit my app/ }).click();
   await expect(page.getByText(/starts with https:\/\/github.com/)).toBeVisible();
+  await expect(page.getByText("Enter a 5-digit US zip code.")).toBeVisible();
+  await expect(page.getByText("Tick this box to continue.")).toBeVisible();
+  await page.getByLabel("Zip code").fill("30303");
+  await page.getByLabel(/I have permission from my parent or guardian/).check();
 
   await page.getByLabel("GitHub link").fill("https://github.com/jordanr/late-night-loops");
   await page.getByRole("button", { name: /Submit my app/ }).click();
@@ -47,6 +52,8 @@ test("a signed-out visitor submits a GitHub link and sees the success state", as
   const log = (await (await request.get(`${STUB}/__log`)).json()) as string[];
   const write = log.find((l) => l.startsWith("WRITE POST code_along_submissions"));
   expect(write).toContain("late-night-loops");
+  expect(write).toContain('"zip_code":"30303"');
+  expect(write).toContain("guardian_permission_at");
   expect(write).toContain('"brand":"bcc"');
 });
 
