@@ -6,7 +6,7 @@ import { getLibrary, getProgress, videoHref, watchedCount } from "@/lib/library/
 import { LibraryShell } from "@/components/library/shell";
 import { VideoList } from "@/components/library/video-list";
 import { CodeAlongSeries } from "@/components/library/code-along-series";
-import { isCodeAlong, startTarget } from "@/lib/library/series-start";
+import { isCodeAlong, mainCtaLabel, startTarget } from "@/lib/library/series-start";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +27,8 @@ export default async function SeriesPage({ params }: Params) {
   const total = series.videos.length;
   const watched = watchedCount(series, progress);
   if (isCodeAlong(series)) return <CodeAlongSeries series={series} progress={progress} signedIn={Boolean(ctx)} />;
-  const next = startTarget(series, progress)?.video;
+  const target = startTarget(series, progress);
+  const next = target?.video;
   return (
     <LibraryShell
       signedIn={Boolean(ctx)}
@@ -53,7 +54,7 @@ export default async function SeriesPage({ params }: Params) {
                 href={videoHref(series, next)}
                 className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 bg-ink px-5 font-mono text-base text-white hover:bg-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
               >
-                {watched === 0 ? "Start watching" : watched >= total ? "Watch again" : "Continue"}
+                {target && mainCtaLabel(target)}
                 <ArrowRight size={16} weight="bold" aria-hidden="true" />
               </Link>
             )}

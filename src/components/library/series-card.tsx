@@ -2,14 +2,15 @@ import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { thumbUrl, type LibrarySeries } from "@/lib/library/data";
 
-// One series as a flyer on the board, the same card the Events page uses.
+// One series as a flyer on the board, the same card the Events page uses. Always links to the
+// series page (the course home), never straight to a part.
 const TONES = ["peach", "cobalt", "lemon", "forest"] as const;
 const TILTS = [1.5, -1.5, 2, -2];
 
-export function SeriesCard({ s, index, watched, nextHref }: { s: LibrarySeries; index: number; watched: number; nextHref?: string }) {
+export function SeriesCard({ s, index, watched }: { s: LibrarySeries; index: number; watched: number }) {
   const total = s.videos.length;
   const done = total > 0 && watched >= total;
-  const cta = done ? "Watch again" : watched > 0 ? "Continue" : "Start watching";
+  const cta = done ? "Watch again" : watched > 0 ? "Continue" : "View series";
   return (
     <li data-bcc-flyer data-tone={TONES[index % TONES.length]} style={{ "--tilt": `${TILTS[index % TILTS.length]}deg` } as React.CSSProperties}>
       <div data-bcc-flyer-photo>
@@ -24,7 +25,7 @@ export function SeriesCard({ s, index, watched, nextHref }: { s: LibrarySeries; 
         {s.platform} · {total} {total === 1 ? "video" : "videos"}
       </p>
       <h3 className="font-display" data-bcc-flyer-title>
-        <Link href={nextHref ?? `/library/${s.slug}`} className="outline-none after:absolute after:inset-0 after:content-['']">
+        <Link href={`/library/${s.slug}`} className="outline-none after:absolute after:inset-0 after:content-['']">
           {s.title}
         </Link>
       </h3>

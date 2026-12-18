@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LibrarySeries, ProgressRow } from "./data";
-import { isCodeAlong, partStates, startTarget } from "./series-start";
+import { isCodeAlong, mainCtaLabel, partStates, startTarget } from "./series-start";
 
 const vid = (id: string, position: number) => ({ id, provider: "youtube" as const, source: id, slug: id, title: id, channel_name: null, thumbnail_url: null, description: null, resources: [], position });
 const mk = (ids: string[], slug = "s", category = "X"): LibrarySeries => ({ id: slug, slug, category, platform: "p", title: slug, description: null, position: 0, hidden: false, videos: ids.map((v, i) => vid(v, i + 1)) });
@@ -45,5 +45,16 @@ describe("isCodeAlong", () => {
     expect(isCodeAlong({ slug: "code-along-test", category: "E2E" })).toBe(true);
     expect(isCodeAlong({ slug: "swift-basics", category: "Code Along" })).toBe(true);
     expect(isCodeAlong({ slug: "ai-engineering", category: "AI" })).toBe(false);
+  });
+});
+
+describe("mainCtaLabel", () => {
+  const s = mk(["v1", "v2", "v3"]);
+  const label = (p: Map<string, ProgressRow>) => mainCtaLabel(startTarget(s, p)!);
+  it("reads Start Part 1, Continue Part N, then Watch again", () => {
+    expect(label(new Map())).toBe("Start Part 1");
+    expect(label(watched("v1"))).toBe("Continue Part 2");
+    expect(label(watched("v1", "v2"))).toBe("Continue Part 3");
+    expect(label(watched("v1", "v2", "v3"))).toBe("Watch again");
   });
 });
