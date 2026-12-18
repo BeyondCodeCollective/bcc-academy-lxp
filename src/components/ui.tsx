@@ -177,7 +177,7 @@ export function SegmentedTabs({
       isActive ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink"
     }`;
   return (
-    <div className="inline-flex flex-wrap gap-1 rounded-lg bg-paper-tint p-1" aria-label={ariaLabel}>
+    <div data-seg-tabs className="inline-flex flex-wrap gap-1 rounded-lg bg-paper-tint p-1" aria-label={ariaLabel}>
       {tabs.map((t) =>
         t.href ? (
           <Link
