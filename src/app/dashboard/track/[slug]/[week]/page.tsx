@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { brandForHeaders } from "@/lib/programs/brand";
-import { SessionStrip, TopicLine, Takeaways, SessionCard, type StripItem } from "@/components/bcc/session-parts";
+import { SessionStrip, TopicLine, Takeaways, SessionDetailsRow, SessionDescription, type StripItem } from "@/components/bcc/session-parts";
 import { oneLine, plainText, takeawaysFromHtml, withoutFirstList } from "@/lib/bcc-session";
 import { resolveCurrentUnit, trackHasStarted, formatCohortDate } from "@/lib/utils";
 import {
@@ -1061,7 +1061,7 @@ const prevNextNav = (
     const topics = displayObjectives;
     const takeaways = takeawaysFromHtml(displayDescription);
     const lead = oneLine(displayDescription);
-    // The first list is already shown as the numbered Key takeaways grid, so the card's "More" drops it.
+    // The first list is already shown as the numbered Key takeaways grid, so "More" drops it.
     const moreSource = takeaways.length ? withoutFirstList(displayDescription) : displayDescription;
     const more = moreSource && plainText(moreSource) !== lead ? moreSource : null;
     const stripItems: StripItem[] = !isSingleSession
@@ -1119,7 +1119,6 @@ const prevNextNav = (
       </Link>
     ) : null;
     const hasBelow = readingList.length > 0 || hasWork || hasSurvey;
-    const hasLeft = hasSessionBlock || takeaways.length > 0;
     return (
       <div data-bcc-session className="relative mx-auto w-full max-w-[1180px] px-[clamp(20px,4vw,48px)] pb-16 pt-2">
         <WeekKeyboardNav prevHref={prevWeek ? weekHref(prevWeek) : null} nextHref={nextWeek ? weekHref(nextWeek) : null} />
@@ -1130,28 +1129,17 @@ const prevNextNav = (
         {exitSurvey && asksHours(weekNum, 1) && weekNum === currentWeek && !exitSurvey[1]?.hours_text && (
           <ExitHoursPopup trackSlug={trackSlug} weekNumber={weekNum} />
         )}
-        <div
-          className={`mt-6 grid items-start gap-6 lg:gap-8 ${
-            hasLeft
-              ? "lg:grid-cols-[minmax(0,1fr)_340px] lg:[grid-template-areas:'v_s'_'t_s']"
-              : "lg:max-w-[340px]"
-          }`}
-        >
-          {hasSessionBlock && <div className="min-w-0 lg:[grid-area:v]">{sessionSection}</div>}
-          <div className="min-w-0 lg:[grid-area:s]">
-            <SessionCard
-              dateText={dayText(selDate) ?? (isSingleSession ? scheduledDay : null)}
-              badge={badge}
-              instructor={track.instructor || null}
-              meta={[selSession.time, subtitleSansDate].filter(Boolean).join(" · ") || null}
-              lead={lead}
-              moreHtml={more}
-              action={action}
-            />
-          </div>
-          <div className="min-w-0 lg:[grid-area:t]">
-            <Takeaways items={takeaways} />
-          </div>
+        <div className="mt-6 min-w-0">
+          {hasSessionBlock && sessionSection}
+          <SessionDetailsRow
+            dateText={dayText(selDate) ?? (isSingleSession ? scheduledDay : null)}
+            badge={badge}
+            instructor={track.instructor || null}
+            meta={[selSession.time, subtitleSansDate].filter(Boolean).join(" · ") || null}
+            action={action}
+          />
+          <SessionDescription lead={lead} moreHtml={more} />
+          <Takeaways items={takeaways} />
         </div>
         {hasBelow && (
           <div className="mt-10 divide-y divide-black border-t border-black">
