@@ -627,7 +627,6 @@ export function AdminTabs({
              which was still empty, so there was no way out of the loop and no
              Manage button on the screen that replaced the real admin home. */}
           <PageHeader
-            eyebrow="Admin"
             title={allCoursesHidden ? "Every course here is hidden" : "No program selected"}
             subtitle={
               allCoursesHidden

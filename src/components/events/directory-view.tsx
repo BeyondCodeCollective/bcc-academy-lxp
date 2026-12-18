@@ -63,7 +63,9 @@ export function EventsDirectoryView({
   const field = `${FIELD} ${bgc ? "rounded-full px-4" : "rounded-lg px-3"}`;
   const isPast = filters.when === "past";
   const filtered = Boolean(filters.q || filters.category || filters.format);
-  const sectionTitle = isPast ? "Past events" : filters.when === "next7" ? "Next 7 days" : filters.when === "next30" ? "Next 30 days" : "Upcoming events";
+  // Signed-in BCC pages carry "Events" in the header, so the section title drops the word.
+  const noun = skin === "bcc" && entry?.signedIn ? "" : " events";
+  const sectionTitle = isPast ? `Past${noun}` : filters.when === "next7" ? "Next 7 days" : filters.when === "next30" ? "Next 30 days" : `Upcoming${noun}`;
   return (
     <div data-events-directory data-events-skin={skin ?? undefined} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${skin === "bcc" ? bccFontClass : ""}`}>
       {bgc && <BgcEventsHeader entry={entry} />}
@@ -83,7 +85,7 @@ export function EventsDirectoryView({
           {skin === "bcc" ? null : (
             <p className={`font-mono text-xs font-semibold tracking-[0.2em] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] uppercase ${entry && !bgc ? "mt-6 sm:mt-8" : ""}`}>[ {orgLabel} ]</p>
           )}
-          <h1 className={`${skin === "bcc" ? "" : "mt-3"} font-display font-black text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] ${bgc ? "text-5xl sm:text-7xl" : "text-4xl sm:text-6xl"}`}>Events</h1>
+          <h1 className={`${skin === "bcc" ? "" : "mt-3"} font-display font-black text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] ${bgc ? "text-5xl sm:text-7xl" : "text-4xl sm:text-6xl"}`}>{skin === "bcc" && entry?.signedIn ? "Coming up" : "Events"}</h1>
           <p className="mt-4 max-w-xl text-base text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]/80 sm:text-lg">{intro}</p>
         </div>
       </header>

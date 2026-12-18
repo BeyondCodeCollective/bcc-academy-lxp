@@ -43,7 +43,7 @@ export default function AdminError({
             href="/dashboard/admin"
             className="inline-flex items-center gap-2 rounded-lg border border-rule px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-paper-tint"
           >
-            Back to admin
+            Back to overview
           </a>
         </div>
       </div>

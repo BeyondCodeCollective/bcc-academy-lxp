@@ -28,7 +28,7 @@ export default async function MediaLibraryPage({
   return (
     <div className="mx-auto w-full max-w-5xl px-4 sm:px-5 py-8 space-y-6">
       <PageHeader
-        title="Photo library"
+        title="Photos"
         subtitle="The photo database the course builder picks hero images from automatically — nobody hunts for photos. Pre-seeded from Pexels (scripts/seed-photo-library.mjs tops it up); upload Death to Stock photos to add the brand look. The best match is set when a course and its landing page are created."
         noWrap
         actions={<ManageMenu />}

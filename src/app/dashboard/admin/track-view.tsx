@@ -189,7 +189,7 @@ export function TrackView({
     return (
     <div className="space-y-4">
       {/* Back to Admin home */}
-      <BackLink href="/dashboard/admin" label="Admin" />
+      <BackLink href="/dashboard/admin" label="Course list" />
 
       {/* Track header */}
       <PageHeader
