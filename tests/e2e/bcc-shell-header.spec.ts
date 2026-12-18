@@ -78,3 +78,31 @@ test.describe("signed out", () => {
     }
   });
 });
+
+test.describe("admin header", () => {
+  const signInAs = async (context: import("@playwright/test").BrowserContext, key: string) => {
+    const c = sessionCookie(USERS.find((x: { key: string }) => x.key === key));
+    await context.addCookies([{ name: c.name, value: c.value, url: `http://${HOST}:${PORT}` }]);
+  };
+
+  test("admins get one Admin link and the section bar only on admin pages", async ({ page, context }) => {
+    await signInAs(context, "super");
+    await page.goto(open("/library"));
+    expect(await links(page)).toEqual(["My courses", "Library", "Events", "Admin"]);
+    await expect(page.locator(".bcc-admin-bar")).toHaveCount(0);
+    await page.getByRole("link", { name: "Admin", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/dashboard\/admin/);
+    await expect(page.locator(".bcc-admin-bar")).toBeVisible();
+    await expect(page.locator(".bcc-app-hdr-nav a[aria-current='page']")).toHaveText("Admin");
+    await expect(page.getByText(/admin mode|back to learning/i)).toHaveCount(0);
+    await page.getByRole("link", { name: "Events" }).first().click();
+    await expect(page).toHaveURL(/\/events/);
+    await expect(page.locator(".bcc-admin-bar")).toHaveCount(0);
+  });
+
+  test("students see no Admin link", async ({ page, context }) => {
+    await signInAs(context, "student");
+    await page.goto(open("/library"));
+    expect(await links(page)).toEqual(["My courses", "Library", "Events"]);
+  });
+});
