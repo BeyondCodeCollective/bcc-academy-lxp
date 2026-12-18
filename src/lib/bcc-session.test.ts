@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initials, oneLine, takeawaysFromHtml } from "./bcc-session";
+import { initials, oneLine, takeawaysFromHtml, withoutFirstList } from "./bcc-session";
 
 describe("BCC session text helpers", () => {
   it("reads takeaways from the first list", () => {
@@ -25,5 +25,10 @@ describe("BCC session text helpers", () => {
     expect(initials("Jahiarra Mitchell")).toBe("JM");
     expect(initials("Cher")).toBe("C");
     expect(initials(undefined)).toBe("");
+  });
+
+  it("drops only the first list from the description", () => {
+    expect(withoutFirstList("<p>Intro.</p><ul><li>A</li></ul><p>Tail</p>")).toBe("<p>Intro.</p><p>Tail</p>");
+    expect(withoutFirstList(null)).toBe("");
   });
 });

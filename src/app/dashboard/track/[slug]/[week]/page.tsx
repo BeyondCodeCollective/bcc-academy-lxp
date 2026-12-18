@@ -4,7 +4,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { brandForHeaders } from "@/lib/programs/brand";
 import { SessionStrip, TopicLine, Takeaways, SessionCard, type StripItem } from "@/components/bcc/session-parts";
-import { oneLine, plainText, takeawaysFromHtml } from "@/lib/bcc-session";
+import { oneLine, plainText, takeawaysFromHtml, withoutFirstList } from "@/lib/bcc-session";
 import { resolveCurrentUnit, trackHasStarted, formatCohortDate } from "@/lib/utils";
 import {
   ArrowLeft as ArrowLeftIcon,
@@ -1061,7 +1061,9 @@ const prevNextNav = (
     const topics = displayObjectives;
     const takeaways = takeawaysFromHtml(displayDescription);
     const lead = oneLine(displayDescription);
-    const more = displayDescription && plainText(displayDescription) !== lead ? displayDescription : null;
+    // The first list is already shown as the numbered Key takeaways grid, so the card's "More" drops it.
+    const moreSource = takeaways.length ? withoutFirstList(displayDescription) : displayDescription;
+    const more = moreSource && plainText(moreSource) !== lead ? moreSource : null;
     const stripItems: StripItem[] = !isSingleSession
       ? weekContent.sessions.map((_, i) => ({
           label: `S${i + 1}`,
