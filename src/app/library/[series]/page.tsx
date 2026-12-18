@@ -2,9 +2,11 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { getSessionContext } from "@/lib/auth/session";
-import { getLibrary, getProgress, nextUnwatched, videoHref, watchedCount } from "@/lib/library/data";
+import { getLibrary, getProgress, videoHref, watchedCount } from "@/lib/library/data";
 import { LibraryShell } from "@/components/library/shell";
 import { VideoList } from "@/components/library/video-list";
+import { CodeAlongSeries } from "@/components/library/code-along-series";
+import { isCodeAlong, startTarget } from "@/lib/library/series-start";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +26,8 @@ export default async function SeriesPage({ params }: Params) {
   if (!series) notFound();
   const total = series.videos.length;
   const watched = watchedCount(series, progress);
-  const next = nextUnwatched(series, progress) ?? series.videos[0];
+  if (isCodeAlong(series)) return <CodeAlongSeries series={series} progress={progress} signedIn={Boolean(ctx)} />;
+  const next = startTarget(series, progress)?.video;
   return (
     <LibraryShell
       signedIn={Boolean(ctx)}
