@@ -7,13 +7,13 @@ const LINK =
 // Breadcrumb trail for Library pages. Every crumb but the current page is a link; Home matches the
 // BCC site header logo (the marketing site), Library is /library, series crumbs come from `crumbs`.
 export function LibraryCrumbs({ crumbs = [], signedIn = false }: { crumbs?: { label: string; href: string }[]; signedIn?: boolean }) {
-  // Signed in: no corporate Home. Top-level pages need no trail (the header tab says where you are);
-  // deeper pages are rooted at My courses.
+  // Signed in: no corporate Home and never a crumb that repeats a header tab (My courses, Library).
+  // The index needs no trail; deeper pages get a short "Library / ..." trail, the one place a
+  // header tab adds depth because it is followed by a series or part.
   if (signedIn) {
     if (crumbs.length === 0) return null;
     return (
       <nav aria-label="Breadcrumb" className="font-mono text-sm text-black/85">
-        <Link href="/dashboard" className={LINK}>My courses</Link> /{" "}
         <Link href="/library" className={LINK}>Library</Link>
         {crumbs.map((c, i) => (
           <span key={c.href}>

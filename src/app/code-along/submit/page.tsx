@@ -23,7 +23,7 @@ export default async function CodeAlongSubmitPage() {
     <div data-events-skin="bcc" className={`min-h-screen ${bccFontClass}`}>
       {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} current="dashboard" />}
       <main className="ca">
-        <SubmitForm turnstileSiteKey={siteKey} />
+        <SubmitForm turnstileSiteKey={siteKey} signedIn={signedIn} />
       </main>
       <BccSiteFooter />
     </div>

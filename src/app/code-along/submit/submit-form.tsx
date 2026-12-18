@@ -10,9 +10,10 @@ import { prepareUploadsAction, submitAppAction } from "./actions";
 import { TurnstileWidget } from "./turnstile-widget";
 
 const BUCKET = "code-along-submissions";
-const TRAIL = (
+// Signed in, the app header already links Home, so the trail starts at Code Along Beyond.
+const trail = (signedIn: boolean) => (
   <nav aria-label="Breadcrumb" className="ca-trail">
-    <a href="https://www.wearebcc.org/en">Home</a> / <a href="https://www.wearebcc.org/en/code-along">Code Along Beyond</a> / <span aria-current="page">Share your app</span>
+    {!signedIn && <><a href="https://www.wearebcc.org/en">Home</a> / </>}<a href="https://www.wearebcc.org/en/code-along">Code Along Beyond</a> / <span aria-current="page">Share your app</span>
   </nav>
 );
 
@@ -23,7 +24,7 @@ const ID: Record<keyof FieldErrors, string> = {
   screenshots: "shots", screenshotNote: "note", playlistAbout: "theme", episode: "ep", addedText: "add",
 };
 
-export function SubmitForm({ turnstileSiteKey }: { turnstileSiteKey: string }) {
+export function SubmitForm({ turnstileSiteKey, signedIn = false }: { turnstileSiteKey: string; signedIn?: boolean }) {
   const [f, setF] = useState<Fields>(() => { const { recordingFile: _r, screenshots: _s, ...rest } = EMPTY_INPUT; void _r; void _s; return rest; });
   const [recording, setRecording] = useState<File | null>(null);
   const [shots, setShots] = useState<File[]>([]);
@@ -118,7 +119,7 @@ export function SubmitForm({ turnstileSiteKey }: { turnstileSiteKey: string }) {
     return (
       <section className="ca-hero" style={{ minHeight: 520 }} aria-live="polite">
         <div className="ca-wrap">
-          {TRAIL}
+          {trail(signedIn)}
           <div className="ca-hgrid">
             <div>
               <p className="ca-eyebrow">Received</p>
@@ -147,7 +148,7 @@ export function SubmitForm({ turnstileSiteKey }: { turnstileSiteKey: string }) {
     <>
       <section className="ca-hero">
         <div className="ca-wrap">
-          {TRAIL}
+          {trail(signedIn)}
           <div className="ca-hgrid">
             <div>
               <p className="ca-eyebrow">Show us what you built</p>
