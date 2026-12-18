@@ -6,8 +6,7 @@ import { getDashboardIndex } from "@/lib/dashboard-index";
 import { runningLearnerCourse as runningLearnerCourseUncached } from "@/lib/auth/learner-first";
 import { getProgram } from "@/lib/programs/server";
 import { getJoinablePrograms, isTutorAvailable } from "@/lib/programs";
-import { canAccessAdminPanel, canSwitchPrograms, canManageStudents, canViewInsights, canManageRoles } from "@/lib/roles";
-import { manageGroupsFor } from "@/app/dashboard/admin/manage-menu-items";
+import { canAccessAdminPanel, canSwitchPrograms } from "@/lib/roles";
 import { getSessionContext } from "@/lib/auth/session";
 import { getPreviewTrackSlug } from "@/lib/auth/preview-mode";
 import { getLearnerAccess } from "@/lib/auth/active-enrollment";
@@ -116,17 +115,7 @@ export async function TopBarShell({ bcc = false }: { bcc?: boolean } = {}) {
     (isLearner && program.slug === "bgc") ||
     topBarPathname.startsWith("/dashboard/agreement");
 
-  // Every BCC admin gets the admin data. The client shows the section bar only on admin pages, because
-  // the layout persists across soft navigation and a server-side path check goes stale.
-  const adminNav =
-    bcc && canAccessAdminPanel(role) && !isPreviewing
-      ? {
-          isManager: canManageStudents(role),
-          showInsights: canViewInsights(role),
-          showMvp: role === "super_admin",
-          manage: manageGroupsFor({ role, isMaster: canManageRoles(ctx.userEmail) }),
-        }
-      : undefined;
+  const adminNav = bcc && canAccessAdminPanel(role) && !isPreviewing;
 
   return (
     <DashboardTopBar

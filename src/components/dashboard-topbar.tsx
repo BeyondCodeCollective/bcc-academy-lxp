@@ -2,8 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AdminNavMenu } from "@/components/bcc/admin-nav-menu";
-import type { ManageGroup } from "@/app/dashboard/admin/manage-menu-items";
 import { UserMenu } from "@/components/user-menu";
 import { CommandPalette, type SearchItem } from "@/components/command-palette";
 
@@ -53,7 +51,7 @@ export function DashboardTopBar({
   bcc?: {
     library: boolean;
     /** Set on admin pages: the header carries the admin navigation instead of the learner links. */
-    admin?: { isManager: boolean; showInsights: boolean; showMvp: boolean; manage: ManageGroup[] };
+    admin?: boolean;
   };
 }) {
   const pathname = usePathname() ?? "";
@@ -62,12 +60,12 @@ export function DashboardTopBar({
   // and the account menu.
   if (bcc) {
     const onAdmin = pathname.startsWith("/dashboard/admin");
-    const hasAdmin = !!bcc.admin;
-    // One header for everyone signed in. Admins get an Admin menu after Events.
+    // One header for everyone signed in. Admins get a plain Admin link after Events; the admin tabs live on the page.
     const links = [
       { label: "My courses", href: "/dashboard", on: pathname.startsWith("/dashboard") && !onAdmin },
       ...(bcc.library ? [{ label: "Library", href: "/library", on: pathname.startsWith("/library") }] : []),
       { label: "Events", href: "/events", on: pathname.startsWith("/events") },
+      ...(bcc.admin ? [{ label: "Admin", href: "/dashboard/admin", on: onAdmin }] : []),
     ];
     return (
       <header className="bcc-app-hdr sticky top-0 z-30">
@@ -82,7 +80,6 @@ export function DashboardTopBar({
                 {l.label}
               </Link>
             ))}
-            {hasAdmin && bcc.admin && <AdminNavMenu admin={bcc.admin} />}
           </nav>
           <div className="bcc-app-hdr-tools">
             {!hideSearch && (

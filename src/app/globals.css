@@ -799,7 +799,7 @@ h1 {
   [data-bcc-learner] .bcc-app-hdr-tools button { min-width: 44px; min-height: 44px; }
   [data-bcc-learner] .bcc-app-hdr-nav { border-top: 1px solid var(--bcc-gray-200); gap: 0 20px; scrollbar-width: none; }
   [data-bcc-learner] .bcc-app-hdr-nav::-webkit-scrollbar { display: none; }
-  [data-bcc-learner] .bcc-app-hdr-nav a, [data-bcc-learner] .bcc-admin-menu > button { min-height: 44px; }
+  [data-bcc-learner] .bcc-app-hdr-nav a { min-height: 44px; }
   /* Manage collapses to its gear so the tools stay on the logo row. */
   [data-bcc-learner] .bcc-app-hdr-tools .bcc-manage-label { display: none; }
   [data-bcc-learner] .bcc-app-hdr-tools [data-manage-menu] > button { justify-content: center; padding-inline: 0; width: 44px; border-radius: 0; }
@@ -812,21 +812,23 @@ h1 {
 /* Session page: buttons inside the shared work forms, uploads and survey are square, not pills. */
 [data-bcc-session] :is(button, a).rounded-full { border-radius: 2px; }
 [data-bcc-session] #dashboard-main, [data-bcc-flat] #dashboard-main { background: var(--bcc-cream); }
-/* On admin pages the header Admin menu already carries the sections and Manage list, so the in-page copies go. */
+/* On admin pages the section row below the header carries the tabs and Manage, so the in-page copies go. */
 [data-bcc-admin] [data-admin-tabs], [data-bcc-admin] #dashboard-main [data-manage-menu] { display: none !important; }
-/* Admin menu: the header's Admin item, styled as a sibling of the nav links. */
-[data-bcc-learner] .bcc-admin-menu { display: inline-flex; }
-[data-bcc-learner] .bcc-admin-menu > button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
-[data-bcc-learner] .bcc-admin-menu > button:hover { color: var(--bcc-cobalt); }
-[data-bcc-learner] .bcc-admin-menu > button[aria-current="page"] { border-bottom-color: var(--bcc-cobalt); }
-[data-bcc-learner] .bcc-admin-menu > button:focus-visible { outline: 2px solid var(--bcc-cobalt); outline-offset: -2px; border-radius: 2px; }
-[data-bcc-learner] .bcc-admin-menu > button svg { transition: transform 150ms; }
-[data-bcc-learner] .bcc-admin-menu-panel { position: fixed; z-index: 50; min-width: 220px; max-width: calc(100vw - 16px); max-height: calc(100vh - 80px); overflow-y: auto; background: var(--bcc-cream); border: 1px solid #000; box-shadow: 4px 4px 0 #000; font-size: 0.875rem; letter-spacing: var(--bcc-tracking-mono); text-transform: uppercase; }
-[data-bcc-learner] .bcc-admin-menu-group + .bcc-admin-menu-group { border-top: 1px solid var(--bcc-gray-200); }
-[data-bcc-learner] .bcc-admin-menu-group a { display: flex; align-items: center; min-height: 44px; padding: 0 16px; color: #000; text-decoration: none; border-left: 3px solid transparent; }
-[data-bcc-learner] .bcc-admin-menu-group a:hover { background: #000; color: #fff; }
-[data-bcc-learner] .bcc-admin-menu-group a[aria-current="page"] { border-left-color: var(--bcc-cobalt); font-weight: 600; }
-[data-bcc-learner] .bcc-admin-menu-group a:focus-visible { outline: 2px solid var(--bcc-cobalt); outline-offset: -2px; }
+/* Admin row: tabs on the left, Manage pinned at the right end, lined up with the page column (see admin-bar.tsx). */
+[data-bcc-learner] .bcc-admin-bar { padding-top: 12px; }
+[data-bcc-learner] .bcc-admin-bar-row { display: flex; align-items: flex-end; gap: 12px; max-width: 64rem; margin-inline: auto; padding-inline: 16px; border-bottom: 1px solid var(--bcc-gray-200); box-sizing: content-box; }
+[data-bcc-learner] .bcc-admin-bar-row[style] { max-width: none; padding-inline: 0; }
+[data-bcc-learner] .bcc-admin-bar-tabs { display: flex; flex: 1 1 auto; min-width: 0; gap: 4px 24px; overflow-x: auto; scrollbar-width: none; font-size: 0.875rem; letter-spacing: var(--bcc-tracking-mono); text-transform: uppercase; }
+[data-bcc-learner] .bcc-admin-bar-tabs::-webkit-scrollbar { display: none; }
+[data-bcc-learner] .bcc-admin-bar-tabs a { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -1px; color: inherit; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
+[data-bcc-learner] .bcc-admin-bar-tabs a:hover { color: var(--bcc-cobalt); }
+[data-bcc-learner] .bcc-admin-bar-tabs a[aria-current="page"] { border-bottom-color: var(--bcc-cobalt); font-weight: 600; }
+[data-bcc-learner] .bcc-admin-bar-tabs a:focus-visible { outline: 2px solid var(--bcc-cobalt); outline-offset: -2px; border-radius: 2px; }
+[data-bcc-learner] .bcc-admin-bar [data-admin-manage] { flex: none; padding-bottom: 6px; }
+@media (max-width: 767px) {
+  [data-bcc-learner] .bcc-admin-bar [data-admin-manage] .bcc-manage-label { display: none; }
+  [data-bcc-learner] .bcc-admin-bar [data-admin-manage] > button { width: 44px; min-height: 44px; justify-content: center; padding-inline: 0; }
+}
 /* BCC admin: trails align with the header, not a centered column. */
 [data-bcc-admin] [data-crumbs] { max-width: none; margin: 0; padding-left: clamp(16px, 2.8vw, 40px); padding-top: 16px; }
 @media (min-width: 768px) {
