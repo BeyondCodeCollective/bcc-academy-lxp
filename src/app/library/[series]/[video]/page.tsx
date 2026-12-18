@@ -1,7 +1,7 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import { after } from "next/server";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowSquareOut, Lock } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, ArrowSquareOut, Lock } from "@phosphor-icons/react/dist/ssr";
 import { getSessionContext } from "@/lib/auth/session";
 import { createServiceClient } from "@/lib/supabase/server";
 import { creditUrl, getLibrary, getProgress, getStepProgress, getSteps, thumbUrl, videoHref } from "@/lib/library/data";
@@ -11,6 +11,7 @@ import { LibraryShell } from "@/components/library/shell";
 import { PlayerSeekProvider, VideoPlayer } from "@/components/library/player";
 import { highlightCode } from "@/lib/library/highlight";
 import { StepPanel } from "@/components/library/step-panel";
+import { EpisodeBar } from "@/components/library/episode-bar";
 import { VideoList } from "@/components/library/video-list";
 
 export const dynamic = "force-dynamic";
@@ -69,10 +70,20 @@ export default async function VideoPage({ params }: Params) {
       signedIn={Boolean(ctx)}
       title={video.title}
       compact={hasSteps}
-      trail={{ series: { title: series.title, href: `/library/${series.slug}` }, part: idx + 1 }}
+      back={{ title: series.title, href: `/library/${series.slug}` }}
     >
+      <EpisodeBar
+        key={idx}
+        index={idx}
+        total={series.videos.length}
+        prevHref={prev ? videoHref(series, prev) : undefined}
+        nextHref={next ? videoHref(series, next) : undefined}
+        seriesHref={`/library/${series.slug}`}
+      >
+        <VideoList series={series} progress={progress} currentId={video.id} />
+      </EpisodeBar>
       <PlayerSeekProvider>
-        <div className={`mt-4 grid gap-x-12 ${hasSteps ? "lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr_auto]" : "lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]"}`}>
+        <div className={`mt-4 grid gap-x-12 ${hasSteps ? "lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr_auto]" : "lg:max-w-4xl"}`}>
           <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <div className={`relative mx-auto aspect-video overflow-hidden bg-black ${hasSteps ? "w-[min(100%,calc(34svh*16/9))] lg:w-full" : "w-full"}`}>
             {ctx ? (
@@ -152,29 +163,7 @@ export default async function VideoPage({ params }: Params) {
             </section>
           )}
 
-          <nav aria-label="Series navigation" className="mt-6 flex items-center justify-between gap-3">
-            {prev ? (
-              <Link href={videoHref(series, prev)} className="inline-flex min-h-11 items-center gap-2 font-mono text-sm hover:text-[var(--primary)]">
-                <ArrowLeft size={16} weight="bold" aria-hidden="true" /> Previous
-              </Link>
-            ) : (
-              <span />
-            )}
-            {next ? (
-              <Link href={videoHref(series, next)} className="inline-flex min-h-11 items-center gap-2 font-mono text-sm hover:text-[var(--primary)]">
-                Next <ArrowRight size={16} weight="bold" aria-hidden="true" />
-              </Link>
-            ) : (
-              <Link href={`/library/${series.slug}`} className="inline-flex min-h-11 items-center gap-2 font-mono text-sm hover:text-[var(--primary)]">
-                Back to the series <ArrowRight size={16} weight="bold" aria-hidden="true" />
-              </Link>
-            )}
-          </nav>
           </div>
-          <aside aria-label={`${series.title}, all videos`} className={`mt-8 min-w-0 lg:col-start-2 ${hasSteps ? "lg:row-start-3" : "lg:row-span-2 lg:row-start-1 lg:mt-0"}`}>
-            <p className="mb-3 font-mono text-xs uppercase tracking-[0.12em] text-ink-faint">{series.title}</p>
-            <VideoList series={series} progress={progress} currentId={video.id} />
-          </aside>
         </div>
       </PlayerSeekProvider>
     </LibraryShell>
