@@ -26,8 +26,8 @@ export async function LibraryShell({
       {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library current="library" />}
       <header data-events-directory-hero className="bg-[var(--events-hero,var(--paper-tint))] text-[var(--events-hero-ink,var(--ink))]">
         <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 ${compact ? "pt-3 pb-3 sm:pt-6 sm:pb-5" : "pt-12 pb-10 sm:pt-16 sm:pb-14"}`}>
-          <LibraryCrumbs crumbs={crumbs} />
-          <h1 data-library-title={compact ? "compact" : "series"} className={`mt-6 max-w-4xl font-display font-black sm:mt-8 ${compact ? "text-xl sm:text-3xl" : "text-4xl sm:text-6xl"}`}>{title}</h1>
+          <LibraryCrumbs crumbs={crumbs} signedIn={signedIn} />
+          <h1 data-library-title={compact ? "compact" : "series"} className={`${signedIn && crumbs.length === 0 ? "" : "mt-6 sm:mt-8"} max-w-4xl font-display font-black ${compact ? "text-xl sm:text-3xl" : "text-4xl sm:text-6xl"}`}>{title}</h1>
           {intro && <p className="mt-4 max-w-xl text-base text-black/80 sm:text-lg">{intro}</p>}
         </div>
       </header>

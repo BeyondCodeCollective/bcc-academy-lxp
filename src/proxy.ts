@@ -230,7 +230,11 @@ export async function proxy(request: NextRequest) {
     (request.cookies.get("preview-as-student")?.value ?? "").length > 0;
   const isHomeEntry =
     request.nextUrl.pathname === "/dashboard" || request.nextUrl.pathname === "/";
-  if (user && !previewOverride && !previewingAsStudent && isHomeEntry) {
+  // On BCC hosts admin is a mode: /dashboard (My Courses) stays the learner page for admins too.
+  const bccLearnHost =
+    brandForHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host")) === "bcc" &&
+    request.nextUrl.pathname === "/dashboard";
+  if (user && !previewOverride && !previewingAsStudent && isHomeEntry && !bccLearnHost) {
     const { data: me } = await supabase
       .from("students")
       .select("role")

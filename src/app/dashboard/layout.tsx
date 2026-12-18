@@ -776,7 +776,9 @@ async function Overlays({ isSurveyPage }: { isSurveyPage: boolean }) {
   if (isSurveyPage) return null;
 
   const program = await getProgram();
-  const showTutor = isTutorAvailable(program);
+  // No tutor button in admin mode: the console is not a learning surface.
+  const onAdminPage = ((await headers()).get("x-pathname") ?? "").startsWith("/dashboard/admin");
+  const showTutor = isTutorAvailable(program) && !onAdminPage;
 
   if (!isSupabaseConfigured()) {
     return showTutor ? <TutorFab /> : null;

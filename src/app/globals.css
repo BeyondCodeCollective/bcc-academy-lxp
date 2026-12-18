@@ -814,8 +814,19 @@ h1 {
 [data-bcc-session] #dashboard-main, [data-bcc-flat] #dashboard-main { background: var(--bcc-cream); }
 /* On admin pages the header already carries Courses, People, Analytics and Manage, so the in-page copies go. */
 [data-bcc-admin] [data-admin-tabs], [data-bcc-admin] #dashboard-main [data-manage-menu],
-body:has(.bcc-app-hdr-nav[aria-label="Admin"]) [data-admin-tabs],
-body:has(.bcc-app-hdr-nav[aria-label="Admin"]) #dashboard-main [data-manage-menu] { display: none !important; }
+body:has(.bcc-admin-bar) [data-admin-tabs],
+body:has(.bcc-admin-bar) #dashboard-main [data-manage-menu] { display: none !important; }
+/* Admin mode bar: slim strip under the header with the admin sub-nav and the way back to learning. */
+[data-bcc-learner] .bcc-admin-bar { display: flex; align-items: center; gap: 4px 16px; padding: 0 clamp(16px, 2.8vw, 40px); min-height: 40px; background: #000; color: #fff; font-size: 0.8125rem; letter-spacing: var(--bcc-tracking-mono); text-transform: uppercase; overflow-x: auto; scrollbar-width: none; }
+[data-bcc-learner] .bcc-admin-bar::-webkit-scrollbar { display: none; }
+[data-bcc-learner] .bcc-admin-bar-label { color: var(--bcc-lemon); white-space: nowrap; }
+[data-bcc-learner] .bcc-admin-bar-nav { display: flex; align-items: center; gap: 0 16px; }
+[data-bcc-learner] .bcc-admin-bar a { display: inline-flex; align-items: center; min-height: 40px; color: #fff; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
+[data-bcc-learner] .bcc-admin-bar a:hover { color: var(--bcc-lemon); }
+[data-bcc-learner] .bcc-admin-bar a[aria-current="page"] { border-bottom-color: var(--bcc-lemon); }
+[data-bcc-learner] .bcc-admin-bar a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+[data-bcc-learner] .bcc-admin-bar-tools { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+[data-bcc-learner] .bcc-admin-bar-tools [data-manage-menu] > button { color: #fff; }
 /* BCC admin: the header carries Admin, so a lone "Admin" crumb goes; deeper trails align with the header, not a centered column. */
 [data-bcc-admin] [data-crumbs][data-lone-admin] { display: none; }
 [data-bcc-admin] [data-crumbs] { max-width: none; margin: 0; padding-left: clamp(16px, 2.8vw, 40px); padding-top: 16px; }

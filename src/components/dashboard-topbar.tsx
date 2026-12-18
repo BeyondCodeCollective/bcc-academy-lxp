@@ -64,6 +64,7 @@ export function DashboardTopBar({
   // and the account menu.
   if (bcc) {
     const admin = bcc.admin;
+    const onAdmin = pathname.startsWith("/dashboard/admin");
     const adminLinks = admin
       ? [
           { label: "Admin", href: "/dashboard/admin", on: pathname === "/dashboard/admin" && (!tab || !["students", "student-work", "attendance", "insights", "analytics", "course-progress", "lunch-learn"].includes(tab)) },
@@ -82,19 +83,21 @@ export function DashboardTopBar({
             : []),
         ]
       : null;
-    const links = adminLinks ?? [
-      { label: "My courses", href: "/dashboard", on: pathname.startsWith("/dashboard") },
+    // One header for everyone signed in. Admin is a mode entered from the account menu, so the
+    // learner links never change under the user.
+    const links = [
+      { label: "My courses", href: "/dashboard", on: pathname.startsWith("/dashboard") && !onAdmin },
       ...(bcc.library ? [{ label: "Library", href: "/library", on: pathname.startsWith("/library") }] : []),
       { label: "Events", href: "/events", on: pathname.startsWith("/events") },
     ];
     return (
       <header className="bcc-app-hdr sticky top-0 z-30">
         <div className="bcc-app-hdr-bar">
-          <Link href={admin ? "/dashboard/admin" : "/dashboard"} aria-label={admin ? "Beyond Code Collective, admin home" : "Beyond Code Collective, my dashboard"} className="bcc-app-hdr-logo">
+          <Link href="/dashboard" aria-label="Beyond Code Collective, my courses" className="bcc-app-hdr-logo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/bcc-logo-horizontal.svg" alt="" width={1047} height={84} />
           </Link>
-          <nav aria-label={admin ? "Admin" : "Learner"} className="bcc-app-hdr-nav font-mono">
+          <nav aria-label="Learner" className="bcc-app-hdr-nav font-mono">
             {links.map((l) => (
               <Link key={l.href} href={l.href} aria-current={l.on ? "page" : undefined}>
                 {l.label}
@@ -104,11 +107,6 @@ export function DashboardTopBar({
           <div className="bcc-app-hdr-tools">
             {!hideSearch && (
               <CommandPalette items={searchItems} confined={confined} tutorAvailable={tutorAvailable} workshopsAvailable={workshopsAvailable} iconTrigger />
-            )}
-            {admin && admin.isManager && admin.manage.length > 0 && (
-              <ManageMenuProvider groups={admin.manage}>
-                <ManageMenu />
-              </ManageMenuProvider>
             )}
             <UserMenu
               variant="topbar"
@@ -120,9 +118,32 @@ export function DashboardTopBar({
               programs={programs}
               currentProgramSlug={currentProgramSlug}
               showAdminPanel={showAdminPanel}
+              siteLink
             />
           </div>
         </div>
+        {admin && adminLinks && (
+          <div className="bcc-admin-bar" data-bcc-admin-bar>
+            <span className="bcc-admin-bar-label font-mono">Admin mode</span>
+            <nav aria-label="Admin" className="bcc-admin-bar-nav font-mono">
+              {adminLinks.map((l) => (
+                <Link key={l.href} href={l.href} aria-current={l.on ? "page" : undefined}>
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
+            <div className="bcc-admin-bar-tools">
+              {admin && admin.isManager && admin.manage.length > 0 && (
+              <ManageMenuProvider groups={admin.manage}>
+                <ManageMenu />
+              </ManageMenuProvider>
+            )}
+              <Link href="/dashboard" className="bcc-admin-bar-back font-mono">
+                Back to learning
+              </Link>
+            </div>
+          </div>
+        )}
       </header>
     );
   }

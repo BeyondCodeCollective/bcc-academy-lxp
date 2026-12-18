@@ -29,4 +29,10 @@ describe("LibraryCrumbs", () => {
     expect(links(html)).toEqual([["Home", "https://www.wearebcc.org/en"]]);
     expect(html).toMatch(/<span aria-current="page">Library<\/span>/);
   });
+  it("signed in: no corporate Home, rooted at My courses, nothing on the index", () => {
+    expect(renderToStaticMarkup(createElement(LibraryCrumbs, { signedIn: true }))).toBe("");
+    const html = renderToStaticMarkup(createElement(LibraryCrumbs, { signedIn: true, crumbs: [{ label: "Series", href: "/library/s" }] }));
+    expect(links(html)).toEqual([["My courses", "/dashboard"], ["Library", "/library"]]);
+    expect(html).not.toContain("wearebcc.org");
+  });
 });

@@ -134,7 +134,10 @@ export default async function DashboardPage({
   // dashboard for staff. The learner "Your sessions" home is for enrolled
   // learners; admins see it by switching to student/preview mode (which sets
   // a preview slug, so this redirect doesn't fire).
-  if (isAdmin && !previewSlugTop) {
+  // On BCC hosts admin is a mode, not a separate home: My Courses shows an admin their own
+  // enrolled courses, and the account menu leads to the console.
+  const onBccHost = brandForHeaders(await headers()) === "bcc";
+  if (isAdmin && !previewSlugTop && !onBccHost) {
     redirect("/dashboard/admin");
   }
 
@@ -180,7 +183,7 @@ export default async function DashboardPage({
 
   return (
     <div className="mx-auto w-full max-w-2xl md:max-w-5xl px-4 sm:px-8 md:px-5 py-8">
-      <DashboardContent program={program} setup={adminSetupDone ? undefined : setup} joinTrack={joinTrack} adminHere={adminHere} />
+      <DashboardContent program={program} setup={adminSetupDone ? undefined : setup} joinTrack={joinTrack} adminHere={adminHere && !onBccHost} />
     </div>
   );
 }
@@ -203,7 +206,8 @@ async function DashboardContent({
   const firstName = currentUser.firstName;
   const userRole = currentUser.userRole;
   // BCC hosts never print the BCC Academy / program marketing name.
-  const shownName = brandForHeaders(await headers()) === "bcc" ? "Beyond Code Collective" : program.name;
+  const onBccHost = brandForHeaders(await headers()) === "bcc";
+  const shownName = onBccHost ? "Beyond Code Collective" : program.name;
   let cohortName = program.defaultCohort.displayName;
   let cohortStartDate = program.defaultCohort.startDate;
   let noCohort = false;
@@ -292,7 +296,7 @@ async function DashboardContent({
       program.tracks.some((t) => t.slug === s),
     );
     const previewSlug = previewSlugs.length > 0;
-    const isAdminUser = canAccessAdminPanel(userRole) && !previewSlug;
+    const isAdminUser = canAccessAdminPanel(userRole) && !previewSlug && !onBccHost;
 
     // Only non-admin students need Supabase queries — admins see none of
     // this data (cohort, enrollment, surveys, announcements).
