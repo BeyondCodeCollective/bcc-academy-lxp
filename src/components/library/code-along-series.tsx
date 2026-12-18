@@ -4,7 +4,6 @@ import { thumbUrl, videoHref, type LibrarySeries, type ProgressRow } from "@/lib
 import { mainCtaLabel, partStates, startTarget, type PartState } from "@/lib/library/series-start";
 import { BccSiteHeader } from "@/components/events/bcc-site-header";
 import { BccAppHeader } from "@/components/bcc/app-header";
-import { LibraryCrumbs } from "@/components/library/crumbs";
 import { bccFontClass } from "@/components/events/bcc-font";
 
 // The series page for Code Along: the course home (progress, the parts, where learners come
@@ -41,10 +40,9 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
   return (
     <div data-events-directory data-events-skin="bcc" data-code-along className={`min-h-screen bg-white text-ink ${bccFontClass}`}>
       {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library current="library" />}
-      <header data-code-along-hero className={`${SKY} border-b border-black pb-14 pt-6 text-black sm:pb-[72px]`}>
-        <div className="mx-auto w-full max-w-[1180px] px-5 sm:px-10">
-          <LibraryCrumbs trail={{ series: { title: series.title, href: `/library/${series.slug}` } }} />
-          <div className="mt-6 grid items-center gap-10 min-[900px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-[900px]:gap-14">
+      <header data-code-along-hero className={`${SKY} border-b border-black pb-10 pt-8 text-black sm:pb-12`}>
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+          <div className="grid items-center gap-8 min-[900px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-[900px]:gap-12">
             <div>
               <div className="flex items-center gap-5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -112,11 +110,11 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
         </div>
       </header>
 
-      <section aria-labelledby="ca-parts" className="bg-[rgb(237_254_250)] pb-16 pt-14 sm:pb-[72px] sm:pt-[72px]">
-        <div className="mx-auto w-full max-w-[1180px] px-5 sm:px-10">
+      <section aria-labelledby="ca-parts" className="bg-[rgb(237_254_250)] pb-12 pt-10 sm:pb-14 sm:pt-12">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
           <h2 id="ca-parts" className="font-display text-[clamp(2.25rem,4vw,3.5rem)] font-bold uppercase leading-[1.05]! tracking-[-0.02em] text-black!">The {total} episodes</h2>
           <p className="mt-3 max-w-xl text-[1.1875rem]">Go in order. Each episode picks up where the last one stopped.</p>
-          <ol className="mt-10 grid gap-10 min-[900px]:grid-cols-2">
+          <ol className="mt-8 grid gap-8 min-[900px]:grid-cols-2 xl:grid-cols-3">
             {series.videos.map((v, i) => {
               const st = states[i];
               const label = st === "watched" ? "Watch again" : st === "next" ? (watched === 0 ? "Start Part 1" : `Continue Part ${i + 1}`) : `Start Part ${i + 1}`;
@@ -153,7 +151,7 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
       </section>
 
       <section className="bg-[rgb(8_21_38)] py-14 text-[rgb(237_254_250)]">
-        <div className="mx-auto w-full max-w-[1180px] px-5 sm:px-10">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
           <p className="max-w-[52rem] text-balance font-display text-[clamp(1.75rem,3.4vw,2.75rem)] font-bold uppercase leading-[1.2]! tracking-[-0.02em]">
             <span className="relative">Free to watch.</span> <span className={`${LEMON} px-2.5 text-black whitespace-nowrap`}>Your progress is saved</span> <span className="relative">to your account.</span>
           </p>

@@ -70,18 +70,15 @@ test("the Code Along series page shows 0 of 2 and starts at part 1, then continu
 });
 
 for (const signedIn of [true, false]) {
-  test(`${signedIn ? "signed in" : "signed out"}: series trail, part page back link`, async ({ page, context }) => {
+  test(`${signedIn ? "signed in" : "signed out"}: series page has no trail, part page back link`, async ({ page, context }) => {
     // The hidden test series only shows to an admin; the e2e series is public once launched.
     if (signedIn) await signIn(context, "admin");
     const slug = signedIn ? "code-along-test" : "e2e-series";
     const trail = page.getByRole("navigation", { name: "Breadcrumb" });
 
     await page.goto(`${OPEN}/library/${slug}`);
-    await expect(trail.getByRole("link")).toHaveCount(2);
-    await expect(trail.getByRole("link").first()).toHaveAttribute("href", "/library");
-    await expect(trail.getByRole("link").nth(1)).toHaveAttribute("href", `/library/${slug}`);
-    await expect(trail).not.toContainText("Part");
-    await expect(trail).not.toContainText("My Courses");
+    // The series page has no trail: the active Library tab is the way back.
+    await expect(trail).toHaveCount(0);
 
     await page.goto(`${OPEN}/library/${slug}/part-1`);
     // A part page has one way back (a plain link above the title) and an Episode N of M line.

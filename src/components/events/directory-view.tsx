@@ -80,15 +80,10 @@ export function EventsDirectoryView({
               </Link>
             </div>
           )}
-          {skin === "bcc" ? (
-            // Signed in: the app header already carries every link this trail would repeat.
-            !entry?.signedIn && <nav aria-label="Breadcrumb" className="font-mono text-sm text-black/85">
-              <a href="https://www.wearebcc.org/en" className="hover:text-[var(--primary)]">Home</a> / <span aria-current="page">Events</span>
-            </nav>
-          ) : (
+          {skin === "bcc" ? null : (
             <p className={`font-mono text-xs font-semibold tracking-[0.2em] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] uppercase ${entry && !bgc ? "mt-6 sm:mt-8" : ""}`}>[ {orgLabel} ]</p>
           )}
-          <h1 className={`${skin === "bcc" ? (entry?.signedIn ? "" : "mt-6 sm:mt-8") : "mt-3"} font-display font-black text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] ${bgc ? "text-5xl sm:text-7xl" : "text-4xl sm:text-6xl"}`}>Events</h1>
+          <h1 className={`${skin === "bcc" ? "" : "mt-3"} font-display font-black text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] ${bgc ? "text-5xl sm:text-7xl" : "text-4xl sm:text-6xl"}`}>Events</h1>
           <p className="mt-4 max-w-xl text-base text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]/80 sm:text-lg">{intro}</p>
         </div>
       </header>
