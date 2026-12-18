@@ -14,6 +14,8 @@
 .ca :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 .ca-hero{background:var(--mint);padding:20px 0 64px}
 .ca-trail{font-family:var(--mono);text-transform:uppercase;font-size:.8125rem;letter-spacing:.04em}
+.ca-trail a{text-decoration:underline;text-underline-offset:3px}.ca-trail a:hover{color:var(--cobalt)}
+.ca-eyebrow{margin:0;font-family:var(--mono);text-transform:uppercase;font-size:.8125rem;letter-spacing:.04em;font-weight:700;color:var(--cobalt)}
 .ca-hgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;margin-top:28px}
 .ca-badge{display:inline-block;padding:8px 12px;background:var(--navy);color:var(--lemon);font-family:var(--mono);text-transform:uppercase;font-size:.8125rem;line-height:14px}
 .ca-logo{width:150px;height:auto;margin-top:20px}
