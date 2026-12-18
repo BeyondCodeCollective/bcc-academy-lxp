@@ -91,7 +91,7 @@ for (const who of ["student", "admin"] as const) {
     expect(n!.y).toBeGreaterThan(s!.y + s!.height - 1);
     expect(s!.width).toBeGreaterThanOrEqual(44);
     expect(s!.height).toBeGreaterThanOrEqual(44);
-    await expect(search).toHaveCSS("border-radius", "0px");
+    await expect(search).toHaveCSS("border-radius", "2px");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await search.click();
     await expect(page.getByRole("dialog", { name: "Search" })).toBeVisible();
