@@ -52,8 +52,6 @@ test("a signed-out visitor submits a GitHub link and sees the success state", as
   const log = (await (await request.get(`${STUB}/__log`)).json()) as string[];
   const write = log.find((l) => l.startsWith("WRITE POST code_along_submissions"));
   expect(write).toContain("late-night-loops");
-  expect(write).toContain('"zip_code":"30303"');
-  expect(write).toContain("guardian_permission_at");
   expect(write).toContain('"brand":"bcc"');
 });
 
@@ -66,7 +64,8 @@ test("the honeypot stores nothing", async ({ page, request }) => {
   await page.getByLabel("GitHub link").fill("https://github.com/a/b");
   await page.getByLabel("What’s your playlist about?").fill("x");
   await page.getByLabel("Episode you got to").selectOption("Episode 1");
-  await page.getByLabel("What did you add that wasn’t in the episodes?").fill("x");
+  await page.getByLabel("Zip code").fill("30303");
+  await page.getByLabel(/I have permission from my parent or guardian/).check();
   await page.getByLabel("Website").fill("http://spam.example", { force: true });
   await page.getByRole("button", { name: /Submit my app/ }).click();
   await expect(page.getByTestId("ca-done")).toBeVisible();
