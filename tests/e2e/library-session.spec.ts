@@ -68,7 +68,7 @@ test("a student is refused while the gate is closed", async ({ page, context }) 
 test("an admin signed in on the learn host is recognised on /library and its series pages", async ({ page, context }) => {
   await signIn(context, "admin", CLOSED);
   expect((await page.goto(`${CLOSED}/library`))?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Library", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Free video series", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Beyond Code Collective, my courses" }).first()).toBeVisible();
   expect((await page.goto(`${CLOSED}/library/e2e-series/part-1`))?.status()).toBe(200);
   await expect(page.getByRole("button", { name: "Mark as watched" })).toBeVisible();
@@ -172,10 +172,10 @@ test("admin pages on the BCC host use the compact app header with admin navigati
   const html = await adminHtml(request, HOST);
   expect(html).toContain(`class="bcc-app-hdr`);
   expect(html).toContain("data-bcc-admin");
-  expect(html).toContain('aria-label="Admin"');
+  // One Admin menu in the header, no second bar. Its items render when it opens (see bcc-shell-header.spec.ts).
+  expect(html).toContain("data-admin-menu");
   expect(html).toContain(">Admin<");
-  expect(html).toContain(">Courses<");
-  expect(html).toContain(">People<");
+  expect(html).not.toContain("bcc-admin-bar");
   expect(html).not.toContain("js-sidebar");
   expect(html).not.toContain(`class="bcc-hdr-utility`);
 });

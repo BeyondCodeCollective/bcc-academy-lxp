@@ -137,7 +137,7 @@ export function CommandPalette({
         className={`group mx-auto flex h-9 w-full max-w-md items-center gap-2.5 panel px-3 text-left transition-colors hover:border-ink-faint${iconTrigger ? " bcc-search-wide" : ""}`}
       >
         <MagnifyingGlass size={15} weight="bold" className="text-ink-faint" aria-hidden />
-        <span className="flex-1 text-[13px] text-ink-faint">Search courses, pages…</span>
+        <span className="flex-1 text-[13px] text-ink-faint">Search…</span>
         <kbd className="rounded border border-rule bg-paper px-1.5 py-0.5 font-mono text-[10px] text-ink-faint">
           ⌘K
         </kbd>
@@ -188,7 +188,7 @@ export function CommandPalette({
                   setQuery(e.target.value);
                   setActive(0);
                 }}
-                placeholder="Search courses, pages…"
+                placeholder="Search…"
                 className="h-12 flex-1 bg-transparent text-[15px] text-ink outline-none focus-visible:outline-none placeholder:text-ink-faint"
               />
             </div>

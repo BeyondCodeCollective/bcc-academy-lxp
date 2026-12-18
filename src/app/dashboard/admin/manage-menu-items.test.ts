@@ -10,7 +10,7 @@ describe("manageGroupsFor", () => {
     const groups = manageGroupsFor({ role: "super_admin", isMaster: true });
     expect(groups.map((g) => g.label)).toEqual(["Content", "People", "Platform"]);
     expect(labels("super_admin", true)).toEqual([
-      "Courses", "Landing pages", "Photo library",
+      "Courses", "Landing pages", "Photos",
       "Applications", "Signups", "Events", "Code Along submissions",
       "Program access and organizations", "Insights", "Settings",
     ]);
@@ -18,7 +18,7 @@ describe("manageGroupsFor", () => {
 
   it("gives a super_admin everything except the master-only page", () => {
     expect(labels("super_admin", false)).toEqual([
-      "Courses", "Landing pages", "Photo library",
+      "Courses", "Landing pages", "Photos",
       "Applications", "Signups", "Events", "Code Along submissions",
       "Insights", "Settings",
     ]);

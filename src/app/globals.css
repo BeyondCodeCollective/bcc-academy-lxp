@@ -799,7 +799,7 @@ h1 {
   [data-bcc-learner] .bcc-app-hdr-tools button { min-width: 44px; min-height: 44px; }
   [data-bcc-learner] .bcc-app-hdr-nav { border-top: 1px solid var(--bcc-gray-200); gap: 0 20px; scrollbar-width: none; }
   [data-bcc-learner] .bcc-app-hdr-nav::-webkit-scrollbar { display: none; }
-  [data-bcc-learner] .bcc-app-hdr-nav a { min-height: 44px; }
+  [data-bcc-learner] .bcc-app-hdr-nav a, [data-bcc-learner] .bcc-admin-menu > button { min-height: 44px; }
   /* Manage collapses to its gear so the tools stay on the logo row. */
   [data-bcc-learner] .bcc-app-hdr-tools .bcc-manage-label { display: none; }
   [data-bcc-learner] .bcc-app-hdr-tools [data-manage-menu] > button { justify-content: center; padding-inline: 0; width: 44px; border-radius: 0; }
@@ -812,22 +812,21 @@ h1 {
 /* Session page: buttons inside the shared work forms, uploads and survey are square, not pills. */
 [data-bcc-session] :is(button, a).rounded-full { border-radius: 2px; }
 [data-bcc-session] #dashboard-main, [data-bcc-flat] #dashboard-main { background: var(--bcc-cream); }
-/* On admin pages the header already carries Courses, People, Analytics and Manage, so the in-page copies go. */
-[data-bcc-admin] [data-admin-tabs], [data-bcc-admin] #dashboard-main [data-manage-menu],
-body:has(.bcc-admin-bar) [data-admin-tabs],
-body:has(.bcc-admin-bar) #dashboard-main [data-manage-menu] { display: none !important; }
-/* Admin section bar: slim strip under the header with the admin sub-nav, shown on admin pages only. */
-[data-bcc-learner] .bcc-admin-bar { display: flex; align-items: center; gap: 4px 16px; padding: 0 clamp(16px, 2.8vw, 40px); min-height: 40px; background: #000; color: #fff; font-size: 0.8125rem; letter-spacing: var(--bcc-tracking-mono); text-transform: uppercase; overflow-x: auto; scrollbar-width: none; }
-[data-bcc-learner] .bcc-admin-bar::-webkit-scrollbar { display: none; }
-[data-bcc-learner] .bcc-admin-bar-label { color: var(--bcc-lemon); white-space: nowrap; }
-[data-bcc-learner] .bcc-admin-bar-nav { display: flex; align-items: center; gap: 0 16px; }
-[data-bcc-learner] .bcc-admin-bar a { display: inline-flex; align-items: center; min-height: 40px; color: #fff; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
-[data-bcc-learner] .bcc-admin-bar a:hover { color: var(--bcc-lemon); }
-[data-bcc-learner] .bcc-admin-bar a[aria-current="page"] { border-bottom-color: var(--bcc-lemon); }
-[data-bcc-learner] .bcc-admin-bar a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
-[data-bcc-learner] .bcc-admin-bar-tools { display: flex; align-items: center; gap: 12px; margin-left: auto; }
-[data-bcc-learner] .bcc-admin-bar-tools [data-manage-menu] > button { background: transparent; border-color: rgb(255 255 255 / 0.4); color: #fff; border-radius: 0; }
-[data-bcc-learner] .bcc-admin-bar-tools [data-manage-menu] > button:hover { border-color: var(--bcc-lemon); color: var(--bcc-lemon); }
+/* On admin pages the header Admin menu already carries the sections and Manage list, so the in-page copies go. */
+[data-bcc-admin] [data-admin-tabs], [data-bcc-admin] #dashboard-main [data-manage-menu] { display: none !important; }
+/* Admin menu: the header's Admin item, styled as a sibling of the nav links. */
+[data-bcc-learner] .bcc-admin-menu { display: inline-flex; }
+[data-bcc-learner] .bcc-admin-menu > button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
+[data-bcc-learner] .bcc-admin-menu > button:hover { color: var(--bcc-cobalt); }
+[data-bcc-learner] .bcc-admin-menu > button[aria-current="page"] { border-bottom-color: var(--bcc-cobalt); }
+[data-bcc-learner] .bcc-admin-menu > button:focus-visible { outline: 2px solid var(--bcc-cobalt); outline-offset: -2px; border-radius: 2px; }
+[data-bcc-learner] .bcc-admin-menu > button svg { transition: transform 150ms; }
+[data-bcc-learner] .bcc-admin-menu-panel { position: fixed; z-index: 50; min-width: 220px; max-width: calc(100vw - 16px); max-height: calc(100vh - 80px); overflow-y: auto; background: var(--bcc-cream); border: 1px solid #000; box-shadow: 4px 4px 0 #000; font-size: 0.875rem; letter-spacing: var(--bcc-tracking-mono); text-transform: uppercase; }
+[data-bcc-learner] .bcc-admin-menu-group + .bcc-admin-menu-group { border-top: 1px solid var(--bcc-gray-200); }
+[data-bcc-learner] .bcc-admin-menu-group a { display: flex; align-items: center; min-height: 44px; padding: 0 16px; color: #000; text-decoration: none; border-left: 3px solid transparent; }
+[data-bcc-learner] .bcc-admin-menu-group a:hover { background: #000; color: #fff; }
+[data-bcc-learner] .bcc-admin-menu-group a[aria-current="page"] { border-left-color: var(--bcc-cobalt); font-weight: 600; }
+[data-bcc-learner] .bcc-admin-menu-group a:focus-visible { outline: 2px solid var(--bcc-cobalt); outline-offset: -2px; }
 /* BCC admin: trails align with the header, not a centered column. */
 [data-bcc-admin] [data-crumbs] { max-width: none; margin: 0; padding-left: clamp(16px, 2.8vw, 40px); padding-top: 16px; }
 @media (min-width: 768px) {
@@ -1120,6 +1119,4 @@ body:has(.bcc-admin-bar) #dashboard-main [data-manage-menu] { display: none !imp
 [data-bcc-landing] .bcc-lp-h2:not(.bcc-lp-band *) { color: var(--bcc-cobalt); }
 [data-bcc-flat] #dashboard-main h1:not([class*="text-white"], .stage-surface *, .bg-black *, [class*="bg-black"] *) { color: var(--bcc-cobalt); }
 @media (max-width: 640px) {
-  [data-bcc-learner] .bcc-admin-bar-tools .bcc-manage-label { display: none; }
-  [data-bcc-learner] .bcc-admin-bar-tools [data-manage-menu] > button { min-width: 44px; justify-content: center; padding-inline: 0; }
 }
