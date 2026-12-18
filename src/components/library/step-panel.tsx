@@ -7,6 +7,7 @@ import { completeStep, setStepChecked } from "@/lib/library/actions";
 import { allChecked, firstOpenIndex, formatTime, toggleChecked } from "@/lib/library/steps";
 import type { LibraryStep, StepProgress } from "@/lib/library/data";
 import { usePlayerSeek } from "@/components/library/player";
+import { StepCode } from "@/components/library/step-code";
 
 // Companion panel for a video split into steps. Sits beside the video (or under it on a narrow
 // window next to Xcode): the current step with its checklist first, then the chapter list.
@@ -29,12 +30,15 @@ export function StepPanel({
   progress,
   nextHref,
   nextLabel,
+  codeHtml = {},
 }: {
   steps: LibraryStep[];
   progress: Record<string, StepProgress>;
   /** Where the last step's Next button goes: the next video, or back to the series. */
   nextHref: string;
   nextLabel: string;
+  /** Server-highlighted code per step id. A step with code but no entry shows plain monospace. */
+  codeHtml?: Record<string, string | null>;
 }) {
   const router = useRouter();
   const seek = usePlayerSeek();
@@ -122,7 +126,8 @@ export function StepPanel({
           </fieldset>
         )}
 
-        <div className="mt-3 grid gap-2">
+        <div className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 [&>*]:min-w-0">
+          {step.code && <StepCode key={step.id} id={step.id} code={step.code} html={codeHtml[step.id] ?? null} />}
           <button
             type="button"
             onClick={advance}

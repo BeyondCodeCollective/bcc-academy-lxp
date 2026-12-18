@@ -92,6 +92,9 @@ export type LibraryStep = {
   start_seconds: number;
   checklist: string[];
   code_url: string | null;
+  /** Snippet to paste into Xcode. Null when the step has none. */
+  code: string | null;
+  code_language: string;
 };
 
 export type StepProgress = { checked: number[]; done: boolean };
@@ -99,8 +102,8 @@ export type StepProgress = { checked: number[]; done: boolean };
 /** The steps of one video in order. Empty for a plain video. */
 export async function getSteps(videoId: string): Promise<LibraryStep[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("library_steps").select("id, position, title, body, start_seconds, checklist, code_url").eq("video_id", videoId).order("position");
-  return (data ?? []).map((r) => ({ ...r, checklist: cleanChecklist(r.checklist), code_url: safeCodeUrl(r.code_url) }));
+  const { data } = await supabase.from("library_steps").select("id, position, title, body, start_seconds, checklist, code_url, code, code_language").eq("video_id", videoId).order("position");
+  return (data ?? []).map((r) => ({ ...r, checklist: cleanChecklist(r.checklist), code_url: safeCodeUrl(r.code_url), code: typeof r.code === "string" && r.code.trim() ? r.code : null, code_language: r.code_language ?? "swift" }));
 }
 
 export async function getStepProgress(userId: string | null, steps: LibraryStep[]): Promise<Map<string, StepProgress>> {
