@@ -45,7 +45,7 @@ export function HomeBand({
       <div className="relative flex flex-col gap-4">
         <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:gap-7">
           <div className="flex min-w-0 flex-col gap-1.5">
-            <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-white/60">
+            <span className="text-xs font-bold uppercase tracking-[0.16em] text-white/60">
               {eyebrow}
             </span>
             <h1 className="font-display text-[22px] font-extrabold leading-[1.12] tracking-[-0.035em] text-white sm:text-[25px]">
@@ -56,7 +56,7 @@ export function HomeBand({
                 </span>
               ))}
             </h1>
-            {sub && <p className="text-[13px] text-white/[0.72]">{sub}</p>}
+            {sub && <p className="text-sm text-white/[0.72]">{sub}</p>}
           </div>
 
           <div className="hidden flex-1 sm:block" />
@@ -112,7 +112,7 @@ export function HomeBand({
                     <span className="hidden sm:inline">{day.short}</span>
                   </span>
                   <span
-                    className={`font-display text-[11.5px] font-extrabold tabular-nums ${
+                    className={`font-display text-xs font-extrabold tabular-nums ${
                       day.isToday ? "text-white" : "text-white/[0.55]"
                     }`}
                   >
@@ -129,12 +129,12 @@ export function HomeBand({
 
                 <div className="hidden w-full min-w-0 flex-col gap-0.5 sm:flex">
                   {day.sessions.length === 0 ? (
-                    <span className="text-[10.5px] text-white/[0.26]">—</span>
+                    <span className="text-xs text-white/[0.26]">—</span>
                   ) : (
                     day.sessions.slice(0, 2).map((s) => (
                       <span
                         key={s.trackSlug + s.startsAt}
-                        className="truncate text-[10.5px] leading-tight text-white/90"
+                        className="truncate text-xs leading-tight text-white/90"
                       >
                         <span className="font-display font-extrabold text-[color:var(--signal)]">
                           {s.code}
@@ -144,7 +144,7 @@ export function HomeBand({
                     ))
                   )}
                   {day.sessions.length > 2 && (
-                    <span className="text-[10px] text-white/50">
+                    <span className="text-xs text-white/50">
                       +{day.sessions.length - 2} more
                     </span>
                   )}

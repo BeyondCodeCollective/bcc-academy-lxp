@@ -838,14 +838,70 @@ body:has(.bcc-app-hdr-nav[aria-label="Admin"]) #dashboard-main [data-manage-menu
 }
 [data-bcc-flat] #dashboard-main :is(a, button)[class*="bg-primary"]:not([role="switch"], [class*=" bg-primary/"], [class^="bg-primary/"]):hover { background: var(--bcc-cobalt); border-color: var(--bcc-cobalt); }
 /* The dark overview band and the course-card watermark lose their gradient, dot grid and glow: ink slab, square corners. */
-[data-bcc-flat] #dashboard-main .stage-surface { background: #000; border-radius: 0; }
-[data-bcc-flat] #dashboard-main .stage-surface::before, [data-bcc-flat] #dashboard-main .stage-surface::after { display: none; }
+:is([data-bcc-flat], [data-bcc-admin]) #dashboard-main .stage-surface { background: #000; border-radius: 0; }
+:is([data-bcc-flat], [data-bcc-admin]) #dashboard-main .stage-surface::before, :is([data-bcc-flat], [data-bcc-admin]) #dashboard-main .stage-surface::after { display: none; }
+:is([data-bcc-flat], [data-bcc-admin]) #dashboard-main .stage-surface [class*="rounded-["] { border-radius: 0; }
+/* Text on the black slab: white title, 4.5:1+ secondary text (cobalt on black is only 3.6:1). */
+:is([data-bcc-flat], [data-bcc-admin]) #dashboard-main .stage-surface :is(h1, h2, [data-page-title]) { color: #fff !important; }
+:is([data-bcc-flat], [data-bcc-admin]) #dashboard-main .stage-surface [class*="text-white/"] { color: rgba(255, 255, 255, 0.85); }
 [data-bcc-flat] #dashboard-main section[aria-label="Overview"] * { border-radius: 0; }
 /* Required-survey callout: flat ink-bordered card, not an amber tint. */
 [data-bcc-flat] #dashboard-main a[class*="bg-amber-50"] { background: #fff; border: 1px solid #000; }
 [data-bcc-flat] #dashboard-main a[class*="bg-amber-50"]:hover { background: var(--bcc-cream-warm); }
 [data-bcc-flat] #dashboard-main a[class*="bg-amber-50"] :is(p, span) { color: #000; }
 [data-bcc-flat] #dashboard-main a[class*="bg-amber-50"] p:first-child, [data-bcc-flat] #dashboard-main a[class*="bg-amber-50"] span { font-family: var(--bcc-mono, "Space Mono"), Menlo, monospace; letter-spacing: var(--bcc-tracking-mono); }
+/* ONE BCC look on learner AND admin pages. Shared primitives: title, card, button, tab, field, badge.
+   Scoped to BCC hosts (data-bcc-flat = learner pages, data-bcc-admin = admin), so BGC pages keep their own look.
+   The learner-only rules above stay as they are; this block extends the same system to admin and fills the gaps. */
+:is([data-bcc-flat], [data-bcc-admin]) #dashboard-main {
+  /* Title: condensed caps, cobalt, on every page (course, session, events and library already are). */
+  & [data-page-title], & h1:not([data-card-title]) {
+    font-family: "BCC Display", "Arial Narrow", sans-serif; font-weight: 700; text-transform: uppercase;
+    letter-spacing: -0.02em; line-height: 0.92; color: var(--bcc-cobalt); text-wrap: balance;
+  }
+  & h1:not([data-page-title]) { font-size: clamp(2rem, 3.6vw, 3.25rem); }
+  /* Card: square, no resting shadow (menus and dialogs keep theirs), same ink border. */
+  & :is(.rounded, .rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, .panel) { border-radius: 0; }
+  & [class*="shadow-"]:not(.absolute, .fixed, [role="menu"], [role="dialog"]) { box-shadow: none; }
+  & [class*="border-primary"]:not(button, a, input, select, textarea) { border-color: #000; }
+  /* Badge or pill with text in it: square mono chip. Circles (avatars, dots, switches) have no horizontal padding and stay round. */
+  & .rounded-full[class*="px-"]:not([role="switch"]) { border-radius: 2px; }
+  /* Button set: filled = black, mono caps, square; hover goes cobalt. Outline buttons keep their ink border, same radius. */
+  & :is(a, button)[class*="bg-ink"]:not([role="switch"], [class*="bg-ink/"], .err-primary),
+  & :is(a, button)[class*="bg-blue-"][class*="text-white"] {
+    border-radius: 2px; background: #000; border-color: #000; color: var(--bcc-cream);
+    font-family: var(--bcc-mono, "Space Mono"), Menlo, monospace; text-transform: uppercase; letter-spacing: var(--bcc-tracking-mono);
+  }
+  & :is(a, button)[class*="bg-ink"]:not([role="switch"], [class*="bg-ink/"], .err-primary):hover { background: var(--bcc-cobalt); border-color: var(--bcc-cobalt); }
+  & :is(a, button):is([class*="border-rule"], [class*="border-ink"]):not([class*="bg-"], [role="switch"], [role="tab"]) { border-radius: 2px; border-color: #000; }
+  /* Field: white, 1px black border, square, one height. */
+  & :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"]) {
+    border-radius: 0; border-color: #000; background-color: #fff;
+  }
+  /* Tab: one style everywhere. Mono caps, cobalt underline on the active one, same as the header nav. */
+  & [data-seg-tabs] { gap: 4px 20px; padding: 0; background: transparent; border-bottom: 1px solid var(--bcc-gray-200); display: flex; }
+  & [data-seg-tabs] :is(a, button) {
+    border-radius: 0; box-shadow: none; background: transparent; padding: 8px 2px; min-height: 40px; display: inline-flex; align-items: center;
+    font-family: var(--bcc-mono, "Space Mono"), Menlo, monospace; text-transform: uppercase; letter-spacing: var(--bcc-tracking-mono);
+    font-size: 0.875rem; font-weight: 400; color: #000; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  & [data-seg-tabs] :is(a, button):hover { color: var(--bcc-cobalt); }
+  & [data-seg-tabs] :is([aria-current="page"], [aria-pressed="true"]) { border-bottom-color: var(--bcc-cobalt); box-shadow: none; }
+  /* One content column: the session page's 1180px with the same side padding, instead of 640, 984 and 1112px. */
+  & > .mx-auto.w-full[class*="max-w-"], & > :is(div, main) > .mx-auto.w-full[class*="max-w-"] {
+    max-width: 1180px; padding-inline: clamp(20px, 4vw, 48px);
+  }
+  /* Breadcrumb trail: mono caps like every other label. */
+  & .panel-form { border: 1px solid #000; border-radius: 0; }
+  & [data-crumbs] { max-width: 1180px; padding-inline: clamp(20px, 4vw, 48px); }
+  & [data-crumbs] ol { font-family: var(--bcc-mono, "Space Mono"), Menlo, monospace; text-transform: uppercase; letter-spacing: var(--bcc-tracking-mono); font-size: 0.8125rem; }
+  /* Table: ruled rows, mono caps head, no gray header fill. */
+  & table { border-collapse: collapse; }
+  & thead { background: transparent; }
+  & :is(th) { font-family: var(--bcc-mono, "Space Mono"), Menlo, monospace; text-transform: uppercase; letter-spacing: var(--bcc-tracking-mono); font-weight: 500; }
+}
+/* Signed-in header controls: the search box and Manage button are square like the nav next to them. */
+.bcc-app-hdr :is(button, .panel):not(.rounded-full) { border-radius: 2px; }
 /* Empty state on the events directory: flat ink-bordered card, not a gray rounded block. */
 [data-events-skin="bcc"] [data-events-empty] { background: transparent; border: 1px solid #000; border-radius: 0; }
 [data-bcc-learner] .shell-topbar img { display: none; }
