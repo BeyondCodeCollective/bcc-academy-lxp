@@ -759,6 +759,8 @@ h1 {
 [data-bcc-learner] .bcc-app-hdr-nav a { display: inline-flex; align-items: center; min-height: 40px; color: inherit; text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
 [data-bcc-learner] .bcc-app-hdr-nav a:hover { color: var(--bcc-cobalt); }
 [data-bcc-learner] .bcc-app-hdr-nav a[aria-current="page"] { border-bottom-color: var(--bcc-cobalt); }
+/* The nav scrolls (overflow-x:auto), which clips an outset outline to side bars. Draw the ring inside the link. */
+[data-bcc-learner] .bcc-app-hdr-nav a:focus-visible { outline: 2px solid var(--bcc-cobalt); outline-offset: -2px; border-radius: 2px; }
 [data-bcc-learner] .bcc-app-hdr-tools { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 [data-bcc-learner] .bcc-app-hdr-tools > div:first-child { width: 280px; max-width: 40vw; }
 /* Phones already have the account menu in the mobile bar below, and never had search. */
