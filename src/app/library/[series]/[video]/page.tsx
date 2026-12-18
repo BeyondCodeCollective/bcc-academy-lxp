@@ -8,6 +8,7 @@ import { creditUrl, getLibrary, getProgress, getStepProgress, getSteps, thumbUrl
 import { WatchedToggle } from "@/components/library/watched-toggle";
 import { LibraryShell } from "@/components/library/shell";
 import { PlayerSeekProvider, VideoPlayer } from "@/components/library/player";
+import { highlightCode } from "@/lib/library/highlight";
 import { StepPanel } from "@/components/library/step-panel";
 import { VideoList } from "@/components/library/video-list";
 
@@ -35,6 +36,7 @@ export default async function VideoPage({ params }: Params) {
   // Code Along style videos carry steps; plain videos get exactly the page they always had.
   const steps = ctx ? await getSteps(video.id) : [];
   const stepProgress = Object.fromEntries(await getStepProgress(ctx?.userId ?? null, steps));
+  const codeHtml = Object.fromEntries(await Promise.all(steps.filter((s) => s.code).map(async (s) => [s.id, await highlightCode(s.code!, s.code_language)] as const)));
   const hasSteps = steps.length > 0;
   const here = videoHref(series.slug, video);
   const poster = thumbUrl(video);
@@ -93,6 +95,7 @@ export default async function VideoPage({ params }: Params) {
             <div className="mt-4 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
               <StepPanel
                 steps={steps}
+                codeHtml={codeHtml}
                 progress={stepProgress}
                 nextHref={next ? videoHref(series.slug, next) : `/library/${series.slug}`}
                 nextLabel={next ? "Finish and watch the next video" : "Finish and back to the series"}
