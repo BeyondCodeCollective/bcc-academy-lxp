@@ -62,7 +62,7 @@ export default async function VideoPage({ params }: Params) {
       ]}
     >
       <PlayerSeekProvider>
-        <div className={`mt-4 grid gap-x-12 ${hasSteps ? "lg:grid-cols-[minmax(0,1fr)_400px]" : "lg:grid-cols-[minmax(0,1fr)_360px]"}`}>
+        <div className={`mt-4 grid gap-x-12 ${hasSteps ? "lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr_auto]" : "lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]"}`}>
           <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <div className={`relative mx-auto aspect-video overflow-hidden bg-black ${hasSteps ? "w-[min(100%,calc(34svh*16/9))] lg:w-full" : "w-full"}`}>
             {ctx ? (
@@ -100,7 +100,7 @@ export default async function VideoPage({ params }: Params) {
             </div>
           )}
           <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y border-black py-3">
             {video.channel_name ? (
               <p className="text-sm text-ink-faint">
                 By{" "}

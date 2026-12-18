@@ -963,7 +963,7 @@ body:has(.bcc-app-hdr-nav[aria-label="Admin"]) #dashboard-main [data-manage-menu
 [data-bcc-flat] [data-course-overview] :is(a, button)[class*="bg-primary"]:hover { background: var(--bcc-cobalt); border-color: var(--bcc-cobalt); }
 [data-bcc-flat] [data-course-overview] :is(.rounded-lg, .rounded-xl, .rounded-2xl) { border-radius: 0; box-shadow: none; }
 /* BCC course and session pages: the crumb trail lines up with the page column and wears the mono label type. */
-[data-bcc-flat] [data-crumbs] { max-width: 1180px; padding-inline: clamp(20px, 4vw, 48px); padding-top: 20px; }
+[data-bcc-flat] [data-crumbs] { max-width: 1180px; padding-inline: clamp(20px, 4vw, 48px); padding-top: 20px; padding-bottom: 24px; }
 [data-bcc-flat] [data-crumbs] ol { font-family: var(--bcc-mono, "Space Mono"), Menlo, monospace; text-transform: uppercase; letter-spacing: var(--bcc-tracking-mono); font-size: 0.8125rem; color: var(--bcc-gray-700); }
 [data-bcc-flat] [data-course-overview] .grid-cols-7 > [class*="bg-paper-tint/40"] { background: var(--bcc-cream); }
 
