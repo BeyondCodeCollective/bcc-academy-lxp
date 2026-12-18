@@ -56,15 +56,16 @@ export function ManageMenu() {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-label="Manage"
         className={buttonClass("secondary", "sm")}
       >
         <Gear size={13} weight="bold" aria-hidden />
-        Manage
+        <span className="bcc-manage-label">Manage</span>
         <CaretDown
           size={11}
           weight="bold"
           aria-hidden
-          className={`transition-transform ${open ? "rotate-180" : ""}`}
+          className={`bcc-manage-label transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
 

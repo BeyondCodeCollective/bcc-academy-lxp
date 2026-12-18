@@ -47,8 +47,11 @@ export function CommandPalette({
   confined = false,
   tutorAvailable = false,
   workshopsAvailable = false,
+  iconTrigger = false,
 }: {
   items?: SearchItem[];
+  /** BCC header: also render a square icon button (shown on phones; CSS hides the wide box there). */
+  iconTrigger?: boolean;
   /** Pending registrant — confined to the holding page, so search only offers
    *  Home (everything else would just bounce them). */
   confined?: boolean;
@@ -131,7 +134,7 @@ export function CommandPalette({
       <button
         type="button"
         onClick={openPalette}
-        className="group mx-auto flex h-9 w-full max-w-md items-center gap-2.5 panel px-3 text-left transition-colors hover:border-ink-faint"
+        className={`group mx-auto flex h-9 w-full max-w-md items-center gap-2.5 panel px-3 text-left transition-colors hover:border-ink-faint${iconTrigger ? " bcc-search-wide" : ""}`}
       >
         <MagnifyingGlass size={15} weight="bold" className="text-ink-faint" aria-hidden />
         <span className="flex-1 text-[13px] text-ink-faint">Search courses, pages…</span>
@@ -139,6 +142,12 @@ export function CommandPalette({
           ⌘K
         </kbd>
       </button>
+
+      {iconTrigger && (
+        <button type="button" onClick={openPalette} aria-label="Search" className="bcc-search-icon">
+          <MagnifyingGlass size={20} weight="bold" aria-hidden />
+        </button>
+      )}
 
       {open && createPortal(
         <div

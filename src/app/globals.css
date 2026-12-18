@@ -785,15 +785,29 @@ h1 {
 [data-bcc-learner] .bcc-app-hdr-nav a:focus-visible { outline: 2px solid var(--bcc-cobalt); outline-offset: -2px; border-radius: 2px; }
 [data-bcc-learner] .bcc-app-hdr-tools { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 [data-bcc-learner] .bcc-app-hdr-tools > div:first-child { width: 280px; max-width: 40vw; }
-/* Phones already have the account menu in the mobile bar below, and never had search. */
+/* Search: the wide box on desktop, a square icon button on phones (same palette, same dialog). */
+[data-bcc-learner] .bcc-search-wide { width: 280px; max-width: 40vw; }
+[data-bcc-learner] .bcc-search-icon { display: none; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #000; border-radius: 0; background: transparent; color: #000; cursor: pointer; }
+[data-bcc-learner] .bcc-search-icon:hover { background: #000; color: #fff; }
 @media (max-width: 767px) {
-  [data-bcc-learner] .bcc-app-hdr-tools { display: none; }
-  /* Admin pages have no sidebar or mobile bar, so the header keeps its tools (Manage, account) on phones. */
-  [data-bcc-admin] .bcc-app-hdr-tools { display: flex; }
-  [data-bcc-admin] .bcc-app-hdr-tools > div:first-child { display: none; }
-  /* Course and session pages have no rail or mobile bar either: same rule. */
-  [data-bcc-flat] .bcc-app-hdr-tools { display: flex; }
-  [data-bcc-flat] .bcc-app-hdr-tools > div:first-child { display: none; }
+  /* One compact top row: logo left, search icon + avatar right. The nav is the row under it and scrolls sideways if it must. */
+  [data-bcc-learner] .bcc-app-hdr-bar { gap: 0 12px; padding-block: 4px; }
+  [data-bcc-learner] .bcc-app-hdr-tools { display: flex; gap: 6px; }
+  [data-bcc-learner] .bcc-app-hdr-logo img { height: 13px; }
+  [data-bcc-learner] .bcc-search-wide { display: none; }
+  [data-bcc-learner] .bcc-search-icon { display: inline-flex; }
+  [data-bcc-learner] .bcc-app-hdr-tools button { min-width: 44px; min-height: 44px; }
+  [data-bcc-learner] .bcc-app-hdr-nav { border-top: 1px solid var(--bcc-gray-200); gap: 0 20px; scrollbar-width: none; }
+  [data-bcc-learner] .bcc-app-hdr-nav::-webkit-scrollbar { display: none; }
+  [data-bcc-learner] .bcc-app-hdr-nav a { min-height: 44px; }
+  /* Manage collapses to its gear so the tools stay on the logo row. */
+  [data-bcc-learner] .bcc-app-hdr-tools .bcc-manage-label { display: none; }
+  [data-bcc-learner] .bcc-app-hdr-tools [data-manage-menu] > button { justify-content: center; padding-inline: 0; width: 44px; border-radius: 0; }
+  /* The tutor bubble: square, clear of the page edge, with room under the content so it never hides the last button. */
+  [data-bcc-learner] a[aria-label="Open AI Tutor"] { width: 48px; height: 48px; right: 12px; border-radius: 0; }
+  [data-bcc-learner] #dashboard-main { padding-bottom: 88px; }
+  /* The header now carries the account menu, so the mobile bar keeps only the course-menu button. */
+  [data-bcc-learner] .bcc-mobile-account { display: none; }
 }
 /* Session page: buttons inside the shared work forms, uploads and survey are square, not pills. */
 [data-bcc-session] :is(button, a).rounded-full { border-radius: 2px; }

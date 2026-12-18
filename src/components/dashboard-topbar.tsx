@@ -103,7 +103,7 @@ export function DashboardTopBar({
           </nav>
           <div className="bcc-app-hdr-tools">
             {!hideSearch && (
-              <CommandPalette items={searchItems} confined={confined} tutorAvailable={tutorAvailable} workshopsAvailable={workshopsAvailable} />
+              <CommandPalette items={searchItems} confined={confined} tutorAvailable={tutorAvailable} workshopsAvailable={workshopsAvailable} iconTrigger />
             )}
             {admin && admin.isManager && admin.manage.length > 0 && (
               <ManageMenuProvider groups={admin.manage}>
