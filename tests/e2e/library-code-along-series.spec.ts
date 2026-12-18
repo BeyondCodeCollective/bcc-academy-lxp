@@ -52,7 +52,7 @@ test("the Code Along series page shows 0 of 2 and starts at part 1, then continu
   await page.goto(`${OPEN}/library/code-along-test`);
   await expect(page.locator("[data-code-along-hero]")).toBeVisible();
   await expect(page.getByText("0 of 2 watched")).toBeVisible();
-  const start = page.locator("[data-code-along-hero]").getByRole("link", { name: "Start part 1" });
+  const start = page.locator("[data-code-along-hero]").getByRole("link", { name: "Start episode 1" });
   await expect(start).toHaveAttribute("href", "/library/code-along-test/part-1");
   await expect(page.locator("[data-part-state]")).toHaveCount(2);
   await expect(page.locator("[data-part-state='next']")).toHaveCount(1);
@@ -63,13 +63,13 @@ test("the Code Along series page shows 0 of 2 and starts at part 1, then continu
 
   await page.goto(`${OPEN}/library/code-along-test`);
   await expect(page.getByText("1 of 2 watched")).toBeVisible();
-  const cont = page.locator("[data-code-along-hero]").getByRole("link", { name: "Continue with part 2" });
+  const cont = page.locator("[data-code-along-hero]").getByRole("link", { name: "Continue episode 2" });
   await expect(cont).toHaveAttribute("href", "/library/code-along-test/part-2");
   await expect(page.locator("[data-part-state]").first()).toHaveAttribute("data-part-state", "watched");
 });
 
 for (const signedIn of [true, false]) {
-  test(`${signedIn ? "signed in" : "signed out"}: one trail, Library / series / Part N`, async ({ page, context }) => {
+  test(`${signedIn ? "signed in" : "signed out"}: series trail, part page back link`, async ({ page, context }) => {
     // The hidden test series only shows to an admin; the e2e series is public once launched.
     if (signedIn) await signIn(context, "admin");
     const slug = signedIn ? "code-along-test" : "e2e-series";
@@ -83,11 +83,12 @@ for (const signedIn of [true, false]) {
     await expect(trail).not.toContainText("My Courses");
 
     await page.goto(`${OPEN}/library/${slug}/part-1`);
-    await expect(trail.getByRole("link")).toHaveCount(2);
-    await expect(trail.getByRole("link").first()).toHaveAttribute("href", "/library");
-    await expect(trail.getByRole("link").nth(1)).toHaveAttribute("href", `/library/${slug}`);
-    await expect(trail.locator("[aria-current='page']")).toHaveText("Part 1");
-    await expect(trail).not.toContainText("My Courses");
+    // A part page has one way back (a plain link above the title) and an Episode N of M line.
+    await expect(trail).toHaveCount(0);
+    await expect(page.locator("[data-library-back]")).toHaveAttribute("href", `/library/${slug}`);
+    await expect(page.locator("[data-episode-bar]")).toContainText(/Episode 1 of \d+/);
+    await page.getByRole("button", { name: "All episodes" }).click();
+    await expect(page.locator("#all-episodes [aria-current=page]")).toContainText("Episode 1");
   });
 }
 

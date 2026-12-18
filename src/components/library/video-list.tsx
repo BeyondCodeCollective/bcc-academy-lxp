@@ -20,7 +20,7 @@ export function VideoList({ series, progress, currentId }: { series: LibrarySeri
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {thumbUrl(v) ? <img src={thumbUrl(v)!} alt="" loading="lazy" className="h-14 w-24 shrink-0 bg-black/10 object-cover" /> : <span aria-hidden="true" className="h-14 w-24 shrink-0 bg-black/10" />}
               <span className="min-w-0 flex-1">
-                <span className="block font-mono text-xs uppercase tracking-[0.12em] text-ink-faint">Part {i + 1}</span>
+                <span className="block font-mono text-xs uppercase tracking-[0.12em] text-ink-faint">Episode {i + 1}</span>
                 <span className="block text-sm font-semibold leading-snug text-ink sm:text-base">{v.title}</span>
                 {v.channel_name && <span className="block truncate text-xs text-ink-faint">{v.channel_name}</span>}
               </span>
