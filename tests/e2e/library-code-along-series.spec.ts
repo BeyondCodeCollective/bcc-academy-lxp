@@ -53,7 +53,7 @@ test("the Code Along series page shows 0 of 2 and starts at part 1, then continu
   await page.goto(`${OPEN}/library/code-along-test`);
   await expect(page.locator("[data-code-along-hero]")).toBeVisible();
   await expect(page.getByText("0 of 2 watched")).toBeVisible();
-  const start = page.locator("[data-code-along-hero]").getByRole("link", { name: "Start Part 1" });
+  const start = page.locator("[data-code-along-hero]").getByRole("link", { name: "Start Part 1", exact: true });
   await expect(start).toHaveAttribute("href", "/library/code-along-test/part-1");
   await expect(page.locator("[data-part-state]")).toHaveCount(2);
   await expect(page.locator("[data-part-state='next']")).toHaveCount(1);
@@ -64,7 +64,7 @@ test("the Code Along series page shows 0 of 2 and starts at part 1, then continu
 
   await page.goto(`${OPEN}/library/code-along-test`);
   await expect(page.getByText("1 of 2 watched")).toBeVisible();
-  const cont = page.locator("[data-code-along-hero]").getByRole("link", { name: "Continue Part 2" });
+  const cont = page.locator("[data-code-along-hero]").getByRole("link", { name: "Continue Part 2", exact: true });
   await expect(cont).toHaveAttribute("href", "/library/code-along-test/part-2");
   await expect(page.locator("[data-part-state]").first()).toHaveAttribute("data-part-state", "watched");
 });
