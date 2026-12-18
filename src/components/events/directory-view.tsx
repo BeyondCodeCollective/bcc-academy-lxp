@@ -87,7 +87,7 @@ export function EventsDirectoryView({
           ) : (
             <p className={`font-mono text-xs font-semibold tracking-[0.2em] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] uppercase ${entry && !bgc ? "mt-6 sm:mt-8" : ""}`}>[ {orgLabel} ]</p>
           )}
-          <h1 className={`mt-3 font-display font-black text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] ${bgc ? "text-5xl sm:text-7xl" : "text-4xl sm:text-6xl"}`}>Events</h1>
+          <h1 className={`${skin === "bcc" ? "mt-6 sm:mt-8" : "mt-3"} font-display font-black text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] ${bgc ? "text-5xl sm:text-7xl" : "text-4xl sm:text-6xl"}`}>Events</h1>
           <p className="mt-4 max-w-xl text-base text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]/80 sm:text-lg">{intro}</p>
         </div>
       </header>
