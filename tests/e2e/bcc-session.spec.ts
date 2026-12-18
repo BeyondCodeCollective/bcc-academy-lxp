@@ -25,7 +25,7 @@ test.beforeEach(async ({ request, context }) => {
 });
 const url = (p: string) => `http://${HOST}:${PORT}${p}`;
 
-test("session page: strip, display title, topic chips, session card, no left rail", async ({ page }) => {
+test("session page: strip, display title, topic chips, details row, no left rail", async ({ page }) => {
   await page.goto(url("/dashboard/track/mass/1"));
   const root = page.locator("[data-bcc-session]");
   await expect(root).toBeVisible();
@@ -33,27 +33,26 @@ test("session page: strip, display title, topic chips, session card, no left rai
   await expect(root.locator("[data-bcc-strip] a")).toHaveCount(8);
   await expect(root.getByRole("heading", { level: 1 })).toHaveCSS("text-transform", "uppercase");
   await expect(root.locator("[data-bcc-topics]")).toContainText("Covers:");
-  await expect(root.locator("[data-bcc-session-card]")).toBeVisible();
+  await expect(root.locator("[data-bcc-session-row]")).toBeVisible();
   await expect(page.locator(".js-sidebar")).toHaveCount(0);
   await expect(page.locator(".bcc-app-hdr")).toBeVisible();
 });
 
-test("session card sits beside the frame on desktop and stacks under it on phones", async ({ page }, info) => {
+test("video is full width with the details row under it, on desktop and phones", async ({ page }) => {
   await page.goto(url("/dashboard/track/mass/1"));
   const frame = await page.locator("#session").boundingBox();
-  const card = await page.locator("[data-bcc-session-card]").boundingBox();
-  expect(frame && card).toBeTruthy();
-  if (info.project.name === "desktop") {
-    expect(card!.x).toBeGreaterThan(frame!.x + frame!.width - 1);
-  } else {
-    expect(card!.y).toBeGreaterThan(frame!.y + frame!.height - 1);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  }
+  const row = await page.locator("[data-bcc-session-row]").boundingBox();
+  const root = await page.locator("[data-bcc-session]").boundingBox();
+  expect(frame && row && root).toBeTruthy();
+  expect(row!.y).toBeGreaterThan(frame!.y + frame!.height - 1);
+  expect(frame!.width).toBeGreaterThan(row!.width - 2);
+  expect(frame!.width).toBeGreaterThan(root!.width * 0.8);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test("the full session text stays reachable behind More", async ({ page }) => {
   await page.goto(url("/dashboard/track/mass/1"));
-  const more = page.locator("[data-bcc-session-card] details");
+  const more = page.locator("[data-bcc-session-description] details");
   await expect(more).toHaveCount(1);
   await more.locator("summary").click();
   await expect(more).toContainText("A lot of people have talent. Not everyone knows how to communicate it.");

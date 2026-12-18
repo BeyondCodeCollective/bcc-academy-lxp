@@ -29,7 +29,7 @@ test("session page keeps the original layout: Class block, About this week, left
   await page.goto(url("/dashboard/track/mass/1"));
   await expect(page.getByRole("heading", { name: "Class" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "About this week" })).toBeVisible();
-  await expect(page.locator("[data-bcc-session], [data-bcc-flat], [data-bcc-strip], [data-bcc-session-card], .bcc-app-hdr")).toHaveCount(0);
+  await expect(page.locator("[data-bcc-session], [data-bcc-flat], [data-bcc-strip], [data-bcc-session-row], .bcc-app-hdr")).toHaveCount(0);
   if (info.project.name === "desktop") await expect(page.locator(".js-sidebar")).toHaveCount(1);
 });
 
