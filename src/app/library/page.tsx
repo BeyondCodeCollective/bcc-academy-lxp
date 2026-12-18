@@ -19,7 +19,7 @@ export default async function LibraryPage() {
   return (
     <LibraryShell
       signedIn={Boolean(userId)}
-      title="Library"
+      title={userId ? "Free video series" : "Library"}
       index
       intro="Free video series you can watch any time. Pick a topic, choose a platform, and work through it in order."
     >

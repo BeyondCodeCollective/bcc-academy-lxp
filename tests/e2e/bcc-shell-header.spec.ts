@@ -85,19 +85,48 @@ test.describe("admin header", () => {
     await context.addCookies([{ name: c.name, value: c.value, url: `http://${HOST}:${PORT}` }]);
   };
 
-  test("admins get one Admin link and the section bar only on admin pages", async ({ page, context }) => {
+  test("admins get one Admin menu in the header and no second bar", async ({ page, context }) => {
     await signInAs(context, "super");
     await page.goto(open("/library"));
-    expect(await links(page)).toEqual(["My courses", "Library", "Events", "Admin"]);
+    expect(await links(page)).toEqual(["My courses", "Library", "Events"]);
+    const menuButton = page.locator(".bcc-app-hdr [data-admin-menu] > button");
+    await expect(menuButton).toHaveText("Admin");
     await expect(page.locator(".bcc-admin-bar")).toHaveCount(0);
-    await page.getByRole("link", { name: "Admin", exact: true }).first().click();
+    await expect(menuButton).not.toHaveAttribute("aria-current", "page");
+    // Opens on click, lists the sections, closes on Escape and returns focus.
+    await menuButton.click();
+    await expect(menuButton).toHaveAttribute("aria-expanded", "true");
+    const items = page.getByRole("menu", { name: "Admin sections" }).getByRole("menuitem");
+    const names = await items.allTextContents();
+    expect(names.slice(0, 2)).toEqual(["Overview", "People"]);
+    expect(new Set(names).size).toBe(names.length);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(menuButton).toBeFocused();
+    // Closes on outside click.
+    await menuButton.click();
+    await page.locator("body").click({ position: { x: 5, y: 400 } });
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    // Overview lands on admin, where the menu shows as the active item.
+    await menuButton.click();
+    await items.first().click();
     await expect(page).toHaveURL(/\/dashboard\/admin/);
-    await expect(page.locator(".bcc-admin-bar")).toBeVisible();
-    await expect(page.locator(".bcc-app-hdr-nav a[aria-current='page']")).toHaveText("Admin");
+    await expect(menuButton).toHaveAttribute("aria-current", "page");
+    await expect(page.locator(".bcc-admin-bar")).toHaveCount(0);
     await expect(page.getByText(/admin mode|back to learning/i)).toHaveCount(0);
     await page.getByRole("link", { name: "Events" }).first().click();
     await expect(page).toHaveURL(/\/events/);
-    await expect(page.locator(".bcc-admin-bar")).toHaveCount(0);
+    await expect(menuButton).not.toHaveAttribute("aria-current", "page");
+  });
+
+  test("admin menu works at phone width without clipping", async ({ page, context }) => {
+    await signInAs(context, "super");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(open("/dashboard/admin"));
+    await page.locator(".bcc-app-hdr [data-admin-menu] > button").click();
+    const panel = await page.getByRole("menu", { name: "Admin sections" }).boundingBox();
+    expect(panel!.x).toBeGreaterThanOrEqual(0);
+    expect(panel!.x + panel!.width).toBeLessThanOrEqual(390);
   });
 
   test("students see no Admin link", async ({ page, context }) => {

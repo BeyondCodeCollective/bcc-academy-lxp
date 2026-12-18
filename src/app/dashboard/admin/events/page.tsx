@@ -67,7 +67,7 @@ export default async function AdminEventsPage({
     <div className="mx-auto w-full max-w-3xl px-4 sm:px-5 py-8 space-y-6">
       {eventsTabs("events")}
       <PageHeader
-        title="Events"
+        title="Event manager"
         subtitle={`${rows.length} event${rows.length === 1 ? "" : "s"} · attendees registered without accounts`}
         noWrap
         actions={

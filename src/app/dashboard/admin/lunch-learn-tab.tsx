@@ -13,7 +13,7 @@ export function LunchLearnTab({
 }: LunchLearnTabProps) {
   return (
     <div className="space-y-6">
-      <BackLink href="/dashboard/admin" label="Admin" />
+      <BackLink href="/dashboard/admin" label="Course list" />
       <PageHeader
         title="Lunch & Learns"
         subtitle={`${lunchLearnRecordings.length} recording${lunchLearnRecordings.length === 1 ? "" : "s"} for internal staff`}

@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { ManageMenuProvider } from "@/app/dashboard/admin/manage-menu-context";
-import { ManageMenu } from "@/app/dashboard/admin/manage-menu";
+import { usePathname } from "next/navigation";
+import { AdminNavMenu } from "@/components/bcc/admin-nav-menu";
 import type { ManageGroup } from "@/app/dashboard/admin/manage-menu-items";
 import { UserMenu } from "@/components/user-menu";
 import { CommandPalette, type SearchItem } from "@/components/command-palette";
@@ -58,38 +57,17 @@ export function DashboardTopBar({
   };
 }) {
   const pathname = usePathname() ?? "";
-  const tab = useSearchParams()?.get("tab") ?? "";
   // Breadcrumbs moved to a dedicated <Breadcrumbs> bar below the top bar (it
   // renders a full trail on all viewports). The top bar now just hosts search
   // and the account menu.
   if (bcc) {
     const onAdmin = pathname.startsWith("/dashboard/admin");
-    const admin = onAdmin ? bcc.admin : undefined;
     const hasAdmin = !!bcc.admin;
-    const adminLinks = admin
-      ? [
-          { label: "Admin", href: "/dashboard/admin", on: pathname === "/dashboard/admin" && (!tab || !["students", "student-work", "attendance", "insights", "analytics", "course-progress", "lunch-learn"].includes(tab)) },
-          ...(admin.isManager
-            ? [
-                { label: "People", href: "/dashboard/admin?tab=students", on: pathname === "/dashboard/admin" && tab === "students" },
-                {
-                  label: admin.showInsights ? "Analytics" : "Attendance",
-                  href: "/dashboard/admin?tab=attendance",
-                  on: pathname === "/dashboard/admin" && ["attendance", "insights", "analytics", "course-progress"].includes(tab),
-                },
-              ]
-            : []),
-          ...(admin.isManager && admin.showMvp
-            ? [{ label: "MVP Dashboard", href: "/dashboard/admin/mvp", on: pathname.startsWith("/dashboard/admin/mvp") }]
-            : []),
-        ]
-      : null;
-    // One header for everyone signed in. Admins get one extra Admin link after Events.
+    // One header for everyone signed in. Admins get an Admin menu after Events.
     const links = [
       { label: "My courses", href: "/dashboard", on: pathname.startsWith("/dashboard") && !onAdmin },
       ...(bcc.library ? [{ label: "Library", href: "/library", on: pathname.startsWith("/library") }] : []),
       { label: "Events", href: "/events", on: pathname.startsWith("/events") },
-      ...(hasAdmin ? [{ label: "Admin", href: "/dashboard/admin", on: onAdmin }] : []),
     ];
     return (
       <header className="bcc-app-hdr sticky top-0 z-30">
@@ -104,6 +82,7 @@ export function DashboardTopBar({
                 {l.label}
               </Link>
             ))}
+            {hasAdmin && bcc.admin && <AdminNavMenu admin={bcc.admin} />}
           </nav>
           <div className="bcc-app-hdr-tools">
             {!hideSearch && (
@@ -118,29 +97,11 @@ export function DashboardTopBar({
               canSwitch={canSwitch}
               programs={programs}
               currentProgramSlug={currentProgramSlug}
-              showAdminPanel={showAdminPanel}
+              showAdminPanel={false}
               siteLink
             />
           </div>
         </div>
-        {admin && adminLinks && (
-          <div className="bcc-admin-bar" data-bcc-admin-bar>
-            <nav aria-label="Admin" className="bcc-admin-bar-nav font-mono">
-              {adminLinks.map((l) => (
-                <Link key={l.href} href={l.href} aria-current={l.on ? "page" : undefined}>
-                  {l.label}
-                </Link>
-              ))}
-            </nav>
-            <div className="bcc-admin-bar-tools">
-              {admin && admin.isManager && admin.manage.length > 0 && (
-              <ManageMenuProvider groups={admin.manage}>
-                <ManageMenu />
-              </ManageMenuProvider>
-            )}
-            </div>
-          </div>
-        )}
       </header>
     );
   }
