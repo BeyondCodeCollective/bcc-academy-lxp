@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { CaretRight } from "@phosphor-icons/react";
+import { ArrowLeft } from "@phosphor-icons/react";
 
 type Crumb = { label: string; href?: string };
 
@@ -171,28 +171,24 @@ export function Breadcrumbs({
     .filter((c) => c.href !== "/dashboard" && c.href !== "/dashboard/admin");
   if (trail.length === 0) return null;
 
+  // One way back: a single link to the parent, named by the parent's title. Deeper
+  // ancestors stay reachable from the parent itself.
+  const parent = trail[trail.length - 1];
+
   return (
     <nav
-      aria-label="Breadcrumb"
+      aria-label="Back"
       data-crumbs=""
       className={`print:hidden mx-auto w-full max-w-2xl md:max-w-5xl px-4 pt-5 sm:px-5`}
     >
-      <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-faint">
-        {trail.map((c, i) => (
-          // Every crumb is an ancestor now, so every crumb with an href is a
-          // link — there's no "current page" entry to render as dead text.
-          <li key={`${c.label}-${i}`} className="flex items-center gap-1">
-            {i > 0 && <CaretRight size={11} weight="bold" className="text-ink-faint/60" aria-hidden />}
-            {c.href ? (
-              <Link href={c.href} className="transition-colors hover:text-ink">
-                {c.label}
-              </Link>
-            ) : (
-              <span>{c.label}</span>
-            )}
-          </li>
-        ))}
-      </ol>
+      {parent.href ? (
+        <Link href={parent.href} className="inline-flex min-h-8 items-center gap-1.5 text-sm text-ink-faint transition-colors hover:text-ink">
+          <ArrowLeft size={14} weight="bold" aria-hidden />
+          {parent.label}
+        </Link>
+      ) : (
+        <span className="text-sm text-ink-faint">{parent.label}</span>
+      )}
     </nav>
   );
 }

@@ -100,16 +100,19 @@ export function EventDetailView({ d, children, registered }: { d: EventDetailDat
     <div data-events-directory data-events-skin={d.skin ?? undefined} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${d.skin === "bcc" ? bccFontClass : ""}`}>
       {bgc && <BgcEventsHeader entry={d.entry ?? null} />}
       {d.skin === "bcc" && <BccSiteHeader signedIn={Boolean(d.signedIn)} library={Boolean(d.showLibrary)} />}
-      <div className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))]">
-        <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6">
-          <Link
-            href="/events"
-            className="inline-flex h-11 items-center font-mono text-xs font-semibold tracking-[0.15em] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] uppercase underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
-          >
-            {d.skin === "bcc" ? "← All events" : `[ All ${d.orgLabel} events ]`}
-          </Link>
+      {/* BCC skin: the active Events tab in the header is the way back, so no second link. */}
+      {d.skin !== "bcc" && (
+        <div className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))]">
+          <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6">
+            <Link
+              href="/events"
+              className="inline-flex h-11 items-center font-mono text-xs font-semibold tracking-[0.15em] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] uppercase underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            >
+              {`[ All ${d.orgLabel} events ]`}
+            </Link>
+          </div>
         </div>
-      </div>
+      )}
 
       <main className="mx-auto w-full max-w-6xl px-4 pt-8 pb-16 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
