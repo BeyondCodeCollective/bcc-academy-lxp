@@ -104,7 +104,7 @@ export default async function VideoPage({ params }: Params) {
           )}
           <div className="min-w-0 lg:col-start-1 lg:row-start-2">
           {(video.channel_name || ctx) && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y border-black py-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             {video.channel_name ? (
               <p className="text-sm text-ink-faint">
                 By{" "}
