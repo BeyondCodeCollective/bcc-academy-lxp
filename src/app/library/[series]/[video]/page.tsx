@@ -58,10 +58,7 @@ export default async function VideoPage({ params }: Params) {
       signedIn={Boolean(ctx)}
       title={video.title}
       compact={hasSteps}
-      crumbs={[
-        { label: series.title, href: `/library/${series.slug}` },
-        { label: `Part ${idx + 1}`, href: here },
-      ]}
+      back={{ label: series.title, href: `/library/${series.slug}` }}
     >
       <PlayerSeekProvider>
         <div className={`mt-4 grid gap-x-12 ${hasSteps ? "lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr_auto]" : "lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]"}`}>

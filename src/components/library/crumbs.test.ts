@@ -3,37 +3,28 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LibraryCrumbs } from "./crumbs";
 
-const crumbsEl = (crumbs?: { label: string; href: string }[]) => createElement(LibraryCrumbs, { crumbs });
-const links = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[2], m[1]]);
+const render = (props: Parameters<typeof LibraryCrumbs>[0]) => renderToStaticMarkup(createElement(LibraryCrumbs, props));
 
 describe("LibraryCrumbs", () => {
-  it("video page: Home, Library and series link; the part is the current page", () => {
-    const html = renderToStaticMarkup(
-      crumbsEl([{ label: "Building with Microsoft AI", href: "/library/ms-ai" }, { label: "Part 1", href: "/library/ms-ai/a" }]),
-    );
-    expect(html).toContain('aria-label="Breadcrumb"');
-    expect(links(html)).toEqual([
-      ["Home", "https://www.wearebcc.org/en"],
-      ["Library", "/library"],
-      ["Building with Microsoft AI", "/library/ms-ai"],
-    ]);
-    expect(html).toMatch(/<span aria-current="page">Part 1<\/span>/);
+  it("episode: one back link to the series, no Library or Home crumb", () => {
+    for (const signedIn of [true, false]) {
+      const html = render({ back: { label: "Code Along: build a music app", href: "/library/code-along-music" }, signedIn });
+      expect(html).toContain('href="/library/code-along-music"');
+      expect(html).toContain("\u2190 Code Along: build a music app");
+      expect(html.match(/<a /g)).toHaveLength(1);
+      expect(html).not.toContain('href="/library"');
+      expect(html).not.toContain("wearebcc.org");
+    }
   });
-  it("series page: series is the current page, not a link", () => {
-    const html = renderToStaticMarkup(crumbsEl([{ label: "Series", href: "/library/s" }]));
-    expect(links(html)).toEqual([["Home", "https://www.wearebcc.org/en"], ["Library", "/library"]]);
-    expect(html).toMatch(/<span aria-current="page">Series<\/span>/);
+  it("series page: no breadcrumb at all", () => {
+    expect(render({ signedIn: true })).toBe("");
+    expect(render({ signedIn: false })).toBe("");
   });
-  it("library index: only Home links", () => {
-    const html = renderToStaticMarkup(crumbsEl());
-    expect(links(html)).toEqual([["Home", "https://www.wearebcc.org/en"]]);
+  it("library index: Home crumb only when signed out", () => {
+    expect(render({ index: true, signedIn: true })).toBe("");
+    const html = render({ index: true });
+    expect(html).toContain('href="https://www.wearebcc.org/en"');
     expect(html).toMatch(/<span aria-current="page">Library<\/span>/);
-  });
-  it("signed in: no corporate Home, never starts with My courses, nothing on the index", () => {
-    expect(renderToStaticMarkup(createElement(LibraryCrumbs, { signedIn: true }))).toBe("");
-    const html = renderToStaticMarkup(createElement(LibraryCrumbs, { signedIn: true, crumbs: [{ label: "Series", href: "/library/s" }] }));
-    expect(links(html)).toEqual([["Library", "/library"]]);
-    expect(html).not.toContain("My courses");
-    expect(html).not.toContain("wearebcc.org");
+    expect(html).not.toContain('href="/library"');
   });
 });

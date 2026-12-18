@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowRight, Check, Play } from "@phosphor-icons/react/dist/ssr";
 import { thumbUrl, videoHref, type LibrarySeries, type ProgressRow } from "@/lib/library/data";
 import { partStates, startTarget, type PartState } from "@/lib/library/series-start";
-import { LibraryCrumbs } from "@/components/library/crumbs";
 import { BccSiteHeader } from "@/components/events/bcc-site-header";
 import { BccAppHeader } from "@/components/bcc/app-header";
 import { bccFontClass } from "@/components/events/bcc-font";
@@ -43,8 +42,7 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
       {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library current="library" />}
       <header data-code-along-hero className={`${SKY} border-b border-black pb-14 pt-6 text-black sm:pb-[72px]`}>
         <div className="mx-auto w-full max-w-[1180px] px-5 sm:px-10">
-          <LibraryCrumbs signedIn={signedIn} crumbs={[{ label: series.title, href: `/library/${series.slug}` }]} />
-          <div className="mt-8 grid items-center gap-10 min-[900px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-[900px]:gap-14">
+          <div className="grid items-center gap-10 min-[900px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-[900px]:gap-14">
             <div>
               <div className="flex items-center gap-5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

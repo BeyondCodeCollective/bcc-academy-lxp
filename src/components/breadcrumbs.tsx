@@ -164,19 +164,18 @@ export function Breadcrumbs({
   // twice, stacked: "Comptia Security › Malware & Attacks" above a big
   // "Malware & Attacks". The breadcrumb's job is the path back; the heading
   // says where you are.
-  const trail = fullTrail.slice(0, -1);
-
-  // A lone "Home" crumb repeats the sidebar's own Home item — same word, same
-  // destination, a couple of inches apart. Below md the sidebar is a drawer,
-  // so there it is the only way back and earns its place.
-  const homeOnly = trail.length === 1 && trail[0].label === "Home";
+  // Nor does it repeat a link the app header already carries: "Home" is My courses
+  // (/dashboard) and the admin root is the Admin tab (/dashboard/admin).
+  const trail = fullTrail
+    .slice(0, -1)
+    .filter((c) => c.href !== "/dashboard" && c.href !== "/dashboard/admin");
+  if (trail.length === 0) return null;
 
   return (
     <nav
       aria-label="Breadcrumb"
       data-crumbs=""
-      {...(trail.length === 1 && trail[0].label === "Admin" ? { "data-lone-admin": "" } : {})}
-      className={`print:hidden mx-auto w-full max-w-2xl md:max-w-5xl px-4 pt-5 sm:px-5${homeOnly ? " md:hidden" : ""}`}
+      className={`print:hidden mx-auto w-full max-w-2xl md:max-w-5xl px-4 pt-5 sm:px-5`}
     >
       <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-faint">
         {trail.map((c, i) => (
