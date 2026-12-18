@@ -105,10 +105,9 @@ export function BccLandingView({
                 <p className="bcc-lp-mono bcc-lp-cobalt">{[page.headerLabel, page.eyebrow].filter(Boolean).join(" · ")}</p>
               )}
               <h1 className="bcc-lp-h1">
-                {page.headline.split("\n").map((line, i, arr) => (
-                  <span key={i}>
+                {page.headline.split("\n").map((line, i) => (
+                  <span key={i} className={i === 0 ? undefined : "bcc-lp-h1-sub"}>
                     {line}
-                    {i < arr.length - 1 && <br />}
                   </span>
                 ))}
               </h1>
