@@ -32,6 +32,7 @@ export default async function SeriesPage({ params }: Params) {
     <LibraryShell
       signedIn={Boolean(ctx)}
       title={series.title}
+      trail={{ series: { title: series.title, href: `/library/${series.slug}` } }}
       intro={series.description ?? undefined}
     >
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
@@ -49,7 +50,7 @@ export default async function SeriesPage({ params }: Params) {
             </div>
             {next && (
               <Link
-                href={videoHref(series.slug, next)}
+                href={videoHref(series, next)}
                 className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 bg-ink px-5 font-mono text-base text-white hover:bg-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
               >
                 {watched === 0 ? "Start watching" : watched >= total ? "Watch again" : "Continue"}

@@ -76,6 +76,9 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
+      // Old Library episode URLs (the video's own slug) -> 308 to /library/<series>/part-<n>.
+      // The handler looks up the part number; real part-<n> paths skip this and hit the page.
+      { source: "/library/:series/:video((?!part-[1-9][0-9]*$)[^/]+)", destination: "/api/library/legacy/:series/:video" },
       // Friendly URL for the BGC × BCC operating-system follow-along deck.
       { source: "/empower", destination: "/follow/empower-7ee93ad328.html" },
       // public/ has no directory index — the bare sandbox URL needs this.

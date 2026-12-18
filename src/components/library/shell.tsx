@@ -1,4 +1,4 @@
-import { LibraryCrumbs } from "@/components/library/crumbs";
+import { LibraryCrumbs, type LibraryTrail } from "@/components/library/crumbs";
 import { BccSiteHeader } from "@/components/events/bcc-site-header";
 import { BccAppHeader } from "@/components/bcc/app-header";
 import { bccFontClass } from "@/components/events/bcc-font";
@@ -9,7 +9,7 @@ export async function LibraryShell({
   signedIn,
   title,
   intro,
-  back,
+  trail,
   index = false,
   compact = false,
   children,
@@ -17,8 +17,8 @@ export async function LibraryShell({
   signedIn: boolean;
   title: string;
   intro?: string;
-  /** One link up to the parent page (an episode's series). Series pages pass nothing. */
-  back?: { label: string; href: string };
+  /** The series (and part) this page sits under. The Library index passes nothing. */
+  trail?: LibraryTrail;
   /** The Library index itself, the only page with a signed-out Home crumb. */
   index?: boolean;
   /** Shorter hero, for pages worked beside another window (Code Along steps). */
@@ -30,8 +30,8 @@ export async function LibraryShell({
       {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library current="library" />}
       <header data-events-directory-hero className="bg-[var(--events-hero,var(--paper-tint))] text-[var(--events-hero-ink,var(--ink))]">
         <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 ${compact ? "pt-3 pb-3 sm:pt-6 sm:pb-5" : "pt-12 pb-10 sm:pt-16 sm:pb-14"}`}>
-          <LibraryCrumbs back={back} index={index} signedIn={signedIn} />
-          <h1 data-library-title={compact ? "compact" : "series"} className={`${!back && !(index && !signedIn) ? "" : "mt-6 sm:mt-8"} max-w-4xl font-display font-black ${compact ? "text-xl sm:text-3xl" : "text-4xl sm:text-6xl"}`}>{title}</h1>
+          <LibraryCrumbs trail={trail} index={index} signedIn={signedIn} />
+          <h1 data-library-title={compact ? "compact" : "series"} className={`${!trail && !(index && !signedIn) ? "" : "mt-6 sm:mt-8"} max-w-4xl font-display font-black ${compact ? "text-xl sm:text-3xl" : "text-4xl sm:text-6xl"}`}>{title}</h1>
           {intro && <p className="mt-4 max-w-xl text-base text-black/80 sm:text-lg">{intro}</p>}
         </div>
       </header>

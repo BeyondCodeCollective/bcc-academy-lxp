@@ -26,7 +26,7 @@ export default async function LibraryPage() {
     >
       {resume && (
         <Link
-          href={videoHref(resume.series.slug, resume.video)}
+          href={videoHref(resume.series, resume.video)}
           className="mt-8 flex items-center justify-between gap-4 border border-[var(--rule)] p-4 hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] sm:p-5"
         >
           <span className="min-w-0">
@@ -44,7 +44,7 @@ export default async function LibraryPage() {
           <ul data-bcc-board className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {g.series.map((s) => {
               const t = startTarget(s, progress);
-              return <SeriesCard key={s.id} s={s} index={index++} watched={watchedCount(s, progress)} nextHref={t ? videoHref(s.slug, t.video) : undefined} />;
+              return <SeriesCard key={s.id} s={s} index={index++} watched={watchedCount(s, progress)} nextHref={t ? videoHref(s, t.video) : undefined} />;
             })}
           </ul>
         </section>

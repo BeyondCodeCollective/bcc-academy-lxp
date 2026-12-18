@@ -7,7 +7,7 @@ import { USERS, sessionCookie, CA_STEP_IDS } from "./support/fixtures.mjs";
 const HOST = "learn.wearebcc.org";
 const OPEN = `http://${HOST}:${process.env.E2E_LAUNCHED_PORT || 3101}`;
 const STUB = `http://localhost:${process.env.E2E_STUB_PORT || 54399}`;
-const PAGE = `${OPEN}/library/code-along-test/episode-one`;
+const PAGE = `${OPEN}/library/code-along-test/part-1`;
 
 const test = base.extend({
   context: async ({ context }, use) => {
@@ -95,7 +95,7 @@ test("the last step finishes the video and the chapter list jumps back to any st
   await page.getByRole("button", { name: "Next step" }).click();
   await page.getByText("The list scrolls").click();
   await page.getByRole("button", { name: "Finish and watch the next video" }).click();
-  await expect(page).toHaveURL(/\/library\/code-along-test\/episode-two$/);
+  await expect(page).toHaveURL(/\/library\/code-along-test\/part-2$/);
   expect((await saved(request)).filter((r) => r.done)).toHaveLength(3);
 
   await page.goto(PAGE);
@@ -113,7 +113,7 @@ test("moving from a long episode to a one-step episode with no checklist does no
   await page.getByRole("list", { name: "All steps" }).getByRole("button", { name: /Show the list/ }).click();
   await expect(page.getByRole("heading", { name: "Show the list", level: 3 })).toBeVisible();
   await page.getByRole("link", { name: /^Next/ }).click();
-  await expect(page).toHaveURL(/episode-two$/);
+  await expect(page).toHaveURL(/part-2$/);
   await expect(page.getByRole("heading", { name: "Watch", level: 3 })).toBeVisible();
   await expect(page.getByTestId("steps-done")).toHaveText("0");
   // No checklist means nothing to tick: Next is open straight away.
