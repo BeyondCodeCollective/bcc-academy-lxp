@@ -20,6 +20,12 @@ export function takeawaysFromHtml(html: string | null | undefined): string[] {
   return [...list[2].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map((m) => plainText(m[1])).filter(Boolean);
 }
 
+/** The description with its first list removed, the list `takeawaysFromHtml` reads. */
+export function withoutFirstList(html: string | null | undefined): string {
+  if (!html) return "";
+  return html.replace(/<(ul|ol)\b[^>]*>[\s\S]*?<\/\1>/i, "").trim();
+}
+
 /** First sentence of the first paragraph, cut to `max` characters on a word boundary. */
 export function oneLine(html: string | null | undefined, max = 110): string {
   if (!html) return "";
