@@ -11,9 +11,9 @@ import { TurnstileWidget } from "./turnstile-widget";
 
 const BUCKET = "code-along-submissions";
 const TRAIL = (
-  <p className="ca-trail">
-    Home / Programs / <a href="https://www.wearebcc.org/en/code-along" style={{ textDecoration: "underline" }}>Code Along Beyond</a> / Share your app
-  </p>
+  <nav aria-label="Breadcrumb" className="ca-trail">
+    <a href="https://www.wearebcc.org/en">Home</a> / <a href="https://www.wearebcc.org/en/code-along">Code Along Beyond</a> / <span aria-current="page">Share your app</span>
+  </nav>
 );
 
 type Fields = Omit<SubmissionInput, "recordingFile" | "screenshots">;
@@ -121,7 +121,7 @@ export function SubmitForm({ turnstileSiteKey }: { turnstileSiteKey: string }) {
           {TRAIL}
           <div className="ca-hgrid">
             <div>
-              <span className="ca-badge">Received</span>
+              <p className="ca-eyebrow">Received</p>
               <h1 className="ca-display" data-testid="ca-done">Thanks. <span className="ca-mark">App received.</span></h1>
               <p className="ca-lede">Someone on the BCC team will take a look. If we’d like to feature it, we’ll check with you first, and with your parent or guardian if you’re under 18.</p>
               <div className="ca-actions">
@@ -150,7 +150,7 @@ export function SubmitForm({ turnstileSiteKey }: { turnstileSiteKey: string }) {
           {TRAIL}
           <div className="ca-hgrid">
             <div>
-              <span className="ca-badge">Show us what you built</span>
+              <p className="ca-eyebrow">Show us what you built</p>
               <h1 className="ca-display">Built your playlist app? <span className="ca-mark">Show us.</span></h1>
               <p className="ca-lede">You followed the episodes and made a music app of your own. Send it in and the BCC team will review it. Share your code, a screen recording, or screenshots, whichever is easiest.</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
