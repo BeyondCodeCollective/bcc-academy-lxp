@@ -67,7 +67,7 @@ function blank(): SubmissionInput {
   return {
     name: "", email: "", under18: false, guardianEmail: "", appName: "",
     wantGithub: false, githubUrl: "", wantRecording: false, recordingUrl: "", recordingFile: null,
-    wantShots: false, screenshots: [], screenshotNote: "", playlistAbout: "", episode: "", addedText: "", consent: false,
+    wantShots: false, screenshots: [], screenshotNote: "", playlistAbout: "", episode: "", addedText: "", zip: "", guardianPermission: false, consent: false,
   };
 }
 
@@ -136,6 +136,8 @@ export async function submitAppAction(p: SubmitPayload): Promise<SubmitResult> {
     episode: p.episode,
     added_text: p.addedText.trim(),
     consent_feature: p.consent === true,
+    zip_code: p.zip.trim(),
+    guardian_permission_at: new Date().toISOString(),
   });
   if (error) {
     console.error("[code-along] insert failed", error.message);

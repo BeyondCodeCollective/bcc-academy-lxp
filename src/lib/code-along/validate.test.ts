@@ -5,15 +5,26 @@ const ok: SubmissionInput = {
   ...EMPTY_INPUT,
   name: "Jordan Reyes", email: "jordan@example.com", appName: "Late Night Loops",
   wantGithub: true, githubUrl: "https://github.com/jordanr/late-night-loops",
-  playlistAbout: "Songs for coding at night.", episode: "Episode 3", addedText: "A sleep timer.",
+  playlistAbout: "Songs for coding at night.", episode: "Episode 3", addedText: "A sleep timer.", zip: "30303", guardianPermission: true,
 };
 const png = (size = 1000) => ({ name: "a.png", type: "image/png", size });
 
 describe("validateSubmission", () => {
   it("accepts a complete GitHub submission", () => expect(validateSubmission(ok)).toEqual({}));
-  it("needs name, email, app name and the three text answers", () => {
-    const e = validateSubmission({ ...ok, name: " ", email: "jordan@example", appName: "", playlistAbout: "", addedText: "", episode: "" });
-    expect(Object.keys(e).sort()).toEqual(["addedText", "appName", "email", "episode", "name", "playlistAbout"]);
+  it("needs name, email, app name, playlist theme and episode", () => {
+    const e = validateSubmission({ ...ok, name: " ", email: "jordan@example", appName: "", playlistAbout: "", episode: "" });
+    expect(Object.keys(e).sort()).toEqual(["appName", "email", "episode", "name", "playlistAbout"]);
+  });
+  it("treats what-did-you-add as optional", () => {
+    expect(validateSubmission({ ...ok, addedText: "" })).toEqual({});
+    expect(validateSubmission({ ...ok, addedText: "x".repeat(2001) }).addedText).toBeTruthy();
+  });
+  it("needs a 5-digit US zip", () => {
+    for (const bad of ["", "3030", "303033", "30a03", "30303-1234"]) expect(validateSubmission({ ...ok, zip: bad }).zip).toBeTruthy();
+    expect(validateSubmission({ ...ok, zip: " 30303 " }).zip).toBeUndefined();
+  });
+  it("needs the parent or guardian permission box ticked", () => {
+    expect(validateSubmission({ ...ok, guardianPermission: false }).guardianPermission).toBeTruthy();
   });
   it("needs at least one way to show the app", () => {
     expect(validateSubmission({ ...ok, wantGithub: false }).how).toBeTruthy();

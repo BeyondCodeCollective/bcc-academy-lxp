@@ -36,9 +36,14 @@ test("a signed-out visitor submits a GitHub link and sees the success state", as
   await page.getByLabel("GitHub link").fill("https://gitlab.com/x/y");
   await page.getByLabel("What’s your playlist about?").fill("Songs for coding at night.");
   await page.getByLabel("Episode you got to").selectOption("Episode 3");
-  await page.getByLabel("What did you add that wasn’t in the episodes?").fill("A sleep timer.");
+  await page.getByLabel(/What did you add that wasn’t in the episodes\?/).fill("A sleep timer.");
+  await page.getByLabel("Zip code").fill("3030");
   await page.getByRole("button", { name: /Submit my app/ }).click();
   await expect(page.getByText(/starts with https:\/\/github.com/)).toBeVisible();
+  await expect(page.getByText("Enter a 5-digit US zip code.")).toBeVisible();
+  await expect(page.getByText("Tick this box to continue.")).toBeVisible();
+  await page.getByLabel("Zip code").fill("30303");
+  await page.getByLabel(/I have permission from my parent or guardian/).check();
 
   await page.getByLabel("GitHub link").fill("https://github.com/jordanr/late-night-loops");
   await page.getByRole("button", { name: /Submit my app/ }).click();
@@ -59,7 +64,8 @@ test("the honeypot stores nothing", async ({ page, request }) => {
   await page.getByLabel("GitHub link").fill("https://github.com/a/b");
   await page.getByLabel("What’s your playlist about?").fill("x");
   await page.getByLabel("Episode you got to").selectOption("Episode 1");
-  await page.getByLabel("What did you add that wasn’t in the episodes?").fill("x");
+  await page.getByLabel("Zip code").fill("30303");
+  await page.getByLabel(/I have permission from my parent or guardian/).check();
   await page.getByLabel("Website").fill("http://spam.example", { force: true });
   await page.getByRole("button", { name: /Submit my app/ }).click();
   await expect(page.getByTestId("ca-done")).toBeVisible();
