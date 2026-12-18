@@ -12,7 +12,10 @@ import { pickManageAlign } from "./manage-menu-align";
 // One menu for every admin page. The items are filtered once on the server by
 // the same capability checks the pages use (see manage-menu-items.ts) and handed
 // down through context from admin/layout.tsx, so the menu cannot differ by page.
-export function ManageMenu() {
+// The Course builder and Event manager names keep the menu from repeating the header's Courses and Events.
+const BAR_NAMES: Record<string, string> = { Courses: "Course builder", Events: "Event manager" };
+
+export function ManageMenu({ compact = false }: { compact?: boolean } = {}) {
   const groups = useManageGroups();
   const [open, setOpen] = useState(false);
   const [align, setAlign] = useState<"left" | "right">("left");
@@ -50,7 +53,7 @@ export function ManageMenu() {
   }, [open]);
 
   return (
-    <div ref={ref} data-manage-menu className="relative">
+    <div ref={ref} {...(compact ? { "data-admin-manage": "" } : { "data-manage-menu": "" })} className="relative">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -76,19 +79,19 @@ export function ManageMenu() {
         <div
           ref={panelRef}
           role="menu"
-          className={`absolute ${align === "left" ? "left-0" : "right-0"} z-30 mt-1.5 max-h-[70vh] w-56 overflow-y-auto rounded-lg border border-rule bg-surface-elevated shadow-lg motion-safe:animate-[fadeIn_150ms_ease-out] sm:max-h-none sm:w-max sm:max-w-[calc(100vw-2rem)] sm:overflow-hidden`}
+          className={`absolute ${compact || align !== "left" ? "right-0" : "left-0"} z-30 mt-1.5 max-h-[70vh] w-56 overflow-y-auto rounded-lg border border-rule bg-surface-elevated shadow-lg motion-safe:animate-[fadeIn_150ms_ease-out] sm:max-h-none sm:w-max sm:max-w-[calc(100vw-2rem)] sm:overflow-hidden`}
         >
-          <div className="flex flex-col sm:flex-row">
+          <div className={`flex flex-col ${compact ? "" : "sm:flex-row"}`}>
             {groups.map((g, gi) => (
               <div
                 key={g.label}
-                className={`py-1.5 sm:w-48 ${
-                  gi > 0 ? "border-t border-rule sm:border-t-0 sm:border-l" : ""
+                className={`py-1.5 ${compact ? "" : "sm:w-48"} ${
+                  gi > 0 ? (compact ? "border-t border-rule" : "border-t border-rule sm:border-t-0 sm:border-l") : ""
                 }`}
               >
-                <p className="px-3.5 pb-1 pt-1.5 text-micro font-semibold uppercase tracking-[0.12em] text-ink-faint">
+                {!compact && <p className="px-3.5 pb-1 pt-1.5 text-micro font-semibold uppercase tracking-[0.12em] text-ink-faint">
                   {g.label}
-                </p>
+                </p>}
                 {g.items.map((it) => {
                   const active = pathname.startsWith(it.href);
                   return (
@@ -102,7 +105,7 @@ export function ManageMenu() {
                         active ? "bg-paper-tint font-semibold text-ink" : "text-ink"
                       }`}
                     >
-                      {it.label}
+                      {compact ? (BAR_NAMES[it.label] ?? it.label) : it.label}
                     </Link>
                   );
                 })}

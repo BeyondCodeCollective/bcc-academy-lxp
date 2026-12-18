@@ -1,7 +1,11 @@
+import { Suspense } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
 import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
-import { canManageRoles } from "@/lib/roles";
+import { canManageRoles, canManageStudents, canViewInsights } from "@/lib/roles";
+import { brandForHeaders } from "@/lib/programs/brand";
+import { AdminBar } from "@/components/bcc/admin-bar";
 import { ManageMenuProvider } from "./manage-menu-context";
 import { manageGroupsFor } from "./manage-menu-items";
 import { AdminNotice } from "./admin-notice";
@@ -23,10 +27,17 @@ export default async function AdminLayout({
     redirect("/dashboard");
   }
   const groups = ctx ? manageGroupsFor({ role, isMaster: canManageRoles(ctx.userEmail) }) : [];
+  // The admin row is BCC only; BGC keeps its own sidebar and per-page tabs.
+  const showBar = !!ctx && brandForHeaders(await headers()) === "bcc";
   return (
     <ManageMenuProvider groups={groups}>
       <div data-type-floor className="contents">
         <AdminNotice />
+        {showBar && (
+          <Suspense fallback={null}>
+            <AdminBar isManager={canManageStudents(role)} showInsights={canViewInsights(role)} showMvp={role === "super_admin"} />
+          </Suspense>
+        )}
         {children}
       </div>
     </ManageMenuProvider>

@@ -172,10 +172,11 @@ test("admin pages on the BCC host use the compact app header with admin navigati
   const html = await adminHtml(request, HOST);
   expect(html).toContain(`class="bcc-app-hdr`);
   expect(html).toContain("data-bcc-admin");
-  // One Admin menu in the header, no second bar. Its items render when it opens (see bcc-shell-header.spec.ts).
-  expect(html).toContain("data-admin-menu");
+  // A plain Admin link in the header, and one tab row with Manage on the page (see bcc-shell-header.spec.ts).
   expect(html).toContain(">Admin<");
-  expect(html).not.toContain("bcc-admin-bar");
+  expect(html).not.toContain("data-admin-menu");
+  expect(html).toContain("bcc-admin-bar");
+  expect(html).toContain(">Today<");
   expect(html).not.toContain("js-sidebar");
   expect(html).not.toContain(`class="bcc-hdr-utility`);
 });
