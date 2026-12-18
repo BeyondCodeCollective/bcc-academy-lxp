@@ -85,8 +85,9 @@ export async function TopBarShell({ bcc = false }: { bcc?: boolean } = {}) {
   const canSwitch = canSwitchPrograms(role) && !isPreviewing;
   // Staff taking a running course have Home pointed at it (NavShell), so the
   // admin panel moves into this account menu.
+  // On BCC hosts every admin gets the entry: admin is a mode reached from the account menu.
   const showAdminPanel =
-    canAccessAdminPanel(role) && !isPreviewing && !!(await runningLearnerCourse(ctx.userId));
+    canAccessAdminPanel(role) && !isPreviewing && (bcc || !!(await runningLearnerCourse(ctx.userId)));
   // Super-admins manage every program, list them all (Catalyst, Upskill
   // Bahamas, Beyond Code Centers, BGC), not just Catalyst from getAllPrograms.
   const programs = canSwitch ? await allSwitchablePrograms() : [];

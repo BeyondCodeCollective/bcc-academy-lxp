@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CaretUpDown, SignOut, Check, GearSix, SquaresFour } from "@phosphor-icons/react";
+import { CaretUpDown, SignOut, Check, GearSix, SquaresFour, ArrowSquareOut } from "@phosphor-icons/react";
 import { createClient } from "@/lib/supabase/client";
 import { clearPreviewCookie } from "@/app/dashboard/preview-actions";
 
@@ -27,6 +27,7 @@ export function UserMenu({
   variant = "sidebar",
   align = "right",
   showAdminPanel = false,
+  siteLink = false,
 }: {
   firstName: string;
   lastName: string;
@@ -41,6 +42,8 @@ export function UserMenu({
   align?: "left" | "right";
   /** Staff taking a course: Home is the course, so the admin panel lives here. */
   showAdminPanel?: boolean;
+  /** BCC signed-in header: the corporate site lives here, not in the nav. */
+  siteLink?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -269,8 +272,19 @@ export function UserMenu({
                 className="flex w-full items-center gap-2 px-2.5 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-paper-tint-soft hover:text-ink"
               >
                 <SquaresFour size={15} weight="bold" aria-hidden />
-                <span>Admin panel</span>
+                <span>{siteLink ? "Admin" : "Admin panel"}</span>
               </Link>
+            )}
+            {siteLink && (
+              <a
+                href="https://www.wearebcc.org/en"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-2 px-2.5 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-paper-tint-soft hover:text-ink"
+              >
+                <ArrowSquareOut size={15} weight="bold" aria-hidden />
+                <span>wearebcc.org</span>
+              </a>
             )}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
             <a

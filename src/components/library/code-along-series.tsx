@@ -43,7 +43,7 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
       {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library current="library" />}
       <header data-code-along-hero className={`${SKY} border-b border-black pb-14 pt-6 text-black sm:pb-[72px]`}>
         <div className="mx-auto w-full max-w-[1180px] px-5 sm:px-10">
-          <LibraryCrumbs crumbs={[{ label: series.title, href: `/library/${series.slug}` }]} />
+          <LibraryCrumbs signedIn={signedIn} crumbs={[{ label: series.title, href: `/library/${series.slug}` }]} />
           <div className="mt-8 grid items-center gap-10 min-[900px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-[900px]:gap-14">
             <div>
               <div className="flex items-center gap-5">
