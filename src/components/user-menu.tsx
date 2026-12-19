@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { CaretUpDown, SignOut, Check, GearSix, SquaresFour, ArrowSquareOut } from "@phosphor-icons/react";
 import { createClient } from "@/lib/supabase/client";
 import { clearPreviewCookie } from "@/app/dashboard/preview-actions";
@@ -268,7 +267,8 @@ export function UserMenu({
           )}
           <div className="px-1 pb-1 pt-1">
             {showAdminPanel && (
-              <Link
+              // Plain anchor: crossing between learner and admin needs a full load, because the layout picks its skin from the request path.
+              <a
                 href="/dashboard/admin"
                 role="menuitem"
                 onClick={() => setOpen(false)}
@@ -276,10 +276,10 @@ export function UserMenu({
               >
                 <SquaresFour size={15} weight="bold" aria-hidden />
                 <span>{siteLink ? "Admin" : "Admin panel"}</span>
-              </Link>
+              </a>
             )}
             {modeLink && (
-              <Link
+              <a
                 href={modeLink.href}
                 role="menuitem"
                 onClick={() => setOpen(false)}
@@ -287,7 +287,7 @@ export function UserMenu({
               >
                 <SquaresFour size={15} weight="bold" aria-hidden />
                 <span>{modeLink.label}</span>
-              </Link>
+              </a>
             )}
             {siteLink && (
               <a
@@ -300,7 +300,6 @@ export function UserMenu({
                 <span>wearebcc.org</span>
               </a>
             )}
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- hard navigation is intentional here */}
             <a
               href="/dashboard/settings"
               role="menuitem"

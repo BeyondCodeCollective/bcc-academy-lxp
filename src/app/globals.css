@@ -808,7 +808,7 @@ h1 {
 [data-bcc-session] :is(button, a).rounded-full { border-radius: 2px; }
 [data-bcc-session] #dashboard-main, [data-bcc-flat] #dashboard-main { background: var(--bcc-cream); }
 /* Admin mode: the header itself carries the section tabs and Manage, so the in-page copies go. */
-[data-bcc-admin] [data-admin-tabs], [data-bcc-admin] #dashboard-main [data-manage-menu] { display: none !important; }
+[data-bcc-learner]:has(.bcc-admin-hdr) [data-admin-tabs], [data-bcc-learner]:has(.bcc-admin-hdr) #dashboard-main [data-manage-menu] { display: none !important; }
 /* The shared admin frame: one gutter, the header's left edge, for every page body. Pages keep their own
    vertical padding but no longer pick a width. A stable scrollbar gutter stops the page nudging sideways
    when a view is short enough to lose its scrollbar. */

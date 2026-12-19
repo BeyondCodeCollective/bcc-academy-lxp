@@ -752,7 +752,7 @@ async function NavShell({ isSurveyPage: isSurvey }: { isSurveyPage: boolean }) {
         adminTracks={adminTracks}
         lunchLearnRecordings={lunchLearnRecordings}
         showLunchLearnLink={isStaffResolved(staffFlag, email) && program.slug === "bgc"}
-        askLxp={isAdmin && canViewInsights(userRole) && (nsHeaders.get("x-pathname") ?? "").startsWith("/dashboard/admin")}
+        askLxp={isAdmin && canViewInsights(userRole)}
       />
     </>
   );

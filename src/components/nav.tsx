@@ -919,7 +919,7 @@ export function Nav({
           <img src={logo} alt={programName} className="h-7 w-auto" />
         </Link>
         <div className="flex items-center gap-1">
-          {askLxp && (
+          {askLxp && (pathname ?? "").startsWith("/dashboard/admin") && (
             <span className="mr-1 [[data-bcc-learner]_&]:hidden">
               <AskLxp />
             </span>
