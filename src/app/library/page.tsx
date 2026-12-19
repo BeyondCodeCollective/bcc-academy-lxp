@@ -4,7 +4,6 @@ import { getSessionContext } from "@/lib/auth/session";
 import { continueTarget, getLibrary, getProgress, videoHref, watchedCount } from "@/lib/library/data";
 import { LibraryShell } from "@/components/library/shell";
 import { SeriesCard } from "@/components/library/series-card";
-import { ComingSoonCard } from "@/components/library/coming-soon-card";
 import { TopicFilter } from "@/components/library/topic-filter";
 import { LIBRARY_TOPICS } from "@/lib/library/topics";
 
@@ -24,7 +23,6 @@ export default async function LibraryPage() {
     topic: s.category,
     node: <SeriesCard s={s} category={s.category} index={i} watched={watchedCount(s, progress)} />,
   }));
-  items.push({ topic: "Life Skills", node: <ComingSoonCard index={items.length} title="Mindset and Social Skills with Angela Villa" /> });
   return (
     <LibraryShell
       signedIn={Boolean(userId)}
