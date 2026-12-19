@@ -4,7 +4,10 @@ import { generateText, stepCountIs } from "ai";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
 import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
-import { canViewInsights } from "@/lib/roles";
+import { canViewInsights, canSwitchPrograms } from "@/lib/roles";
+import { brandForHeaders } from "@/lib/programs/brand";
+import { logAdminAccess } from "@/app/dashboard/admin/actions-shared";
+import { resolveAssistantPrograms } from "@/lib/admin-assistant/scope";
 import { resolveScopeTrackSlugs } from "@/lib/programs/scope";
 import { aiModel, aiModelName, aiProviderOptions } from "@/lib/ai/model";
 import { buildAssistantTools, type AssistantContext } from "@/lib/admin-assistant/tools";
@@ -16,22 +19,23 @@ import { buildAssistantTools, type AssistantContext } from "@/lib/admin-assistan
 const MAX_QUESTION = 400;
 const DAILY_LIMIT = 100;
 const MAX_STEPS = 5;
-// Catalyst is the hub: it aggregates these programs and nothing else.
-const HUB_SLUGS = ["catalyst", "atg", "beyond-code-centers"];
 
 const FALLBACK = "I can't reach my brain right now. Try again in a minute.";
 
-function systemPrompt(programName: string, today: string, courseNames: string[]) {
-  return `You are Ask LXP, the assistant for staff who run ${programName} on the learning platform. Today is ${today}.
-You answer two kinds of questions: numbers about learners, and how to do something in the admin.
+function systemPrompt(scopeName: string, today: string, courseNames: string[]) {
+  return `You are Ask LXP, the assistant for staff who run ${scopeName} on the learning platform. Today is ${today}.
+You answer two kinds of questions: numbers and lists about learners, and how to do something in the admin.
 Rules:
 - Use a tool for every number and every how-to. Never guess a number, a step or a link.
-- Tables and links come from the tools and are shown to the person automatically, so do not repeat the table. Write one or two plain sentences that say what the result means.
+- Tools cover: sign-ups and headcounts, enrollment, progress, attendance, certificates, survey results and exports, session pulse, learner location and demographics, event headcounts, and looking up one learner (login and confirmation status).
+- Tables, notes and links come from the tools and are shown to the person automatically, so do not repeat the table. Write one or two plain sentences that say what the result means and name ${scopeName} as the scope.
+- Every table already states what was counted, the filters and the date window. If the person asked for a different window or filter, call the tool again with it.
 - You can only read. If asked to change something (enroll, email, delete), say that is not available yet and offer the how-to for doing it by hand.
+- If a how-to has no admin screen, say so plainly. Never invent steps.
 - If a question is outside learner numbers and admin how-tos, say so in one sentence.
 - "This month" means the current calendar month. Convert dates to YYYY-MM-DD for the tools.
 - Plain language. No em dashes. No filler.
-Courses in this program: ${courseNames.join(", ") || "none"}.`;
+Courses in scope: ${courseNames.join(", ") || "none"}.`;
 }
 
 export async function POST(request: Request) {
@@ -58,15 +62,17 @@ export async function POST(request: Request) {
 
   const svc = createServiceClient();
 
-  // Scope comes from the host, resolved server-side.
-  const rawSlug = (await headers()).get("x-program-slug") ?? "catalyst";
+  // Scope comes from the host (brand first, then program), resolved server-side.
+  const h = await headers();
+  const rawSlug = h.get("x-program-slug") ?? "catalyst";
   const slug = rawSlug === "marketing" ? "catalyst" : rawSlug;
-  const slugs = slug === "catalyst" ? HUB_SLUGS : [slug];
-  const { data: progs } = await svc.from("programs").select("id, slug, name").in("slug", slugs);
-  const programs = (progs ?? []) as { id: string; slug: string; name: string }[];
+  const brand = brandForHeaders(h);
+  const programs = await resolveAssistantPrograms(svc, { brand, programSlug: slug, canSwitchPrograms: canSwitchPrograms(role) });
   if (programs.length === 0) return NextResponse.json({ error: "Unknown program." }, { status: 404 });
   const programIds = programs.map((p) => p.id);
+  const slugs = programs.map((p) => p.slug);
   const primary = programs.find((p) => p.slug === slug) ?? programs[0];
+  const scopeName = brand && programs.length > 1 ? (brand === "bgc" ? "BGC" : "BCC") : primary.name;
 
   // Daily cap. A missing log table must never block answers.
   const dayStart = new Date();
@@ -85,18 +91,28 @@ export async function POST(request: Request) {
   const nameBySlug = new Map(((names ?? []) as { track_slug: string; name: string | null }[]).map((r) => [r.track_slug, r.name ?? r.track_slug]));
   const courses = trackSlugs.map((s) => ({ slug: s, name: nameBySlug.get(s) ?? s }));
 
-  const ac: AssistantContext = { svc, programIds, courses, table: null, link: null, toolsUsed: [] };
+  const ac: AssistantContext = {
+    svc,
+    programs,
+    programIds,
+    courses,
+    table: null,
+    link: null,
+    toolsUsed: [],
+    logAccess: (resource, rowCount) =>
+      logAdminAccess(svc, { actorUserId: ctx.userId, programId: primary.id, action: "view", resource: `ask-lxp:${resource}`, rowCount }),
+  };
   let reply = "";
   let answered = true;
   let usage: { inputTokens?: number; outputTokens?: number } | undefined;
   try {
     const result = await generateText({
       model: aiModel(),
-      system: systemPrompt(primary.name, new Date().toISOString().slice(0, 10), courses.map((c) => c.name)),
+      system: systemPrompt(scopeName, new Date().toISOString().slice(0, 10), courses.map((c) => c.name)),
       messages: [{ role: "user", content: question }],
       tools: buildAssistantTools(ac),
       stopWhen: stepCountIs(MAX_STEPS),
-      maxOutputTokens: 600,
+      maxOutputTokens: 800,
       providerOptions: aiProviderOptions(),
     });
     reply = result.text.trim() || (ac.table || ac.link ? "Here you go." : "I could not find an answer to that.");

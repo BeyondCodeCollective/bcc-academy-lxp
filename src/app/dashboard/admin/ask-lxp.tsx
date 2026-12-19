@@ -8,7 +8,7 @@ import { Sparkle, X } from "@phosphor-icons/react";
 // Ask LXP: the admin assistant. A labeled button in the header opens a docked
 // panel. Answers are read-only; the server decides what can be asked.
 
-type Table = { title: string; columns: string[]; rows: (string | number)[][] };
+type Table = { title: string; columns: string[]; rows: (string | number)[][]; notes?: string[] };
 type Turn = {
   question: string;
   reply?: string;
@@ -18,17 +18,27 @@ type Turn = {
 };
 
 const STARTERS = [
-  "How many learners finished a course this month, by city?",
-  "How many learners are in each course?",
-  "How do I add a cohort?",
+  "What are the survey results for my courses?",
+  "Where are learners located, by course and state?",
+  "How many people signed up for each course?",
 ];
+
+// Show a screenful in the panel; the CSV always carries every row.
+const PREVIEW_ROWS = 50;
+
+// A column is numeric when every cell is a number or looks like one (12, 40%, 3.5).
+function numericColumns(t: Table): boolean[] {
+  return t.columns.map((_, ci) => t.rows.length > 0 && t.rows.every((r) => typeof r[ci] === "number" || /^-?[\d,.]+%?$/.test(String(r[ci] ?? "").trim())));
+}
 
 function csvFor(t: Table): string {
   const esc = (v: string | number) => {
     const s = String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  return [t.columns, ...t.rows].map((r) => r.map(esc).join(",")).join("\n");
+  // Notes ride along so a saved export still says what it counted and which filters applied.
+  const notes = t.notes?.length ? [[], ...t.notes.map((n) => [n])] : [];
+  return [t.columns, ...t.rows, ...notes].map((r) => r.map(esc).join(",")).join("\n");
 }
 
 function downloadCsv(t: Table) {
@@ -37,6 +47,54 @@ function downloadCsv(t: Table) {
   a.download = `${t.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
+}
+
+function AnswerTable({ table }: { table: Table }) {
+  const numeric = numericColumns(table);
+  const shown = table.rows.slice(0, PREVIEW_ROWS);
+  return (
+    <div className="mb-2">
+      <div className="overflow-auto rounded-[10px] border border-rule">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr>
+              {table.columns.map((c, ci) => (
+                <th key={ci} className={`whitespace-nowrap border-b border-rule px-3 py-1.5 text-xs font-medium text-ink-faint ${numeric[ci] ? "text-right" : "text-left"}`}>
+                  {c}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((r, ri) => (
+              <tr key={ri} className="[&:last-child>td]:border-b-0">
+                {r.map((c, ci) => (
+                  <td key={ci} className={`border-b border-rule px-3 py-1.5 ${numeric[ci] ? "text-right tabular-nums" : ""}`}>
+                    {c}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {table.rows.length > shown.length && (
+        <p className="mt-1 text-xs text-ink-faint">
+          Showing {shown.length} of {table.rows.length}. The CSV has all of them.
+        </p>
+      )}
+      {!!table.notes?.length && (
+        <div className="mt-1.5 rounded-lg bg-paper px-2.5 py-1.5 text-xs text-ink-soft">
+          <p className="font-medium text-ink">What I counted</p>
+          <ul className="mt-0.5 space-y-0.5">
+            {table.notes.map((n, i) => (
+              <li key={i}>{n}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function AskLxp() {
@@ -154,32 +212,7 @@ export function AskLxp() {
                 ) : (
                   <div className={t.error ? "text-red-700" : ""}>
                     <p className="mb-2">{t.reply}</p>
-                    {t.table && (
-                      <div className="mb-2 overflow-auto rounded-[10px] border border-rule">
-                        <table className="w-full border-collapse">
-                          <thead>
-                            <tr>
-                              {t.table.columns.map((c, ci) => (
-                                <th key={c} className={`border-b border-rule px-3 py-1.5 text-xs font-medium text-ink-faint ${ci ? "text-right" : "text-left"}`}>
-                                  {c}
-                                </th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {t.table.rows.map((r, ri) => (
-                              <tr key={ri} className="[&:last-child>td]:border-b-0">
-                                {r.map((c, ci) => (
-                                  <td key={ci} className={`border-b border-rule px-3 py-1.5 ${ci ? "text-right tabular-nums" : ""}`}>
-                                    {c}
-                                  </td>
-                                ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
+                    {t.table && <AnswerTable table={t.table} />}
                     <div className="flex flex-wrap items-center gap-2">
                       {t.table && (
                         <button type="button" onClick={() => downloadCsv(t.table!)} className="h-8 rounded-lg bg-primary px-3 font-semibold text-white hover:bg-primary-hover">
