@@ -182,7 +182,7 @@ export default async function DashboardLayout({
   const hideChrome = isSurveyPage || confinedToChecklist || isImmersive;
   // BCC hosts wear the wearebcc.org app header and footer around learner pages. BGC hosts never see any
   // of it. Admin and staff pages are shared: one team runs both orgs, so they keep the same shared LXP
-  // look (sidebar, program colours) on every host.
+  // look (sidebar, program colors) on every host.
   const bccSkin = brandForHeaders(headersList) === "bcc" && !isImmersive && !pathname.startsWith("/dashboard/admin");
   // Every learner page on BCC hosts uses the header alone: no left rail.
   const bccFlat = bccSkin;
