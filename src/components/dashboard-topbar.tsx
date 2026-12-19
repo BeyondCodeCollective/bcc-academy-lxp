@@ -124,9 +124,10 @@ export function DashboardTopBar({
   return (
     <div className="sticky top-0 z-20 hidden md:block">
       <div className="shell-topbar flex h-14 items-center gap-3 px-4 sm:px-6">
-        {/* Working ⌘K command palette. Camp programs drop it entirely — the
-            spacer keeps the bell/account menu pinned right. */}
-        {hideSearch ? (
+        {/* Working ⌘K command palette. Camp programs and admin pages drop it
+            (Ask LXP owns ⌘K on admin); the spacer keeps the account menu
+            pinned right. */}
+        {hideSearch || pathname.startsWith("/dashboard/admin") ? (
           <div className="flex-1" aria-hidden />
         ) : (
           <CommandPalette items={searchItems} confined={confined} tutorAvailable={tutorAvailable} workshopsAvailable={workshopsAvailable} />
