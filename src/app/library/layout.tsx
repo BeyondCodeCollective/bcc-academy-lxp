@@ -11,6 +11,11 @@ import { libraryPathExists } from "@/lib/library/part-url";
 export default async function LibraryLayout({ children }: { children: React.ReactNode }) {
   await requireLibrary();
   const pathname = (await headers()).get("x-pathname") ?? "";
-  if (pathname.startsWith("/library/") && !libraryPathExists(pathname, await getLibrary())) notFound();
+  if (pathname.startsWith("/library/")) {
+    // A failed load is not a missing page: let the page throw inside the Library error boundary
+    // (an error here would escape it, since this layout sits above error.tsx).
+    const library = await getLibrary().catch(() => null);
+    if (library && !libraryPathExists(pathname, library)) notFound();
+  }
   return children;
 }
