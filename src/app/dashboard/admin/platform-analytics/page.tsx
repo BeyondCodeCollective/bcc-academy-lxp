@@ -31,10 +31,9 @@ export default async function PlatformAnalyticsPage({
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-8 sm:px-5">
-      {insightsTabs("analytics")}
       <PageHeader
-        eyebrow="Master"
-        title="Platform Analytics"
+        title="Whole-platform numbers"
+        actions={insightsTabs("analytics")}
         subtitle="Every program, course, and learner added up. The program switcher does not apply here — this is the whole platform."
       />
       <PlatformDashboard data={data} />

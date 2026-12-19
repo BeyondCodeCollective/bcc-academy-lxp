@@ -121,6 +121,30 @@ test.describe("admin header", () => {
     await expect(admin).not.toHaveAttribute("aria-current", "page");
   });
 
+  test("admin tab row keeps the same x and width on every tab, with at most two nav rows", async ({ page, context }) => {
+    await signInAs(context, "super");
+    for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      const hrefs = ["/dashboard/admin", "/dashboard/admin?tab=students", "/dashboard/admin?tab=attendance", "/dashboard/admin/mvp"];
+      const boxes: { x: number; width: number; bodyX: number }[] = [];
+      for (const href of hrefs) {
+        await page.goto(open(href));
+        const row = page.locator(".bcc-admin-bar-row");
+        await expect(row).toBeVisible();
+        const b = (await row.boundingBox())!;
+        const body = (await page.locator("[data-admin-frame] > :not(.bcc-admin-bar)").first().boundingBox())!;
+        boxes.push({ x: b.x, width: b.width, bodyX: body.x });
+        // Header plus the admin row: no third navigation strip under the tab row.
+        await expect(page.locator("[data-admin-frame] [data-seg-tabs]")).toHaveCount(href.includes("attendance") ? 1 : 0);
+      }
+      for (const b of boxes) {
+        expect(b.x).toBeCloseTo(boxes[0].x, 0);
+        expect(b.width).toBeCloseTo(boxes[0].width, 0);
+        expect(b.bodyX).toBeCloseTo(boxes[0].x, 0);
+      }
+    }
+  });
+
   test("admin row at phone width: tabs scroll, Manage stays as an icon button", async ({ page, context }) => {
     await signInAs(context, "super");
     await page.setViewportSize({ width: 390, height: 844 });

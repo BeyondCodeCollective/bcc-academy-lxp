@@ -33,12 +33,18 @@ export default async function AdminLayout({
     <ManageMenuProvider groups={groups}>
       <div data-type-floor className="contents">
         <AdminNotice />
-        {showBar && (
-          <Suspense fallback={null}>
-            <AdminBar isManager={canManageStudents(role)} showInsights={canViewInsights(role)} showMvp={role === "super_admin"} />
-          </Suspense>
+        {showBar ? (
+          // One frame for the tab row and every admin page body: same width, same left edge,
+          // so switching tabs (or a loading state) never moves the row sideways.
+          <div data-admin-frame>
+            <Suspense fallback={<div className="bcc-admin-bar bcc-admin-bar-pending" aria-hidden />}>
+              <AdminBar isManager={canManageStudents(role)} showInsights={canViewInsights(role)} showMvp={role === "super_admin"} />
+            </Suspense>
+            {children}
+          </div>
+        ) : (
+          children
         )}
-        {children}
       </div>
     </ManageMenuProvider>
   );

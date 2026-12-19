@@ -28,7 +28,7 @@ describe("Impact page", () => {
     const html = renderToStaticMarkup(createElement(MvpOverview, { data: filtered,
       initialSnapshot: buildMvpOverviewSnapshot({ ...data, summary: { ...data.summary, uniqueLearnersStarted: 1234 } }) }));
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toContain(">Impact</h1>");
+    expect(html).toContain(">Program results</h1>");
     expect(html).toContain("Organization overview");
     expect(html).toContain("Last refreshed");
     expect(html.match(/Refresh now/g)).toHaveLength(1);

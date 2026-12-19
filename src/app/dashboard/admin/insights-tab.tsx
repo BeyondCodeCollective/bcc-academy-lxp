@@ -53,7 +53,7 @@ export function InsightsTab({
       {canViewInsights(userRole) && (
         <section className="space-y-3">
           <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
-            Surveys by course
+            Results by course
           </h2>
           <CourseSurveyLinks rows={courseSurveySummary} />
         </section>

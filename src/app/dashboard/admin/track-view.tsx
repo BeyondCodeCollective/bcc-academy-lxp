@@ -195,6 +195,23 @@ export function TrackView({
       <PageHeader
         title={liveTrackNames[activeTrack.slug]?.name ?? activeTrack.name}
         subtitle={`with ${liveTrackNames[activeTrack.slug]?.instructor ?? activeTrack.instructor} · ${activeTrack.sessionTimes.join(" & ")}`}
+        actions={
+          <SegmentedTabs
+        ariaLabel="Course view"
+        tabs={[
+          { id: "overview", label: "Overview" },
+          { id: "analytics", label: "Results" },
+          { id: "curriculum", label: "Curriculum" },
+          { id: "students", label: "Students" },
+          { id: "surveys", label: "Surveys" },
+          ...(courseContent ? [{ id: "announcements", label: "Announcements" }] : []),
+        ]}
+        active={trackView}
+        onSelect={(id) =>
+          setTrackView(id as "overview" | "analytics" | "curriculum" | "students" | "surveys" | "announcements")
+        }
+      />
+        }
       />
 
       {/* Status line: what needs an admin, and what's next. One quiet line,
@@ -361,23 +378,6 @@ export function TrackView({
           </div>
         );
       })()}
-
-      {/* Sub-tab bar within the track — the one segmented control */}
-      <SegmentedTabs
-        ariaLabel="Course view"
-        tabs={[
-          { id: "overview", label: "Overview" },
-          { id: "analytics", label: "Analytics" },
-          { id: "curriculum", label: "Curriculum" },
-          { id: "students", label: "Students" },
-          { id: "surveys", label: "Surveys" },
-          ...(courseContent ? [{ id: "announcements", label: "Announcements" }] : []),
-        ]}
-        active={trackView}
-        onSelect={(id) =>
-          setTrackView(id as "overview" | "analytics" | "curriculum" | "students" | "surveys" | "announcements")
-        }
-      />
 
       {/* Sub-tab content */}
       {trackView === "overview" && (

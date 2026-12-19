@@ -19,11 +19,10 @@ export default async function OrganizationsPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12">
-      {accessTabs("organizations")}
       <PageHeader
-        title="Organizations"
+        title="Separate workspaces"
         subtitle="Each organization gets its own courses, staff, learners, and join link. No deploy needed."
-        actions={<ManageMenu />}
+        actions={<>{accessTabs("organizations")}<ManageMenu /></>}
       />
 
       <section className="space-y-4">

@@ -816,8 +816,15 @@ h1 {
 [data-bcc-admin] [data-admin-tabs], [data-bcc-admin] #dashboard-main [data-manage-menu] { display: none !important; }
 /* Admin row: tabs on the left, Manage pinned at the right end, lined up with the page column (see admin-bar.tsx). */
 [data-bcc-learner] .bcc-admin-bar { padding-top: 12px; }
-[data-bcc-learner] .bcc-admin-bar-row { display: flex; align-items: flex-end; gap: 12px; max-width: 64rem; margin-inline: auto; padding-inline: 16px; border-bottom: 1px solid var(--bcc-gray-200); box-sizing: content-box; }
-[data-bcc-learner] .bcc-admin-bar-row[style] { max-width: none; padding-inline: 0; }
+[data-bcc-learner] .bcc-admin-bar-pending { min-height: 57px; }
+[data-bcc-learner] .bcc-admin-bar-row { display: flex; align-items: flex-end; gap: 12px; border-bottom: 1px solid var(--bcc-gray-200); }
+/* The shared admin frame: one max width, one left edge, one gutter for the tab row and every page body.
+   Pages keep their own vertical padding but no longer pick a width. A stable scrollbar gutter stops the
+   page nudging sideways when a tab is short enough to lose its scrollbar. */
+html:has([data-admin-frame]) { scrollbar-gutter: stable; }
+[data-bcc-learner] [data-admin-frame] { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: 16px; box-sizing: border-box; }
+@media (min-width: 640px) { [data-bcc-learner] [data-admin-frame] { padding-inline: 24px; } }
+[data-bcc-learner] [data-admin-frame] > :not(.bcc-admin-bar) { max-width: none !important; margin-inline: 0 !important; padding-inline: 0 !important; width: 100% !important; }
 [data-bcc-learner] .bcc-admin-bar-tabs { display: flex; flex: 1 1 auto; min-width: 0; gap: 4px 24px; overflow-x: auto; scrollbar-width: none; font-size: 0.875rem; letter-spacing: var(--bcc-tracking-mono); text-transform: uppercase; }
 [data-bcc-learner] .bcc-admin-bar-tabs::-webkit-scrollbar { display: none; }
 [data-bcc-learner] .bcc-admin-bar-tabs a { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -1px; color: inherit; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }

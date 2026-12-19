@@ -46,10 +46,9 @@ export default async function PlatformHealthPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 sm:px-5 py-8 space-y-6">
-      {insightsTabs("health")}
       <PageHeader
-        eyebrow="Sentinel"
-        title="Platform Health"
+        title="Sentinel checks"
+        actions={insightsTabs("health")}
         subtitle="Every check is a rule that broke in production once. Run fresh on each load; the nightly brief emails the same findings. Dismiss anything you can't fix — it stays hidden here and in the brief, and a new item under the same check still surfaces."
       />
 
