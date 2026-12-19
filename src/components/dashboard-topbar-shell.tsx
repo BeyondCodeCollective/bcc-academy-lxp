@@ -116,6 +116,7 @@ export async function TopBarShell({ bcc = false }: { bcc?: boolean } = {}) {
     (isLearner && program.slug === "bgc") ||
     topBarPathname.startsWith("/dashboard/agreement");
 
+  const askLxp = canViewInsights(role) && !isPreviewing && topBarPathname.startsWith("/dashboard/admin");
   const adminNav = bcc && canAccessAdminPanel(role) && !isPreviewing;
 
   return (
@@ -139,6 +140,7 @@ export async function TopBarShell({ bcc = false }: { bcc?: boolean } = {}) {
       confined={confined}
       hideSearch={hideSearch}
       showAdminPanel={showAdminPanel}
+      askLxp={askLxp}
       tutorAvailable={isTutorAvailable(program)}
       workshopsAvailable={program.slug === "bgc"}
       bcc={
@@ -150,6 +152,7 @@ export async function TopBarShell({ bcc = false }: { bcc?: boolean } = {}) {
                     isManager: canManageStudents(role),
                     showInsights: canViewInsights(role),
                     showMvp: role === "super_admin",
+                    askLxp,
                     groups: manageGroupsFor({ role, isMaster: canManageRoles(ctx.userEmail) }),
                   }
                 : undefined,

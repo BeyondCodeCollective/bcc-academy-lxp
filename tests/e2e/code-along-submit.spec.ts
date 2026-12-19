@@ -1,7 +1,7 @@
 import { test as base, expect } from "@playwright/test";
 
 // Public Code Along submission page. The learn host is mapped to the local server, the Supabase stub
-// plays the database, nothing leaves the machine. Emails go through Resend, which has no key in CI, so they are skipped there.
+// plays the database, nothing leaves the machine.
 const BCC = "learn.wearebcc.org";
 const BGC = "learn.wearebgc.org";
 const PORT = process.env.E2E_PORT || 3100;

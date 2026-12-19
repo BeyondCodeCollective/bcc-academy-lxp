@@ -32,7 +32,7 @@ async function signIn(context: BrowserContext) {
 // Library one renders its own BCC header because the Library has no layout chrome.
 for (const [path, table, header] of [
   ["/dashboard/settings", "write:students", ".bcc-app-hdr"],
-  ["/library", "library_videos", ".bcc-hdr"],
+  ["/library/e2e-series/part-1", "library_videos", ".bcc-hdr"],
 ] as const) {
   test(`${path} error page wears the BCC shell, with no LXP sidebar`, async ({ context, page, request }) => {
     await signIn(context);

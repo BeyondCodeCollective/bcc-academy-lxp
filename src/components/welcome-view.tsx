@@ -6,7 +6,7 @@ import { BCC_CONTACT_URL, STAFF_WELCOME_COPY as copy, continueLabel } from "@/li
 export function StaffWelcomeView({ email, target, library }: { email: string; target: string; library: boolean }) {
   return (
     <div data-events-directory data-events-skin="bcc" className={`min-h-screen bg-white text-ink ${bccFontClass}`}>
-      <BccSiteHeader signedIn library={library} current="events" />
+      <BccSiteHeader signedIn current="events" />
       <header data-events-directory-hero className="bg-[var(--events-hero,var(--paper-tint))] text-[var(--events-hero-ink,var(--ink))]">
         <div className="mx-auto w-full max-w-7xl px-4 pt-12 pb-10 sm:px-6 sm:pt-16 sm:pb-14">
           <p className="font-mono text-sm uppercase tracking-[0.12em] text-black/85">{copy.eyebrow}</p>

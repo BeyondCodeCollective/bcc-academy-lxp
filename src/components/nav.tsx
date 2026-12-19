@@ -29,6 +29,8 @@ import { NavRailSettings } from "@/components/nav-rail-settings";
 import { shouldUseRail } from "@/lib/nav-rail";
 import { setPreviewTrackSlug } from "@/app/dashboard/preview-actions";
 
+import { AskLxp } from "@/app/dashboard/admin/ask-lxp";
+
 const UserMenu = dynamic(
   () => import("@/components/user-menu").then((m) => m.UserMenu),
   {
@@ -112,6 +114,7 @@ export function Nav({
   adminTracks = [],
   lunchLearnRecordings = [],
   showLunchLearnLink = false,
+  askLxp = false,
   previewingSlug = null,
   learnerHomeHref = null,
 }: {
@@ -134,6 +137,8 @@ export function Nav({
   adminTracks?: { slug: string; shortName: string }[];
   lunchLearnRecordings?: LunchLearnRecording[];
   showLunchLearnLink?: boolean;
+  /** Admins on admin pages: Ask LXP in the phone top bar (the desktop top bar carries its own). */
+  askLxp?: boolean;
   /** Track being previewed-as-student — Home follows it. Null = not previewing. */
   previewingSlug?: string | null;
   /** Staff taking a running course: Home opens it, and the admin panel moves
@@ -914,6 +919,11 @@ export function Nav({
           <img src={logo} alt={programName} className="h-7 w-auto" />
         </Link>
         <div className="flex items-center gap-1">
+          {askLxp && (
+            <span className="mr-1 [[data-bcc-learner]_&]:hidden">
+              <AskLxp />
+            </span>
+          )}
           <span className="bcc-mobile-account contents"><UserMenu variant="topbar" {...userMenuProps} /></span>
           <button
             onClick={() => setMobileOpen(true)}

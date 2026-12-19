@@ -1,7 +1,5 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionContext } from "@/lib/auth/session";
-import { isAdminRole } from "@/lib/library/access";
 import { partHref } from "@/lib/library/part-url";
 import { cleanChecklist, normalizeChecked, safeCodeUrl } from "@/lib/library/steps";
 
@@ -79,10 +77,8 @@ export const getLibrary = cache(async (): Promise<LibrarySeries[]> => {
     list.push({ ...v, provider: v.provider as LibraryVideo["provider"], resources: cleanResources(v.resources) });
     bySeries.set(v.series_id, list);
   }
-  // A hidden series is for admins only, even after the Library launches.
-  const ctx = await getSessionContext();
-  const admin = Boolean(ctx && isAdminRole(ctx.student?.role, ctx.userEmail));
-  return (series ?? []).filter((s) => admin || !s.hidden).map((s) => ({ ...s, hidden: s.hidden === true, videos: bySeries.get(s.id) ?? [] }));
+  // A hidden series never shows to learners, admins included (admins manage them elsewhere).
+  return (series ?? []).filter((s) => !s.hidden).map((s) => ({ ...s, hidden: s.hidden === true, videos: bySeries.get(s.id) ?? [] }));
 });
 
 export type LibraryStep = {

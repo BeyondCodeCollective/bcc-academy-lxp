@@ -7,6 +7,8 @@ import type { LandingPage, LandingSection } from "@/lib/landing-pages";
 import type { LinkedEvent } from "@/lib/events-server";
 import { CampEmailForm } from "../_components/camp-email-form";
 import { CampEnrollForm } from "../_components/camp-enroll-form";
+import { SeatForm } from "../_components/seat-form";
+import { isGoogleSignInEnabled } from "@/lib/auth/google-sign-in";
 import { CampEventbriteRegister } from "../_components/camp-eventbrite-register";
 import { HeroVideo } from "../_components/hero-video";
 import { MobileRegisterBar } from "../_components/mobile-register-bar";
@@ -67,6 +69,14 @@ export function BccLandingView({
           </a>
         ) : page.eventbriteEventId ? (
           <CampEventbriteRegister ink={INK} eventId={page.eventbriteEventId} accent={COBALT} height={page.embedHeight} />
+        ) : page.nativeEnroll && !companion && page.signupQuestions.length === 0 ? (
+          <SeatForm
+            slug={page.slug}
+            sessions={page.sessions}
+            ctaLabel={page.enrollCtaLabel}
+            hideAgeZip={page.hideAgeZip}
+            googleEnabled={isGoogleSignInEnabled()}
+          />
         ) : page.nativeEnroll ? (
           <CampEnrollForm
             ink={INK}
@@ -139,6 +149,17 @@ export function BccLandingView({
           </div>
         </section>
 
+        {emphasis.length > 0 && (
+          <div className="bcc-lp-wrap">
+            {emphasis.map((s, i) => (
+              <div key={i} className="bcc-lp-card bcc-lp-band">
+                <h2 className="bcc-lp-h2">{s.heading}</h2>
+                <RichText text={s.body} className="bcc-lp-body" />
+              </div>
+            ))}
+          </div>
+        )}
+
         <div className="bcc-lp-wrap bcc-lp-body-grid">
           <div className="bcc-lp-main">
             {events.length > 0 && hasOtherSignup && <UpcomingDates events={events} ink={INK} accent={COBALT} onAccent="#fffdf7" />}
@@ -169,17 +190,6 @@ export function BccLandingView({
           </div>
           {form}
         </div>
-
-        {emphasis.length > 0 && (
-          <div className="bcc-lp-wrap">
-            {emphasis.map((s, i) => (
-              <div key={i} className="bcc-lp-card bcc-lp-band">
-                <h2 className="bcc-lp-h2">{s.heading}</h2>
-                <RichText text={s.body} className="bcc-lp-body mx-auto" />
-              </div>
-            ))}
-          </div>
-        )}
 
         {page.partners.length > 0 && (
           <div className="bcc-lp-wrap bcc-lp-partners">

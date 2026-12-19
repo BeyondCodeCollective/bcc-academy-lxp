@@ -91,8 +91,9 @@ export function FIXTURES(/* caller */) {
     ],
     event_registrations: [{ event_id: "50000000-0000-4000-8000-000000000001", parent_email: "student@example.test", status: "confirmed" }],
     session_content: [],
-    library_series: [{ id: LIB_SERIES_ID, slug: "e2e-series", category: "E2E", platform: "Test", title: "E2E series", description: null, position: 1, hidden: false }, { id: CA_SERIES_ID, slug: "code-along-test", category: "E2E", platform: "Test", title: "Code Along test series", description: null, position: 2, hidden: true }],
+    library_series: [{ id: LIB_SERIES_ID, slug: "e2e-series", category: "E2E", platform: "Test", title: "E2E series", description: null, position: 1, hidden: false }, { id: CA_SERIES_ID, slug: "code-along-test", category: "E2E", platform: "Test", title: "Code Along test series", description: null, position: 2, hidden: false }, { id: "30000000-0000-4000-8000-000000000003", slug: "hidden-test", category: "E2E", platform: "Test", title: "Hidden test series", description: null, position: 3, hidden: true }],
     library_videos: [
+      { id: "40000000-0000-4000-8000-0000000000a1", series_id: "30000000-0000-4000-8000-000000000003", provider: "youtube", source: "eeeeeeeeeee", slug: "hidden-one", title: "Hidden episode", channel_name: null, thumbnail_url: null, description: null, resources: [], position: 1 },
       { id: CA_VIDEO_ID, series_id: CA_SERIES_ID, provider: "youtube", source: "ccccccccccc", slug: "episode-one", title: "Code Along episode one", channel_name: null, thumbnail_url: null, description: null, resources: [], position: 1 },
       { id: CA_VIDEO_TWO_ID, series_id: CA_SERIES_ID, provider: "youtube", source: "ddddddddddd", slug: "episode-two", title: "Code Along episode two", channel_name: null, thumbnail_url: null, description: null, resources: [], position: 2 },
       { id: LIB_VIDEO_IDS[0], series_id: LIB_SERIES_ID, provider: "youtube", source: "aaaaaaaaaaa", slug: "aaaaaaaaaaa", title: "E2E video one", channel_name: "Chan", thumbnail_url: null, description: null, resources: [], position: 1 },

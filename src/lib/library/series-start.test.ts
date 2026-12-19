@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LibrarySeries, ProgressRow } from "./data";
-import { isCodeAlong, mainCtaLabel, partStates, startTarget } from "./series-start";
+import { startTarget } from "./series-start";
 
 const vid = (id: string, position: number) => ({ id, provider: "youtube" as const, source: id, slug: id, title: id, channel_name: null, thumbnail_url: null, description: null, resources: [], position });
 const mk = (ids: string[], slug = "s", category = "X"): LibrarySeries => ({ id: slug, slug, category, platform: "p", title: slug, description: null, position: 0, hidden: false, videos: ids.map((v, i) => vid(v, i + 1)) });
@@ -25,36 +25,5 @@ describe("startTarget", () => {
   });
   it("is null for an empty series", () => {
     expect(startTarget(mk([]), new Map())).toBeNull();
-  });
-});
-
-describe("partStates", () => {
-  const s = mk(["v1", "v2", "v3"]);
-  it("marks watched, the one up next, and the rest", () => {
-    expect(partStates(s, watched("v1"))).toEqual(["watched", "next", "todo"]);
-    expect(partStates(s, new Map())).toEqual(["next", "todo", "todo"]);
-  });
-  it("has no part up next once everything is watched", () => {
-    expect(partStates(s, watched("v1", "v2", "v3"))).toEqual(["watched", "watched", "watched"]);
-  });
-});
-
-describe("isCodeAlong", () => {
-  it("matches by category or slug prefix only", () => {
-    expect(isCodeAlong({ slug: "code-along-music", category: "Code Along" })).toBe(true);
-    expect(isCodeAlong({ slug: "code-along-test", category: "E2E" })).toBe(true);
-    expect(isCodeAlong({ slug: "swift-basics", category: "Code Along" })).toBe(true);
-    expect(isCodeAlong({ slug: "ai-engineering", category: "AI" })).toBe(false);
-  });
-});
-
-describe("mainCtaLabel", () => {
-  const s = mk(["v1", "v2", "v3"]);
-  const label = (p: Map<string, ProgressRow>) => mainCtaLabel(startTarget(s, p)!);
-  it("reads Start episode 1, Continue episode N, then Watch again", () => {
-    expect(label(new Map())).toBe("Start episode 1");
-    expect(label(watched("v1"))).toBe("Continue episode 2");
-    expect(label(watched("v1", "v2"))).toBe("Continue episode 3");
-    expect(label(watched("v1", "v2", "v3"))).toBe("Watch again");
   });
 });

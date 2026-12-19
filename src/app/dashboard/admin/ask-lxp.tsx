@@ -1,0 +1,201 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Sparkle, X } from "@phosphor-icons/react";
+
+// Ask LXP: the admin assistant. A labeled button in the header opens a docked
+// panel. Answers are read-only; the server decides what can be asked.
+
+type Table = { title: string; columns: string[]; rows: (string | number)[][] };
+type Turn = {
+  question: string;
+  reply?: string;
+  table?: Table | null;
+  link?: { href: string; label: string } | null;
+  error?: boolean;
+};
+
+const STARTERS = [
+  "How many learners finished a course this month, by city?",
+  "How many learners are in each course?",
+  "How do I add a cohort?",
+];
+
+function csvFor(t: Table): string {
+  const esc = (v: string | number) => {
+    const s = String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return [t.columns, ...t.rows].map((r) => r.map(esc).join(",")).join("\n");
+}
+
+function downloadCsv(t: Table) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csvFor(t)], { type: "text/csv" }));
+  a.download = `${t.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+export function AskLxp() {
+  const [open, setOpen] = useState(false);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    input.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+  }, [turns]);
+
+  async function ask(question: string) {
+    const q = question.trim();
+    if (!q || busy) return;
+    setText("");
+    setBusy(true);
+    const idx = turns.length;
+    setTurns((t) => [...t, { question: q }]);
+    let next: Partial<Turn>;
+    try {
+      const res = await fetch("/api/admin/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { reply?: string; error?: string; table?: Table | null; link?: Turn["link"] };
+      next = res.ok
+        ? { reply: json.reply, table: json.table, link: json.link }
+        : { reply: json.reply ?? json.error ?? "Something went wrong. Try again.", error: true };
+    } catch {
+      next = { reply: "I could not reach the server. Try again.", error: true };
+    }
+    setTurns((t) => t.map((x, i) => (i === idx ? { ...x, ...next } : x)));
+    setBusy(false);
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Ask LXP"
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-offset-2"
+      >
+        <Sparkle size={16} weight="fill" aria-hidden />
+        Ask LXP
+      </button>
+      {open && (
+        <section
+          role="dialog"
+          aria-label="Ask LXP"
+          className="fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-rule bg-white text-ink shadow-xl sm:w-[400px]"
+        >
+          <div className="flex h-11 items-center gap-2 border-b border-rule px-3 font-bold">
+            <Sparkle size={16} weight="fill" className="text-primary" aria-hidden />
+            Your LXP assistant
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="ml-auto rounded-md p-1.5 text-ink-soft hover:bg-surface-soft">
+              <X size={16} weight="bold" aria-hidden />
+            </button>
+          </div>
+          <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-3 py-2.5 text-sm">
+            {turns.length === 0 && (
+              <div>
+                <p className="mb-1 text-xs text-ink-faint">Try asking</p>
+                <div className="flex flex-col gap-0.5">
+                  {STARTERS.map((s) => (
+                    <button key={s} type="button" onClick={() => ask(s)} className="rounded-md px-2 py-1.5 text-left hover:bg-surface-soft">
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {turns.map((t, i) => (
+              <div key={i}>
+                <p className="mb-2 inline-block max-w-full rounded-[10px_10px_2px_10px] bg-surface-soft px-2.5 py-1.5">{t.question}</p>
+                {t.reply === undefined ? (
+                  <p className="text-ink-faint">Looking...</p>
+                ) : (
+                  <div className={t.error ? "text-red-700" : ""}>
+                    <p className="mb-2">{t.reply}</p>
+                    {t.table && (
+                      <div className="mb-2 overflow-auto rounded-[10px] border border-rule">
+                        <table className="w-full border-collapse">
+                          <thead>
+                            <tr>
+                              {t.table.columns.map((c, ci) => (
+                                <th key={c} className={`border-b border-rule px-3 py-1.5 text-xs font-medium text-ink-faint ${ci ? "text-right" : "text-left"}`}>
+                                  {c}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {t.table.rows.map((r, ri) => (
+                              <tr key={ri} className="[&:last-child>td]:border-b-0">
+                                {r.map((c, ci) => (
+                                  <td key={ci} className={`border-b border-rule px-3 py-1.5 ${ci ? "text-right tabular-nums" : ""}`}>
+                                    {c}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {t.table && (
+                        <button type="button" onClick={() => downloadCsv(t.table!)} className="h-8 rounded-lg bg-primary px-3 font-semibold text-white hover:bg-primary-hover">
+                          Download CSV
+                        </button>
+                      )}
+                      {t.link && (
+                        <Link href={t.link.href} onClick={() => setOpen(false)} className="inline-flex h-8 items-center rounded-lg bg-primary px-3 font-semibold text-white hover:bg-primary-hover">
+                          {t.link.label}
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              ask(text);
+            }}
+            className="mx-3 mb-2 mt-1 flex h-11 items-center gap-2 rounded-[10px] border border-rule pl-3 pr-1.5 focus-within:border-primary"
+          >
+            <input
+              ref={input}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={400}
+              placeholder="Ask a question"
+              className="min-w-0 flex-1 bg-transparent outline-none"
+            />
+            <button type="submit" disabled={busy || !text.trim()} className="rounded-md bg-primary px-2.5 py-1.5 font-semibold text-white disabled:opacity-50">
+              Ask
+            </button>
+          </form>
+          <div className="border-t border-rule bg-paper px-3 py-1.5 text-xs text-ink-faint">
+            <p>Reads only, never changes anything. Questions are logged.</p>
+            <p className="text-ink-faint/70">Coming later: enroll people or send reminders, each with a confirm step.</p>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}

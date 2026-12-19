@@ -18,7 +18,7 @@ export async function LibraryShell({
 }: {
   signedIn: boolean;
   title: string;
-  intro?: string;
+  intro?: React.ReactNode;
   /** Part pages: one plain way back to the series, in place of the breadcrumb. */
   back?: { title: string; href: string };
   /** Shorter hero, for pages worked beside another window (Code Along steps). */
@@ -29,7 +29,7 @@ export async function LibraryShell({
 }) {
   return (
     <div data-events-directory data-events-skin="bcc" {...(signedIn ? { "data-bcc-col-page": "" } : {})} className={`min-h-screen bg-white text-ink ${bccFontClass}`}>
-      {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library current="library" />}
+      {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} current={back ? "dashboard" : "library"} />}
       <BccHero
         title={title}
         intro={intro}

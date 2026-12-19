@@ -5,11 +5,12 @@ import { useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { List, X } from "@phosphor-icons/react";
 import { UserMenu } from "@/components/user-menu";
+import { AskLxp } from "@/app/dashboard/admin/ask-lxp";
 import { ManageMenu } from "@/app/dashboard/admin/manage-menu";
 import { ManageMenuProvider, useManageGroups } from "@/app/dashboard/admin/manage-menu-context";
 import type { ManageGroup } from "@/app/dashboard/admin/manage-menu-items";
 
-export type BccAdminNav = { isManager: boolean; showInsights: boolean; showMvp: boolean; groups: ManageGroup[] };
+export type BccAdminNav = { isManager: boolean; showInsights: boolean; showMvp: boolean; askLxp?: boolean; groups: ManageGroup[] };
 
 type ProgramOption = { slug: string; name: string; domain: string; dnsReady?: boolean };
 
@@ -76,6 +77,7 @@ export function BccAdminHeader({
             </nav>
           )}
           <div className="bcc-app-hdr-tools">
+            {nav.askLxp && <AskLxp />}
             {nav.isManager && (
               <div className="bcc-admin-manage-desktop">
                 <ManageMenu compact />

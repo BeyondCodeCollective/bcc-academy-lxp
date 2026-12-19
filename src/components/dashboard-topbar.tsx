@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LEARN_PAGE } from "@/lib/bcc-site-nav";
+import { AskLxp } from "@/app/dashboard/admin/ask-lxp";
 import { UserMenu } from "@/components/user-menu";
 import { CommandPalette, type SearchItem } from "@/components/command-palette";
 import { BccAdminHeader, type BccAdminNav } from "@/components/bcc/admin-header";
@@ -28,6 +30,7 @@ export function DashboardTopBar({
   tutorAvailable = false,
   workshopsAvailable = false,
   showAdminPanel = false,
+  askLxp = false,
   bcc,
 }: {
   firstName: string;
@@ -48,6 +51,8 @@ export function DashboardTopBar({
   workshopsAvailable?: boolean;
   /** Staff taking a course get the admin panel in the account menu. */
   showAdminPanel?: boolean;
+  /** Admins on admin pages get the Ask LXP assistant button. */
+  askLxp?: boolean;
   /** BCC hosts: render as the compact app header (logo, learner nav, account menu) on every viewport. */
   bcc?: {
     library: boolean;
@@ -77,8 +82,8 @@ export function DashboardTopBar({
       );
     }
     const links = [
-      ...(bcc.library ? [{ label: "Library", href: "/library", on: pathname.startsWith("/library") }] : []),
-      { label: "Events", href: "/events", on: pathname.startsWith("/events") },
+      ...(bcc.library ? [{ label: "Library", href: LEARN_PAGE, on: false }] : []),
+      { label: "Events", href: "/events", on: pathname === "/events" },
     ];
     return (
       <header className="bcc-app-hdr sticky top-0 z-30">
@@ -127,7 +132,8 @@ export function DashboardTopBar({
           <CommandPalette items={searchItems} confined={confined} tutorAvailable={tutorAvailable} workshopsAvailable={workshopsAvailable} />
         )}
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-2">
+          {askLxp && <AskLxp />}
           {/* No bell: it was a handler-less placeholder. A notifications
              dropdown (announcements + feedback, the data already exists)
              can bring it back WITH behavior. */}

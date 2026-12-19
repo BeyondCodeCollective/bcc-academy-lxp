@@ -2,9 +2,10 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { after } from "next/server";
 import Link from "next/link";
 import { ArrowSquareOut } from "@phosphor-icons/react/dist/ssr";
+import { LEARN_PAGE } from "@/lib/bcc-site-nav";
 import { getSessionContext } from "@/lib/auth/session";
 import { createServiceClient } from "@/lib/supabase/server";
-import { creditUrl, getLibrary, getProgress, getStepProgress, getSteps, videoHref } from "@/lib/library/data";
+import { creditUrl, getLibrary, getProgress, getStepProgress, getSteps, videoHref, watchedCount } from "@/lib/library/data";
 import { parsePartParam } from "@/lib/library/part-url";
 import { WatchedToggle } from "@/components/library/watched-toggle";
 import { LibraryShell } from "@/components/library/shell";
@@ -51,7 +52,7 @@ export default async function VideoPage({ params }: Params) {
   const codeHtml = Object.fromEntries(await Promise.all(steps.filter((s) => s.code).map(async (s) => [s.id, await highlightCode(s.code!, s.code_language)] as const)));
   const hasSteps = steps.length > 0;
   const here = videoHref(series, video);
-    const credit = creditUrl(video);
+  const credit = creditUrl(video);
 
   // "Continue where you left off" keys off the last video a learner opened. Insert-or-touch only
   // last_opened_at, so a watched mark is never undone by just opening the page again.
@@ -70,20 +71,16 @@ export default async function VideoPage({ params }: Params) {
       title={video.title}
       compact={hasSteps}
       wide={hasSteps}
-      back={{ title: series.title, href: `/library/${series.slug}` }}
+      back={{ title: "All series", href: LEARN_PAGE }}
     >
       <EpisodeBar
-        key={idx}
         index={idx}
         total={series.videos.length}
         prevHref={prev ? videoHref(series, prev) : undefined}
         nextHref={next ? videoHref(series, next) : undefined}
-        seriesHref={`/library/${series.slug}`}
-      >
-        <VideoList series={series} progress={progress} currentId={video.id} />
-      </EpisodeBar>
+      />
       <PlayerSeekProvider>
-        <div className={`mt-4 grid gap-x-12 ${hasSteps ? "lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr_auto]" : "lg:max-w-4xl"}`}>
+        <div className={`mt-4 grid gap-x-12 ${hasSteps ? "lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr_auto]" : "lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start"}`}>
           <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <div className={`relative mx-auto aspect-video overflow-hidden bg-black ${hasSteps ? "w-[min(100%,calc(34svh*16/9))] lg:w-full" : "w-full"}`}>
             <VideoPlayer video={video} />
@@ -97,8 +94,8 @@ export default async function VideoPage({ params }: Params) {
                 codeHtml={codeHtml}
                 progress={stepProgress}
                 signInHref={ctx ? undefined : `/login?next=${encodeURIComponent(here)}`}
-                nextHref={next ? videoHref(series, next) : `/library/${series.slug}`}
-                nextLabel={next ? "Finish and watch the next video" : "Finish and back to the series"}
+                nextHref={next ? videoHref(series, next) : LEARN_PAGE}
+                nextLabel={next ? "Finish and watch the next video" : "Finish and back to the library"}
               />
             </div>
           )}
@@ -125,7 +122,7 @@ export default async function VideoPage({ params }: Params) {
               <WatchedToggle videoId={video.id} watched={watched} />
             ) : hasSteps ? null : (
               <Link href={`/login?next=${encodeURIComponent(here)}`} className="text-sm font-semibold text-ink underline underline-offset-2 hover:text-[var(--primary)]">
-                Sign in to save your progress
+                Save your progress
               </Link>
             )}
           </div>
@@ -148,7 +145,20 @@ export default async function VideoPage({ params }: Params) {
             </section>
           )}
 
+          {/* The submit form is for the music playlist app, so only this series links to it. */}
+          {series.slug === "code-along-music" && (
+            <p className="mt-8 max-w-2xl border border-black bg-white p-4 text-base">
+              <strong>Built your app?</strong>{" "}
+              <Link href="/code-along/submit" className="font-semibold underline underline-offset-2 hover:text-[var(--primary)]">
+                Send it to the BCC team
+              </Link>{" "}
+              with a link, a recording or screenshots.
+            </p>
+          )}
+
+          {hasSteps && <div className="mt-8"><VideoList series={series} progress={progress} currentId={video.id} signedIn={Boolean(ctx)} watched={watchedCount(series, progress)} /></div>}
           </div>
+          {!hasSteps && <div className="mt-8 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"><VideoList series={series} progress={progress} currentId={video.id} signedIn={Boolean(ctx)} watched={watchedCount(series, progress)} /></div>}
         </div>
       </PlayerSeekProvider>
     </LibraryShell>
