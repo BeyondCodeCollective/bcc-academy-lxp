@@ -24,6 +24,7 @@ export const NAV: NavItem[] = [
     ],
   },
   { label: "Learn", href: LEARN_PAGE },
+  { label: "Events", href: "/events" },
   { label: "Impact", href: `${SITE}/en/impact-report` },
   {
     label: "About",

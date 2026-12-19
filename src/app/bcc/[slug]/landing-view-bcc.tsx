@@ -103,7 +103,7 @@ export function BccLandingView({
       className={`flex min-h-screen flex-col bg-[var(--bcc-cream)] text-black ${bccFontClass}`}
       style={{ "--primary": COBALT } as CSSProperties}
     >
-      {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} current="events" />}
+      {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} />}
       <main className={`flex-1 ${stickyCta ? "max-md:pb-24" : ""}`}>
         <section className="bcc-lp-hero">
           <div className={`bcc-lp-wrap bcc-lp-herogrid ${page.heroImageUrl ? "" : "bcc-lp-herosolo"}`}>
