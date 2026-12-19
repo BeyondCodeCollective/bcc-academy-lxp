@@ -100,7 +100,7 @@ describe("toPublicEvent", () => {
     const e = toPublicEvent(row(), 4, "catalyst", "https://learn.wearebcc.org/events/code-night/register");
     expect(Object.keys(e).sort()).toEqual(
       [
-        "age_max", "age_min", "categories", "cover_image_url", "description", "ends_at", "format", "location",
+        "age_max", "age_min", "categories", "cover_image_url", "cta_label", "cta_url", "date_only", "description", "ends_at", "format", "location",
         "organizer_name", "program", "register_url", "seats_left", "slug", "starts_at", "timezone", "title",
       ].sort(),
     );

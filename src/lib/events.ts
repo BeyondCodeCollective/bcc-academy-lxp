@@ -144,8 +144,42 @@ export function emptyAttendee(): AttendeeInput {
   return Object.fromEntries(ATTENDEE_FIELDS.map((f) => [f, ""])) as AttendeeInput;
 }
 
-/** "Saturday, November 7 · 9:00 AM – 11:00 AM PST", in the event's own timezone. */
+const DAY_MS = 86_400_000;
+
+/**
+ * Date-only rule: an event is date-only when it starts at exactly 12:00 AM in its own timezone and
+ * runs at least one full day (a month-long program, a week). A time of day means nothing for those.
+ */
+export function isDateOnlyEvent(startsAt: string, endsAt: string | null, timezone: string): boolean {
+  if (!endsAt) return false;
+  const start = new Date(startsAt);
+  const end = new Date(endsAt);
+  const midnight = new Intl.DateTimeFormat("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+    timeZone: timezone,
+  }).format(start);
+  return midnight === "00:00:00" && end.getTime() - start.getTime() >= DAY_MS - 3_600_000;
+}
+
+/** "Jan 1 to Feb 1", "Week of Jan 18" or "Friday, January 1" for a date-only event, in its own timezone. */
+function formatDateOnlyWhen(startsAt: string, endsAt: string, timezone: string): string {
+  const start = new Date(startsAt);
+  const end = new Date(endsAt);
+  const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: timezone });
+  const days = Math.round((end.getTime() - start.getTime()) / DAY_MS);
+  if (days <= 1) {
+    return start.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: timezone });
+  }
+  if (days === 7) return `Week of ${short(start)}`;
+  return `${short(start)} to ${short(end)}`;
+}
+
+/** "Saturday, November 7 · 9:00 AM – 11:00 AM PST", in the event's own timezone. Date-only events show dates, never a time. */
 export function formatEventWhen(startsAt: string, endsAt: string | null, timezone: string): string {
+  if (isDateOnlyEvent(startsAt, endsAt, timezone)) return formatDateOnlyWhen(startsAt, endsAt as string, timezone);
   const start = new Date(startsAt);
   const date = start.toLocaleDateString("en-US", {
     weekday: "long",
