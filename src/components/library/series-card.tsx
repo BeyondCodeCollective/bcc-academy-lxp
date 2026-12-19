@@ -7,8 +7,10 @@ import { thumbUrl, type LibrarySeries } from "@/lib/library/data";
 const TONES = ["peach", "cobalt", "lemon", "forest"] as const;
 const TILTS = [1.5, -1.5, 2, -2];
 
-export function SeriesCard({ s, index, watched }: { s: LibrarySeries; index: number; watched: number }) {
+export function SeriesCard({ s, index, watched, category }: { s: LibrarySeries; index: number; watched: number; category?: string }) {
   const total = s.videos.length;
+  // The group heading already says "Code Along", so the card does not repeat it.
+  const title = category && s.title.toLowerCase().startsWith(`${category.toLowerCase()}:`) ? s.title.slice(category.length + 1).trim() : s.title;
   const done = total > 0 && watched >= total;
   const cta = done ? "Watch again" : watched > 0 ? "Continue" : "View series";
   return (
@@ -26,7 +28,7 @@ export function SeriesCard({ s, index, watched }: { s: LibrarySeries; index: num
       </p>
       <h3 className="font-display" data-bcc-flyer-title>
         <Link href={`/library/${s.slug}`} className="outline-none after:absolute after:inset-0 after:content-['']">
-          {s.title}
+          {title}
         </Link>
       </h3>
       {s.description && <p data-bcc-flyer-blurb>{s.description}</p>}
