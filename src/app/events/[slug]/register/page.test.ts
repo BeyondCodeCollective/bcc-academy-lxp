@@ -8,6 +8,7 @@ const st = vi.hoisted(() => ({
   reg: null as unknown,
 }));
 
+vi.mock("@/components/bcc/app-header", () => ({ BccAppHeader: () => null }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("notFound"); } }));
 vi.mock("@/lib/programs/brand", () => ({ brandForHeaders: () => "bcc", eventsSkinForBrand: () => "bcc" }));
