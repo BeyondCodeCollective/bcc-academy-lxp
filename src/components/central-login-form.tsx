@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check } from "@phosphor-icons/react";
 import { sendLoginLink, verifyLoginCode } from "@/app/login/actions";
 import { CAPTCHA_ERROR, useCaptcha } from "@/components/hcaptcha";
+import { GoogleSignInButton } from "@/components/google-sign-in-button";
+import { GOOGLE_SIGN_IN_ERROR } from "@/lib/auth/google-sign-in";
 
 // Strip a ?error=… from the URL without a navigation, so the failure banner
 // (a sibling component reading the query param) disappears the moment the user
@@ -22,6 +24,7 @@ export function CentralLoginForm({
   compact = false,
   skin,
   mode = "signin",
+  googleEnabled = false,
 }: {
   /**
    * Programs to surface on the "No account found" CTA list. `defaultTrack`
@@ -43,6 +46,8 @@ export function CentralLoginForm({
   skin?: "bcc";
   /** BCC skin only: wording for the heading. Same passwordless flow either way. */
   mode?: "signin" | "signup";
+  /** Show "Continue with Google" above the email option. Set by the server from GOOGLE_SIGN_IN_ENABLED. */
+  googleEnabled?: boolean;
 }) {
   const bcc = skin === "bcc";
   const [email, setEmail] = useState("");
@@ -53,7 +58,16 @@ export function CentralLoginForm({
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
   const [verifying, setVerifying] = useState(false);
+  const [googleError, setGoogleError] = useState("");
   const captcha = useCaptcha();
+
+  useEffect(() => {
+    // Callback sends ?error=google when consent was cancelled, blocked or failed.
+    if (new URLSearchParams(window.location.search).get("error") !== "google") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the URL after mount
+    setGoogleError(GOOGLE_SIGN_IN_ERROR);
+    clearErrorParam();
+  }, []);
 
   const notEnrolled =
     noAccount ||
@@ -265,6 +279,15 @@ export function CentralLoginForm({
             {bcc
               ? "Enter your email and we'll send you a link. New here? That same link creates your account."
               : "Enter your email and we\u2019ll send you a sign-in link."}
+          </p>
+        </div>
+      )}
+      {googleEnabled && !compact && (
+        <div className="space-y-3">
+          <GoogleSignInButton skin={skin} onError={setGoogleError} />
+          {googleError && <p role="alert" className={`text-sm ${bcc ? "text-red-700" : "text-red-400"}`}>{googleError}</p>}
+          <p className={bcc ? "text-sm text-ink-faint" : "text-xs uppercase tracking-wider text-white/40"}>
+            Or use your email
           </p>
         </div>
       )}
