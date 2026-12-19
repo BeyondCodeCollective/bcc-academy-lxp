@@ -1,0 +1,125 @@
+import { NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { generateText, stepCountIs } from "ai";
+import { createServiceClient } from "@/lib/supabase/server";
+import { getSessionContext } from "@/lib/auth/session";
+import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
+import { canViewInsights } from "@/lib/roles";
+import { resolveScopeTrackSlugs } from "@/lib/programs/scope";
+import { aiModel, aiModelName, aiProviderOptions } from "@/lib/ai/model";
+import { buildAssistantTools, type AssistantContext } from "@/lib/admin-assistant/tools";
+
+// Ask LXP: answers for admins. Read-only: the only tools are fixed, scoped
+// queries and a how-to lookup. Never writes, never takes a program from the
+// request body. Every question is logged to admin_assistant_log.
+
+const MAX_QUESTION = 400;
+const DAILY_LIMIT = 100;
+const MAX_STEPS = 5;
+// Catalyst is the hub: it aggregates these programs and nothing else.
+const HUB_SLUGS = ["catalyst", "atg", "beyond-code-centers"];
+
+const FALLBACK = "I can't reach my brain right now. Try again in a minute.";
+
+function systemPrompt(programName: string, today: string, courseNames: string[]) {
+  return `You are Ask LXP, the assistant for staff who run ${programName} on the learning platform. Today is ${today}.
+You answer two kinds of questions: numbers about learners, and how to do something in the admin.
+Rules:
+- Use a tool for every number and every how-to. Never guess a number, a step or a link.
+- Tables and links come from the tools and are shown to the person automatically, so do not repeat the table. Write one or two plain sentences that say what the result means.
+- You can only read. If asked to change something (enroll, email, delete), say that is not available yet and offer the how-to for doing it by hand.
+- If a question is outside learner numbers and admin how-tos, say so in one sentence.
+- "This month" means the current calendar month. Convert dates to YYYY-MM-DD for the tools.
+- Plain language. No em dashes. No filler.
+Courses in this program: ${courseNames.join(", ") || "none"}.`;
+}
+
+export async function POST(request: Request) {
+  const ctx = await getSessionContext();
+  if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const role = ctx.student?.role ?? "";
+  // Admins only for now (same group that sees Analytics). Instructors are
+  // scoped to their own tracks elsewhere, and v1 does not model that.
+  if (!canViewInsights(role) || (await isPreviewingAsStudent(role))) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  let question = "";
+  try {
+    const body = (await request.json()) as { question?: unknown };
+    question = typeof body.question === "string" ? body.question.trim() : "";
+  } catch {
+    /* fallthrough */
+  }
+  if (!question) return NextResponse.json({ error: "Ask a question first." }, { status: 400 });
+  if (question.length > MAX_QUESTION) {
+    return NextResponse.json({ error: `Keep it under ${MAX_QUESTION} characters.` }, { status: 400 });
+  }
+
+  const svc = createServiceClient();
+
+  // Scope comes from the host, resolved server-side.
+  const rawSlug = (await headers()).get("x-program-slug") ?? "catalyst";
+  const slug = rawSlug === "marketing" ? "catalyst" : rawSlug;
+  const slugs = slug === "catalyst" ? HUB_SLUGS : [slug];
+  const { data: progs } = await svc.from("programs").select("id, slug, name").in("slug", slugs);
+  const programs = (progs ?? []) as { id: string; slug: string; name: string }[];
+  if (programs.length === 0) return NextResponse.json({ error: "Unknown program." }, { status: 404 });
+  const programIds = programs.map((p) => p.id);
+  const primary = programs.find((p) => p.slug === slug) ?? programs[0];
+
+  // Daily cap. A missing log table must never block answers.
+  const dayStart = new Date();
+  dayStart.setUTCHours(0, 0, 0, 0);
+  const { count } = await svc
+    .from("admin_assistant_log")
+    .select("*", { count: "exact", head: true })
+    .eq("student_id", ctx.userId)
+    .gte("created_at", dayStart.toISOString());
+  if ((count ?? 0) >= DAILY_LIMIT) {
+    return NextResponse.json({ reply: "That is a full day of questions. Try again tomorrow." }, { status: 429 });
+  }
+
+  const trackSlugs = await resolveScopeTrackSlugs({ slugs, ids: programIds });
+  const { data: names } = await svc.from("track_overrides").select("track_slug, name").in("program_id", programIds);
+  const nameBySlug = new Map(((names ?? []) as { track_slug: string; name: string | null }[]).map((r) => [r.track_slug, r.name ?? r.track_slug]));
+  const courses = trackSlugs.map((s) => ({ slug: s, name: nameBySlug.get(s) ?? s }));
+
+  const ac: AssistantContext = { svc, programIds, courses, table: null, link: null, toolsUsed: [] };
+  let reply = "";
+  let answered = true;
+  let usage: { inputTokens?: number; outputTokens?: number } | undefined;
+  try {
+    const result = await generateText({
+      model: aiModel(),
+      system: systemPrompt(primary.name, new Date().toISOString().slice(0, 10), courses.map((c) => c.name)),
+      messages: [{ role: "user", content: question }],
+      tools: buildAssistantTools(ac),
+      stopWhen: stepCountIs(MAX_STEPS),
+      maxOutputTokens: 600,
+      providerOptions: aiProviderOptions(),
+    });
+    reply = result.text.trim() || (ac.table || ac.link ? "Here you go." : "I could not find an answer to that.");
+    usage = result.usage;
+    answered = !!(ac.table || ac.link || result.text.trim());
+  } catch (err) {
+    console.error("[ask-lxp] model call failed", err);
+    reply = FALLBACK;
+    answered = false;
+  }
+
+  // Log after answering; a failed insert (e.g. migration not applied yet) is not the user's problem.
+  const { error: logErr } = await svc.from("admin_assistant_log").insert({
+    student_id: ctx.userId,
+    program_id: primary.id,
+    question,
+    tools_used: ac.toolsUsed,
+    answered,
+    model: aiModelName(),
+    input_tokens: usage?.inputTokens ?? null,
+    output_tokens: usage?.outputTokens ?? null,
+  });
+  if (logErr) console.error("[ask-lxp] log insert failed", logErr.message);
+
+  return NextResponse.json({ reply, table: ac.table, link: ac.link }, { status: answered ? 200 : 503 });
+}
