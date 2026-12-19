@@ -46,4 +46,3 @@ test("signed-in pages sit in one centered column, header and footer contents inc
     }
   }
 });
-});

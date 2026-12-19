@@ -35,7 +35,6 @@ for (const [who, path] of [["student", "/dashboard/settings"]] as const) {
     test.beforeEach(async ({ context }) => { await signIn(context, who); });
 
     test("header search box is square like the nav", async ({ page }) => {
-      test.skip(who === "admin", "admin mode has no search box");
       await page.goto(url(path));
       await expect(page.locator(".bcc-app-hdr")).toBeVisible();
       await expect(page.locator(".bcc-app-hdr button.panel").first()).toHaveCSS("border-radius", "2px");
