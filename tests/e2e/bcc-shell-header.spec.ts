@@ -74,7 +74,8 @@ test.describe("signed out", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), p).toBe(true);
       const hdr = await page.locator(".bcc-hdr").boundingBox();
       expect(hdr!.width).toBeLessThanOrEqual(390);
-      expect(await page.locator(".bcc-hdr-sub").evaluate((el) => el.scrollWidth <= el.clientWidth), `${p} sub nav`).toBe(true);
+      await expect(page.locator(".bcc-hdr-sub")).toHaveCount(0); // one menu, the Menu button
+      await expect(page.locator(".bcc-mm-toggle")).toBeVisible();
     }
   });
 });
