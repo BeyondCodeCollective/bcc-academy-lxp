@@ -1,5 +1,5 @@
 import { createServiceClient } from "@/lib/supabase/server";
-import { enqueueContactSync } from "@/lib/contact-sync";
+import { enqueueContactEvent, enqueueContactSync, eventQueueEnabled } from "@/lib/contact-sync";
 import { captureContact, type ContactRole, type ContactSourceType } from "@/lib/contacts";
 import { orgForProgram } from "@/lib/programs/brand";
 import { MARKETING_CONSENT_COPY } from "@/lib/marketing-consent-copy";
@@ -72,8 +72,10 @@ export async function captureMarketingConsent(args: {
       return;
     }
     // The database decides: a minor without guardian consent stays 'unknown' and is never queued.
-    const row = (Array.isArray(data) ? data[0] : data) as { out_status?: string } | null;
+    const row = (Array.isArray(data) ? data[0] : data) as { out_id?: string; out_status?: string } | null;
     if (row?.out_status !== "opted_in") return;
+    // Event queue, dark unless CONTACT_EVENT_QUEUE_ENABLED=1. The worker re-checks consent at delivery.
+    if (eventQueueEnabled() && row.out_id) await enqueueContactEvent(row.out_id, "contact.upserted", svc);
     await enqueueContactSync({
       email: args.email,
       firstName: args.firstName ?? undefined,

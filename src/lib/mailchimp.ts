@@ -78,6 +78,46 @@ export async function pushMailchimpContact({
   }
 }
 
+/** Mailchimp member URL parts, or a permanent failure when the key has no datacenter. */
+function memberRef(email: string):
+  | { ok: true; url: string; email: string; headers: Record<string, string> }
+  | { ok: false; result: DeliveryResult } {
+  if (!API_KEY || !AUDIENCE_ID) {
+    console.warn("[mailchimp] MAILCHIMP_API_KEY/AUDIENCE_ID not set, skipping");
+    return { ok: false, result: { status: "skipped" } };
+  }
+  const dc = API_KEY.split("-")[1];
+  if (!dc) return { ok: false, result: { status: "fail", error: "API key missing datacenter suffix" } };
+  const normalized = email.trim().toLowerCase();
+  const hash = createHash("md5").update(normalized).digest("hex");
+  return {
+    ok: true,
+    email: normalized,
+    url: `https://${dc}.api.mailchimp.com/3.0/lists/${AUDIENCE_ID}/members/${hash}`,
+    headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },
+  };
+}
+
+async function memberCall(email: string, method: "PATCH" | "DELETE", body?: unknown): Promise<DeliveryResult> {
+  const ref = memberRef(email);
+  if (!ref.ok) return ref.result;
+  try {
+    const res = await fetch(ref.url, { method, headers: ref.headers, ...(body ? { body: JSON.stringify(body) } : {}) });
+    // A member we never sent is already in the state we want.
+    if (res.ok || res.status === 404) return { status: "ok" };
+    const error = `${res.status}: ${(await res.text()).slice(0, 300)}`;
+    return res.status === 429 || res.status >= 500 ? { status: "retry", error } : { status: "fail", error };
+  } catch (err) {
+    return { status: "retry", error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** Stop marketing this person. Idempotent; a member Mailchimp never had counts as done. */
+export const unsubscribeMailchimpContact = (email: string) => memberCall(email, "PATCH", { status: "unsubscribed" });
+
+/** Erasure: archive the member. Idempotent; an unknown member counts as done. */
+export const archiveMailchimpContact = (email: string) => memberCall(email, "DELETE");
+
 export type MailchimpCount =
   | { status: "not_configured" }
   | { status: "ok"; count: number }

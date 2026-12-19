@@ -9,3 +9,11 @@ Program rules stay in the adapter: Mailchimp takes Catalyst, Beyond Code Centers
 Adding a destination (for example the CRM connector): write an adapter that returns a `DeliveryResult`, and append it to `DESTINATIONS` in `src/lib/contact-sync/destinations.ts`. The table is service role only (RLS on, no policies).
 
 Consent gate (2026-12-15): signing up is not marketing consent. `enqueueContactSync` queues a contact only when its `contacts` row is `opted_in` (and has `guardian_consent` when `is_minor`); a missing row, missing table or any error means no consent and nothing is queued. Queued payloads carry `consent: true`, and the Mailchimp adapter skips any payload without it, so rows queued before the gate never deliver. Consent is recorded by `captureMarketingConsent` (`src/lib/marketing-consent.ts`) from a form with an unticked checkbox.
+
+## Event queue v2 (#1422, dark by default)
+
+Design section 3 of `docs/design/contacts-hub.md`, built beside the legacy queue and off unless `CONTACT_EVENT_QUEUE_ENABLED=1`. Migration `20261219000000_contact_sync_events.sql` adds `contact_id`, `event_type`, `idempotency_key`, `dead_at`, `delivered_at` and a `cancelled` status. Event rows are the ones with `contact_id` set. The legacy worker ignores them and the event worker ignores legacy rows, so both run on one table. Nothing is dropped.
+
+`enqueueContactEvent(contactId, type)` queues `contact.upserted`, `contact.unsubscribed` or `contact.deleted` per destination. The row holds no personal data (an erasure holds only the email hash). The worker `drainContactEvents` loads the current contact, re-checks consent at delivery, and sends erasures, then unsubscribes, then upserts. Queuing an unsubscribe or erasure cancels pending upserts for that contact. A dead unsubscribe or erasure is logged as COMPLIANCE and counted in `deadCompliance` in the cron response. Destinations implement `EventDestination` (`accepts`, `deliver`) in `EVENT_DESTINATIONS`; Mailchimp handles all three events.
+
+Producers today: opt-in (`captureMarketingConsent`) queues `contact.upserted`. Not built yet: the inbound unsubscribe webhook and the erasure action that queue the other two, the dead-letter view, and the Sentinel red row for dead unsubscribes.

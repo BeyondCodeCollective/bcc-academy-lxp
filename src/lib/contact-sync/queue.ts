@@ -101,13 +101,18 @@ export type DrainResult = { claimed: number; done: number; retried: number; dead
 export async function drainContactSync(now = new Date()): Promise<DrainResult & { missing?: true }> {
   const out: DrainResult = { claimed: 0, done: 0, retried: 0, dead: 0 };
   const svc = createServiceClient();
-  const { data, error } = await svc
-    .from(TABLE)
-    .select("id,destination,payload,attempts,next_attempt_at")
-    .eq("status", "pending")
-    .lte("next_attempt_at", now.toISOString())
-    .order("next_attempt_at")
-    .limit(BATCH);
+  const due = () =>
+    svc
+      .from(TABLE)
+      .select("id,destination,payload,attempts,next_attempt_at")
+      .eq("status", "pending")
+      .lte("next_attempt_at", now.toISOString())
+      .order("next_attempt_at")
+      .limit(BATCH);
+  // Event rows (contact_id set) belong to drainContactEvents. Before the v2
+  // migration the column does not exist and there are no event rows: read unfiltered.
+  let { data, error } = await due().is("contact_id", null);
+  if (error && /contact_id/.test(error.message)) ({ data, error } = await due());
   if (error) {
     console.error("[contact-sync] drain read failed:", error.message);
     return { ...out, missing: true };
