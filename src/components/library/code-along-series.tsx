@@ -87,7 +87,11 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
                   )}
                 </div>
               )}
-              {!signedIn && <p className="mt-4 max-w-[34rem] text-base">Free to watch. You will be asked to sign up or log in when you press play.</p>}
+              {!signedIn && (
+                <p className="mt-4 max-w-[34rem] text-base">
+                  <Link href={`/login?next=${encodeURIComponent(`/library/${series.slug}`)}`} className="font-semibold underline underline-offset-4">Sign in to save your progress</Link>
+                </p>
+              )}
             </div>
             {target && (
               <div>

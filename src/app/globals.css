@@ -817,7 +817,7 @@ h1 {
 /* The shared admin frame: one gutter, the header's left edge, for every page body. Pages keep their own
    vertical padding but no longer pick a width. A stable scrollbar gutter stops the page nudging sideways
    when a view is short enough to lose its scrollbar. */
-html:has([data-admin-frame]) { scrollbar-gutter: stable; }
+html:has([data-admin-frame]), html:has([data-bcc-learner]), html:has([data-events-skin="bcc"]) { scrollbar-gutter: stable; }
 [data-bcc-learner] [data-admin-frame] { width: 100%; padding-inline: clamp(16px, 2.8vw, 40px); box-sizing: border-box; }
 [data-bcc-learner] [data-admin-frame] > * { max-width: none !important; margin-inline: 0 !important; padding-inline: 0 !important; width: 100% !important; }
 /* Admin header: ADMIN tag by the logo, tabs where learner links sit, Manage then the account menu at the right. */

@@ -77,14 +77,13 @@ export function DashboardTopBar({
       );
     }
     const links = [
-      { label: "My courses", href: "/dashboard", on: pathname.startsWith("/dashboard") && !onAdmin },
       ...(bcc.library ? [{ label: "Library", href: "/library", on: pathname.startsWith("/library") }] : []),
       { label: "Events", href: "/events", on: pathname.startsWith("/events") },
     ];
     return (
       <header className="bcc-app-hdr sticky top-0 z-30">
         <div className="bcc-app-hdr-bar">
-          <Link href="/dashboard" aria-label="Beyond Code Collective, my courses" className="bcc-app-hdr-logo">
+          <Link href="/dashboard" aria-label="Beyond Code Collective, home" aria-current={pathname === "/dashboard" ? "page" : undefined} className="bcc-app-hdr-logo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/bcc-logo-horizontal.svg" alt="" width={1047} height={84} />
           </Link>

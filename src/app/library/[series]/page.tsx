@@ -42,12 +42,16 @@ export default async function SeriesPage({ params }: Params) {
         <aside className="lg:col-start-2 lg:row-start-1">
           <div className="border border-[var(--rule)] p-5 lg:sticky lg:top-6">
             <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-faint">{series.category} · {series.platform}</p>
-            <p className="mt-2 text-lg font-semibold text-ink">
-              {watched} of {total} watched
-            </p>
-            <div className="mt-2 h-2 w-full border border-ink" role="presentation">
-              <div className="h-full bg-ink" style={{ width: `${Math.round((watched / Math.max(total, 1)) * 100)}%` }} />
-            </div>
+            {ctx && (
+              <>
+              <p className="mt-2 text-lg font-semibold text-ink">
+                {watched} of {total} watched
+              </p>
+              <div className="mt-2 h-2 w-full border border-ink" role="presentation">
+                <div className="h-full bg-ink" style={{ width: `${Math.round((watched / Math.max(total, 1)) * 100)}%` }} />
+              </div>
+              </>
+            )}
             {next && (
               <Link
                 href={videoHref(series, next)}
@@ -57,7 +61,11 @@ export default async function SeriesPage({ params }: Params) {
                 <ArrowRight size={16} weight="bold" aria-hidden="true" />
               </Link>
             )}
-            {!ctx && <p className="mt-3 text-sm text-ink-faint">Free to watch. You will be asked to sign up or log in when you press play.</p>}
+            {!ctx && (
+              <p className="mt-3 text-sm">
+                <Link href={`/login?next=${encodeURIComponent(`/library/${series.slug}`)}`} className="font-semibold text-ink underline underline-offset-2 hover:text-[var(--primary)]">Sign in to save your progress</Link>
+              </p>
+            )}
           </div>
         </aside>
       </div>
