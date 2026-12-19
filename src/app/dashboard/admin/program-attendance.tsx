@@ -122,7 +122,6 @@ export function ProgramAttendanceOverview({ programSlug, students, tracks, enrol
   return (
     <div className="space-y-6">
       <SectionHeadline
-        eyebrow="Attendance"
         headline={
           overallAvg !== null
             ? `${overallAvg}% average turnout across ${rows.length} running course${rows.length === 1 ? "" : "s"}`

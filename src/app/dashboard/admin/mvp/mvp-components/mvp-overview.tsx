@@ -18,7 +18,7 @@ import { downloadMvpPageReport } from "@/lib/mvp/page-export";
 
 // Overview consumes authorized aggregates only. Unknown values are never zero
 // and course-level counts are never presented as distinct organization totals.
-export function MvpOverview({ data: sourceData, initialSnapshot }: { data: MvpDashboardData; initialSnapshot: MvpOverviewSnapshot }) {
+export function MvpOverview({ data: sourceData, initialSnapshot, navigation }: { data: MvpDashboardData; initialSnapshot: MvpOverviewSnapshot; navigation?: React.ReactNode }) {
   const router = useRouter();
   const [refreshed, setRefreshed] = useState<{
     source: MvpDashboardData; result: Awaited<ReturnType<typeof refreshMvpOverview>>;
@@ -85,19 +85,22 @@ export function MvpOverview({ data: sourceData, initialSnapshot }: { data: MvpDa
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
         <p className="text-xs font-medium text-ink-soft">{snapshot.scopeLabel}</p>
-        <h1 className="mt-1 text-2xl font-semibold text-ink">Impact</h1>
+        <h1 className="mt-1 text-2xl font-semibold text-ink">Program results</h1>
         <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
           <span>Last refreshed <time dateTime={snapshot.fetchedAt}>{new Date(snapshot.fetchedAt).toLocaleString("en-US", { timeZone: "America/New_York" })} ET</time></span>
           <button type="button" onClick={refresh} disabled={pending || refreshing || exporting !== null} className="min-h-8 rounded px-2 font-medium text-primary hover:underline disabled:opacity-50">{refreshing ? "Refreshing…" : "Refresh now"}</button>
         </p>
       </div>
-      <div className="relative">
+      <div className="flex flex-wrap items-center gap-3">
+        {navigation}
+        <div className="relative">
         <button type="button" aria-expanded={menuOpen} aria-haspopup="true" disabled={exporting !== null || pending} onClick={() => setMenuOpen(open => !open)} className={`${buttonClass("dark")} min-h-11`}>Export</button>
         {menuOpen && <div role="menu" className="absolute right-0 z-10 mt-2 w-48 rounded-lg border border-rule bg-white p-1 shadow-lg">
           <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); download("csv"); }} className={`${buttonClass("ghost")} min-h-11 w-full justify-start`}>Export CSV</button>
           <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); download("pdf"); }} className={`${buttonClass("ghost")} min-h-11 w-full justify-start`}>PDF mini-report</button>
         </div>}
       </div>
+        </div>
     </header>
     {exporting && <p role="status" className="text-sm text-ink-soft">Preparing {exporting.toUpperCase()} report…</p>}
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

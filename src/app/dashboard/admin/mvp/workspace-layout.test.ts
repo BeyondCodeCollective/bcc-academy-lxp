@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import { WorkspaceLayout } from "./mvp-components/workspace-layout";
 
 describe("MVP workspace layout", () => {
-  it("places the section navigation above the content", () => {
-    const html = renderToStaticMarkup(createElement(WorkspaceLayout, { navigation: "Navigation" }, "Content"));
-    expect(html.indexOf("Navigation")).toBeLessThan(html.indexOf("Content"));
+  it("holds the content without its own navigation row", () => {
+    const html = renderToStaticMarkup(createElement(WorkspaceLayout, null, "Content"));
+    expect(html).toContain("Content");
+    expect(html).not.toContain("<nav");
     expect(html).not.toContain('role="separator"');
   });
 });

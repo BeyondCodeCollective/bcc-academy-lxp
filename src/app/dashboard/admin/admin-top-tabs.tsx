@@ -66,6 +66,13 @@ export function AdminTopTabs({
   ];
   // One segment is not a choice — hide the picker until there are at least two.
   const visibleSegments = segments.filter((t) => t.show);
+  // The heading names what the view answers, never the tab or switcher label, so no word shows twice.
+  const SUB_HEADINGS: Record<string, string> = {
+    attendance: "Who is showing up",
+    insights: "What learners say",
+    analytics: "Activity and reach",
+    "course-progress": "How far learners have got",
+  };
   return (
     <div className="space-y-4">
       <div data-admin-tabs className="flex flex-wrap items-center gap-x-1 border-b border-rule">
@@ -90,8 +97,13 @@ export function AdminTopTabs({
       {/* Course-first: no course scope up here. The program tabs COMPARE
          courses; a course's own numbers live inside the course (its Analytics
          sub-tab), reached by clicking the course in any table below. */}
-      {current === "analytics" && visibleSegments.length > 1 && (
-        <SegmentedTabs ariaLabel="Analytics view" tabs={visibleSegments} active={sub ?? ""} />
+      {current === "analytics" && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h1 className="text-xl font-bold tracking-tight text-ink">{SUB_HEADINGS[sub ?? ""] ?? ""}</h1>
+          {visibleSegments.length > 1 && (
+            <SegmentedTabs ariaLabel="Analytics view" tabs={visibleSegments} active={sub ?? ""} />
+          )}
+        </div>
       )}
     </div>
   );

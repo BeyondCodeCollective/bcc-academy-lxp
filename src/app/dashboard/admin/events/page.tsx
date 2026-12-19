@@ -65,13 +65,13 @@ export default async function AdminEventsPage({
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 sm:px-5 py-8 space-y-6">
-      {eventsTabs("events")}
       <PageHeader
-        title="Event manager"
+        title="Registrations and attendees"
         subtitle={`${rows.length} event${rows.length === 1 ? "" : "s"} · attendees registered without accounts`}
         noWrap
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {eventsTabs("events")}
             <Link
               href={showArchived ? "/dashboard/admin/events" : "/dashboard/admin/events?archived=1"}
               className={buttonClass("ghost", "sm")}

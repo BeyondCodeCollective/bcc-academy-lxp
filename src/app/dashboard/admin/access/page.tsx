@@ -22,10 +22,9 @@ export default async function ProgramAccessPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-8">
-      {accessTabs("access")}
       <PageHeader
-        eyebrow="Access"
-        title="Program access"
+        title="Who can see a second program"
+        actions={accessTabs("access")}
         subtitle="Give someone a second program without making them a super-admin. Leave the course blank for the whole program, or name one course to confine them to it. Their own program stays as it is. This only adds."
       />
       <AccessGrantsClient initial={grants} programs={programs} />

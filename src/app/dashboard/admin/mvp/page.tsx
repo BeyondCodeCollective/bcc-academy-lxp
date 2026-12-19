@@ -18,8 +18,8 @@ const FILTER_KEYS = ["programId", "courseSlug", "city", "startDate", "endDate", 
 
 // One tab row for the workspace: Impact (everything about programs) and Learners.
 function WorkspaceTabs({ active, impactHref }: { active: "impact" | "learners"; impactHref: string }) {
-  const tab = (isActive: boolean) => `flex min-h-10 items-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm ${isActive ? "bg-primary/10 font-semibold text-primary" : "text-ink-soft"}`;
-  return <nav aria-label="MVP workspace" className="flex w-max gap-1 rounded-xl border border-rule bg-white p-1">
+  const tab = (isActive: boolean) => `flex min-h-9 items-center gap-2 whitespace-nowrap rounded-md px-3 text-xs font-medium ${isActive ? "bg-white font-semibold text-ink shadow-sm" : "text-ink-soft"}`;
+  return <nav aria-label="MVP workspace" className="flex w-max gap-1 rounded-xl bg-paper-tint p-1">
     <Link href={impactHref} aria-current={active === "impact" ? "page" : undefined} className={tab(active === "impact")}>Impact<LinkPending /></Link>
     <Link href="/dashboard/admin/mvp?view=learners" aria-current={active === "learners" ? "page" : undefined} className={tab(active === "learners")}>Learners<LinkPending /></Link>
   </nav>;
@@ -64,9 +64,12 @@ export default async function MvpDashboardPage({ searchParams }: {
         }
         return <main className="mx-auto w-full max-w-7xl px-6 py-6">
             <AdminTopTabs current="mvp" showInsights isManager showMvp />
-            <WorkspaceLayout navigation={<WorkspaceTabs active="learners" impactHref="/dashboard/admin/mvp" />}>
+            <WorkspaceLayout>
                 <header className="mb-6">
-                    <h1 className="text-2xl font-semibold text-ink">Learners</h1>
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                        <h1 className="text-2xl font-semibold text-ink">Find a learner</h1>
+                        <WorkspaceTabs active="learners" impactHref="/dashboard/admin/mvp" />
+                    </div>
                     <p className="mt-2 text-sm text-ink-soft">Find learners and explore recorded course activity across your accessible programs.</p>
                 </header>
                 {!options && <p role="alert" className="mb-4 text-sm text-ink">Unable to load authorized learner filters. Check your access and <Link href="/dashboard/admin/mvp?view=learners" className="underline">reload Learners</Link>.</p>}
@@ -101,8 +104,8 @@ export default async function MvpDashboardPage({ searchParams }: {
     return (
         <main className="mx-auto w-full max-w-7xl px-6 py-6">
             <AdminTopTabs current="mvp" showInsights isManager showMvp />
-            <WorkspaceLayout navigation={<WorkspaceTabs active="impact" impactHref="/dashboard/admin/mvp" />}>
-                <MvpOverview key={context.userId} data={data} initialSnapshot={overviewSnapshot} />
+            <WorkspaceLayout>
+                <MvpOverview key={context.userId} data={data} initialSnapshot={overviewSnapshot} navigation={<WorkspaceTabs active="impact" impactHref="/dashboard/admin/mvp" />} />
             </WorkspaceLayout>
         </main>
     );

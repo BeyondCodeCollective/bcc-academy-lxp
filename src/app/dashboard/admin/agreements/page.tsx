@@ -131,12 +131,11 @@ export default async function AgreementsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 sm:px-5 py-8 space-y-8">
-      {eventsTabs("agreements")}
       <PageHeader
-        title="Participation Agreements"
-        subtitle="Who has signed, by cohort"
+        title="Who has signed"
+        subtitle="Participation agreements, by cohort"
         noWrap
-        actions={<ManageMenu />}
+        actions={<>{eventsTabs("agreements")}<ManageMenu /></>}
       />
 
       {!hasAny ? (
