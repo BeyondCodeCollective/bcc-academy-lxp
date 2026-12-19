@@ -5,6 +5,7 @@ import { continueTarget, getLibrary, getProgress, videoHref, watchedCount } from
 import { LibraryShell } from "@/components/library/shell";
 import { SeriesCard } from "@/components/library/series-card";
 import { TopicFilter } from "@/components/library/topic-filter";
+import { startTarget } from "@/lib/library/series-start";
 import { LIBRARY_TOPICS } from "@/lib/library/topics";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +20,10 @@ export default async function LibraryPage() {
   const topicRank = (c: string) => (LIBRARY_TOPICS as readonly string[]).indexOf(c) + 1 || LIBRARY_TOPICS.length + 1;
   const ordered = [...series].sort((a, b) => topicRank(a.category) - topicRank(b.category) || a.position - b.position);
   const resume = continueTarget(series, progress);
+  const startHref = (s: (typeof series)[number], p: typeof progress) => { const t = startTarget(s, p); return t ? videoHref(s, t.video) : undefined; };
   const items: { topic: string; node: React.ReactNode }[] = ordered.map((s, i) => ({
     topic: s.category,
-    node: <SeriesCard s={s} category={s.category} index={i} watched={watchedCount(s, progress)} />,
+    node: <SeriesCard s={s} category={s.category} index={i} watched={watchedCount(s, progress)} href={startHref(s, progress)} />,
   }));
   return (
     <LibraryShell

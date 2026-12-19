@@ -1,9 +1,9 @@
 import { test as base, expect, type BrowserContext } from "@playwright/test";
 import { USERS, sessionCookie } from "./support/fixtures.mjs";
 
-// The Code Along series page and the Library "next unwatched part" links. Same setup as
+// The Library "next unwatched episode" links and the series redirect. Same setup as
 // library-session.spec.ts: learn host mapped to the local server, Supabase stub as the database.
-// The Code Along test series is hidden, so only an admin sees it.
+// Admin sign-in is used for the Code Along test series; the hidden-test series must 404 for everyone.
 const HOST = "learn.wearebcc.org";
 const OPEN = `http://${HOST}:${process.env.E2E_LAUNCHED_PORT || 3101}`;
 const STUB = `http://localhost:${process.env.E2E_STUB_PORT || 54399}`;
@@ -28,65 +28,55 @@ async function signIn(context: BrowserContext, key: "student" | "admin") {
   await context.addCookies([{ name: c.name, value: c.value, url: OPEN }]);
 }
 
-test("the Library card always links to the series page, whatever the progress", async ({ page, context }) => {
+test("the Library card links to the next episode, and the series URL redirects there", async ({ page, context }) => {
   await signIn(context, "student");
   await page.goto(`${OPEN}/library`);
-  const card = page.getByRole("link", { name: "E2E series", exact: true });
-  await expect(card).toHaveAttribute("href", "/library/e2e-series");
+  await expect(page.getByRole("link", { name: "E2E series", exact: true })).toHaveAttribute("href", "/library/e2e-series/part-1");
   await page.goto(`${OPEN}/library/e2e-series/part-1`);
   await page.getByRole("button", { name: "Mark as watched" }).click();
   await expect(page.getByRole("button", { name: /watched/i }).first()).toBeVisible();
   await page.goto(`${OPEN}/library`);
-  await expect(page.getByRole("link", { name: "E2E series", exact: true })).toHaveAttribute("href", "/library/e2e-series");
+  await expect(page.getByRole("link", { name: "E2E series", exact: true })).toHaveAttribute("href", "/library/e2e-series/part-2");
   await page.goto(`${OPEN}/library/e2e-series`);
-  await expect(page.getByRole("link", { name: "Continue episode 2" })).toHaveAttribute("href", "/library/e2e-series/part-2");
+  await expect(page).toHaveURL(/\/library\/e2e-series\/part-2$/);
+  await expect(page.locator("[data-playlist]")).toContainText("1 of 2 watched");
 });
 
-test("a signed-out visitor is refused the hidden Code Along series page", async ({ page }) => {
-  await page.goto(`${OPEN}/library/code-along-test`);
-  await expect(page.locator("[data-code-along-hero]")).toHaveCount(0);
-  await expect(page.getByText("Code Along test series")).toHaveCount(0);
+test("a hidden series is gone for everyone, admins included", async ({ page, context }) => {
+  await signIn(context, "admin");
+  await page.goto(`${OPEN}/library`);
+  await expect(page.getByRole("link", { name: "E2E series", exact: true })).toBeVisible();
+  await expect(page.getByText("Hidden test series")).toHaveCount(0);
+  // loading.tsx streams first, so check what renders rather than the status.
+  for (const path of ["/library/hidden-test", "/library/hidden-test/part-1"]) {
+    await page.goto(`${OPEN}${path}`);
+    await expect(page.getByRole("heading", { name: "Hidden episode" })).toHaveCount(0);
+    await expect(page.locator("[data-playlist]")).toHaveCount(0);
+  }
 });
 
-test("the Code Along series page shows 0 of 2 and starts at part 1, then continues at part 2", async ({ page, context }) => {
+test("Code Along: the series URL opens episode 1, the playlist ticks it off and continues at episode 2", async ({ page, context }) => {
   await signIn(context, "admin");
   await page.goto(`${OPEN}/library/code-along-test`);
-  await expect(page.locator("[data-code-along-hero]")).toBeVisible();
-  await expect(page.getByText("0 of 2 watched")).toBeVisible();
-  const start = page.locator("[data-code-along-hero]").getByRole("link", { name: "Start episode 1", exact: true });
-  await expect(start).toHaveAttribute("href", "/library/code-along-test/part-1");
-  await expect(page.locator("[data-part-state]")).toHaveCount(2);
-  await expect(page.locator("[data-part-state='next']")).toHaveCount(1);
-
-  await page.goto(`${OPEN}/library/code-along-test/part-1`);
+  await expect(page).toHaveURL(/\/library\/code-along-test\/part-1$/);
+  await expect(page.locator("[data-playlist]")).toContainText("0 of 2 watched");
   await page.getByRole("button", { name: "Mark as watched" }).click();
   await expect(page.getByRole("button", { name: /watched/i }).first()).toBeVisible();
-
   await page.goto(`${OPEN}/library/code-along-test`);
-  await expect(page.getByText("1 of 2 watched")).toBeVisible();
-  const cont = page.locator("[data-code-along-hero]").getByRole("link", { name: "Continue episode 2", exact: true });
-  await expect(cont).toHaveAttribute("href", "/library/code-along-test/part-2");
-  await expect(page.locator("[data-part-state]").first()).toHaveAttribute("data-part-state", "watched");
+  await expect(page).toHaveURL(/\/library\/code-along-test\/part-2$/);
+  await expect(page.locator("[data-playlist]")).toContainText("1 of 2 watched");
 });
 
 for (const signedIn of [true, false]) {
-  test(`${signedIn ? "signed in" : "signed out"}: series page has no trail, part page back link`, async ({ page, context }) => {
+  test(`${signedIn ? "signed in" : "signed out"}: episode page back link and playlist`, async ({ page, context }) => {
     // The hidden test series only shows to an admin; the e2e series is public once launched.
     if (signedIn) await signIn(context, "admin");
     const slug = signedIn ? "code-along-test" : "e2e-series";
-    const trail = page.getByRole("navigation", { name: "Breadcrumb" });
-
-    await page.goto(`${OPEN}/library/${slug}`);
-    // The series page has no trail: the active Library tab is the way back.
-    await expect(trail).toHaveCount(0);
-
     await page.goto(`${OPEN}/library/${slug}/part-1`);
-    // A part page has one way back (a plain link above the title) and an Episode N of M line.
-    await expect(trail).toHaveCount(0);
-    await expect(page.locator("[data-library-back]")).toHaveAttribute("href", `/library/${slug}`);
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
+    await expect(page.locator("[data-library-back]")).toHaveAttribute("href", "/library");
     await expect(page.locator("[data-episode-bar]")).toContainText(/Episode 1 of \d+/);
-    await page.getByRole("button", { name: "All episodes" }).click();
-    await expect(page.locator("#all-episodes [aria-current=page]")).toContainText("Episode 1");
+    await expect(page.locator("[data-playlist] [aria-current=page]")).toBeVisible();
   });
 }
 
@@ -107,7 +97,7 @@ test("old video-id URLs permanently redirect to part-N, and bad parts 404", asyn
   await expect(page).toHaveURL(/\/library\/e2e-series\/part-2$/);
 });
 
-test("Previous, Next and the series list all use part-N links", async ({ page }) => {
+test("Previous, Next and the playlist all use part-N links", async ({ page }) => {
   await page.goto(`${OPEN}/library/e2e-series/part-1`);
   await expect(page.getByRole("link", { name: /Next/ })).toHaveAttribute("href", "/library/e2e-series/part-2");
   await page.goto(`${OPEN}/library/e2e-series/part-2`);

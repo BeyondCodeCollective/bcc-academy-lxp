@@ -35,11 +35,10 @@ const saved = async (request: { get(u: string): Promise<{ json(): Promise<unknow
 test("a hidden series is not shown to a learner, even after launch", async ({ page, context }) => {
   await signIn(context, "student");
   // loading.tsx streams first, so the status may already be 200: check the page is the not-found one.
-  await page.goto(PAGE);
-  await expect(page.getByRole("heading", { name: "Code Along episode one" })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Steps" })).toHaveCount(0);
+  await page.goto(`${OPEN}/library/hidden-test/part-1`);
+  await expect(page.getByRole("heading", { name: "Hidden episode" })).toHaveCount(0);
   await page.goto(`${OPEN}/library`);
-  await expect(page.getByText("Code Along test series")).toHaveCount(0);
+  await expect(page.getByText("Hidden test series")).toHaveCount(0);
 });
 
 test("ticking the checklist unlocks Next step and lands on the next step", async ({ page, context, request }) => {
@@ -117,7 +116,7 @@ test("moving from a long episode to a one-step episode with no checklist does no
   await expect(page.getByRole("heading", { name: "Watch", level: 3 })).toBeVisible();
   await expect(page.getByTestId("steps-done")).toHaveText("0");
   // No checklist means nothing to tick: Next is open straight away.
-  await expect(page.getByRole("button", { name: "Back to the series" }).or(page.getByRole("button", { name: /Finish and back to the series/ }))).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Back to the series" }).or(page.getByRole("button", { name: /Finish and back to the library/ }))).toBeEnabled();
   expect(errors).toEqual([]);
 });
 
