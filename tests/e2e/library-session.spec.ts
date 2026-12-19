@@ -108,14 +108,14 @@ test("after launch a learner whose token expired still saves progress", async ({
 test("after launch a signed-out visitor can watch and is offered sign in only to save progress", async ({ page }) => {
   expect((await page.goto(`${OPEN}/library/e2e-series/part-1`))?.status()).toBe(200);
   await expect(page.locator("iframe, video").first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in to save your progress" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Save your progress" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mark as watched" })).toHaveCount(0);
 });
 
 test("Library video, sign up, back on the same video, all in the wearebcc.org look", async ({ page, context }) => {
   const video = "/library/e2e-series/part-1";
   await page.goto(`${OPEN}${video}`);
-  await page.getByRole("link", { name: "Sign in to save your progress" }).click();
+  await page.getByRole("link", { name: "Save your progress" }).click();
 
   // The sign-up page carries the same header as the Library, keeps where the visitor came from,
   // and never shows the old BCC Academy name or dark portal look.
