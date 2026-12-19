@@ -28,7 +28,7 @@ export async function PreviewBanner() {
   return (
     <div className="sticky top-0 z-40 flex items-center gap-3 bg-primary px-4 py-2 text-white sm:px-6">
       <Eye size={15} weight="bold" aria-hidden className="shrink-0" />
-      <p className="min-w-0 flex-1 truncate text-[13px]">
+      <p className="min-w-0 flex-1 text-[13px] leading-snug">
         Previewing as a student enrolled in <strong className="font-semibold">{name}</strong>
       </p>
       <form action={setPreviewTrackSlug.bind(null, null)}>

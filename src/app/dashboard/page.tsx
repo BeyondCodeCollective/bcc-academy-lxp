@@ -144,7 +144,9 @@ export default async function DashboardPage({
   }
 
   if (onBccHost && ctx?.userId) {
-    return <LearningHome userId={ctx.userId} email={email} firstName={ctx.student?.first_name ?? ""} />;
+    // Preview as student: the cookie must reach this home too, or picking a course changes nothing.
+    const previewCourse = program.tracks.some((t) => t.slug === previewSlugTop) ? previewSlugTop : null;
+    return <LearningHome userId={ctx.userId} email={email} firstName={ctx.student?.first_name ?? ""} previewSlug={previewCourse} />;
   }
 
   // Defense-in-depth: programs with no tracks (e.g. Catalyst marketing apex)

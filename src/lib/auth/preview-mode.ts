@@ -50,3 +50,8 @@ export async function isPreviewingAsStudent(role: string): Promise<boolean> {
 }
 
 
+
+/** Cancelled courses keep their row but are renamed "CANCELLED: ..."; the preview menu skips them. */
+export function isCancelledCourseName(name: string | null | undefined): boolean {
+  return /^\s*cancell?ed\b/i.test(name ?? "");
+}
