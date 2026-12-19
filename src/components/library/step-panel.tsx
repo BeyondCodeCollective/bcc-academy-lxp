@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, DownloadSimple } from "@phosphor-icons/react";
 import { completeStep, setStepChecked } from "@/lib/library/actions";
@@ -31,6 +32,7 @@ export function StepPanel({
   nextHref,
   nextLabel,
   codeHtml = {},
+  signInHref,
 }: {
   steps: LibraryStep[];
   progress: Record<string, StepProgress>;
@@ -39,6 +41,8 @@ export function StepPanel({
   nextLabel: string;
   /** Server-highlighted code per step id. A step with code but no entry shows plain monospace. */
   codeHtml?: Record<string, string | null>;
+  /** Set for signed-out visitors: ticks stay on the page and a link offers to save them. */
+  signInHref?: string;
 }) {
   const router = useRouter();
   const seek = usePlayerSeek();
@@ -66,6 +70,7 @@ export function StepPanel({
     setSaved((p) => ({ ...p, [step.id]: { checked: next, done: p[step.id]?.done ?? false } }));
     setError(null);
     const id = step.id;
+    if (signInHref) return;
     queue.current = queue.current.then(() => setStepChecked(id, next)).then((r) => {
       if (!r.ok) setError(r.error ?? "Could not save. Try again.");
     });
@@ -73,6 +78,12 @@ export function StepPanel({
 
   function advance() {
     setError(null);
+    if (signInHref) {
+      setSaved((p) => ({ ...p, [step.id]: { checked: p[step.id]?.checked ?? [], done: true } }));
+      if (last) router.push(nextHref);
+      else select(index + 1);
+      return;
+    }
     start(async () => {
       await queue.current;
       const r = await completeStep(step.id);
@@ -138,6 +149,11 @@ export function StepPanel({
             <ArrowRight size={16} weight="bold" aria-hidden="true" />
           </button>
           {!unlocked && <p className="text-center text-sm text-ink-faint">Tick every box to unlock the next step.</p>}
+          {signInHref && (
+            <p className="text-center text-sm text-ink-faint">
+              <Link href={signInHref} className="font-semibold text-ink underline underline-offset-2 hover:text-[var(--primary)]">Sign in to save your progress</Link>
+            </p>
+          )}
           {error && <p role="alert" className="text-center text-sm font-semibold text-[var(--bcc-error,#b42318)]">{error}</p>}
           {step.code_url && (
             <a

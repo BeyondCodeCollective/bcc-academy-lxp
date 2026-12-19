@@ -1,10 +1,10 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import { after } from "next/server";
 import Link from "next/link";
-import { ArrowRight, ArrowSquareOut, Lock } from "@phosphor-icons/react/dist/ssr";
+import { ArrowSquareOut } from "@phosphor-icons/react/dist/ssr";
 import { getSessionContext } from "@/lib/auth/session";
 import { createServiceClient } from "@/lib/supabase/server";
-import { creditUrl, getLibrary, getProgress, getStepProgress, getSteps, thumbUrl, videoHref } from "@/lib/library/data";
+import { creditUrl, getLibrary, getProgress, getStepProgress, getSteps, videoHref } from "@/lib/library/data";
 import { parsePartParam } from "@/lib/library/part-url";
 import { WatchedToggle } from "@/components/library/watched-toggle";
 import { LibraryShell } from "@/components/library/shell";
@@ -46,13 +46,12 @@ export default async function VideoPage({ params }: Params) {
   const next = series.videos[idx + 1];
   const watched = progress.get(video.id)?.watched === true;
   // Code Along style videos carry steps; plain videos get exactly the page they always had.
-  const steps = ctx ? await getSteps(video.id) : [];
+  const steps = await getSteps(video.id);
   const stepProgress = Object.fromEntries(await getStepProgress(ctx?.userId ?? null, steps));
   const codeHtml = Object.fromEntries(await Promise.all(steps.filter((s) => s.code).map(async (s) => [s.id, await highlightCode(s.code!, s.code_language)] as const)));
   const hasSteps = steps.length > 0;
   const here = videoHref(series, video);
-  const poster = thumbUrl(video);
-  const credit = creditUrl(video);
+    const credit = creditUrl(video);
 
   // "Continue where you left off" keys off the last video a learner opened. Insert-or-touch only
   // last_opened_at, so a watched mark is never undone by just opening the page again.
@@ -86,27 +85,7 @@ export default async function VideoPage({ params }: Params) {
         <div className={`mt-4 grid gap-x-12 ${hasSteps ? "lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr_auto]" : "lg:max-w-4xl"}`}>
           <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <div className={`relative mx-auto aspect-video overflow-hidden bg-black ${hasSteps ? "w-[min(100%,calc(34svh*16/9))] lg:w-full" : "w-full"}`}>
-            {ctx ? (
-              <VideoPlayer video={video} />
-            ) : (
-              <>
-                {poster && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />
-                )}
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center text-white">
-                  <Lock size={32} weight="bold" aria-hidden="true" />
-                  <p className="max-w-sm text-lg font-semibold">Free to watch. Sign up or log in to press play.</p>
-                  <Link
-                    href={`/login?next=${encodeURIComponent(here)}`}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 bg-[var(--bcc-lemon)] px-6 font-mono text-base text-black hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                  >
-                    Sign up or log in
-                    <ArrowRight size={16} weight="bold" aria-hidden="true" />
-                  </Link>
-                </div>
-              </>
-            )}
+            <VideoPlayer video={video} />
           </div>
 
           </div>
@@ -116,13 +95,14 @@ export default async function VideoPage({ params }: Params) {
                 steps={steps}
                 codeHtml={codeHtml}
                 progress={stepProgress}
+                signInHref={ctx ? undefined : `/login?next=${encodeURIComponent(here)}`}
                 nextHref={next ? videoHref(series, next) : `/library/${series.slug}`}
                 nextLabel={next ? "Finish and watch the next video" : "Finish and back to the series"}
               />
             </div>
           )}
           <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-          {(video.channel_name || ctx) && (
+          {(video.channel_name || ctx || !hasSteps) && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             {video.channel_name ? (
               <p className="text-sm text-ink-faint">
@@ -140,8 +120,12 @@ export default async function VideoPage({ params }: Params) {
             ) : (
               <span />
             )}
-            {ctx && (
+            {ctx ? (
               <WatchedToggle videoId={video.id} watched={watched} />
+            ) : hasSteps ? null : (
+              <Link href={`/login?next=${encodeURIComponent(here)}`} className="text-sm font-semibold text-ink underline underline-offset-2 hover:text-[var(--primary)]">
+                Sign in to save your progress
+              </Link>
             )}
           </div>
           )}
