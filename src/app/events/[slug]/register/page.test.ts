@@ -10,7 +10,7 @@ const st = vi.hoisted(() => ({
 
 vi.mock("@/components/bcc/app-header", () => ({ BccAppHeader: () => null }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("notFound"); } }));
+vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("notFound"); }, usePathname: () => "/events/code-night" }));
 vi.mock("@/lib/programs/brand", () => ({ brandForHeaders: () => "bcc", eventsSkinForBrand: () => "bcc" }));
 vi.mock("@/lib/events-host-redirect", () => ({ redirectEventToItsHost: async () => {} }));
 vi.mock("@/lib/programs/server", () => ({ getProgram: async () => ({ slug: "catalyst" }) }));

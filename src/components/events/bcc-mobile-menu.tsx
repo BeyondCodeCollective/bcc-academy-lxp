@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { CaretDown, List, X } from "@phosphor-icons/react";
-import { NAV, QUICK_LINKS } from "@/lib/bcc-site-nav";
+import { NAV, QUICK_LINKS, SIGN_IN } from "@/lib/bcc-site-nav";
+import { useSignInNext, withNext } from "@/components/events/bcc-auth-links";
 
 // The phone menu from wearebcc.org (src/v01/ui/MobileMenu.tsx): a Menu button that opens a panel
 // under the header, direct links first, then Programs and About as folding groups.
 export function BccMobileMenu() {
+  const next = useSignInNext();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const toggle = useRef<HTMLButtonElement>(null);
@@ -33,7 +35,7 @@ export function BccMobileMenu() {
         <ul className="bcc-mm-quick font-mono">
           {QUICK_LINKS.map((l) => (
             <li key={l.label}>
-              {l.href.startsWith("/") ? <Link href={l.href}>{l.label}</Link> : <a href={l.href}>{l.label}</a>}
+              {l.href.startsWith("/") ? <Link href={l.label === SIGN_IN.label ? withNext(l.href, next) : l.href}>{l.label}</Link> : <a href={l.href}>{l.label}</a>}
             </li>
           ))}
         </ul>

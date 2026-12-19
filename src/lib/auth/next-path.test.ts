@@ -10,7 +10,8 @@ describe("safeNextPath", () => {
 
   it("allows an event page, nothing deeper or off-pattern", () => {
     expect(safeNextPath("/events/code-night")).toBe("/events/code-night");
-    for (const bad of ["/events", "/events/", "/events/a/register", "/events/../admin", "/events/A b", "/events//evil.test", "/eventsx/y"]) expect(safeNextPath(bad)).toBeNull();
+    expect(safeNextPath("/events")).toBe("/events");
+    for (const bad of ["/events/", "/events/a/register", "/events/../admin", "/events/A b", "/events//evil.test", "/eventsx/y"]) expect(safeNextPath(bad)).toBeNull();
   });
 
   it("allows a Library series or video page, nothing off-pattern", () => {

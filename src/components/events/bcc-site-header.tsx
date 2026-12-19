@@ -1,7 +1,7 @@
-import Link from "next/link";
+import { BccAuthLinks } from "@/components/events/bcc-auth-links";
 import { ArrowRight, CaretDown } from "@phosphor-icons/react/dist/ssr";
 import { BccMobileMenu } from "@/components/events/bcc-mobile-menu";
-import { CAMPAIGN, DONATE, HOME, LANGUAGES, NAV, SIGN_IN, SIGN_UP } from "@/lib/bcc-site-nav";
+import { CAMPAIGN, DONATE, HOME, LANGUAGES, NAV } from "@/lib/bcc-site-nav";
 
 // The wearebcc.org header (src/v01/sections/Header.tsx there): yellow bar, then logo, nav with
 // hover menus, EN | ES, Sign in and the ink Sign up button; a Menu button on phones. Every label
@@ -72,12 +72,7 @@ export function BccSiteHeader({ current }: { signedIn?: boolean; current?: Curre
           </nav>
           <div className="bcc-hdr-actions">
             <Languages className="bcc-hdr-langs" linkClass="bcc-hdr-lang" />
-            <Link href={SIGN_IN.href} className="bcc-hdr-signin font-mono">
-              {SIGN_IN.label}
-            </Link>
-            <Link href={SIGN_UP.href} data-bcc-cta className="bcc-hdr-cta">
-              {SIGN_UP.label}
-            </Link>
+            <BccAuthLinks />
             <BccMobileMenu />
           </div>
         </div>
