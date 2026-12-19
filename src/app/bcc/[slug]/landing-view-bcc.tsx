@@ -89,6 +89,7 @@ export function BccLandingView({
     <div
       data-events-skin="bcc"
       data-bcc-landing
+      {...(signedIn ? { "data-bcc-col-page": "" } : {})}
       className={`flex min-h-screen flex-col bg-[var(--bcc-cream)] text-black ${bccFontClass}`}
       style={{ "--primary": COBALT } as CSSProperties}
     >

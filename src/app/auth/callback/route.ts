@@ -13,7 +13,6 @@ import { completePendingSetup } from "@/lib/auth/deferred-setup";
 import { determineRole, isMasterEmail, isPrivilegedEmail, isStaffEmail, staffHomeProgramSlug } from "@/lib/auth/admins";
 import { brandForHeaders, crossBrandOrigin } from "@/lib/programs/brand";
 import { staffWelcomePath } from "@/lib/auth/staff-welcome";
-import { bccDefaultLanding } from "@/lib/auth/bcc-landing";
 import { resolveIsStaff } from "@/lib/auth/staff";
 import { enqueueContactSync } from "@/lib/contact-sync";
 import { captureContact } from "@/lib/contacts";
@@ -550,7 +549,9 @@ export async function GET(request: Request) {
         // Single-course learners go straight to their one course, so the only
         // loading skeleton shown is that course's — no dashboard→course double
         // flash. Admins/staff fall through to the normal dashboard.
-        if (!safeNext && !canBypassInviteGate) {
+        // BCC hosts skip this: "Your learning" is home for everyone, so they fall through to the
+        // BCC block below.
+        if (!safeNext && !canBypassInviteGate && brandForHeaders(request.headers) !== "bcc") {
           const { data: enr } = await admin
             .from("student_tracks")
             .select("track_slug")
@@ -600,17 +601,9 @@ export async function GET(request: Request) {
             envRole,
             (existing?.welcome_seen_at as string | null) ?? null,
           );
-          const { data: enrAfter } = await admin.from("student_tracks").select("track_slug").eq("student_id", user.id);
-          if (!enrAfter?.length) {
-            return withProgramCookies(redirectWithCookies(`${origin}${bccDefaultLanding()}`));
-          }
-          const cfgs = enrAfter
-            .map((e) => getTrackBySlug(effectiveProgram, e.track_slug as string))
-            .filter((t): t is NonNullable<typeof t> => !!t);
-          const first = primaryTrack(cfgs);
-          return withProgramCookies(
-            redirectWithCookies(`${origin}${first ? courseLandingPath(first) : `/dashboard/track/${enrAfter[0].track_slug}`}`),
-          );
+          // Enrolled or not, a BCC learner lands on "Your learning": it shows the course, what is
+          // coming up and what to start next. No page drops them straight into one course.
+          return withProgramCookies(redirectWithCookies(`${origin}/dashboard`));
         }
 
         const setupParams = new URLSearchParams({ setup: "1" });

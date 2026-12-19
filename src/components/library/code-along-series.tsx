@@ -38,7 +38,7 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
   const heroCta = target ? mainCtaLabel(target) : null;
 
   return (
-    <div data-events-directory data-events-skin="bcc" data-code-along className={`min-h-screen bg-white text-ink ${bccFontClass}`}>
+    <div data-events-directory data-events-skin="bcc" {...(signedIn ? { "data-bcc-col-page": "" } : {})} data-code-along className={`min-h-screen bg-white text-ink ${bccFontClass}`}>
       {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library current="library" />}
       <header data-code-along-hero className={`${SKY} border-b border-black pb-7 pt-6 text-black sm:pb-12 sm:pt-8`}>
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">

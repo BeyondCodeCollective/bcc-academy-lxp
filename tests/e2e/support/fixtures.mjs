@@ -85,6 +85,11 @@ export function FIXTURES(/* caller */) {
       schedule: [], partners: [], body_sections: [{ heading: "What you will learn", body: "How AI works in plain English." }],
       sessions: [], signup_questions: [], native_enroll: false, coming_soon: false, hide_age_zip: false, enroll_on_signup: false,
     }],
+    events: [
+      { id: "50000000-0000-4000-8000-000000000001", program_id: PROGRAM_ID, slug: "e2e-ai-basics", title: "AI basics live", description: "A live session.", starts_at: new Date(addDays(3).setUTCHours(22,0,0,0)).toISOString(), ends_at: null, timezone: "America/New_York", location: "Online", join_url: null, capacity: null, max_attendees_per_registration: 1, status: "open", waitlist_enabled: false, show_remaining_seats: false, hidden_questions: [], offer_window_hours: 24, cover_image_url: null, organizer_name: null, format: "virtual", categories: [], age_min: null, age_max: null, archived_at: null },
+      { id: "50000000-0000-4000-8000-000000000002", program_id: PROGRAM_ID, slug: "e2e-resume-lab", title: "Resume lab", description: "A live session.", starts_at: new Date(addDays(6).setUTCHours(23,0,0,0)).toISOString(), ends_at: null, timezone: "America/New_York", location: "Online", join_url: null, capacity: null, max_attendees_per_registration: 1, status: "open", waitlist_enabled: false, show_remaining_seats: false, hidden_questions: [], offer_window_hours: 24, cover_image_url: null, organizer_name: null, format: "virtual", categories: [], age_min: null, age_max: null, archived_at: null },
+    ],
+    event_registrations: [{ event_id: "50000000-0000-4000-8000-000000000001", parent_email: "student@example.test", status: "confirmed" }],
     session_content: [],
     library_series: [{ id: LIB_SERIES_ID, slug: "e2e-series", category: "E2E", platform: "Test", title: "E2E series", description: null, position: 1, hidden: false }, { id: CA_SERIES_ID, slug: "code-along-test", category: "E2E", platform: "Test", title: "Code Along test series", description: null, position: 2, hidden: true }],
     library_videos: [
