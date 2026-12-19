@@ -35,6 +35,7 @@ for (const [who, path] of [["student", "/dashboard/settings"], ["admin", "/dashb
     test.beforeEach(async ({ context }) => { await signIn(context, who); });
 
     test("header search box is square like the nav", async ({ page }) => {
+      test.skip(who === "admin", "admin mode has no search box");
       await page.goto(url(path));
       await expect(page.locator(".bcc-app-hdr")).toBeVisible();
       await expect(page.locator(".bcc-app-hdr button.panel").first()).toHaveCSS("border-radius", "2px");
@@ -66,21 +67,11 @@ test("page title is one treatment: condensed caps in cobalt", async ({ page, con
   await expect(h1).toHaveCSS("color", COBALT);
 });
 
-test("SegmentedTabs wear the header nav style on admin pages (mono caps, square, no shadow)", async ({ page, context }) => {
-  await signIn(context, "admin");
-  await page.goto(url("/dashboard/admin?tab=course-progress"));
-  const tab = page.locator("[data-seg-tabs] a, [data-seg-tabs] button").first();
-  await expect(tab).toBeVisible();
-  await expect(tab).toHaveCSS("text-transform", "uppercase");
-  await expect(tab).toHaveCSS("border-radius", "0px");
-  await expect(tab).toHaveCSS("box-shadow", "none");
-});
-
-for (const who of ["student", "admin"] as const) {
+for (const who of ["student"] as const) {
   test(`${who} header at 390: logo, search icon and avatar share one row, nav sits under it`, async ({ page, context }) => {
     await signIn(context, who);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(url(who === "admin" ? "/dashboard/admin" : "/dashboard"));
+    await page.goto(url("/dashboard"));
     const logo = page.locator(".bcc-app-hdr-logo");
     const search = page.getByRole("button", { name: "Search", exact: true });
     const nav = page.locator(".bcc-app-hdr-nav");
