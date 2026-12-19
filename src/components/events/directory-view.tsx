@@ -7,6 +7,7 @@ import { BgcEventsHeader } from "./bgc-header";
 import { EventCard } from "./event-card";
 import { BccFlyerCard } from "./bcc-flyer-card";
 import type { EventCardData } from "./types";
+import { BccHero } from "@/components/bcc/hero";
 
 // The events directory, presentation only. The page does the querying and
 // hands this plain data. Filters are one GET form: the time chips are submit
@@ -70,25 +71,26 @@ export function EventsDirectoryView({
     <div data-events-directory data-events-skin={skin ?? undefined} {...(skin === "bcc" && entry?.signedIn ? { "data-bcc-col-page": "" } : {})} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${skin === "bcc" ? bccFontClass : ""}`}>
       {bgc && <BgcEventsHeader entry={entry} />}
       {skin === "bcc" && (entry?.signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library={showLibrary} />)}
-      <header data-events-directory-hero className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]">
-        <div className={`mx-auto w-full max-w-7xl px-4 ${entry && skin !== "bcc" && !bgc ? "pt-6 sm:pt-8" : bgc ? "pt-10 sm:pt-16" : "pt-12 sm:pt-16"} pb-10 sm:px-6 sm:pb-14`}>
-          {entry && skin !== "bcc" && !bgc && (
-            <div className="flex justify-end">
-              <Link
-                href={entry.signedIn ? "/dashboard" : "/login"}
-                className="inline-flex h-10 items-center justify-center rounded-lg border border-[var(--events-ink,var(--ink))] px-4 text-sm font-semibold text-[var(--events-ink,var(--ink))] transition-colors hover:bg-[var(--events-ink,var(--ink))] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
-              >
-                {entry.signedIn ? "Go to my dashboard" : "Sign in"}
-              </Link>
-            </div>
-          )}
-          {skin === "bcc" ? null : (
+      {skin === "bcc" && <BccHero title={entry?.signedIn ? "Coming up" : "Events"} intro={intro} />}
+      {skin !== "bcc" && (
+        <header data-events-directory-hero className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]">
+          <div className={`mx-auto w-full max-w-7xl px-4 ${entry && !bgc ? "pt-6 sm:pt-8" : bgc ? "pt-10 sm:pt-16" : "pt-12 sm:pt-16"} pb-10 sm:px-6 sm:pb-14`}>
+            {entry && !bgc && (
+              <div className="flex justify-end">
+                <Link
+                  href={entry.signedIn ? "/dashboard" : "/login"}
+                  className="inline-flex h-10 items-center justify-center rounded-lg border border-[var(--events-ink,var(--ink))] px-4 text-sm font-semibold text-[var(--events-ink,var(--ink))] transition-colors hover:bg-[var(--events-ink,var(--ink))] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                >
+                  {entry.signedIn ? "Go to my dashboard" : "Sign in"}
+                </Link>
+              </div>
+            )}
             <p className={`font-mono text-xs font-semibold tracking-[0.2em] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] uppercase ${entry && !bgc ? "mt-6 sm:mt-8" : ""}`}>[ {orgLabel} ]</p>
-          )}
-          <h1 className={`${skin === "bcc" ? "" : "mt-3"} font-display font-black text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] ${bgc ? "text-5xl sm:text-7xl" : "text-4xl sm:text-6xl"}`}>{skin === "bcc" && entry?.signedIn ? "Coming up" : "Events"}</h1>
-          <p className="mt-4 max-w-xl text-base text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]/80 sm:text-lg">{intro}</p>
-        </div>
-      </header>
+            <h1 className={`mt-3 font-display font-black text-[var(--events-hero-ink,var(--events-ink,var(--ink)))] ${bgc ? "text-5xl sm:text-7xl" : "text-4xl sm:text-6xl"}`}>Events</h1>
+            <p className="mt-4 max-w-xl text-base text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]/80 sm:text-lg">{intro}</p>
+          </div>
+        </header>
+      )}
       {bgc && <div className="events-checker" aria-hidden="true" />}
 
       <main className="mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6">

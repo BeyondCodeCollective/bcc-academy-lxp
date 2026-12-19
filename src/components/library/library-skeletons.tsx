@@ -20,9 +20,8 @@ function Frame({ label, children }: { label: string; children: React.ReactNode }
       </div>
       <div aria-hidden="true" className="animate-pulse">
         <div className="bg-[var(--events-hero,var(--paper-tint))]">
-          <div className="mx-auto w-full max-w-7xl px-4 pt-12 pb-10 sm:px-6 sm:pt-16 sm:pb-14">
-            <div className="h-5 w-40 bg-black/10" />
-            <div className="mt-3 h-10 w-44 bg-black/10 sm:h-14 sm:w-64" />
+          <div className="mx-auto w-full max-w-7xl px-4 pt-8 pb-6 sm:px-6 sm:pt-10 sm:pb-8">
+            <div className="h-10 w-44 bg-black/10 sm:h-[4.5rem] sm:w-64" />
             <div className="mt-4 h-6 w-full max-w-xl bg-black/10" />
           </div>
         </div>

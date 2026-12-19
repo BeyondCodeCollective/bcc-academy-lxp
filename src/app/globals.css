@@ -670,14 +670,9 @@ h1 {
 /* Site radii: 0, 2px buttons, 4px menus, 32px filter chips. Nothing else is rounded. */
 [data-events-skin="bcc"] :is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-md) { border-radius: 2px; }
 [data-events-skin="bcc"] .rounded-full { border-radius: 32px; }
-/* The events page headline: cobalt, --events-h1 clamp(4rem, 10vw, 9.75rem), leading 0.84. */
+/* One BCC page title for Events and Library: cobalt, sized to read on one line in the 64rem column. */
 [data-events-skin="bcc"] [data-events-directory-hero] h1 {
   color: var(--bcc-cobalt);
-  font-size: clamp(4rem, 10vw, 9.75rem);
-  line-height: 0.84;
-}
-/* Library series title: one or two lines, not the events-page headline. Episode pages (compact) go smaller still. */
-[data-events-skin="bcc"] [data-events-directory-hero] h1[data-library-title] {
   font-size: clamp(2.5rem, 5vw, 5rem);
   line-height: 0.9;
 }
