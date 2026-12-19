@@ -1,7 +1,7 @@
 // The wearebcc.org header menu, in one place. The signed-out LXP header (desktop menus and the
 // phone menu) reads only this file, so the two never disagree. Source of truth is the live site
 // (src/v01/content/site.ts plus its CMS header in the wearebcc.org repo): when that menu changes,
-// change it here in the same sitting. Events is the one item that stays on this host.
+// change it here in the same sitting. Learn goes to the marketing site; the Events pages stay on this host.
 
 export const SITE = "https://www.wearebcc.org";
 /** The one page for live sessions and on-demand series. Learn is a plain link to it, no dropdown. */
