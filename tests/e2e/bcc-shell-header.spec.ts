@@ -35,7 +35,7 @@ test.describe("signed in", () => {
     await page.goto(open("/library"));
     await expect(page.locator(".bcc-app-hdr")).toBeVisible();
     await expect(page.locator(".bcc-hdr-utility, .bcc-hdr")).toHaveCount(0);
-    expect(await links(page)).toEqual(["My courses", "Library", "Events"]);
+    expect(await links(page)).toEqual(["Library", "Events"]);
     await expect(page.locator(".bcc-app-hdr-nav a[aria-current='page']")).toHaveText("Library");
   });
 
@@ -51,11 +51,11 @@ test.describe("signed in", () => {
 
   test("Library link follows the launch gate on every signed-in page", async ({ page }) => {
     await page.goto(open("/dashboard/track/mass/1"));
-    expect(await links(page)).toEqual(["My courses", "Library", "Events"]);
+    expect(await links(page)).toEqual(["Library", "Events"]);
     await page.goto(closed("/dashboard/track/mass/1"));
-    expect(await links(page)).toEqual(["My courses", "Events"]);
+    expect(await links(page)).toEqual(["Events"]);
     await page.goto(closed("/bcc/e2e-platform-landing"));
-    expect(await links(page)).toEqual(["My courses", "Events"]);
+    expect(await links(page)).toEqual(["Events"]);
   });
 });
 
@@ -95,7 +95,7 @@ test.describe("learner and admin modes", () => {
   test("learner mode has no Admin link; the avatar menu offers Run the academy", async ({ page, context }) => {
     await signInAs(context, "super");
     await page.goto(open("/library"));
-    expect(await links(page)).toEqual(["My courses", "Library", "Events"]);
+    expect(await links(page)).toEqual(["Library", "Events"]);
     await oneNavRow(page);
     await avatar(page).click();
     const item = page.getByRole("menuitem", { name: "Run the academy" });
@@ -113,7 +113,7 @@ test.describe("learner and admin modes", () => {
     const tabs = page.getByRole("navigation", { name: "Admin" }).getByRole("link");
     expect((await tabs.allTextContents()).slice(0, 3)).toEqual(["Today", "People", "Analytics"]);
     await expect(tabs.first()).toHaveAttribute("aria-current", "page");
-    for (const learner of ["My courses", "Library", "Events"]) {
+    for (const learner of ["Library", "Events"]) {
       await expect(page.locator(".bcc-app-hdr").getByRole("link", { name: learner, exact: true })).toHaveCount(0);
     }
     await expect(page.locator(".bcc-app-hdr input, .bcc-app-hdr .bcc-search-icon, .bcc-app-hdr .bcc-search-wide")).toHaveCount(0);
@@ -141,7 +141,7 @@ test.describe("learner and admin modes", () => {
     await back.click();
     await expect(page).not.toHaveURL(/\/dashboard\/admin\?/);
     await page.goto(open("/library"));
-    expect(await links(page)).toEqual(["My courses", "Library", "Events"]);
+    expect(await links(page)).toEqual(["Library", "Events"]);
     await avatar(page).click();
     await page.getByRole("menuitem", { name: "Run the academy" }).click();
     await expect(page).toHaveURL(/\/dashboard\/admin/);
@@ -200,7 +200,7 @@ test.describe("learner and admin modes", () => {
   test("students see no run-the-academy item", async ({ page, context }) => {
     await signInAs(context, "student");
     await page.goto(open("/library"));
-    expect(await links(page)).toEqual(["My courses", "Library", "Events"]);
+    expect(await links(page)).toEqual(["Library", "Events"]);
     await avatar(page).click();
     await expect(page.getByRole("menuitem", { name: "Run the academy" })).toHaveCount(0);
   });
