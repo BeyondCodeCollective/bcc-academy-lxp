@@ -13,7 +13,7 @@ type Sub = {
   id: string; created_at: string; name: string; email: string; under_18: boolean; guardian_email: string | null;
   app_name: string; github_url: string | null; recording_url: string | null; recording_path: string | null;
   screenshot_paths: string[] | null; screenshot_note: string | null; playlist_about: string; episode: string;
-  added_text: string; consent_feature: boolean; status: string; zip_code?: string | null; guardian_permission_at?: string | null;
+  added_text: string; consent_feature: boolean; status: string; zip_code?: string | null; student_id?: string | null; guardian_permission_at?: string | null;
 };
 
 function Item({ label, children }: { label: string; children: React.ReactNode }) {
@@ -56,6 +56,7 @@ export default async function CodeAlongSubmissionDetail({ params }: { params: Pr
       <PageHeader title={data.app_name} subtitle={`${data.name}, ${new Date(data.created_at).toLocaleString("en-US")}`} noWrap actions={<StatusSwitch id={data.id} status={data.status} />} />
       <dl>
         <Item label="Email">{data.email}</Item>
+        <Item label="Account">{data.student_id ? "Signed in when they sent it" : "Not signed in, or sent before accounts were recorded"}</Item>
         <Item label="Under 18">{data.under_18 ? `Yes. Parent or guardian: ${data.guardian_email ?? "not given"}` : "No"}</Item>
         <Item label="Consent to feature">{data.consent_feature ? "Yes, with first name and app name" : "No. Do not feature."}</Item>
         <Item label="Zip code">{data.zip_code ?? "Not given"}</Item>

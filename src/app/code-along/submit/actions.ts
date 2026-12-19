@@ -1,9 +1,13 @@
 "use server";
 
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { publicActionLimit } from "@/lib/rate-limit-action";
 import { verifyTurnstileToken } from "@/lib/auth/turnstile";
+import { sendCodeAlongEmail, sendCodeAlongStaffNotification } from "@/lib/email";
+import { firstNameOf } from "@/lib/code-along/notify";
+import { getSessionContext } from "@/lib/auth/session";
 import { brandForHeaders } from "@/lib/programs/brand";
 import {
   imageExt, normalizedType, validateSubmission, videoExt,
@@ -120,7 +124,7 @@ export async function submitAppAction(p: SubmitPayload): Promise<SubmitResult> {
     }
   }
 
-  const { error } = await svc.from("code_along_submissions").insert({
+  const { data: saved, error } = await svc.from("code_along_submissions").insert({
     brand: "bcc",
     name: p.name.trim(),
     email: p.email.trim().toLowerCase(),
@@ -138,10 +142,26 @@ export async function submitAppAction(p: SubmitPayload): Promise<SubmitResult> {
     consent_feature: p.consent === true,
     zip_code: p.zip.trim(),
     guardian_permission_at: new Date().toISOString(),
-  });
+  }).select("id").single();
   if (error) {
     console.error("[code-along] insert failed", error.message);
     return { ok: false, error: "We could not save your submission. Try again in a moment." };
   }
+  // Emails go out after the response so a slow or failing send never holds up or undoes the submission.
+  // Remember the account when they were signed in. Best effort and separate from the insert, so a
+  // failure here (or the column not existing yet) never loses the submission.
+  const userId = (await getSessionContext())?.userId ?? null;
+  const info = { firstName: firstNameOf(p.name), appName: p.appName.trim() };
+  after(async () => {
+    if (userId) {
+      const { error: linkError } = await svc.from("code_along_submissions").update({ student_id: userId }).eq("id", saved.id);
+      if (linkError) console.warn("[code-along] could not link submission to account:", linkError.message);
+    }
+    await Promise.all([
+      sendCodeAlongEmail(p.email.trim().toLowerCase(), "received", info),
+      p.under18 ? sendCodeAlongEmail(p.guardianEmail.trim().toLowerCase(), "received-guardian", info) : null,
+      sendCodeAlongStaffNotification({ id: saved.id, name: p.name.trim(), appName: info.appName, episode: p.episode, under18: p.under18 }),
+    ]);
+  });
   return { ok: true };
 }
