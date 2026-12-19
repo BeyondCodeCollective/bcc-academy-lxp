@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin assistant mockup</title>
+<style>
+:root{--primary:#1D59FF;--ink:#1a1a1a;--soft:#555;--faint:#717177;--rule:#e5e5e5;--paper:#fafafb;--tint:#f0f0f2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif}
+a{color:inherit}
+.hdr{background:#fff;border-bottom:1px solid var(--rule);position:relative;z-index:5}
+.hdr-in{max-width:1200px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:12px}
+.brand{font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.prog{font-size:12px;color:var(--soft);border:1px solid var(--rule);border-radius:6px;padding:3px 8px;white-space:nowrap}
+.sp{flex:1}
+.ask{display:flex;align-items:center;gap:8px;width:320px;max-width:100%;height:34px;border:1px solid var(--rule);background:var(--paper);border-radius:8px;padding:0 10px;color:var(--faint);font:inherit;cursor:text;text-align:left}
+.ask:hover{border-color:#c9c9cf}
+.ask svg{flex:none}
+.ask span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+kbd{font:11px ui-monospace,Menlo,monospace;border:1px solid var(--rule);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#fff;color:var(--soft)}
+.me{width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.tabs{max-width:1200px;margin:0 auto;padding:0 16px;display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--rule);background:var(--paper)}
+.tabs a{padding:9px 12px;font-weight:500;color:var(--soft);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs a[aria-current]{color:var(--primary);font-weight:600;border-color:var(--primary)}
+main{max-width:1200px;margin:0 auto;padding:12px 16px}
+h1{font-size:20px;letter-spacing:-.01em;margin:0 0 8px}
+.card{background:#fff;border:1px solid var(--rule);border-radius:10px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--rule)}
+th{font-size:12px;color:var(--faint);font-weight:500}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.bg td,.bg th{color:#9a9aa1}
+/* palette */
+.scrim{position:fixed;inset:0;background:rgba(20,20,25,.28);z-index:8;display:none}
+.pal{position:fixed;z-index:9;top:8px;left:50%;transform:translateX(-50%);width:min(680px,calc(100% - 16px));max-height:calc(100vh - 16px);display:none;flex-direction:column;background:#fff;border:1px solid var(--rule);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.18);overflow:hidden}
+body.open .scrim{display:block}body.open .pal{display:flex}
+.in{display:flex;align-items:center;gap:8px;padding:0 12px;height:44px;border-bottom:1px solid var(--rule)}
+.in input{flex:1;border:0;outline:0;font:inherit;font-size:15px;min-width:0;background:none}
+.body{overflow:auto;padding:10px 12px}
+.lbl{font-size:12px;color:var(--faint);margin:0 0 4px}
+.sug{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.sug button{all:unset;cursor:pointer;padding:6px 8px;border-radius:6px;color:var(--ink)}
+.sug button:hover,.sug button:focus-visible{background:var(--tint)}
+.q{display:inline-block;background:var(--tint);border-radius:10px 10px 2px 10px;padding:6px 10px;margin:0 0 8px;max-width:100%}
+.ans p{margin:0 0 8px}
+.ans .card{margin:6px 0 8px;overflow:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer;border:1px solid var(--rule);background:#fff;color:var(--ink)}
+.btn.p{background:var(--primary);border-color:var(--primary);color:#fff}
+ol{margin:0 0 10px;padding-left:20px}ol li{margin:2px 0}
+.foot{border-top:1px solid var(--rule);background:var(--paper);padding:7px 12px;font-size:12px;color:var(--faint);display:flex;flex-direction:column;gap:2px}
+.later{color:#9a9aa1}
+.pill{font-size:11px;border:1px solid var(--rule);border-radius:99px;padding:0 6px;margin-right:4px;background:#fff}
+.note{font-size:12px;color:var(--faint);margin:0}
+@media(max-width:600px){.ask{width:auto;flex:1}.ask kbd,.prog{display:none}.pal{top:0;width:100%;max-height:100vh;border-radius:0;left:0;transform:none;height:100vh}.hdr-in{padding:8px 12px}th,td{padding:7px 8px}}
+</style></head><body>
+<header class="hdr"><div class="hdr-in">
+ <span class="brand">BCC Academy</span><span class="prog">Catalyst</span><span class="sp"></span>
+ <button class="ask" id="open" aria-label="Ask or search"><svg width="14" height="14" viewBox="0 0 256 256" fill="currentColor"><path d="M229.7 218.3l-50.1-50.1a88 88 0 10-11.4 11.4l50.1 50.1a8 8 0 0011.4-11.4zM40 112a72 72 0 1172 72 72.1 72.1 0 01-72-72z"/></svg><span>Ask or search</span><kbd>⌘K</kbd></button>
+ <span class="me">M</span>
+</div>
+<nav class="tabs" aria-label="Admin"><a href="#">Courses</a><a href="#" aria-current="page">People</a><a href="#">Attendance</a><a href="#">Analytics</a></nav></header>
+<main class="bg"><h1 style="color:#9a9aa1">Everyone in the program</h1>
+<div class="card"><table><tr><th>Name</th><th>Course</th><th class="num">Progress</th></tr>
+<tr><td>Aaliyah R.</td><td>Code Along</td><td class="num">100%</td></tr><tr><td>Marcus T.</td><td>Security+</td><td class="num">62%</td></tr><tr><td>Imani W.</td><td>Code Along</td><td class="num">88%</td></tr><tr><td>Devon P.</td><td>Network+</td><td class="num">41%</td></tr></table></div></main>
+
+<div class="scrim" id="scrim"></div>
+<section class="pal" role="dialog" aria-label="Ask or search">
+ <div class="in"><svg width="16" height="16" viewBox="0 0 256 256" fill="#717177"><path d="M229.7 218.3l-50.1-50.1a88 88 0 10-11.4 11.4l50.1 50.1a8 8 0 0011.4-11.4zM40 112a72 72 0 1172 72 72.1 72.1 0 01-72-72z"/></svg>
+  <input id="q" placeholder="Ask for a number or a how-to" autocomplete="off"><kbd>esc</kbd></div>
+ <div class="body" id="body"></div>
+ <div class="foot"><span>Reads only, never changes anything. Limited to Catalyst. Questions are logged.</span>
+ <span class="later"><span class="pill">Coming later</span>Enroll people or send reminders, each with a confirm step.</span></div>
+</section>
+<script>
+const $=s=>document.querySelector(s),body=$('#body'),q=$('#q');
+const rows=[['Atlanta',14],['Oakland',9],['Chicago',7],['Houston',6],['Nassau',4],['Unknown ZIP',3]];
+const att=[['Code Along',91],['Security+',84],['Network+',78],['AI Fundamentals',72]];
+const tbl=(h,r,s='')=>`<div class="card"><table><tr>${h.map((x,i)=>`<th${i?' class="num"':''}>${x}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map((c,i)=>`<td${i?' class="num"':''}>${c}${i?s:''}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const A={
+ data:{t:'How many BCC learners finished Code Along this month, by city',h:()=>`<p>43 learners finished Code Along in December. Atlanta leads.</p>${tbl(['City','Finished'],rows)}<div class="row"><button class="btn p" id="csv">Download CSV</button><span class="note">City comes from each learner's ZIP code. Sample data in this mockup.</span></div>`},
+ how:{t:'How do I add a cohort',h:()=>`<p>A cohort is a course with its own start date and roster.</p><ol><li>Open Courses and choose New course.</li><li>Fill in the name and the first session date.</li><li>Paste the invite list under Add people.</li></ol><div class="row"><a class="btn p" href="/dashboard/admin/programs/new">Go to New course</a><span class="note">Opens the real screen.</span></div>`},
+ att:{t:'Attendance rate by course this month',h:()=>`<p>Code Along has the strongest turnout. AI Fundamentals trails by 19 points.</p>${tbl(['Course','Attended'],att,'%')}<div class="row"><button class="btn" id="csv2">Download CSV</button></div>`}
+};
+const sug=()=>`<p class="lbl">Try asking</p><div class="sug">${Object.entries(A).map(([k,v])=>`<button data-k="${k}">${v.t}</button>`).join('')}</div>`;
+function show(k){q.value='';body.innerHTML=`<div class="q">${A[k].t}</div><div class="ans">${A[k].h()}</div><p class="lbl" style="margin-top:6px">Ask something else</p><div class="sug">${Object.entries(A).filter(([x])=>x!==k).map(([x,v])=>`<button data-k="${x}">${v.t}</button>`).join('')}</div>`;
+ const dl=(id,head,r)=>{const b=$(id);if(b)b.onclick=()=>{const c=[head,...r].map(x=>x.join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='assistant-answer.csv';a.click()}};
+ dl('#csv','City,Finished',rows);dl('#csv2','Course,Attended %',att)}
+body.onclick=e=>{const k=e.target.closest('[data-k]');if(k)show(k.dataset.k)};
+q.onkeydown=e=>{if(e.key==='Enter'){const v=q.value.toLowerCase();show(/cohort|how do/.test(v)?'how':/attend/.test(v)?'att':'data')}};
+const open=()=>{document.body.classList.add('open');if(!body.innerHTML)body.innerHTML=sug();setTimeout(()=>q.focus(),0)},close=()=>document.body.classList.remove('open');
+$('#open').onclick=open;$('#scrim').onclick=close;
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();open()}if(e.key==='Escape')close()});
+const h=location.hash.slice(1);if(h){open();if(A[h])show(h)}
+</script></body></html>
