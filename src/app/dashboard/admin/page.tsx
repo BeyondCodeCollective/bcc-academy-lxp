@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import { cookies, headers } from "next/headers";
-import { brandForHeaders } from "@/lib/programs/brand";
+import { cookies } from "next/headers";
 import { resolveTrackLengths } from "@/lib/programs/scope";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
@@ -145,8 +144,9 @@ export default async function AdminPage({
   const effectiveTab = initialTab ?? "home";
   // On BCC the four Analytics views are one scrolling page (no switcher), so every one of them
   // loads for any of the four ?tab= values. BGC keeps its own per-tab pages.
+  // Admin is the shared LXP look on every host, so the BCC-only stacked Analytics page is off for now.
   const stackAnalytics =
-    brandForHeaders(await headers()) === "bcc" &&
+    false as boolean &&
     ["attendance", "insights", "analytics", "course-progress"].includes(effectiveTab);
   const isTrackTab = program.tracks.some((t) => t.slug === effectiveTab);
   // Engagement scores feed the person rows in BOTH the per-track People

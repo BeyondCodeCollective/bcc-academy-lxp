@@ -169,17 +169,11 @@ async function adminHtml(request: { get(u: string, o: object): Promise<{ text():
   return (await res.text()).replace(/<script[\s\S]*?<\/script>/g, "");
 }
 
-test("admin pages on the BCC host use the compact app header with admin navigation and no old sidebar", async ({ request }) => {
+test("admin pages on the BCC host keep the shared LXP layout, same as BGC", async ({ request }) => {
   const html = await adminHtml(request, HOST);
-  expect(html).toContain(`class="bcc-app-hdr`);
-  expect(html).toContain("data-bcc-admin");
-  // Admin mode: the header itself carries the tabs and Manage, no second row (see bcc-shell-header.spec.ts).
-  expect(html).toContain("bcc-admin-hdr");
-  expect(html).not.toContain("data-admin-menu");
-  expect(html).not.toContain("bcc-admin-bar");
-  expect(html).toContain(">Today<");
-  expect(html).not.toContain("js-sidebar");
-  expect(html).not.toContain(`class="bcc-hdr-utility`);
+  expect(html).toContain("js-sidebar");
+  expect(html).not.toContain("bcc-app-hdr");
+  expect(html).not.toContain("data-bcc-admin");
 });
 
 test("admin pages on the BGC host keep their own sidebar and get no BCC header", async ({ request }) => {
