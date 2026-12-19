@@ -16,7 +16,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CONFIRMATION_RESEND_MS = 10 * 60 * 1000;
 
 export type EnrollActionResult =
-  | { ok: true; enrolled: boolean }
+  | { ok: true; enrolled: boolean; /** The registration row, so the follow-up questions can save onto it. */ signupId: string | null }
   | { ok: false; error: string };
 
 /**
@@ -70,11 +70,9 @@ export async function enrollInCourse(input: {
   if (!EMAIL_RE.test(email)) {
     return { ok: false, error: "Please enter a valid email address." };
   }
-  // Names were never checked here, so anything that reached the action without
-  // them wrote a row with a null name and the account it created was blank.
-  if (!first || !last) {
-    return { ok: false, error: "Please enter your first and last name." };
-  }
+  // Names are optional: the seat form asks for an email only (Google supplies the
+  // name when it is used). A blank name leaves the row's name columns null, and
+  // every reader (confirmation email, admin Signups, seed-name) already copes.
 
   const page = await getLandingPage(input.slug);
   if (!page || !(page.nativeEnroll || page.comingSoon)) {
@@ -212,21 +210,23 @@ export async function enrollInCourse(input: {
       }
     }
 
+    let signupId: string | null = existing?.id ?? null;
     if (!existing) {
-      await svc.from("landing_signups").insert({
+      const { data: inserted } = await svc.from("landing_signups").insert({
         slug: input.slug,
         track_slug: page.trackSlug,
         email,
         name: name || null,
-        first_name: first,
-        last_name: last,
+        first_name: first || null,
+        last_name: last || null,
         zip_code: zipCode,
         session_id: session?.id ?? null,
         heard_about: heardAbout,
         answers,
         invite_token: inviteToken,
         last_confirmation_at: enrolls ? nowIso : null,
-      });
+      }).select("id").maybeSingle();
+      signupId = inserted?.id ?? null;
     }
 
     if (input.marketing?.consent && consentProgramSlug) {
@@ -241,7 +241,7 @@ export async function enrollInCourse(input: {
       });
     }
 
-    return { ok: true, enrolled: enrolls };
+    return { ok: true, enrolled: enrolls, signupId };
   } catch (err) {
     console.error("[enrollInCourse] failed", err);
     return { ok: false, error: "Something went wrong. Please try again." };

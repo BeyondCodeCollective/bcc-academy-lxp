@@ -93,7 +93,7 @@ export function CampEnrollForm({
     };
     const programWanted = !companion || wantProgram;
 
-    let result: Awaited<ReturnType<typeof enrollInCourse>> = { ok: true, enrolled: false };
+    let result: Awaited<ReturnType<typeof enrollInCourse>> = { ok: true, enrolled: false, signupId: null };
     if (programWanted) {
       result = await enrollInCourse({
         slug,

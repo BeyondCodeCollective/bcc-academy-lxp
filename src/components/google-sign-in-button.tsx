@@ -23,20 +23,23 @@ function GoogleMark() {
 export function GoogleSignInButton({
   skin,
   onError,
+  redirectTo,
 }: {
   skin?: "bcc";
   onError: (message: string) => void;
+  /** Where Google should send the learner back to. Defaults to the sign-in callback. */
+  redirectTo?: () => string;
 }) {
   const [busy, setBusy] = useState(false);
   const bcc = skin === "bcc";
 
   async function start() {
     setBusy(true);
-    const next = new URLSearchParams(window.location.search).get("next");
     try {
+      const next = new URLSearchParams(window.location.search).get("next");
       const { error } = await createClient().auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: googleRedirectTo(window.location.origin, next) },
+        options: { redirectTo: redirectTo ? redirectTo() : googleRedirectTo(window.location.origin, next) },
       });
       if (error) throw error;
       // On success the browser is already navigating to Google; keep the button busy.
