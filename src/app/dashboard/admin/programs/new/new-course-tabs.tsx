@@ -6,10 +6,10 @@ import { ImportCourseForm } from "./import-course-form";
 
 type Mode = "generate" | "import" | "manual";
 
-const LABELS: Record<Mode, string> = {
-  generate: "Generate with AI",
-  import: "From a link",
-  manual: "Enter manually",
+const OPTIONS: Record<Mode, { title: string; blurb: string }> = {
+  generate: { title: "Describe it", blurb: "Tell us the idea in plain words and we draft it for you." },
+  import: { title: "Use a link", blurb: "Paste a page or document that already describes it." },
+  manual: { title: "Fill it in", blurb: "Type each field yourself, start to finish." },
 };
 
 /** All three modes are open to any admin: createCourseAction binds the
@@ -35,20 +35,31 @@ export function NewCourseTabs({
 
   return (
     <div className="space-y-5">
-      <div className="flex gap-1 rounded-lg bg-surface-muted p-1">
-        {modes.map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => setMode(m)}
-            aria-pressed={mode === m}
-            className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-              mode === m ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink"
-            }`}
-          >
-            {LABELS[m]}
-          </button>
-        ))}
+      <div role="radiogroup" aria-label="How do you want to start?" className="grid gap-2 sm:grid-cols-3">
+        {modes.map((m) => {
+          const on = mode === m;
+          return (
+            <label
+              key={m}
+              className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-3.5 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--primary)] ${
+                on
+                  ? "border-[var(--primary)] bg-white shadow-sm ring-1 ring-[var(--primary)]"
+                  : "border-ink/15 bg-white hover:border-ink/40"
+              }`}
+            >
+              <input
+                type="radio"
+                name="new-course-mode"
+                value={m}
+                checked={on}
+                onChange={() => setMode(m)}
+                className="sr-only"
+              />
+              <span className="text-sm font-semibold text-ink">{OPTIONS[m].title}</span>
+              <span className="text-sm leading-snug text-ink-soft">{OPTIONS[m].blurb}</span>
+            </label>
+          );
+        })}
       </div>
 
       {mode === "manual" ? (

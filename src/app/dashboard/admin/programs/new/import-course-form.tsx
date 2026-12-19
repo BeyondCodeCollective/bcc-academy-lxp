@@ -280,13 +280,13 @@ export function ImportCourseForm({
         <Field
           label={
             generating
-              ? "Describe the program"
-              : "Google Doc link, Eventbrite link, pasted text, or a file"
+              ? "What should it teach?"
+              : "A link, pasted text, or a file."
           }
           hint={
             generating
-              ? "goal, audience, length, and schedule if you know it — the AI drafts the full course, then you review it before anything is created"
-              : "the AI fills in the course, then you review it before anything is created"
+              ? "Say who it is for, the goal, how long it runs, and when it meets. We draft the whole thing and you review it before anything is saved."
+              : "We read it and fill in the details. You review them before anything is saved."
           }
         >
           <textarea
@@ -301,7 +301,7 @@ export function ImportCourseForm({
             }
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            className={`${fieldInput} font-mono text-xs disabled:opacity-50`}
+            className={`${fieldInput} text-sm disabled:opacity-50`}
           />
         </Field>
 
@@ -357,7 +357,7 @@ export function ImportCourseForm({
               : "Draft the program"
             : pending
               ? "Reading…"
-              : "Read and fill in the course"}
+              : "Read it and fill in the details"}
         </button>
       </form>
     );

@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
 import { canManageStudents, canSwitchPrograms } from "@/lib/roles";
 import { NewCourseTabs } from "./new-course-tabs";
-import { PageHeader } from "@/components/page-header";
 import { ManageMenu } from "../../manage-menu";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getProgram } from "@/lib/programs/server";
@@ -43,9 +42,10 @@ export default async function NewCoursePage({
       : { slug: current.slug, name: current.name };
 
   return (
-    <div className="mx-auto w-full max-w-md space-y-6 px-4 py-12">
-      <div>
-        <PageHeader title="New Course" subtitle="Takes about 30 seconds." actions={<ManageMenu />} />
+    <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-10">
+      <div className="flex items-start justify-between gap-4">
+        <h1 className="text-[26px] font-semibold leading-tight text-ink">New course</h1>
+        <ManageMenu />
       </div>
       <NewCourseTabs
         canCreateManually
