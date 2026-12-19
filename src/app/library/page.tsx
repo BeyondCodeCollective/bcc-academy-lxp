@@ -8,6 +8,7 @@ import { LibraryShell } from "@/components/library/shell";
 import { SeriesCard } from "@/components/library/series-card";
 import { TopicFilter } from "@/components/library/topic-filter";
 import { startTarget } from "@/lib/library/series-start";
+import { LEARN_LIVE } from "@/lib/bcc-site-nav";
 import { LIBRARY_TOPICS } from "@/lib/library/topics";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export default async function LibraryPage() {
       title="Free video series"
       intro={
         <>
-          Watch any time, in order. Want it live? <Link href="/events" className="font-semibold underline decoration-black/30 underline-offset-4 hover:text-[var(--primary)]">Join an upcoming session.</Link>
+          Watch any time, in order. Want it live? <a href={LEARN_LIVE} className="font-semibold underline decoration-black/30 underline-offset-4 hover:text-[var(--primary)]">Join an upcoming session.</a>
         </>
       }
     >

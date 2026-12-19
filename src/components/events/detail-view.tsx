@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CalendarPlus, CalendarX, Clock, MapPin, VideoCamera, Info } from "@phosphor-icons/react/dist/ssr";
 import { BgcEventsHeader } from "./bgc-header";
 import { Chip, EventCoverFallback, EventDateBadge, SeatState } from "./event-card";
+import { LEARN_LIVE } from "@/lib/bcc-site-nav";
 import { BccSiteHeader } from "./bcc-site-header";
 import { BccAppHeader } from "@/components/bcc/app-header";
 import { bccFontClass } from "./bcc-font";
@@ -102,8 +103,16 @@ export function EventDetailView({ d, children, registered }: { d: EventDetailDat
     <div data-events-directory data-events-skin={d.skin ?? undefined} {...(d.skin === "bcc" && d.signedIn ? { "data-bcc-col-page": "" } : {})} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${d.skin === "bcc" ? bccFontClass : ""}`}>
       {bgc && <BgcEventsHeader entry={d.entry ?? null} />}
       {d.skin === "bcc" && (d.signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} current="events" />)}
-      {/* BCC skin: the active Events tab in the header is the way back, so no second link. */}
-      {d.skin !== "bcc" && (
+      {d.skin === "bcc" ? (
+        <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
+          <a
+            href={LEARN_LIVE}
+            className="inline-flex h-11 items-center font-mono text-xs font-semibold tracking-[0.15em] text-ink uppercase underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+          >
+            [ All sessions ]
+          </a>
+        </div>
+      ) : (
         <div className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))]">
           <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6">
             <Link

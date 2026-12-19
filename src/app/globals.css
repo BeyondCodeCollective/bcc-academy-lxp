@@ -935,15 +935,11 @@ html:has([data-admin-frame]), html:has([data-bcc-learner]), html:has([data-event
 [data-events-skin="bcc"] .bcc-ftr-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--bcc-gray-700); font-size: 0.875rem; color: var(--bcc-gray-200); }
 [data-events-skin="bcc"] .bcc-ftr-legal nav { display: flex; gap: 20px; }
 [data-events-skin="bcc"] .bcc-hdr { position: sticky; top: 0; }
-[data-events-skin="bcc"] .bcc-hdr-utilang { display: flex; align-items: center; font-size: 0.8125rem; font-weight: 700; }
-[data-events-skin="bcc"] .bcc-hdr-utilink { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 44px; text-decoration: none; }
-[data-events-skin="bcc"] .bcc-hdr-utilang span:first-child .bcc-hdr-utilink { justify-content: flex-start; min-width: 30px; }
-[data-events-skin="bcc"] .bcc-hdr-utilink[aria-current="true"], [data-events-skin="bcc"] .bcc-hdr-lang[aria-current="true"] { text-decoration: underline; text-underline-offset: 4px; }
-[data-events-skin="bcc"] .bcc-hdr-divider { color: color-mix(in srgb, currentColor 58%, transparent); }
-[data-events-skin="bcc"] .bcc-hdr-langs, [data-events-skin="bcc"] .bcc-hdr-signin { display: none; }
-[data-events-skin="bcc"] .bcc-hdr-langs { align-items: center; font-size: 1rem; }
-[data-events-skin="bcc"] .bcc-hdr-lang { padding: 16px 8px; text-decoration: none; }
-[data-events-skin="bcc"] .bcc-hdr-lang:hover, [data-events-skin="bcc"] .bcc-hdr-signin:hover { color: var(--bcc-cobalt); }
+[data-events-skin="bcc"] .bcc-hdr-utilang { display: none; align-items: center; height: 44px; font-size: 0.8125rem; font-weight: 700; text-decoration: none; }
+[data-events-skin="bcc"] .bcc-hdr-utilang:hover, [data-events-skin="bcc"] .bcc-mm-lang:hover { color: var(--bcc-cobalt); }
+[data-events-skin="bcc"] .bcc-mm-lang { display: flex; align-items: center; min-height: 44px; margin-top: 12px; font-size: 0.9375rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+[data-events-skin="bcc"] .bcc-hdr-signin { display: none; }
+[data-events-skin="bcc"] .bcc-hdr-signin:hover { color: var(--bcc-cobalt); }
 [data-events-skin="bcc"] .bcc-hdr-signin { font-size: 1rem; text-decoration: underline; text-underline-offset: 4px; }
 /* Phone menu, ported from wearebcc.org src/v01/ui/MobileMenu.module.css. */
 [data-events-skin="bcc"] .bcc-mm-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid #000; border-radius: 2px; background: transparent; color: #000; cursor: pointer; font-size: 1rem; text-transform: uppercase; letter-spacing: var(--bcc-tracking-mono); }
@@ -964,9 +960,14 @@ html:has([data-admin-frame]), html:has([data-bcc-learner]), html:has([data-event
 [data-events-skin="bcc"] .bcc-mm-childtext { color: var(--bcc-gray-700); font-family: "BCC Sans", "Helvetica Neue", Arial, sans-serif; font-size: 0.8125rem; line-height: 1.35; }
 @media (min-width: 560px) { [data-events-skin="bcc"] .bcc-hdr-campaign { display: block; margin-left: auto; } }
 @media (min-width: 1120px) {
-  [data-events-skin="bcc"] .bcc-hdr-utility { justify-content: center; gap: 16px; }
-  [data-events-skin="bcc"] .bcc-hdr-utilang, [data-events-skin="bcc"] .bcc-mm { display: none; }
-  [data-events-skin="bcc"] .bcc-hdr-langs { display: flex; }
+  [data-events-skin="bcc"] .bcc-hdr-utility { position: relative; justify-content: center; gap: 16px; }
+  [data-events-skin="bcc"] .bcc-mm { display: none; }
+  /* Language link pinned to the right end of the yellow bar; the centered pair never moves. */
+  [data-events-skin="bcc"] .bcc-hdr-utilang { display: flex; position: absolute; top: 0; right: clamp(20px, 2.8vw, 40px); }
+  /* Fixed-side layout: logo and actions take equal columns, so the nav sits at the same x on every page. */
+  [data-events-skin="bcc"] .bcc-hdr-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  [data-events-skin="bcc"] .bcc-hdr-logo { justify-self: start; }
+  [data-events-skin="bcc"] .bcc-hdr-actions { justify-self: end; }
   [data-events-skin="bcc"] .bcc-hdr-signin { display: inline; }
   [data-events-skin="bcc"] .bcc-hdr-campaign { margin-left: 0; }
   [data-events-skin="bcc"] .bcc-hdr-donate { margin-left: 0; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getProgramByDomain } from "./index";
-import { shouldRedirectRootToLearn, shouldServeEventsAtRoot } from "./entryway";
+import { shouldRedirectEventsToLearn, shouldRedirectRootToLearn, shouldServeEventsAtRoot } from "./entryway";
 
 const base = { pathname: "/", programSlug: "bgc", signedIn: false, previewOverride: false };
 
@@ -41,5 +41,16 @@ describe("BCC front door (learn.wearebcc.org)", () => {
     expect(shouldRedirectRootToLearn({ ...bcc, previewOverride: true })).toBe(false);
     expect(shouldRedirectRootToLearn({ ...bcc, brand: null })).toBe(false);
     expect(shouldRedirectRootToLearn({ ...bcc, brand: "bgc" })).toBe(false);
+  });
+});
+
+describe("shouldRedirectEventsToLearn", () => {
+  it("is true only for the events list on the bcc brand", () => {
+    expect(shouldRedirectEventsToLearn({ pathname: "/events", brand: "bcc" })).toBe(true);
+    expect(shouldRedirectEventsToLearn({ pathname: "/events/", brand: "bcc" })).toBe(true);
+    expect(shouldRedirectEventsToLearn({ pathname: "/events/x", brand: "bcc" })).toBe(false);
+    expect(shouldRedirectEventsToLearn({ pathname: "/events/x/register", brand: "bcc" })).toBe(false);
+    expect(shouldRedirectEventsToLearn({ pathname: "/events", brand: "bgc" })).toBe(false);
+    expect(shouldRedirectEventsToLearn({ pathname: "/events", brand: null })).toBe(false);
   });
 });

@@ -9,8 +9,8 @@ import {
   getProgramByDomain,
   getProgramBySlug,
 } from "@/lib/programs";
-import { LEARN_PAGE } from "@/lib/bcc-site-nav";
-import { shouldRedirectRootToLearn, shouldServeEventsAtRoot } from "@/lib/programs/entryway";
+import { LEARN_LIVE, LEARN_PAGE } from "@/lib/bcc-site-nav";
+import { shouldRedirectEventsToLearn, shouldRedirectRootToLearn, shouldServeEventsAtRoot } from "@/lib/programs/entryway";
 import { brandForHost } from "@/lib/programs/brand";
 import {
   buildStrictScriptPolicy,
@@ -66,6 +66,17 @@ export async function proxy(request: NextRequest) {
     request.nextUrl.pathname !== "/api/health"
   ) {
     return NextResponse.redirect(bgcRedirect, 307);
+  }
+
+  // BCC has one events list: the Learn page's Live section. /events (any query) goes there,
+  // signed in or out. Event detail and register pages are untouched.
+  if (
+    shouldRedirectEventsToLearn({
+      pathname: request.nextUrl.pathname,
+      brand: brandForHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host")),
+    })
+  ) {
+    return NextResponse.redirect(LEARN_LIVE, 308);
   }
 
   const asParam = request.nextUrl.searchParams.get("as");

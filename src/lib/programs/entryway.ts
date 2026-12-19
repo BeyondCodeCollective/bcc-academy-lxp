@@ -44,3 +44,12 @@ export function shouldRedirectRootToLearn(input: {
 }): boolean {
   return input.pathname === "/" && input.brand === "bcc" && !input.signedIn && !input.previewOverride;
 }
+
+/**
+ * True when a request for the events list (`/events`, any query) on the BCC host should go to the
+ * Learn page's Live section, whether signed in or out. Path-exact: event detail and register pages
+ * stay here. Other hosts keep their own list.
+ */
+export function shouldRedirectEventsToLearn(input: { pathname: string; brand?: Org | null }): boolean {
+  return input.brand === "bcc" && (input.pathname === "/events" || input.pathname === "/events/");
+}

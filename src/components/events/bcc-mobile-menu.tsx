@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { CaretDown, List, X } from "@phosphor-icons/react";
-import { NAV, QUICK_LINKS, SIGN_IN } from "@/lib/bcc-site-nav";
+import { NAV, OTHER_LANGUAGE, QUICK_LINKS, SIGN_IN } from "@/lib/bcc-site-nav";
 import { useSignInNext, withNext } from "@/components/events/bcc-auth-links";
 
 // The phone menu from wearebcc.org (src/v01/ui/MobileMenu.tsx): a Menu button that opens a panel
@@ -69,6 +69,9 @@ export function BccMobileMenu() {
             ))}
           </ul>
         </nav>
+        <a href={OTHER_LANGUAGE.href} lang={OTHER_LANGUAGE.lang} hrefLang={OTHER_LANGUAGE.lang} aria-label={OTHER_LANGUAGE.ariaLabel} className="bcc-mm-lang font-mono">
+          {OTHER_LANGUAGE.label}
+        </a>
       </div>
     </div>
   );

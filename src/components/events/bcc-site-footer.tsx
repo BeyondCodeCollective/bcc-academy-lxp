@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LEARN_LIVE } from "@/lib/bcc-site-nav";
 
 const SITE = "https://www.wearebcc.org";
 
@@ -14,7 +15,7 @@ export function BccSiteFooter() {
         </a>
         <nav aria-label="Footer" className="bcc-ftr-nav font-mono">
           <a href={`${SITE}/en#programs`}>Programs</a>
-          <Link href="/events">Events</Link>
+          <a href={LEARN_LIVE}>Events</a>
           <a href={`${SITE}/en/impact-report`}>Impact</a>
           <a href={`${SITE}/en/about`}>About</a>
           <Link href="/dashboard/help">Help</Link>
