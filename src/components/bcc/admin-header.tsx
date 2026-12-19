@@ -95,7 +95,7 @@ export function BccAdminHeader({
               currentProgramSlug={currentProgramSlug}
               showAdminPanel={false}
               siteLink
-              modeLink={{ label: "Go to learner view", href: "/dashboard" }}
+              modeLink={{ label: "Learner view", href: "/dashboard" }}
             />
           </div>
         </div>

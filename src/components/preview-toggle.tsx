@@ -45,6 +45,8 @@ export function PreviewToggle({
   // A staffer on their own course's pages is not previewing: they are a
   // learner here. Say so, and keep the way back to admin one click away.
   const ownLearnerView = !active && !onAdmin && !!learnerHref;
+  // Admin pages reach learner view from the account menu; no floating pill there.
+  if (onAdmin) return null;
   const firstName =
     groups
       .flatMap((g) => g.tracks)

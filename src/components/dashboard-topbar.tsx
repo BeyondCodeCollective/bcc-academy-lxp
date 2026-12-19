@@ -148,6 +148,7 @@ export function DashboardTopBar({
             programs={programs}
             currentProgramSlug={currentProgramSlug}
             showAdminPanel={showAdminPanel}
+            modeLink={pathname.startsWith("/dashboard/admin") ? { label: "Learner view", href: "/dashboard" } : undefined}
           />
         </div>
       </div>
