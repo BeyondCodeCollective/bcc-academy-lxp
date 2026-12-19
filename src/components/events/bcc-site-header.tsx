@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight, CaretDown } from "@phosphor-icons/react/dist/ssr";
-import { BccLearnPanel } from "@/components/events/bcc-learn-panel";
 import { BccMobileMenu } from "@/components/events/bcc-mobile-menu";
 import { CAMPAIGN, DONATE, HOME, LANGUAGES, NAV, SIGN_IN, SIGN_UP } from "@/lib/bcc-site-nav";
 
@@ -48,16 +47,11 @@ export function BccSiteHeader({ current = "events" }: { signedIn?: boolean; curr
           <nav aria-label="Primary" className="bcc-hdr-nav font-mono">
             <ul>
               {NAV.map((n) => (
-                <li key={n.label} className={`bcc-hdr-item${n.learn ? " bcc-hdr-wide" : ""}`}>
-                  <a href={n.href} aria-haspopup={n.children || n.learn ? "true" : undefined} aria-current={n.key === "events" && (current === "events" || current === "library") ? "page" : n.key === current ? "page" : undefined} className="bcc-hdr-link">
+                <li key={n.label} className="bcc-hdr-item">
+                  <a href={n.href} aria-haspopup={n.children ? "true" : undefined} aria-current={n.key === "events" && (current === "events" || current === "library") ? "page" : n.key === current ? "page" : undefined} className="bcc-hdr-link">
                     {n.label}
-                    {(n.children || n.learn) && <CaretDown size={12} weight="bold" aria-hidden="true" className="bcc-hdr-caret" />}
+                    {n.children && <CaretDown size={12} weight="bold" aria-hidden="true" className="bcc-hdr-caret" />}
                   </a>
-                  {n.learn && (
-                    <div className="bcc-hdr-mega">
-                      <BccLearnPanel />
-                    </div>
-                  )}
                   {n.children && (
                     <ul className="bcc-hdr-menu">
                       {n.children.map((c) => (

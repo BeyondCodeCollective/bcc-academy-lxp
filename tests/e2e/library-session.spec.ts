@@ -57,18 +57,17 @@ test("certificate on the BCC host is cobalt and verifies against that host", asy
 });
 
 test("signed-out visitor is refused while the gate is closed", async ({ page }) => {
-  expect((await page.goto(`${CLOSED}/library`))?.status()).toBe(404);
+  expect((await page.goto(`${CLOSED}/library/e2e-series/part-1`))?.status()).toBe(404);
 });
 
 test("a student is refused while the gate is closed", async ({ page, context }) => {
   await signIn(context, "student", CLOSED);
-  expect((await page.goto(`${CLOSED}/library`))?.status()).toBe(404);
+  expect((await page.goto(`${CLOSED}/library/e2e-series/part-1`))?.status()).toBe(404);
 });
 
-test("an admin signed in on the learn host is recognised on /library and its series pages", async ({ page, context }) => {
+test("an admin signed in on the learn host is recognised on its series pages", async ({ page, context }) => {
   await signIn(context, "admin", CLOSED);
-  expect((await page.goto(`${CLOSED}/library`))?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Free video series", level: 1 })).toBeVisible();
+  expect((await page.goto(`${CLOSED}/library/e2e-series/part-1`))?.status()).toBe(200);
   await expect(page.getByRole("link", { name: "Beyond Code Collective, home" }).first()).toBeVisible();
   expect((await page.goto(`${CLOSED}/library/e2e-series/part-1`))?.status()).toBe(200);
   await expect(page.getByRole("button", { name: "Mark as watched" })).toBeVisible();
@@ -76,7 +75,7 @@ test("an admin signed in on the learn host is recognised on /library and its ser
 
 test("an admin whose access token has expired is refreshed once and still recognised", async ({ page, context, request }) => {
   await signIn(context, "admin", CLOSED, { expired: true });
-  expect((await page.goto(`${CLOSED}/library`))?.status()).toBe(200);
+  expect((await page.goto(`${CLOSED}/library/e2e-series/part-1`))?.status()).toBe(200);
   await expect(page.getByRole("link", { name: "Beyond Code Collective, home" }).first()).toBeVisible();
   expect((await stubLog(request)).filter((l) => l.startsWith("REFRESH"))).toHaveLength(1);
   // The rotated cookie is what the browser now holds, so the next request needs no refresh.

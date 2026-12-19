@@ -35,7 +35,7 @@ test("home shows continue, coming up and start something new, in the shared colu
 
   // One left edge: the title starts at the same x on home, Library and Events.
   const edges: Record<string, number> = {};
-  for (const [name, href] of [["home", "/dashboard"], ["library", "/library"], ["events", "/events"]]) {
+  for (const [name, href] of [["home", "/dashboard"], ["events", "/events"]]) {
     await page.goto(open(href));
     await page.locator("h1").first().waitFor();
     edges[name] = Math.round((await page.locator("h1").first().boundingBox())!.x);

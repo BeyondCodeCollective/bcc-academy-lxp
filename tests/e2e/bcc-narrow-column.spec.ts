@@ -27,7 +27,7 @@ test("signed-in pages sit in one centered column, header and footer contents inc
   const col = 1024;
   for (const vw of [1440, 1920]) {
     await page.setViewportSize({ width: vw, height: 900 });
-    for (const [name, href] of [["library", "/library"]]) {
+    for (const [name, href] of [["library", "/library/e2e-series/part-1"]]) {
       await page.goto(open(href));
       await page.locator(".bcc-app-hdr-logo").waitFor();
       await page.locator(name === "library" ? "h1" : "[data-admin-frame] > *:visible").first().waitFor();

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { CaretDown, List, X } from "@phosphor-icons/react";
-import { BccLearnPanel } from "@/components/events/bcc-learn-panel";
 import { NAV, QUICK_LINKS } from "@/lib/bcc-site-nav";
 
 // The phone menu from wearebcc.org (src/v01/ui/MobileMenu.tsx): a Menu button that opens a panel
@@ -42,15 +41,7 @@ export function BccMobileMenu() {
           <ul className="bcc-mm-list">
             {NAV.map((n) => (
               <li key={n.label} className="bcc-mm-entry">
-                {n.learn ? (
-                  <details>
-                    <summary className="bcc-mm-heading font-display">
-                      {n.label}
-                      <CaretDown size={18} weight="bold" aria-hidden="true" className="bcc-mm-caret" />
-                    </summary>
-                    <div className="bcc-mm-learn"><BccLearnPanel compact /></div>
-                  </details>
-                ) : n.children ? (
+                {n.children ? (
                   <details>
                     <summary className="bcc-mm-heading font-display">
                       {n.label}

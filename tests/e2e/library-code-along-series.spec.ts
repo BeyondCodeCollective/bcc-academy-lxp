@@ -74,7 +74,7 @@ for (const signedIn of [true, false]) {
     const slug = signedIn ? "code-along-test" : "e2e-series";
     await page.goto(`${OPEN}/library/${slug}/part-1`);
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
-    await expect(page.locator("[data-library-back]")).toHaveAttribute("href", "/library");
+    await expect(page.locator("[data-library-back]")).toHaveAttribute("href", "https://www.wearebcc.org/en/learn");
     await expect(page.locator("[data-episode-bar]")).toContainText(/Episode 1 of \d+/);
     await expect(page.locator("[data-playlist] [aria-current=page]")).toBeVisible();
   });

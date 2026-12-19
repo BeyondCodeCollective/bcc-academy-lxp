@@ -32,7 +32,7 @@ test.describe("signed in", () => {
   test.beforeEach(async ({ context }) => { await signIn(context); });
 
   test("Library pages use the compact app header", async ({ page }) => {
-    await page.goto(open("/library"));
+    await page.goto(open("/library/e2e-series/part-1"));
     await expect(page.locator(".bcc-app-hdr")).toBeVisible();
     await expect(page.locator(".bcc-hdr-utility, .bcc-hdr")).toHaveCount(0);
     expect(await links(page)).toEqual(["Library", "Events"]);
@@ -61,14 +61,14 @@ test.describe("signed in", () => {
 
 test.describe("signed out", () => {
   test("Library keeps the marketing nav and the donate bar", async ({ page }) => {
-    await page.goto(open("/library"));
+    await page.goto(open("/library/e2e-series/part-1"));
     await expect(page.locator(".bcc-hdr-utility")).toBeVisible();
     await expect(page.locator(".bcc-app-hdr")).toHaveCount(0);
   });
 
   test("marketing header does not overflow at 390 wide", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const p of [open("/library"), closed("/bcc/e2e-platform-landing"), closed("/events")]) {
+    for (const p of [open("/library/e2e-series/part-1"), closed("/bcc/e2e-platform-landing"), closed("/events")]) {
       await page.goto(p);
       await expect(page.locator(".bcc-hdr")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), p).toBe(true);
@@ -95,7 +95,7 @@ test.describe("learner and admin modes", () => {
 
   test("learner mode has no Admin link; the avatar menu offers Run the academy", async ({ page, context }) => {
     await signInAs(context, "super");
-    await page.goto(open("/library"));
+    await page.goto(open("/library/e2e-series/part-1"));
     expect(await links(page)).toEqual(["Library", "Events"]);
     await oneNavRow(page);
     await avatar(page).click();
@@ -115,7 +115,7 @@ test.describe("learner and admin modes", () => {
 
   test("students see no run-the-academy item", async ({ page, context }) => {
     await signInAs(context, "student");
-    await page.goto(open("/library"));
+    await page.goto(open("/library/e2e-series/part-1"));
     expect(await links(page)).toEqual(["Library", "Events"]);
     await avatar(page).click();
     await expect(page.getByRole("menuitem", { name: "Run the academy" })).toHaveCount(0);
