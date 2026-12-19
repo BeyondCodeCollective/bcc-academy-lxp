@@ -113,9 +113,8 @@ export function EventsListSkeleton() {
           </div>
           <div className="mt-10 h-8 w-48 bg-black/10" />
           <ul data-bcc-board className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <FlyerSkeleton key={i} index={i} />
-            ))}
+            {/* One card, not a grid of them: a full board would promise a count the directory may not have. */}
+            <FlyerSkeleton index={0} />
           </ul>
         </div>
       </div>
