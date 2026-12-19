@@ -13,10 +13,9 @@ a{color:inherit}
 .brand{font-weight:700;letter-spacing:-.01em;white-space:nowrap}
 .prog{font-size:12px;color:var(--soft);border:1px solid var(--rule);border-radius:6px;padding:3px 8px;white-space:nowrap}
 .sp{flex:1}
-.ask{display:flex;align-items:center;gap:8px;width:320px;max-width:100%;height:34px;border:1px solid var(--rule);background:var(--paper);border-radius:8px;padding:0 10px;color:var(--faint);font:inherit;cursor:text;text-align:left}
-.ask:hover{border-color:#c9c9cf}
-.ask svg{flex:none}
-.ask span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ask{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border:0;border-radius:8px;background:var(--primary);color:#fff;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.ask:hover{background:#1448CC}
+.ask:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 kbd{font:11px ui-monospace,Menlo,monospace;border:1px solid var(--rule);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#fff;color:var(--soft)}
 .me{width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
 .tabs{max-width:1200px;margin:0 auto;padding:0 16px;display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--rule);background:var(--paper)}
@@ -32,11 +31,16 @@ tr:last-child td{border-bottom:0}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .bg td,.bg th{color:#9a9aa1}
 /* palette */
-.scrim{position:fixed;inset:0;background:rgba(20,20,25,.28);z-index:8;display:none}
-.pal{position:fixed;z-index:9;top:8px;left:50%;transform:translateX(-50%);width:min(680px,calc(100% - 16px));max-height:calc(100vh - 16px);display:none;flex-direction:column;background:#fff;border:1px solid var(--rule);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.18);overflow:hidden}
-body.open .scrim{display:block}body.open .pal{display:flex}
-.in{display:flex;align-items:center;gap:8px;padding:0 12px;height:44px;border-bottom:1px solid var(--rule)}
-.in input{flex:1;border:0;outline:0;font:inherit;font-size:15px;min-width:0;background:none}
+.scrim{display:none}
+.pal{position:fixed;z-index:9;top:0;right:0;bottom:0;width:400px;display:none;flex-direction:column;background:#fff;border-left:1px solid var(--rule)}
+body.open .pal{display:flex}
+@media(min-width:601px){body.open{padding-right:400px}}
+.ph{display:flex;align-items:center;gap:8px;padding:0 12px;height:44px;border-bottom:1px solid var(--rule);font-weight:700}
+.ph svg{color:var(--primary)}.ph button{all:unset;cursor:pointer;margin-left:auto;padding:4px 8px;border-radius:6px;color:var(--soft)}.ph button:hover{background:var(--tint)}
+.in{display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;height:44px;margin:8px 12px;border:1px solid var(--rule);border-radius:10px}
+.in:focus-within{border-color:var(--primary)}
+.in input{flex:1;border:0;outline:0;font:inherit;min-width:0;background:none}
+.in button{all:unset;cursor:pointer;background:var(--primary);color:#fff;border-radius:7px;padding:5px 10px;font-weight:600}
 .body{overflow:auto;padding:10px 12px}
 .lbl{font-size:12px;color:var(--faint);margin:0 0 4px}
 .sug{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
@@ -53,11 +57,11 @@ ol{margin:0 0 10px;padding-left:20px}ol li{margin:2px 0}
 .later{color:#9a9aa1}
 .pill{font-size:11px;border:1px solid var(--rule);border-radius:99px;padding:0 6px;margin-right:4px;background:#fff}
 .note{font-size:12px;color:var(--faint);margin:0}
-@media(max-width:600px){.ask{width:auto;flex:1}.ask kbd,.prog{display:none}.pal{top:0;width:100%;max-height:100vh;border-radius:0;left:0;transform:none;height:100vh}.hdr-in{padding:8px 12px}th,td{padding:7px 8px}}
+@media(max-width:600px){.prog{display:none}.pal{width:100%}.hdr-in{padding:8px 12px}th,td{padding:7px 8px}}
 </style></head><body>
 <header class="hdr"><div class="hdr-in">
  <span class="brand">BCC Academy</span><span class="prog">Catalyst</span><span class="sp"></span>
- <button class="ask" id="open" aria-label="Ask or search"><svg width="14" height="14" viewBox="0 0 256 256" fill="currentColor"><path d="M229.7 218.3l-50.1-50.1a88 88 0 10-11.4 11.4l50.1 50.1a8 8 0 0011.4-11.4zM40 112a72 72 0 1172 72 72.1 72.1 0 01-72-72z"/></svg><span>Ask or search</span><kbd>⌘K</kbd></button>
+ <button class="ask" id="open" aria-label="AI assistant"><svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M197.6 154.4l-51.2-19.7-19.7-51.2a8 8 0 00-14.9 0l-19.7 51.2-51.2 19.7a8 8 0 000 14.9l51.2 19.7 19.7 51.2a8 8 0 0014.9 0l19.7-51.2 51.2-19.7a8 8 0 000-14.9zM152 24a8 8 0 018-8h8V8a8 8 0 0116 0v8h8a8 8 0 010 16h-8v8a8 8 0 01-16 0v-8h-8a8 8 0 01-8-8zm72 72a8 8 0 018-8h4v-4a8 8 0 0116 0v4h4a8 8 0 010 16h-4v4a8 8 0 01-16 0v-4h-4a8 8 0 01-8-8z"/></svg>AI assistant</button>
  <span class="me">M</span>
 </div>
 <nav class="tabs" aria-label="Admin"><a href="#">Courses</a><a href="#" aria-current="page">People</a><a href="#">Attendance</a><a href="#">Analytics</a></nav></header>
@@ -65,11 +69,10 @@ ol{margin:0 0 10px;padding-left:20px}ol li{margin:2px 0}
 <div class="card"><table><tr><th>Name</th><th>Course</th><th class="num">Progress</th></tr>
 <tr><td>Aaliyah R.</td><td>Code Along</td><td class="num">100%</td></tr><tr><td>Marcus T.</td><td>Security+</td><td class="num">62%</td></tr><tr><td>Imani W.</td><td>Code Along</td><td class="num">88%</td></tr><tr><td>Devon P.</td><td>Network+</td><td class="num">41%</td></tr></table></div></main>
 
-<div class="scrim" id="scrim"></div>
-<section class="pal" role="dialog" aria-label="Ask or search">
- <div class="in"><svg width="16" height="16" viewBox="0 0 256 256" fill="#717177"><path d="M229.7 218.3l-50.1-50.1a88 88 0 10-11.4 11.4l50.1 50.1a8 8 0 0011.4-11.4zM40 112a72 72 0 1172 72 72.1 72.1 0 01-72-72z"/></svg>
-  <input id="q" placeholder="Ask for a number or a how-to" autocomplete="off"><kbd>esc</kbd></div>
- <div class="body" id="body"></div>
+<section class="pal" role="dialog" aria-label="AI assistant">
+ <div class="ph"><svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M197.6 154.4l-51.2-19.7-19.7-51.2a8 8 0 00-14.9 0l-19.7 51.2-51.2 19.7a8 8 0 000 14.9l51.2 19.7 19.7 51.2a8 8 0 0014.9 0l19.7-51.2 51.2-19.7a8 8 0 000-14.9z"/></svg>Your LXP assistant<button id="x" aria-label="Close">Close</button></div>
+ <div class="body" id="body" style="flex:1"></div>
+ <div class="in"><input id="q" placeholder="Ask a question" autocomplete="off"><button id="go">Ask</button></div>
  <div class="foot"><span>Reads only, never changes anything. Limited to Catalyst. Questions are logged.</span>
  <span class="later"><span class="pill">Coming later</span>Enroll people or send reminders, each with a confirm step.</span></div>
 </section>
@@ -90,7 +93,7 @@ function show(k){q.value='';body.innerHTML=`<div class="q">${A[k].t}</div><div c
 body.onclick=e=>{const k=e.target.closest('[data-k]');if(k)show(k.dataset.k)};
 q.onkeydown=e=>{if(e.key==='Enter'){const v=q.value.toLowerCase();show(/cohort|how do/.test(v)?'how':/attend/.test(v)?'att':'data')}};
 const open=()=>{document.body.classList.add('open');if(!body.innerHTML)body.innerHTML=sug();setTimeout(()=>q.focus(),0)},close=()=>document.body.classList.remove('open');
-$('#open').onclick=open;$('#scrim').onclick=close;
+$('#open').onclick=open;$('#x').onclick=close;$('#go').onclick=()=>q.onkeydown({key:'Enter'});
 addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();open()}if(e.key==='Escape')close()});
 const h=location.hash.slice(1);if(h){open();if(A[h])show(h)}
 </script></body></html>
