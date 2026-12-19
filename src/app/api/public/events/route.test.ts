@@ -71,6 +71,16 @@ describe("GET /api/public/events", () => {
     expect((await get("?program=nope")).status).toBe(404);
   });
 
+  it("returns cta fields and date_only for each item", async () => {
+    st.events = [
+      { ...st.events[0], id: "e2", slug: "fr-jan", cta_label: "Apply", cta_url: "https://example.org/apply", starts_at: "2027-01-01T05:00:00Z", ends_at: "2027-02-01T05:00:00Z" },
+      { ...st.events[0], id: "e3", slug: "lab", cta_label: "Ignored", cta_url: null },
+    ];
+    const body = await (await get("?program=bgc")).json();
+    expect(body.events[0]).toMatchObject({ cta_label: "Apply", cta_url: "https://example.org/apply", date_only: true });
+    expect(body.events[1]).toMatchObject({ cta_label: null, cta_url: null, date_only: false });
+  });
+
   it("returns the public shape with CORS and cache headers, and no PII or internals", async () => {
     const res = await get("?program=bgc");
     expect(res.status).toBe(200);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { descriptionToText, isRichDescription, sanitizeDescriptionHtml } from "./rich-description";
-import { formatEventWhen } from "./events";
+import { formatEventWhen, isDateOnlyEvent } from "./events";
 
 describe("sanitizeDescriptionHtml", () => {
   it("keeps the allowed subset and drops attributes", () => {
@@ -44,5 +44,17 @@ describe("formatEventWhen", () => {
   });
   it("keeps the single-day format", () => {
     expect(formatEventWhen("2026-12-12T18:00:00Z", "2026-12-12T20:00:00Z", "America/Los_Angeles")).toBe("Saturday, December 12 · 10:00 AM – 12:00 PM PST");
+  });
+  it("shows a date range, never 12:00 AM, for a month-long midnight event", () => {
+    expect(formatEventWhen("2027-01-01T05:00:00+00:00", "2027-02-01T05:00:00+00:00", "America/New_York")).toBe("Jan 1 to Feb 1");
+  });
+  it("shows Week of for a seven-day midnight event", () => {
+    expect(formatEventWhen("2027-01-18T05:00:00+00:00", "2027-01-25T05:00:00+00:00", "America/New_York")).toBe("Week of Jan 18");
+  });
+  it("keeps the time for a midnight start that ends the same day", () => {
+    expect(formatEventWhen("2027-01-18T05:00:00Z", "2027-01-18T07:00:00Z", "America/New_York")).toContain("12:00 AM");
+  });
+  it("keeps the time for a multi-day event that does not start at midnight", () => {
+    expect(isDateOnlyEvent("2027-01-12T23:00:00Z", "2027-01-14T23:00:00Z", "America/New_York")).toBe(false);
   });
 });
