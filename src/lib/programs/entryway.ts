@@ -29,3 +29,18 @@ export function shouldServeEventsAtRoot(input: {
       (input.brand != null && EVENTS_ENTRYWAY_BRANDS.has(input.brand)))
   );
 }
+
+/**
+ * True when a signed-out request for exactly `/` on the BCC host should be sent
+ * to the one Learn page on wearebcc.org. Path-exact, so /login, /signup,
+ * /events and event pages never bounce through here; signed-in visitors and
+ * `?as=` previews are untouched.
+ */
+export function shouldRedirectRootToLearn(input: {
+  pathname: string;
+  brand?: Org | null;
+  signedIn: boolean;
+  previewOverride: boolean;
+}): boolean {
+  return input.pathname === "/" && input.brand === "bcc" && !input.signedIn && !input.previewOverride;
+}
