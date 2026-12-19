@@ -69,6 +69,7 @@ export default async function VideoPage({ params }: Params) {
       signedIn={Boolean(ctx)}
       title={video.title}
       compact={hasSteps}
+      wide={hasSteps}
       back={{ title: series.title, href: `/library/${series.slug}` }}
     >
       <EpisodeBar

@@ -13,6 +13,7 @@ export async function LibraryShell({
   intro,
   back,
   compact = false,
+  wide = false,
   children,
 }: {
   signedIn: boolean;
@@ -22,6 +23,8 @@ export async function LibraryShell({
   back?: { title: string; href: string };
   /** Shorter hero, for pages worked beside another window (Code Along steps). */
   compact?: boolean;
+  /** Video pages with a steps panel: body up to 90rem so the player gets the extra room. */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -44,7 +47,7 @@ export async function LibraryShell({
           ) : null
         }
       />
-      <main className="mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6">{children}</main>
+      <main className={`mx-auto w-full ${wide ? "max-w-[90rem]" : "max-w-7xl"} px-4 pb-20 sm:px-6`}>{children}</main>
     </div>
   );
 }
