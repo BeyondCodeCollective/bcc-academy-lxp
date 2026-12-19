@@ -75,3 +75,24 @@ Production project `qrtvbclbrumsrwbugvrr` was not queried. Development rows cann
 ### Production metadata still needed for sign-off
 
 Ask an authorized production reader for offering metadata only: program slug, track slug and display name, owning program, linked cohort IDs, resolved schedule units/dates/session counts, delivery-status counts, distinct submission week numbers (no learner IDs or content), and any matching event IDs with source confirmation. Include a program-brief reference and owner approval for each exact offering. Do not merge course and event records by title. Split grouped cohorts into individual approved rows before populating the registry.
+
+## Self-paced active: started content
+
+The isolated self-paced evaluator implements the approved “started the content”
+rule. One submitted assignment, submitted reflection, or video marked-watched
+acknowledgment at or before evaluation time qualifies. A marked-watched action
+is self-reported evidence, not proof of playback. Logins, enrollment, attendance,
+resource opens and draft saves do not qualify.
+
+Evidence must match the exact program, course and learner. Valid positive
+activity establishes active even when other evidence is incomplete. Without
+positive evidence, false requires complete valid reads; incomplete, malformed,
+timezone-free or future evidence remains unknown. Duplicate learners and actions
+do not inflate the count. Aggregates stay unavailable if any learner is unknown.
+
+The server adapter reuses the existing authorized learner-activity reader.
+Callers must authorize the offering and eligible roster before invoking it.
+MVP_CONFIRMED_SELF_PACED_OFFERINGS remains empty: unconfirmed offerings return
+unknown without reading activity. This change adds no dashboard call sites,
+course activations, migrations, UI, or certificate/completion rule changes.
+Integration and batching across offerings belong to PR B.
