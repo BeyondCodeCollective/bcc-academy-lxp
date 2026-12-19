@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LEARN_PAGE } from "@/lib/bcc-site-nav";
 import { UserMenu } from "@/components/user-menu";
 import { CommandPalette, type SearchItem } from "@/components/command-palette";
 import { BccAdminHeader, type BccAdminNav } from "@/components/bcc/admin-header";
@@ -77,7 +78,7 @@ export function DashboardTopBar({
       );
     }
     const links = [
-      ...(bcc.library ? [{ label: "Library", href: "/library", on: pathname === "/library" }] : []),
+      ...(bcc.library ? [{ label: "Library", href: LEARN_PAGE, on: false }] : []),
       { label: "Events", href: "/events", on: pathname === "/events" },
     ];
     return (

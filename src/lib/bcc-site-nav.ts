@@ -1,9 +1,11 @@
 // The wearebcc.org header menu, in one place. The signed-out LXP header (desktop menus and the
 // phone menu) reads only this file, so the two never disagree. Source of truth is the live site
 // (src/v01/content/site.ts plus its CMS header in the wearebcc.org repo): when that menu changes,
-// change it here in the same sitting. Events is the one item that stays on this host.
+// change it here in the same sitting. Learn goes to the marketing site; the Events pages stay on this host.
 
 export const SITE = "https://www.wearebcc.org";
+/** The one page for live sessions and on-demand series. Learn is a plain link to it, no dropdown. */
+export const LEARN_PAGE = `${SITE}/en/learn`;
 
 export type NavChild = { title: string; text: string; href: string };
 export type NavItem = { label: string; href: string; children?: NavChild[]; key?: "events" };
@@ -21,7 +23,7 @@ export const NAV: NavItem[] = [
       { title: "Beyond the Music", text: "For artists and music professionals", href: `${SITE}/en/beyond-the-music` },
     ],
   },
-  { label: "Events", href: "/events", key: "events" },
+  { label: "Learn", href: LEARN_PAGE, key: "events" },
   { label: "Impact", href: `${SITE}/en/impact-report` },
   {
     label: "About",
@@ -45,7 +47,7 @@ export const LANGUAGES = [
   { code: "ES", lang: "es", href: `${SITE}/es`, current: false },
 ];
 export const SIGN_IN: NavLink = { label: "Sign in", href: "/login" };
-export const SIGN_UP: NavLink = { label: "Sign up", href: "/signup?next=/library" };
+export const SIGN_UP: NavLink = { label: "Sign up", href: "/signup" };
 // Direct links at the top of the open phone menu (Sign in first, as on the site).
 export const QUICK_LINKS: NavLink[] = [
   SIGN_IN,

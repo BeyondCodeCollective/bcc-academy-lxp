@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // /library was the series index. The one Learn page now lives on the marketing site; episode pages stay here.
+      { source: "/library", destination: "https://www.wearebcc.org/en/learn", permanent: true },
       {
         source: "/dashboard/apply/:slug",
         destination: "/apply/:slug",

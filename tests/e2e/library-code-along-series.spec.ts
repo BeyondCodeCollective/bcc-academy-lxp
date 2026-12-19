@@ -28,15 +28,11 @@ async function signIn(context: BrowserContext, key: "student" | "admin") {
   await context.addCookies([{ name: c.name, value: c.value, url: OPEN }]);
 }
 
-test("the Library card links to the next episode, and the series URL redirects there", async ({ page, context }) => {
+test("the series URL redirects to the next episode", async ({ page, context }) => {
   await signIn(context, "student");
-  await page.goto(`${OPEN}/library`);
-  await expect(page.getByRole("link", { name: "E2E series", exact: true })).toHaveAttribute("href", "/library/e2e-series/part-1");
   await page.goto(`${OPEN}/library/e2e-series/part-1`);
   await page.getByRole("button", { name: "Mark as watched" }).click();
   await expect(page.getByRole("button", { name: /watched/i }).first()).toBeVisible();
-  await page.goto(`${OPEN}/library`);
-  await expect(page.getByRole("link", { name: "E2E series", exact: true })).toHaveAttribute("href", "/library/e2e-series/part-2");
   await page.goto(`${OPEN}/library/e2e-series`);
   await expect(page).toHaveURL(/\/library\/e2e-series\/part-2$/);
   await expect(page.locator("[data-playlist]")).toContainText("1 of 2 watched");
@@ -44,9 +40,6 @@ test("the Library card links to the next episode, and the series URL redirects t
 
 test("a hidden series is gone for everyone, admins included", async ({ page, context }) => {
   await signIn(context, "admin");
-  await page.goto(`${OPEN}/library`);
-  await expect(page.getByRole("link", { name: "E2E series", exact: true })).toBeVisible();
-  await expect(page.getByText("Hidden test series")).toHaveCount(0);
   // loading.tsx streams first, so check what renders rather than the status.
   for (const path of ["/library/hidden-test", "/library/hidden-test/part-1"]) {
     await page.goto(`${OPEN}${path}`);
@@ -74,7 +67,7 @@ for (const signedIn of [true, false]) {
     const slug = signedIn ? "code-along-test" : "e2e-series";
     await page.goto(`${OPEN}/library/${slug}/part-1`);
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
-    await expect(page.locator("[data-library-back]")).toHaveAttribute("href", "/library");
+    await expect(page.locator("[data-library-back]")).toHaveAttribute("href", "https://www.wearebcc.org/en/learn");
     await expect(page.locator("[data-episode-bar]")).toContainText(/Episode 1 of \d+/);
     await expect(page.locator("[data-playlist] [aria-current=page]")).toBeVisible();
   });
