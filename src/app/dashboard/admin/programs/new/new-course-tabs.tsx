@@ -41,10 +41,8 @@ export function NewCourseTabs({
           return (
             <label
               key={m}
-              className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-3.5 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--primary)] ${
-                on
-                  ? "border-[var(--primary)] bg-white shadow-sm ring-1 ring-[var(--primary)]"
-                  : "border-ink/15 bg-white hover:border-ink/40"
+              className={`panel flex cursor-pointer flex-col gap-1 p-3.5 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--primary)] ${
+                on ? "ring-2 ring-[var(--primary)]" : "hover:border-ink/40"
               }`}
             >
               <input

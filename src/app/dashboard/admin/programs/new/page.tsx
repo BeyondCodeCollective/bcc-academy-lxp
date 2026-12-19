@@ -44,7 +44,7 @@ export default async function NewCoursePage({
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-10">
       <div className="flex items-start justify-between gap-4">
-        <h1 className="text-[26px] font-semibold leading-tight text-ink">New course</h1>
+        <h1 className="text-2xl font-semibold text-ink">New course</h1>
         <ManageMenu />
       </div>
       <NewCourseTabs
