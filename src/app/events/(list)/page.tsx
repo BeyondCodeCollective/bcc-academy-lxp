@@ -111,6 +111,7 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
               ? { kind: "waitlist" }
               : { kind: "full" }
             : { kind: "left", n: left },
+      ctaLabel: e.cta_url ? e.cta_label || "Learn more" : null,
       canceled: isCanceledTitle(e.title),
       past,
     };

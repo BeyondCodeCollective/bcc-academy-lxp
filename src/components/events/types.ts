@@ -25,6 +25,8 @@ export type EventCardData = {
   ageLabel: string | null;
   organizer: string | null;
   seat: EventSeat;
+  /** Outside button label (e.g. "Express interest"); replaces "Save my free seat" on the card. */
+  ctaLabel?: string | null;
   canceled: boolean;
   past: boolean;
 };

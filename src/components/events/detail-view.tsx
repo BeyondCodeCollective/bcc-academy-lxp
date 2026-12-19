@@ -48,6 +48,8 @@ export type EventDetailData = {
   programDetailsHref?: string | null;
   /** Registration happens off-site: the button links there instead of opening the dialog. */
   externalRegisterUrl?: string | null;
+  /** Button text for the outside link; defaults to "Register for this event". */
+  externalCtaLabel?: string | null;
 };
 
 const REGISTER_BTN =
@@ -164,7 +166,7 @@ export function EventDetailView({ d, children, registered }: { d: EventDetailDat
               )}
               {registrable && d.externalRegisterUrl && (
                 <a href={d.externalRegisterUrl} data-bcc-cta className={`${REGISTER_BTN} ${bgc ? "rounded-full" : "rounded-lg"}`}>
-                  Register for this event
+                  {d.externalCtaLabel ?? "Register for this event"}
                 </a>
               )}
               {registrable && !d.externalRegisterUrl && children && !inlineForm && (

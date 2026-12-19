@@ -47,7 +47,7 @@ export function BccFlyerCard({ e, index }: { e: EventCardData; index: number }) 
       </ul>
       {!e.past && !e.canceled && (
         <span data-bcc-flyer-cta className="font-mono">
-          {e.seat.kind === "waitlist" ? "Join the waitlist" : "Save my free seat"}
+          {e.ctaLabel ?? (e.seat.kind === "waitlist" ? "Join the waitlist" : "Save my free seat")}
           <ArrowRight size={16} weight="bold" aria-hidden="true" />
         </span>
       )}

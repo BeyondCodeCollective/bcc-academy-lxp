@@ -27,6 +27,9 @@ export type EventRow = {
   categories: string[];
   age_min: number | null;
   age_max: number | null;
+  /** Optional outside button: label and URL (https or mailto). When set, the event takes no registrations here. */
+  cta_label?: string | null;
+  cta_url?: string | null;
 };
 
 export type EventFormat = "virtual" | "in_person" | "hybrid";
@@ -37,7 +40,7 @@ export const EVENT_FORMATS: { value: EventFormat; label: string }[] = [
 ];
 
 export const EVENT_COLUMNS =
-  "id, program_id, slug, title, description, starts_at, ends_at, timezone, location, join_url, capacity, max_attendees_per_registration, status, waitlist_enabled, show_remaining_seats, hidden_questions, offer_window_hours, cover_image_url, organizer_name, format, categories, age_min, age_max";
+  "id, program_id, slug, title, description, starts_at, ends_at, timezone, location, join_url, capacity, max_attendees_per_registration, status, waitlist_enabled, show_remaining_seats, hidden_questions, offer_window_hours, cover_image_url, organizer_name, format, categories, age_min, age_max, cta_label, cta_url";
 
 /** Optional registration questions an admin can switch off per event. Names,
  *  email and date of birth are not listed: they are always asked. */

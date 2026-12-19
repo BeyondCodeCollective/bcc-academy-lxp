@@ -38,7 +38,7 @@ export default async function EventRegisterPage({
   if (!event || event.status === "draft") notFound();
   if ("programOrg" in event) await redirectEventToItsHost(event.programOrg, `/events/${slug}/register`, await searchParams);
   // Local-preview overlay events link out; imported events never do (source_url stays in the DB for reference only).
-  const externalUrl = "hivebrite" in event ? (event as { hivebrite: { registerUrl: string } }).hivebrite.registerUrl : null;
+  const externalUrl = "hivebrite" in event ? (event as { hivebrite: { registerUrl: string } }).hivebrite.registerUrl : (event.cta_url ?? null);
   const hivebrite = externalUrl ? { registerUrl: externalUrl } : null;
 
   const brand = brandForHeaders(await headers());
@@ -116,6 +116,7 @@ export default async function EventRegisterPage({
         past,
         closed,
         calendar: isTbc ? null : calendarLinks(event),
+        externalCtaLabel: event.cta_url ? event.cta_label : null,
         externalRegisterUrl: hivebrite && !(canceled || past || closed || full) ? hivebrite.registerUrl : null,
         programDetailsHref: bcc ? await landingHrefForEvent(createServiceClient(), event.slug, event.id) : null,
       }}
