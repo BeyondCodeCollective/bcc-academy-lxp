@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const enqueue = vi.hoisted(() => vi.fn(async () => {}));
 const capture = vi.hoisted(() => vi.fn(async () => {}));
 const rpc = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/contact-sync", () => ({ enqueueContactSync: enqueue }));
+vi.mock("@/lib/contact-sync", () => ({ enqueueContactSync: enqueue, enqueueContactEvent: vi.fn(), eventQueueEnabled: () => false }));
 vi.mock("@/lib/contacts", () => ({ captureContact: capture }));
 vi.mock("@/lib/programs/brand", () => ({ orgForProgram: async () => "bcc" }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceClient: () => ({ rpc }) }));

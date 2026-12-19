@@ -1,6 +1,6 @@
 import { cronRoute } from "@/lib/cron-run";
 import { NextResponse } from "next/server";
-import { drainContactSync } from "@/lib/contact-sync";
+import { drainContactEvents, drainContactSync, eventQueueEnabled } from "@/lib/contact-sync";
 
 export const dynamic = "force-dynamic";
 
@@ -8,5 +8,6 @@ export const dynamic = "force-dynamic";
 // other crons: no CRON_SECRET set means accept all (preview/local).
 export const GET = cronRoute("contact-sync", async () => {
   const result = await drainContactSync();
-  return NextResponse.json({ ok: true, ...result });
+  const events = eventQueueEnabled() ? await drainContactEvents() : undefined;
+  return NextResponse.json({ ok: true, ...result, ...(events ? { events } : {}) });
 });

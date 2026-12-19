@@ -17,6 +17,7 @@ function table() {
     };
     const b: any = {
       eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), b),
+      is: (c: string, v: null) => (filters.push((r) => (r[c] ?? null) === v), b),
       lte: (c: string, v: string) => (filters.push((r) => r[c] <= v), b),
       order: () => b,
       limit: (n: number) => ((limit = n), b),

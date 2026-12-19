@@ -105,6 +105,7 @@ export async function drainContactSync(now = new Date()): Promise<DrainResult & 
     .from(TABLE)
     .select("id,destination,payload,attempts,next_attempt_at")
     .eq("status", "pending")
+    .is("contact_id", null) // event rows belong to drainContactEvents
     .lte("next_attempt_at", now.toISOString())
     .order("next_attempt_at")
     .limit(BATCH);
