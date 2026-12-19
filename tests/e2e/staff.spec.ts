@@ -53,9 +53,9 @@ test.describe("admin journey", () => {
 
   test("Preview as student is a real restriction, and can be exited", async ({ page, context }) => {
     await loginAs(context, "super", { program: "atg" });
-    await page.goto("/dashboard/admin?tab=students");
-    await page.getByRole("button", { name: /Preview as student/i }).click();
-    await page.getByRole("button", { name: /MASS Wraparound/i }).last().click();
+    // Per-course preview starts from the course's Edit page; admin pages carry no floating pill.
+    await page.goto("/dashboard/admin/programs/mass/edit");
+    await page.getByRole("button", { name: /Preview as learner/i }).click();
     await expect(page.getByRole("button", { name: /Switch course/i })).toBeVisible({ timeout: 20000 });
     const cookies = await context.cookies();
     expect(cookies.some((c) => c.name === "preview-as-student" && c.value)).toBe(true);
