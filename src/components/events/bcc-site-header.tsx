@@ -1,7 +1,7 @@
 import { BccAuthLinks } from "@/components/events/bcc-auth-links";
 import { ArrowRight, CaretDown } from "@phosphor-icons/react/dist/ssr";
 import { BccMobileMenu } from "@/components/events/bcc-mobile-menu";
-import { CAMPAIGN, DONATE, HOME, LANGUAGES, NAV } from "@/lib/bcc-site-nav";
+import { CAMPAIGN, DONATE, HOME, LANGUAGES, LEARN_PAGE, NAV } from "@/lib/bcc-site-nav";
 
 // The wearebcc.org header (src/v01/sections/Header.tsx there): yellow bar, then logo, nav with
 // hover menus, EN | ES, Sign in and the ink Sign up button; a Menu button on phones. Every label
@@ -10,7 +10,7 @@ import { CAMPAIGN, DONATE, HOME, LANGUAGES, NAV } from "@/lib/bcc-site-nav";
 
 type Current = "events" | "library" | "dashboard";
 
-const isEvents = (href: string) => href === "/events";
+const isLearn = (href: string) => href === LEARN_PAGE;
 
 function Languages({ className, linkClass }: { className: string; linkClass: string }) {
   return (
@@ -27,7 +27,7 @@ function Languages({ className, linkClass }: { className: string; linkClass: str
   );
 }
 
-// Only Events can be the current page (it is on this host); the other items are wearebcc.org links.
+// Events pages sit under Learn: Learn is the underlined section there. The other items are wearebcc.org links.
 export function BccSiteHeader({ current }: { signedIn?: boolean; current?: Current }) {
   return (
     <>
@@ -50,7 +50,7 @@ export function BccSiteHeader({ current }: { signedIn?: boolean; current?: Curre
             <ul>
               {NAV.map((n) => (
                 <li key={n.label} className="bcc-hdr-item">
-                  <a href={n.href} aria-haspopup={n.children ? "true" : undefined} aria-current={current === "events" && isEvents(n.href) ? "page" : undefined} className="bcc-hdr-link">
+                  <a href={n.href} aria-haspopup={n.children ? "true" : undefined} aria-current={current === "events" && isLearn(n.href) ? "page" : undefined} className="bcc-hdr-link">
                     {n.label}
                     {n.children && <CaretDown size={12} weight="bold" aria-hidden="true" className="bcc-hdr-caret" />}
                   </a>
