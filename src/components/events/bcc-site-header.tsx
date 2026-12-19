@@ -26,6 +26,7 @@ function Languages({ className, linkClass }: { className: string; linkClass: str
 }
 
 // No nav item is underlined here: Learn is a link to wearebcc.org, so it is never the page you are on.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- props kept so callers need no change
 export function BccSiteHeader(_props: { signedIn?: boolean; current?: Current }) {
   return (
     <>
