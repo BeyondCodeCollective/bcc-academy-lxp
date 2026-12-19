@@ -5,7 +5,7 @@ import { issueCertificatesBulk, sendCertificateEmailsBulk, revokeCompletion } fr
 import { updateStudentAction } from "@/app/dashboard/admin/actions-students";
 import { sendTestInvite } from "@/app/dashboard/admin/invites/actions";
 import { chunk } from "../shared";
-import { peopleByIds, inScope, isRealLearner } from "./scope-guard";
+import { peopleByIds, inScope, isRealLearner, emailKnownInScope } from "./scope-guard";
 import type { WebActionDef, WebActor } from "./types";
 
 type Obj = Record<string, unknown>;
@@ -85,9 +85,21 @@ export const bulkEnrollment: WebActionDef = {
     // deletes theirs, so Undo puts these back.
     const emailOf = new Map(people.map((x) => [x.id, x.email]));
     const onList = new Set(await readAllowlistMatches(actor.svc, c.trackSlug, todo.map((id) => emailOf.get(id) ?? "").filter(Boolean)));
+    // Removing a row loses its enrolled-at time. Keep it so Undo can put it back.
+    const enrolledAt: Record<string, string> = {};
+    if (op === "unenroll") {
+      for (const part of chunk(todo)) {
+        const { data } = await actor.svc.from("student_tracks").select("student_id, created_at").eq("track_slug", c.trackSlug).in("student_id", part);
+        for (const r of (data ?? []) as { student_id: string; created_at: string | null }[]) if (r.created_at) enrolledAt[r.student_id] = r.created_at;
+      }
+    }
     const { done, failed } = await eachId(todo, (id) =>
       op === "enroll" ? assignStudentTrackCore(actor, id, c.trackSlug, c.programSlug).then(() => undefined) : removeStudentTrackCore(actor, id, c.trackSlug, c.programSlug).then(() => undefined),
     );
+    const when = (p.restoreEnrolledAt ?? {}) as Record<string, string>;
+    for (const id of done) {
+      if (op === "enroll" && when[id]) await actor.svc.from("student_tracks").update({ created_at: when[id] }).eq("student_id", id).eq("track_slug", c.trackSlug);
+    }
     const restore = strs(p.restoreAllowlist);
     if (restore.length) await addAllowedEmailsCore(actor, c.trackSlug, restore);
     if (done.length === 0 && failed.length > 0) return { ok: false, error: `Nothing went through (${failed[0].error}).` };
@@ -103,18 +115,18 @@ export const bulkEnrollment: WebActionDef = {
       ].filter(Boolean).join(" "),
       programId: c.programId,
       before: { enrolled: [...enrolledBefore] },
-      after: { done, failed: failed.length, allowlisted },
+      after: { done, failed: failed.length, failures: failed.map((f) => ({ id: f.id, email: emailOf.get(f.id), error: f.error })), allowlisted, enrolledAt },
       rowCount: done.length,
     };
   },
   undo(t, p, res) {
-    const after = res.after as { done?: string[]; allowlisted?: string[] } | null;
+    const after = res.after as { done?: string[]; allowlisted?: string[]; enrolledAt?: Record<string, string> } | null;
     const done = strs(after?.done);
     if (done.length === 0) return null;
     return {
       kind: "bulk_enrollment",
       target: t,
-      proposed: { op: p.op === "enroll" ? "unenroll" : "enroll", ids: done, restoreAllowlist: strs(after?.allowlisted) },
+      proposed: { op: p.op === "enroll" ? "unenroll" : "enroll", ids: done, restoreAllowlist: strs(after?.allowlisted), restoreEnrolledAt: after?.enrolledAt ?? {} },
     };
   },
 };
@@ -261,6 +273,10 @@ export const loginInvite: WebActionDef = {
   async execute(actor, t) {
     const c = course(t);
     const email = t.email as string;
+    // Checked again here: the stored card is trusted only as far as the scope allows.
+    if (!(await emailKnownInScope(actor.svc, email, c.trackSlug, scopeOf(t)))) {
+      return { ok: false, error: "That email isn't a learner, invite or sign-up entry in your programs, so I sent nothing.", notWritten: true };
+    }
     const res = await sendTestInvite(c.trackSlug, email);
     if (!res.ok) return { ok: false, error: res.error ?? "The email did not send.", notWritten: true };
     return { ok: true, summary: `Sent the ${c.courseName} invite email to ${email}.`, programId: c.programId, before: null, after: { sent: true }, rowCount: 1 };

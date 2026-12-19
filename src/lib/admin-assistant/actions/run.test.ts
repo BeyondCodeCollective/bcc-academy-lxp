@@ -79,7 +79,7 @@ describe("confirmProposal", () => {
   it("runs only after confirm, then records executed with undo", async () => {
     const rows = [base()];
     expect(exec).not.toHaveBeenCalled();
-    const r = await confirmProposal(scope(rows), "a1", false);
+    const r = await confirmProposal(scope(rows), "a1");
     expect(r).toMatchObject({ ok: true, status: "executed", canUndo: true });
     expect(rows[0].status).toBe("executed");
     expect(exec).toHaveBeenCalledTimes(1);
@@ -87,7 +87,7 @@ describe("confirmProposal", () => {
 
   it("refuses someone without the capability", async () => {
     const rows = [base()];
-    const r = await confirmProposal(scope(rows, { actor: { userId: "u1", role: "instructor", isMaster: false } as RunScope["actor"] }), "a1", false);
+    const r = await confirmProposal(scope(rows, { actor: { userId: "u1", role: "instructor", isMaster: false } as RunScope["actor"] }), "a1");
     expect(r.ok).toBe(false);
     expect(exec).not.toHaveBeenCalled();
     expect(rows[0].status).toBe("proposed");
@@ -95,20 +95,20 @@ describe("confirmProposal", () => {
 
   it("refuses a proposal outside the host's programs", async () => {
     const rows = [base({ target: { programId: "p-bgc" }, program_id: "p-bgc" })];
-    const r = await confirmProposal(scope(rows), "a1", false);
+    const r = await confirmProposal(scope(rows), "a1");
     expect(r).toMatchObject({ ok: false, status: "refused" });
     expect(exec).not.toHaveBeenCalled();
   });
 
   it("refuses another admin's card", async () => {
-    const r = await confirmProposal(scope([base({ actor_id: "someone-else" })]), "a1", false);
+    const r = await confirmProposal(scope([base({ actor_id: "someone-else" })]), "a1");
     expect(r.ok).toBe(false);
     expect(exec).not.toHaveBeenCalled();
   });
 
   it("refuses an expired card and marks it expired", async () => {
     const rows = [base({ expires_at: new Date(Date.now() - 1000).toISOString() })];
-    const r = await confirmProposal(scope(rows), "a1", false);
+    const r = await confirmProposal(scope(rows), "a1");
     expect(r.ok).toBe(false);
     expect(rows[0].status).toBe("expired");
     expect(exec).not.toHaveBeenCalled();
@@ -116,18 +116,50 @@ describe("confirmProposal", () => {
 
   it("needs a second confirm over the bulk limit", async () => {
     const rows = [base({ needs_second_confirm: true, row_count: 40 })];
-    const first = await confirmProposal(scope(rows), "a1", false);
+    const first = await confirmProposal(scope(rows), "a1");
     expect(first).toMatchObject({ ok: false, status: "needs_second_confirm" });
     expect(exec).not.toHaveBeenCalled();
-    const second = await confirmProposal(scope(rows), "a1", true);
+    const second = await confirmProposal(scope(rows), "a1");
     expect(second.ok).toBe(true);
     expect(exec).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores anything but the stored first click: a stale first click starts over", async () => {
+    const rows = [base({ needs_second_confirm: true, row_count: 40, first_confirmed_at: new Date(Date.now() - 20 * 60_000).toISOString() })];
+    const r = await confirmProposal(scope(rows), "a1");
+    expect(r).toMatchObject({ ok: false, status: "needs_second_confirm" });
+    expect(exec).not.toHaveBeenCalled();
+    expect(new Date(rows[0].first_confirmed_at as string).getTime()).toBeGreaterThan(Date.now() - 5000);
+  });
+
+  it("records the first click on the row, and a recent first click lets the second run", async () => {
+    const rows = [base({ needs_second_confirm: true, row_count: 40 })];
+    await confirmProposal(scope(rows), "a1");
+    expect(rows[0].first_confirmed_at).toBeTruthy();
+    expect((await confirmProposal(scope(rows), "a1")).ok).toBe(true);
+  });
+
+  it("records per-person failures and says who", async () => {
+    exec.mockResolvedValue({ ok: true, summary: "Removed 2.", rowCount: 2, after: { failures: [{ id: "s1", email: "s1@x.org", error: "boom" }] } });
+    const rows = [base()];
+    const r = await confirmProposal(scope(rows), "a1");
+    expect(r.message).toContain("s1@x.org (boom)");
+    expect(rows[0].partial_failures).toEqual([{ id: "s1", email: "s1@x.org", error: "boom" }]);
+  });
+
+  it("calls a long-running confirm failed with unknown outcome", async () => {
+    const rows = [base({ status: "running", confirmed_at: new Date(Date.now() - 10 * 60_000).toISOString() })];
+    const r = await confirmProposal(scope(rows), "a1");
+    expect(r).toMatchObject({ ok: false, status: "refused" });
+    expect(r.message).toMatch(/can't tell whether it finished/);
+    expect(rows[0].status).toBe("failed");
+    expect(exec).not.toHaveBeenCalled();
   });
 
   it("refuses when the data changed after the card was shown", async () => {
     state.current = { n: 2 };
     const rows = [base()];
-    const r = await confirmProposal(scope(rows), "a1", false);
+    const r = await confirmProposal(scope(rows), "a1");
     expect(r).toMatchObject({ ok: false, status: "refused" });
     expect(rows[0].status).toBe("cancelled");
     expect(exec).not.toHaveBeenCalled();
@@ -136,7 +168,7 @@ describe("confirmProposal", () => {
   it("runs once on a double click", async () => {
     const rows = [base()];
     const s = scope(rows);
-    const [a, b] = await Promise.all([confirmProposal(s, "a1", false), confirmProposal(s, "a1", false)]);
+    const [a, b] = await Promise.all([confirmProposal(s, "a1"), confirmProposal(s, "a1")]);
     expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
     expect(exec).toHaveBeenCalledTimes(1);
   });
@@ -144,7 +176,7 @@ describe("confirmProposal", () => {
   it("records a failure and says nothing was changed when not written", async () => {
     exec.mockResolvedValue({ ok: false, error: "nope", notWritten: true });
     const rows = [base()];
-    const r = await confirmProposal(scope(rows), "a1", false);
+    const r = await confirmProposal(scope(rows), "a1");
     expect(r).toMatchObject({ ok: false, status: "failed" });
     expect(r.message).toContain("Nothing was changed");
     expect(rows[0].status).toBe("failed");
@@ -175,6 +207,30 @@ describe("undoProposal", () => {
     expect(undoExec).toHaveBeenCalledTimes(1);
     const audit = rows.find((x) => x.undo_of === "a1");
     expect(audit).toMatchObject({ status: "executed", actor_id: "u1" });
+  });
+
+  it("keeps the change open and narrows undo when some people could not be put back", async () => {
+    undoExec.mockResolvedValue({ ok: true, summary: "Put back 1.", rowCount: 1, after: { failures: [{ id: "s2", email: "s2@x.org", error: "nope" }] } });
+    const rows = [done({ undo: { kind: "course_visibility", target: { programId: "p-bcc" }, proposed: { ids: ["s1", "s2"] } } })];
+    const r = await undoProposal(scope(rows), "a1");
+    expect(r).toMatchObject({ ok: false, status: "failed" });
+    expect(r.message).toContain("s2@x.org");
+    expect(rows[0].status).toBe("executed");
+    expect((rows[0].undo as { proposed: { ids: string[] } }).proposed.ids).toEqual(["s2"]);
+  });
+
+  it("refuses undo when the state moved since the change", async () => {
+    const rows = [done({ after_hash: hashValue({ n: 99 }) })];
+    const r = await undoProposal(scope(rows), "a1");
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatch(/changed after/);
+    expect(undoExec).not.toHaveBeenCalled();
+    expect(rows[0].status).toBe("executed");
+  });
+
+  it("allows undo when the state still matches the snapshot", async () => {
+    const rows = [done({ after_hash: hashValue({ n: 1 }) })];
+    expect((await undoProposal(scope(rows), "a1")).ok).toBe(true);
   });
 
   it("refuses after 24 hours", async () => {

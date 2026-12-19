@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { hashValue } from "@/lib/slack-agent/proposal";
 import { hasCapability } from "@/lib/roles";
 import { WEB_DEFS } from "./registry";
-import { BULK_LIMIT, PROPOSAL_TTL_MS, UNDO_WINDOW_MS, type CardRow, type Proposal, type UndoSpec, type WebActor, type WebKind } from "./types";
+import { BULK_LIMIT, PROPOSAL_TTL_MS, RUNNING_STALE_MS, SECOND_CONFIRM_WINDOW_MS, UNDO_WINDOW_MS, type CardRow, type Proposal, type UndoSpec, type WebActor, type WebKind } from "./types";
 
 // Propose, confirm, cancel, undo. The only way a change happens: a stored
 // proposal row, then a person's click that carries nothing but the row id.
@@ -45,12 +45,16 @@ type Row = {
   needs_second_confirm: boolean;
   before_hash: string | null;
   before: unknown;
+  error?: string | null;
   undo: UndoSpec | null;
   executed_at: string | null;
   expires_at: string;
+  confirmed_at: string | null;
+  first_confirmed_at: string | null;
+  after_hash: string | null;
 };
 
-const COLS = "id, actor_id, program_id, kind, status, title, target, payload, card, row_count, needs_second_confirm, before_hash, before, undo, executed_at, expires_at";
+const COLS = "id, actor_id, program_id, kind, status, title, target, payload, card, row_count, needs_second_confirm, before_hash, before, undo, executed_at, expires_at, confirmed_at, first_confirmed_at, after_hash";
 
 const REFUSE = (message: string): RunResult => ({ ok: false, status: "refused", message });
 
@@ -98,7 +102,25 @@ export async function storeProposal(svc: SupabaseClient, actorId: string, p: Pro
 
 async function load(scope: RunScope, id: string): Promise<Row | null> {
   const { data } = await scope.svc.from("admin_assistant_actions").select(COLS).eq("id", id).eq("actor_id", scope.actor.userId).maybeSingle();
-  return (data as Row | null) ?? null;
+  const row = (data as Row | null) ?? null;
+  // A confirm that timed out mid-run leaves "running" behind. After a few minutes
+  // nobody is still waiting on it: call it failed-unknown so the card says so.
+  if (row?.status === "running" && row.confirmed_at && Date.now() - new Date(row.confirmed_at).getTime() > RUNNING_STALE_MS) {
+    await scope.svc.from("admin_assistant_actions").update({ status: "failed", error: "timed out, outcome unknown" }).eq("id", id).eq("status", "running");
+    row.status = "failed";
+    row.error = "timed out, outcome unknown";
+  }
+  return row;
+}
+
+/** State right after a change, as the undo reads it. Null when it can't be read. */
+async function snapshotAfter(scope: RunScope, spec: UndoSpec | null): Promise<string | null> {
+  if (!spec || !WEB_DEFS[spec.kind]) return null;
+  try {
+    return hashValue(await WEB_DEFS[spec.kind].readCurrent(scope.actor, spec.target, spec.proposed));
+  } catch {
+    return null;
+  }
 }
 
 /** Same gates for confirm and undo: capability, and the request's own scope. */
@@ -110,10 +132,13 @@ function gate(scope: RunScope, row: Row, kind: WebKind): RunResult | null {
   return null;
 }
 
-export async function confirmProposal(scope: RunScope, id: string, second: boolean): Promise<RunResult> {
+export async function confirmProposal(scope: RunScope, id: string): Promise<RunResult> {
   const row = await load(scope, id);
   if (!row) return REFUSE("I can't find that card. Ask me again.");
   if (row.status !== "proposed") {
+    if (row.status === "failed" && row.error?.startsWith("timed out")) {
+      return REFUSE(`This took too long and I can't tell whether it finished. It may have gone through in full, in part, or not at all. Check ${WEB_DEFS[row.kind]?.resourceFor(row.target) ?? "the admin"} before asking me again.`);
+    }
     return REFUSE(row.status === "executed" || row.status === "running" ? "This was already confirmed, so I didn't run it a second time." : `This card is ${row.status} and can't be confirmed now.`);
   }
   const g = gate(scope, row, row.kind);
@@ -122,8 +147,14 @@ export async function confirmProposal(scope: RunScope, id: string, second: boole
     await scope.svc.from("admin_assistant_actions").update({ status: "expired" }).eq("id", id).eq("status", "proposed");
     return REFUSE("This card expired. Ask me again to get a fresh one. Nothing was changed.");
   }
-  if (row.needs_second_confirm && !second) {
-    return { ok: false, status: "needs_second_confirm", message: `This changes ${row.row_count} rows. Confirm once more to run it.` };
+  if (row.needs_second_confirm) {
+    // The first click is recorded here, on the row. A second click counts only if
+    // it follows a recent first one; nothing the browser sends can skip the step.
+    const first = row.first_confirmed_at ? new Date(row.first_confirmed_at).getTime() : 0;
+    if (!first || Date.now() - first > SECOND_CONFIRM_WINDOW_MS) {
+      await scope.svc.from("admin_assistant_actions").update({ first_confirmed_at: new Date().toISOString() }).eq("id", id).eq("status", "proposed");
+      return { ok: false, status: "needs_second_confirm", message: `This changes ${row.row_count} rows. Confirm once more to run it.` };
+    }
   }
 
   const def = WEB_DEFS[row.kind];
@@ -161,12 +192,29 @@ export async function confirmProposal(scope: RunScope, id: string, second: boole
     return { ok: false, status: "failed", message: `Couldn't apply that: ${res.error}${res.notWritten ? " Nothing was changed." : ""}` };
   }
   const undo = def.undo(row.target, row.payload, res, row.before);
+  const failures = failuresOf(res.after);
   await scope.svc
     .from("admin_assistant_actions")
-    .update({ status: "executed", executed_at: new Date().toISOString(), after: res.after ?? null, summary: res.summary, undo, row_count: res.rowCount })
+    .update({
+      status: "executed",
+      executed_at: new Date().toISOString(),
+      after: res.after ?? null,
+      summary: res.summary,
+      undo,
+      row_count: res.rowCount,
+      after_hash: await snapshotAfter(scope, undo),
+      partial_failures: failures.length ? failures : null,
+    })
     .eq("id", id);
-  return { ok: true, status: "executed", message: res.summary, canUndo: !!undo };
+  return { ok: true, status: "executed", message: failures.length ? `${res.summary} ${failureText(failures)}` : res.summary, canUndo: !!undo };
 }
+
+type Failure = { id: string; email?: string; error: string };
+export const failureText = (f: Failure[]) => `Could not change: ${f.slice(0, 5).map((x) => `${x.email ?? x.id} (${x.error})`).join(", ")}${f.length > 5 ? `, and ${f.length - 5} more` : ""}.`;
+const failuresOf = (after: unknown): Failure[] => {
+  const f = (after as { failures?: Failure[] } | null)?.failures;
+  return Array.isArray(f) ? f : [];
+};
 
 export async function cancelProposal(scope: RunScope, id: string): Promise<RunResult> {
   const { data } = await scope.svc
@@ -188,6 +236,17 @@ export async function undoProposal(scope: RunScope, id: string): Promise<RunResu
   const spec = row.undo;
   const g = gate(scope, { ...row, target: spec.target }, spec.kind);
   if (g) return g;
+
+  const defU = WEB_DEFS[spec.kind];
+  if (row.after_hash) {
+    let now: string | null = null;
+    try {
+      now = hashValue(await defU.readCurrent(scope.actor, spec.target, spec.proposed));
+    } catch {
+      return REFUSE("Something went wrong checking the current state. Nothing was changed.");
+    }
+    if (now !== row.after_hash) return REFUSE("This changed after I made the change, so undoing it could overwrite newer work. Check it in the admin. Nothing was changed.");
+  }
 
   const { data: claimed } = await scope.svc
     .from("admin_assistant_actions")
@@ -227,7 +286,17 @@ export async function undoProposal(scope: RunScope, id: string): Promise<RunResu
       await finish({ status: "failed", error: res.error });
       return { ok: false, status: "failed", message: `Couldn't undo that: ${res.error}${res.notWritten ? " Nothing was changed." : ""}` };
     }
-    await finish({ status: "executed", executed_at: new Date().toISOString(), after: res.after ?? null, summary: res.summary, row_count: res.rowCount });
+    const failed = failuresOf(res.after);
+    await finish({ status: "executed", executed_at: new Date().toISOString(), after: res.after ?? null, summary: res.summary, row_count: res.rowCount, partial_failures: failed.length ? failed : null });
+    if (failed.length > 0) {
+      // Some people could not be put back. Keep the change open for undo, narrowed to
+      // just those people, so a retry picks up where this stopped.
+      const left = failed.map((f) => f.id);
+      const ids = Array.isArray(spec.proposed.ids) ? (spec.proposed.ids as string[]).filter((x) => left.includes(x)) : null;
+      const narrowed: UndoSpec = ids ? { ...spec, proposed: { ...spec.proposed, ids } } : spec;
+      await scope.svc.from("admin_assistant_actions").update({ status: "executed", undone_at: null, undo: narrowed, after_hash: await snapshotAfter(scope, narrowed), partial_failures: failed }).eq("id", id);
+      return { ok: false, status: "failed", message: `Undid part of it. ${res.summary} ${failureText(failed)} Press Undo again to retry those.` };
+    }
     return { ok: true, status: "undone", message: `Undone. ${res.summary}`, canUndo: false };
   } catch (e) {
     console.error("[ask-lxp] undo threw", e);
