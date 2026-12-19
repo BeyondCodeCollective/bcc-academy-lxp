@@ -25,8 +25,9 @@ function Languages({ className, linkClass }: { className: string; linkClass: str
   );
 }
 
-// `current` marks the open tab: only Events lives on this host, so only it can be underlined.
-export function BccSiteHeader({ current = "events" }: { signedIn?: boolean; current?: Current }) {
+// No nav item is underlined here: Learn is a link to wearebcc.org, so it is never the page you are on.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- props kept so callers need no change
+export function BccSiteHeader(_props: { signedIn?: boolean; current?: Current }) {
   return (
     <>
       <div className="bcc-hdr-utility">
@@ -48,7 +49,7 @@ export function BccSiteHeader({ current = "events" }: { signedIn?: boolean; curr
             <ul>
               {NAV.map((n) => (
                 <li key={n.label} className="bcc-hdr-item">
-                  <a href={n.href} aria-haspopup={n.children ? "true" : undefined} aria-current={n.key === "events" && (current === "events" || current === "library") ? "page" : n.key === current ? "page" : undefined} className="bcc-hdr-link">
+                  <a href={n.href} aria-haspopup={n.children ? "true" : undefined} className="bcc-hdr-link">
                     {n.label}
                     {n.children && <CaretDown size={12} weight="bold" aria-hidden="true" className="bcc-hdr-caret" />}
                   </a>

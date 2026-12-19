@@ -8,7 +8,7 @@ export const SITE = "https://www.wearebcc.org";
 export const LEARN_PAGE = `${SITE}/en/learn`;
 
 export type NavChild = { title: string; text: string; href: string };
-export type NavItem = { label: string; href: string; children?: NavChild[]; key?: "events" };
+export type NavItem = { label: string; href: string; children?: NavChild[] };
 export type NavLink = { label: string; href: string };
 
 export const NAV: NavItem[] = [
@@ -23,7 +23,7 @@ export const NAV: NavItem[] = [
       { title: "Beyond the Music", text: "For artists and music professionals", href: `${SITE}/en/beyond-the-music` },
     ],
   },
-  { label: "Learn", href: LEARN_PAGE, key: "events" },
+  { label: "Learn", href: LEARN_PAGE },
   { label: "Impact", href: `${SITE}/en/impact-report` },
   {
     label: "About",

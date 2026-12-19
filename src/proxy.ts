@@ -9,7 +9,8 @@ import {
   getProgramByDomain,
   getProgramBySlug,
 } from "@/lib/programs";
-import { shouldServeEventsAtRoot } from "@/lib/programs/entryway";
+import { LEARN_PAGE } from "@/lib/bcc-site-nav";
+import { shouldRedirectRootToLearn, shouldServeEventsAtRoot } from "@/lib/programs/entryway";
 import { brandForHost } from "@/lib/programs/brand";
 import {
   buildStrictScriptPolicy,
@@ -302,6 +303,19 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return applyProgramCookies(NextResponse.redirect(url));
+  }
+
+  // BCC's front door: a signed-out visit to "/" on learn.wearebcc.org goes to the
+  // one Learn page. Temporary (307) so the target can change.
+  if (
+    shouldRedirectRootToLearn({
+      pathname: request.nextUrl.pathname,
+      brand: brandForHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host")),
+      signedIn: Boolean(user),
+      previewOverride: Boolean(previewOverride),
+    })
+  ) {
+    return applyProgramCookies(NextResponse.redirect(LEARN_PAGE, 307));
   }
 
   // BGC's front door: a logged-out visit to "/" on learn.wearebgc.org is served

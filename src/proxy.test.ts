@@ -160,6 +160,36 @@ describe("proxy: signed-out visitors", () => {
   });
 });
 
+describe("proxy: learn.wearebcc.org root", () => {
+  it("307s a signed-out / to the Learn page", async () => {
+    const res = await proxy(req("https://learn.wearebcc.org/"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("https://www.wearebcc.org/en/learn");
+  });
+  it("leaves /events, /library, sign-in and sign-up alone", async () => {
+    for (const path of ["/events", "/events/spring-mixer", "/library", "/login", "/signup"]) {
+      const res = await proxy(req(`https://learn.wearebcc.org${path}`));
+      expect(location(res)).toBeNull();
+    }
+  });
+  it("lands a signed-in visitor on their home, never on wearebcc.org", async () => {
+    signedIn("student");
+    const root = await proxy(req("https://learn.wearebcc.org/"));
+    expect(location(root)!.host).toBe("learn.wearebcc.org");
+    expect(location(root)!.pathname).toBe("/dashboard");
+    // After login the callback sends people to ?next= or /dashboard, not "/".
+    const login = await proxy(req("https://learn.wearebcc.org/login"));
+    expect(location(login)!.host).toBe("learn.wearebcc.org");
+    expect(location(login)!.pathname).toBe("/dashboard");
+  });
+  it("does not change bccacademy.io or learn.wearebgc.org", async () => {
+    const apex = await proxy(req("https://bccacademy.io/"));
+    expect(location(apex)).toBeNull();
+    const bgc = await proxy(req("https://learn.wearebgc.org/"));
+    expect(location(bgc)?.host).not.toBe("www.wearebcc.org");
+  });
+});
+
 describe("proxy: signed-in visitors", () => {
   it("never shows /login or /signup: goes to a safe ?next=, else the dashboard", async () => {
     signedIn("student");
