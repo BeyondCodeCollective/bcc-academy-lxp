@@ -1126,7 +1126,7 @@ html:has([data-admin-frame]), html:has([data-bcc-learner]), html:has([data-event
 /* Signed-in BCC: one centered column for header contents, page bodies and footer, so the site never runs
    the full width of the screen. 64rem is Tailwind's max-w-5xl, about 70% of the old 1360px content width at 1440.
    Header and footer keep full-width backgrounds and borders; only their contents sit in the column. */
-:root { --bcc-col: 64rem; }
-[data-bcc-col] { width: 100%; max-width: var(--bcc-col); margin-inline: auto; min-width: 0; }
+[data-events-skin="bcc"] { --bcc-col: 64rem; }
+[data-events-skin="bcc"] [data-bcc-col] { width: 100%; max-width: var(--bcc-col); margin-inline: auto; min-width: 0; }
 /* Library and event pages (outside the dashboard layout) size themselves with max-w-7xl / max-w-6xl. */
-[data-bcc-col-page] :is(.max-w-7xl, .max-w-6xl) { max-width: var(--bcc-col); padding-inline: clamp(16px, 2.8vw, 40px); }
+[data-events-skin="bcc"][data-bcc-col-page] :is(.max-w-7xl, .max-w-6xl) { max-width: var(--bcc-col); padding-inline: clamp(16px, 2.8vw, 40px); }
