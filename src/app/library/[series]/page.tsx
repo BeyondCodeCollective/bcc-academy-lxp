@@ -34,6 +34,7 @@ export default async function SeriesPage({ params }: Params) {
       signedIn={Boolean(ctx)}
       title={series.title}
       intro={series.description ?? undefined}
+      back={{ title: "All series", href: "/library" }}
     >
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
         <div className="min-w-0 lg:col-start-1">

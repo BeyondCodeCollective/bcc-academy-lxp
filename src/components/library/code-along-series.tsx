@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, Play } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, ArrowRight, Check, Play } from "@phosphor-icons/react/dist/ssr";
 import { thumbUrl, videoHref, type LibrarySeries, type ProgressRow } from "@/lib/library/data";
 import { mainCtaLabel, partStates, startTarget, type PartState } from "@/lib/library/series-start";
 import { BccSiteHeader } from "@/components/events/bcc-site-header";
@@ -39,9 +39,13 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
 
   return (
     <div data-events-directory data-events-skin="bcc" {...(signedIn ? { "data-bcc-col-page": "" } : {})} data-code-along className={`min-h-screen bg-white text-ink ${bccFontClass}`}>
-      {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library current="library" />}
+      {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library current="dashboard" />}
       <header data-code-along-hero className={`${SKY} border-b border-black pb-7 pt-6 text-black sm:pb-12 sm:pt-8`}>
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+          <Link href="/library" data-library-back className="mb-3 inline-flex min-h-11 items-center gap-2 text-base font-semibold underline decoration-black/30 underline-offset-4 hover:decoration-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+            <ArrowLeft size={18} weight="bold" aria-hidden="true" />
+            All series
+          </Link>
           <div className="grid items-center gap-6 min-[900px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-[900px]:gap-12">
             <div>
               <div className="flex items-center gap-5">

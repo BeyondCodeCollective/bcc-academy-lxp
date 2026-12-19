@@ -77,8 +77,8 @@ export function DashboardTopBar({
       );
     }
     const links = [
-      ...(bcc.library ? [{ label: "Library", href: "/library", on: pathname.startsWith("/library") }] : []),
-      { label: "Events", href: "/events", on: pathname.startsWith("/events") },
+      ...(bcc.library ? [{ label: "Library", href: "/library", on: pathname === "/library" }] : []),
+      { label: "Events", href: "/events", on: pathname === "/events" },
     ];
     return (
       <header className="bcc-app-hdr sticky top-0 z-30">
