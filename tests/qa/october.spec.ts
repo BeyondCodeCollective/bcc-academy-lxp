@@ -173,7 +173,7 @@ test.describe("Signed-out redirects", () => {
 });
 
 test.describe("Survey links (read only)", () => {
-  test("6.2 Features page lists survey links", async ({ page }) => {
+  test("6.2 Program features page lists survey links", async ({ page }) => {
     await loginAs(page, ADMIN_EMAIL);
     await page.goto("/dashboard/admin/features");
     await page.waitForLoadState("networkidle");
@@ -188,7 +188,7 @@ test.describe("Survey links (read only)", () => {
     const hrefs = await ap.locator("a[href*='survey']").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
     await actx.close();
     const mass = [...new Set(hrefs)].find((h) => /mass/i.test(h));
-    test.skip(!mass, "no MASS survey link is listed on the Features page");
+    test.skip(!mass, "no MASS survey link is listed on the Program features page");
     const ctx = await newPhoneContext(browser);
     const page = await ctx.newPage();
     const res = await page.goto(mass!);

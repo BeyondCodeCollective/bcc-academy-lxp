@@ -98,7 +98,7 @@ const ZONES: Zone[] = [
       { name: "Allowlist", route: "/admin/allowlist", href: "/dashboard/admin?tab=students" },
       { name: "Survey manager + viewer", route: "/admin/surveys", href: "/dashboard/admin?tab=insights" },
       { name: "Assessment results", route: "/admin/assessments", href: "/dashboard/admin/assessments" },
-      { name: "Feature toggles · Resources", route: "/admin/features", href: "/dashboard/admin/features" },
+      { name: "Program features · Resources", route: "/admin/features", href: "/dashboard/admin/features" },
     ],
   },
   {

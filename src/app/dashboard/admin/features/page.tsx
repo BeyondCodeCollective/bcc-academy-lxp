@@ -112,7 +112,7 @@ export default async function FeaturesPage() {
   return (
     <div className="mx-auto max-w-3xl px-5 py-10 space-y-12">
       <PageHeader
-        title="Settings"
+        title="Program features"
         subtitle="Program features you can switch on or off."
         actions={<ManageMenu />}
       />
@@ -120,7 +120,7 @@ export default async function FeaturesPage() {
       {/* Program features (assessment + surveys, toggleable per program/track) */}
       <section className="space-y-4">
         <h2 className="text-micro font-semibold uppercase tracking-[0.16em] text-ink-faint">
-          Program features
+          Assessment and surveys
         </h2>
         <div className="divide-y divide-rule overflow-hidden panel">
           <Link

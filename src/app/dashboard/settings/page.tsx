@@ -36,8 +36,7 @@ export default async function SettingsPage() {
   return (
     <div className="mx-auto w-full max-w-2xl md:max-w-3xl px-4 sm:px-5 py-8 space-y-8">
       <PageHeader
-        eyebrow="Account"
-        title="Settings"
+        title="Account"
         subtitle="Choose what we email you, and subscribe to your schedule."
       />
       <SettingsForm initialPrefs={initialPrefs} calendarUrl={calendarUrl} />
