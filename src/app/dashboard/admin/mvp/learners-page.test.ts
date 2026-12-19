@@ -24,7 +24,7 @@ describe("Learners workspace", () => {
     const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ view: "learners", programId: "private-program", city: "private-location",
       courseSlug: "private-course", cohortId: "private-cohort", search: "private-search", status: "needs_check_in",
       learnerStatus: "completed", page: "9", sortBy: "email", sortOrder: "desc", startDate: "2020-01-01" }) }));
-    expect(html).toContain('aria-current="page"');
+    expect(html).toContain("Learner search");
     expect(html).not.toContain("Learner workspace in development");
     expect(html).toContain("Search and filters");
     expect(html).toContain("Authorized program");
@@ -33,7 +33,7 @@ describe("Learners workspace", () => {
     expect(html).not.toContain("private-location");
     for (const value of ["private-course", "private-cohort", "private-search", "2020-01-01"]) expect(html).not.toContain(value);
     expect(html).toContain('value="all" selected=""');
-    expect(html).toMatch(/href="\/dashboard\/admin\/mvp"[^>]*>Impact<\/a>/);
+    expect(html).toMatch(/href="\/dashboard\/admin\/mvp"[^>]*>Program results/);
     expect(html).not.toContain("Commitments");
     expect(html).not.toContain(">Programs<");
     expect(html.match(/<h1/g)).toHaveLength(1);
@@ -46,7 +46,7 @@ describe("Learners workspace", () => {
     mocks.load.mockResolvedValue({ appliedFilters });
     mocks.refresh.mockResolvedValue({});
     const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ ...appliedFilters, view }) }));
-    expect(html).toMatch(/href="\/dashboard\/admin\/mvp\?view=learners"[^>]*>Learners<\/a>/);
+    expect(html).toMatch(/href="\/dashboard\/admin\/mvp\?view=learners"[^>]*>Find a learner/);
     expect(mocks.options).not.toHaveBeenCalled();
     expect(html).not.toContain("view=programs");
     expect(html).not.toContain("Search learners");

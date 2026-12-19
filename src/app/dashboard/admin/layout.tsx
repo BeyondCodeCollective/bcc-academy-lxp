@@ -1,11 +1,9 @@
-import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
 import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
-import { canManageRoles, canManageStudents, canViewInsights } from "@/lib/roles";
+import { canManageRoles } from "@/lib/roles";
 import { brandForHeaders } from "@/lib/programs/brand";
-import { AdminBar } from "@/components/bcc/admin-bar";
 import { ManageMenuProvider } from "./manage-menu-context";
 import { manageGroupsFor } from "./manage-menu-items";
 import { AdminNotice } from "./admin-notice";
@@ -27,19 +25,16 @@ export default async function AdminLayout({
     redirect("/dashboard");
   }
   const groups = ctx ? manageGroupsFor({ role, isMaster: canManageRoles(ctx.userEmail) }) : [];
-  // The admin row is BCC only; BGC keeps its own sidebar and per-page tabs.
+  // The shared frame is BCC only; BGC keeps its own sidebar and per-page tabs.
   const showBar = !!ctx && brandForHeaders(await headers()) === "bcc";
   return (
     <ManageMenuProvider groups={groups}>
       <div data-type-floor className="contents">
         <AdminNotice />
         {showBar ? (
-          // One frame for the tab row and every admin page body: same width, same left edge,
-          // so switching tabs (or a loading state) never moves the row sideways.
+          // One frame for every admin page body, on the header's left edge, so switching pages
+          // (or a loading state) never moves content sideways. The header is the only nav row.
           <div data-admin-frame>
-            <Suspense fallback={<div className="bcc-admin-bar bcc-admin-bar-pending" aria-hidden />}>
-              <AdminBar isManager={canManageStudents(role)} showInsights={canViewInsights(role)} showMvp={role === "super_admin"} />
-            </Suspense>
             {children}
           </div>
         ) : (

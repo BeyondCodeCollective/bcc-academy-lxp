@@ -28,6 +28,7 @@ export function UserMenu({
   align = "right",
   showAdminPanel = false,
   siteLink = false,
+  modeLink,
 }: {
   firstName: string;
   lastName: string;
@@ -44,6 +45,8 @@ export function UserMenu({
   showAdminPanel?: boolean;
   /** BCC signed-in header: the corporate site lives here, not in the nav. */
   siteLink?: boolean;
+  /** BCC mode switch: learner view for admins gets "Run the academy", admin mode gets "Go to learner view". */
+  modeLink?: { label: string; href: string };
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -273,6 +276,17 @@ export function UserMenu({
               >
                 <SquaresFour size={15} weight="bold" aria-hidden />
                 <span>{siteLink ? "Admin" : "Admin panel"}</span>
+              </Link>
+            )}
+            {modeLink && (
+              <Link
+                href={modeLink.href}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-2 px-2.5 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-paper-tint-soft hover:text-ink"
+              >
+                <SquaresFour size={15} weight="bold" aria-hidden />
+                <span>{modeLink.label}</span>
               </Link>
             )}
             {siteLink && (

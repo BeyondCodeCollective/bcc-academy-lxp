@@ -7,7 +7,7 @@ import { canSwitchPrograms } from "@/lib/roles";
 import { isLearner } from "@/lib/analytics/engagement";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { CaretDown as ChevronDown, ArrowSquareOut as ExternalLink, UploadSimple as Video } from "@phosphor-icons/react";
-import { BackLink, buttonClass, fieldInput, SaveIndicator, SegmentedTabs, type SaveState } from "@/components/ui";
+import { BackLink, buttonClass, fieldInput, SaveIndicator, type SaveState } from "@/components/ui";
 import { PageHeader } from "@/components/page-header";
 import type { CourseSidebar } from "@/lib/course-needs";
 import { computeCurrentWeek, trackHasStarted, formatCohortDate } from "@/lib/utils";
@@ -77,6 +77,14 @@ type TrackViewProps = {
   userRole: string;
 };
 
+function ViewHeading({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <h2 id={`view-${id}`} className="scroll-mt-24 border-t border-rule pt-8 text-xl font-bold tracking-tight text-ink">
+      {children}
+    </h2>
+  );
+}
+
 export function TrackView({
   activeTrack,
   activeWeeks,
@@ -129,19 +137,12 @@ export function TrackView({
     const [statusOpen, setStatusOpen] = useState(false);
     const [readinessSending, setReadinessSending] = useState(false);
     const [readinessResult, setReadinessResult] = useState<string | null>(null);
-    const [trackView, setTrackView] = useState<
-      "overview" | "analytics" | "curriculum" | "students" | "surveys" | "announcements"
-    >((initialTrackView as "overview" | "analytics" | "curriculum" | "students" | "surveys" | "announcements") ?? "overview");
-    // Landing on a course must honor the URL's view (or default to Overview) —
-    // trackView is client state, so without this, switching courses reopened
-    // whatever sub-tab was last visited (e.g. Surveys) on the NEW course.
+    // The course page is one scrolling page of sections. A link that names a view (?view=students)
+    // scrolls to that section instead of switching to it.
     useEffect(() => {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- existing effect, rewriting risks behavior
-      setTrackView(
-        (initialTrackView as "overview" | "analytics" | "curriculum" | "students" | "surveys" | "announcements") ??
-          "overview",
-      );
-    }, [initialTab, initialTrackView]); // eslint-disable-line react-hooks/exhaustive-deps
+      if (!initialTrackView) return;
+      document.getElementById(`view-${initialTrackView}`)?.scrollIntoView({ block: "start" });
+    }, [initialTab, initialTrackView]);
     const SUB_VIEWS: StudentSubView[] = ["students", "attendance", "progress", "work", "certificates", "signups"];
     const subViewFromUrl = SUB_VIEWS.includes(initialStudentSubView as StudentSubView)
       ? (initialStudentSubView as StudentSubView)
@@ -195,23 +196,6 @@ export function TrackView({
       <PageHeader
         title={liveTrackNames[activeTrack.slug]?.name ?? activeTrack.name}
         subtitle={`with ${liveTrackNames[activeTrack.slug]?.instructor ?? activeTrack.instructor} · ${activeTrack.sessionTimes.join(" & ")}`}
-        actions={
-          <SegmentedTabs
-        ariaLabel="Course view"
-        tabs={[
-          { id: "overview", label: "Overview" },
-          { id: "analytics", label: "Results" },
-          { id: "curriculum", label: "Curriculum" },
-          { id: "students", label: "Students" },
-          { id: "surveys", label: "Surveys" },
-          ...(courseContent ? [{ id: "announcements", label: "Announcements" }] : []),
-        ]}
-        active={trackView}
-        onSelect={(id) =>
-          setTrackView(id as "overview" | "analytics" | "curriculum" | "students" | "surveys" | "announcements")
-        }
-      />
-        }
       />
 
       {/* Status line: what needs an admin, and what's next. One quiet line,
@@ -380,7 +364,8 @@ export function TrackView({
       })()}
 
       {/* Sub-tab content */}
-      {trackView === "overview" && (
+      <ViewHeading id="overview">Overview</ViewHeading>
+      {(
         <div className="space-y-8">
           <TrackOverviewForm
             key={activeTrack.slug}
@@ -426,19 +411,12 @@ export function TrackView({
         </div>
       )}
 
-      {trackView === "announcements" && courseContent && (
-        <AnnouncementsManager
-          key={`ann-${activeTrack.slug}`}
-          announcements={courseContent.announcements}
-          tracks={[{ slug: activeTrack.slug, name: activeTrack.name }]}
-          programSlug={programSlug}
-        />
-      )}
 
       {/* Analytics — this one course's numbers, in one place. The
          CourseEngagement snapshot is engagement/attendance-framed (active
          this week, turnout, status), never a misleading "0% complete". */}
-      {trackView === "analytics" && (
+      <ViewHeading id="analytics">Results</ViewHeading>
+      {(
         <div className="space-y-8">
           {courseEngagement ? (
             <CourseEngagement {...courseEngagement} />
@@ -451,7 +429,8 @@ export function TrackView({
         </div>
       )}
 
-      {trackView === "curriculum" && (
+      <ViewHeading id="curriculum">Curriculum</ViewHeading>
+      {(
       <div className="space-y-3">
       {activeWeeks.map((aw) => {
         const hasMultipleSessions = aw.sessions.length > 1;
@@ -638,7 +617,8 @@ export function TrackView({
          people list isn't duplicated). Cohort courses get Attendance (live
          sessions); self-paced courses get Progress instead (watched +
          uploaded), since there's no class to attend. */}
-      {trackView === "students" && (() => {
+      <ViewHeading id="students">Students</ViewHeading>
+      {(() => {
         // Attendance only for cohort courses; Progress only for self-paced.
         // Never leave the view stuck on an option that's hidden for this track.
         const showAttendance = !activeTrack.selfPaced;
@@ -756,7 +736,8 @@ export function TrackView({
          the embedded program-insights panel duplicated this list through
          its Form dropdown and only rendered on a full-page load, so the
          tab showed different content depending on how you arrived. */}
-      {trackView === "surveys" && (
+      <ViewHeading id="surveys">Surveys</ViewHeading>
+      {(
         <div className="space-y-8">
           <TrackInsightsSection
             trackSlug={activeTrack.slug}
@@ -805,6 +786,18 @@ export function TrackView({
             exams={trackExams}
           />
         </div>
+      )}
+
+      {courseContent && (
+        <>
+        <ViewHeading id="announcements">Announcements</ViewHeading>
+        <AnnouncementsManager
+          key={`ann-${activeTrack.slug}`}
+          announcements={courseContent.announcements}
+          tracks={[{ slug: activeTrack.slug, name: activeTrack.name }]}
+          programSlug={programSlug}
+        />
+        </>
       )}
     </div>
     );

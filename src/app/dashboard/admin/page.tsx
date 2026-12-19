@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { brandForHeaders } from "@/lib/programs/brand";
 import { resolveTrackLengths } from "@/lib/programs/scope";
 import { createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { getSessionContext } from "@/lib/auth/session";
@@ -142,6 +143,11 @@ export default async function AdminPage({
   // no ?tab= → Admin Home picker, which only needs the basic tracks +
   // students + studentTracks already in the core batch.
   const effectiveTab = initialTab ?? "home";
+  // On BCC the four Analytics views are one scrolling page (no switcher), so every one of them
+  // loads for any of the four ?tab= values. BGC keeps its own per-tab pages.
+  const stackAnalytics =
+    brandForHeaders(await headers()) === "bcc" &&
+    ["attendance", "insights", "analytics", "course-progress"].includes(effectiveTab);
   const isTrackTab = program.tracks.some((t) => t.slug === effectiveTab);
   // Engagement scores feed the person rows in BOTH the per-track People
   // sub-view and the cross-track People tab — fetching for only one made the
@@ -156,15 +162,15 @@ export default async function AdminPage({
   // server-side below instead of the whole roster, so it is not listed here.
   const isPeopleTab = effectiveTab === "students";
   // Student work lists submissions through a paged action and needs no roster.
-  const needsStudents = isTrackTab || effectiveTab === "attendance" || effectiveTab === "home";
-  const needsStudentTracks = isTrackTab || effectiveTab === "attendance" || effectiveTab === "home";
+  const needsStudents = isTrackTab || effectiveTab === "attendance" || stackAnalytics || effectiveTab === "home";
+  const needsStudentTracks = isTrackTab || effectiveTab === "attendance" || stackAnalytics || effectiveTab === "home";
   const isHomeTab = effectiveTab === "home";
   const needsInstructorTracks = isTrackTab;
   const needsCohorts = isHomeTab || isTrackTab || effectiveTab === "students";
   const needsLunchLearns = effectiveTab === "lunch-learn";
-  const needsInsightsData = effectiveTab === "insights";
-  const needsAnalyticsData = effectiveTab === "analytics";
-  const needsCoursesData = effectiveTab === "course-progress";
+  const needsInsightsData = effectiveTab === "insights" || stackAnalytics;
+  const needsAnalyticsData = effectiveTab === "analytics" || stackAnalytics;
+  const needsCoursesData = effectiveTab === "course-progress" || stackAnalytics;
   // Columns the roster needs on screen. Zip, state and date of birth are never
   // loaded here: the one place that exports them fetches them on click
   // (loadAttendanceExportExtras). The home tab only counts and ranks activity,
@@ -173,7 +179,7 @@ export default async function AdminPage({
   // grid rows on screen load through listAttendanceRoster.
   const rosterColumns = isHomeTab
     ? "id, role, is_staff, cohort_id, last_activity_at"
-    : effectiveTab === "attendance"
+    : effectiveTab === "attendance" || stackAnalytics
     ? "id, role, is_staff"
     : "id, first_name, last_name, email, role, is_staff, cohort_id, last_seen_at, last_activity_at";
   // A course tab lists staff (for instructor assignment) plus the learners
@@ -882,7 +888,7 @@ export default async function AdminPage({
   // week/session details. Skipping weeks for those tabs reduces serialized
   // payload dramatically — ~200 weeks + ~400 sessions objects for a typical
   // 5-track, 10-week, 2-session program.
-  const needsFullTrackConfig = isTrackTab || effectiveTab === "students" || effectiveTab === "student-work" || effectiveTab === "attendance";
+  const needsFullTrackConfig = isTrackTab || effectiveTab === "students" || effectiveTab === "student-work" || effectiveTab === "attendance" || stackAnalytics;
   const allTracks = program.tracks.map((t) => {
     const base = {
       slug: t.slug,
@@ -1049,7 +1055,7 @@ export default async function AdminPage({
   // Overview strip on Analytics: super-admins only (the old standalone
   // Overview page was gated by canSwitchPrograms), so admins gain nothing new.
   const overviewPanel: React.ReactNode =
-    effectiveTab === "analytics" && canSwitchPrograms(userRole) ? <OverviewPanel /> : null;
+    (effectiveTab === "analytics" || stackAnalytics) && canSwitchPrograms(userRole) ? <OverviewPanel /> : null;
 
   // Signups sub-view of the course Students dropdown: rendered here (server)
   // because it reads four registration sources, then handed to the client view.
@@ -1096,6 +1102,7 @@ export default async function AdminPage({
         engagementScores={engagementScores}
         courseStats={courseStats}
         initialTab={initialTab}
+        stackAnalytics={stackAnalytics}
         initialTrackView={initialTrackView}
         initialStudentSubView={initialStudentSubView}
         signupsPanel={signupsPanel}

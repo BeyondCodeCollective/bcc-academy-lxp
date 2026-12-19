@@ -53,6 +53,7 @@ export function AdminTabs({
   engagementScores = {},
   courseStats = {},
   initialTab,
+  stackAnalytics = false,
   initialTrackView,
   initialStudentSubView,
   signupsPanel,
@@ -105,6 +106,8 @@ export function AdminTabs({
     { total: number; active: number; fullAttendance: number | null; sessionsHeld: number; certificates?: number }
   >;
   initialTab?: string;
+  /** BCC: the four Analytics views stack on one page instead of switching. */
+  stackAnalytics?: boolean;
   initialTrackView?: string;
   /** Which Students sub-view to open (roster / attendance / progress / work /
    *  certificates), so a linked-to number lands on the list behind it. */
@@ -776,8 +779,57 @@ export function AdminTabs({
         </div>
       )}
 
+      {/* BCC Analytics: one scrolling page, four sections, most important first. No switcher. */}
+      {stackAnalytics && ["attendance", "insights", "analytics", "course-progress"].includes(tab) && (
+        <div className="space-y-12">
+          <h1 className="sr-only">Program results</h1>
+          <section id="attendance" aria-labelledby="sec-attendance" className="scroll-mt-24 space-y-4">
+            <h2 id="sec-attendance" className="text-xl font-bold tracking-tight text-ink">Who is showing up</h2>
+            <AttendanceOverviewTab
+              embedded
+              programSlug={programSlug}
+              enrollments={enrollments}
+              isManager={isManager}
+              students={students}
+              tracks={tracks}
+              userRole={userRole}
+            />
+          </section>
+          {canViewInsights(userRole) && (
+            <>
+              <section id="course-progress" aria-labelledby="sec-progress" className="scroll-mt-24 space-y-4">
+                <h2 id="sec-progress" className="text-xl font-bold tracking-tight text-ink">How far learners have got</h2>
+                <CourseProgressTab embedded coursesData={coursesData} isManager={isManager} userRole={userRole} />
+              </section>
+              <section id="insights" aria-labelledby="sec-insights" className="scroll-mt-24 space-y-4">
+                <h2 id="sec-insights" className="text-xl font-bold tracking-tight text-ink">What learners say</h2>
+                <InsightsTab
+                  embedded
+                  insightsData={insightsData}
+                  isManager={isManager}
+                  userRole={userRole}
+                  courseSurveySummary={courseSurveySummary}
+                />
+              </section>
+              <section id="analytics" aria-labelledby="sec-analytics" className="scroll-mt-24 space-y-4">
+                <h2 id="sec-analytics" className="text-xl font-bold tracking-tight text-ink">Activity and reach</h2>
+                <AnalyticsTab
+                  embedded
+                  analyticsCourse={analyticsCourse}
+                  analyticsData={analyticsData}
+                  locationsData={locationsData}
+                  overviewPanel={overviewPanel}
+                  isManager={isManager}
+                  userRole={userRole}
+                />
+              </section>
+            </>
+          )}
+        </div>
+      )}
+
       {/* Standalone Analytics (from sidebar, all tracks) */}
-      {tab === "attendance" && (
+      {!stackAnalytics && tab === "attendance" && (
         <AttendanceOverviewTab
           programSlug={programSlug}
           enrollments={enrollments}
@@ -794,7 +846,7 @@ export function AdminTabs({
       {/* Engagement Analytics — program-level activation funnel + per-learner
          activity. Scoped to the current program (the action enforces it), so it
          follows the program switcher rather than showing every program. */}
-      {tab === "analytics" && (
+      {!stackAnalytics && tab === "analytics" && (
         <AnalyticsTab
           analyticsCourse={analyticsCourse}
           analyticsData={analyticsData}
@@ -807,7 +859,7 @@ export function AdminTabs({
 
       {/* Courses & Progress — completion funnel, distribution, and per-course /
          per-student progress. Scoped to the current program like Engagement. */}
-      {tab === "course-progress" && (
+      {!stackAnalytics && tab === "course-progress" && (
         <CourseProgressTab
           coursesData={coursesData}
           isManager={isManager}
@@ -820,7 +872,7 @@ export function AdminTabs({
          cards too; they were noisy there and properly belong here next to
          the response data. The Overview (students, alumni, phase,
          track) now sits at the top of the Analytics tab. */}
-      {tab === "insights" && (
+      {!stackAnalytics && tab === "insights" && (
         <InsightsTab
           insightsData={insightsData}
           isManager={isManager}

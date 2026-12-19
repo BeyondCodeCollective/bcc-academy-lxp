@@ -812,29 +812,22 @@ h1 {
 /* Session page: buttons inside the shared work forms, uploads and survey are square, not pills. */
 [data-bcc-session] :is(button, a).rounded-full { border-radius: 2px; }
 [data-bcc-session] #dashboard-main, [data-bcc-flat] #dashboard-main { background: var(--bcc-cream); }
-/* On admin pages the section row below the header carries the tabs and Manage, so the in-page copies go. */
+/* Admin mode: the header itself carries the section tabs and Manage, so the in-page copies go. */
 [data-bcc-admin] [data-admin-tabs], [data-bcc-admin] #dashboard-main [data-manage-menu] { display: none !important; }
-/* Admin row: tabs on the left, Manage pinned at the right end, lined up with the page column (see admin-bar.tsx). */
-[data-bcc-learner] .bcc-admin-bar { padding-top: 12px; }
-[data-bcc-learner] .bcc-admin-bar-pending { min-height: 57px; }
-[data-bcc-learner] .bcc-admin-bar-row { display: flex; align-items: flex-end; gap: 12px; border-bottom: 1px solid var(--bcc-gray-200); }
-/* The shared admin frame: one max width, one left edge, one gutter for the tab row and every page body.
-   Pages keep their own vertical padding but no longer pick a width. A stable scrollbar gutter stops the
-   page nudging sideways when a tab is short enough to lose its scrollbar. */
+/* The shared admin frame: one gutter, the header's left edge, for every page body. Pages keep their own
+   vertical padding but no longer pick a width. A stable scrollbar gutter stops the page nudging sideways
+   when a view is short enough to lose its scrollbar. */
 html:has([data-admin-frame]) { scrollbar-gutter: stable; }
-[data-bcc-learner] [data-admin-frame] { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: 16px; box-sizing: border-box; }
-@media (min-width: 640px) { [data-bcc-learner] [data-admin-frame] { padding-inline: 24px; } }
-[data-bcc-learner] [data-admin-frame] > :not(.bcc-admin-bar) { max-width: none !important; margin-inline: 0 !important; padding-inline: 0 !important; width: 100% !important; }
-[data-bcc-learner] .bcc-admin-bar-tabs { display: flex; flex: 1 1 auto; min-width: 0; gap: 4px 24px; overflow-x: auto; scrollbar-width: none; font-size: 0.875rem; letter-spacing: var(--bcc-tracking-mono); text-transform: uppercase; }
-[data-bcc-learner] .bcc-admin-bar-tabs::-webkit-scrollbar { display: none; }
-[data-bcc-learner] .bcc-admin-bar-tabs a { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -1px; color: inherit; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
-[data-bcc-learner] .bcc-admin-bar-tabs a:hover { color: var(--bcc-cobalt); }
-[data-bcc-learner] .bcc-admin-bar-tabs a[aria-current="page"] { border-bottom-color: var(--bcc-cobalt); font-weight: 600; }
-[data-bcc-learner] .bcc-admin-bar-tabs a:focus-visible { outline: 2px solid var(--bcc-cobalt); outline-offset: -2px; border-radius: 2px; }
-[data-bcc-learner] .bcc-admin-bar [data-admin-manage] { flex: none; padding-bottom: 6px; }
+[data-bcc-learner] [data-admin-frame] { width: 100%; padding-inline: clamp(16px, 2.8vw, 40px); box-sizing: border-box; }
+[data-bcc-learner] [data-admin-frame] > * { max-width: none !important; margin-inline: 0 !important; padding-inline: 0 !important; width: 100% !important; }
+/* Admin header: ADMIN tag by the logo, tabs where learner links sit, Manage then the account menu at the right. */
+[data-bcc-learner] .bcc-admin-tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; background: #000; color: var(--bcc-lemon); font-size: 0.6875rem; letter-spacing: var(--bcc-tracking-mono); text-transform: uppercase; }
+[data-bcc-learner] .bcc-admin-hdr .bcc-app-hdr-tools > div:first-child { width: auto; max-width: none; }
+[data-bcc-learner] .bcc-admin-nav a[aria-current="page"] { font-weight: 600; }
+[data-bcc-learner] .bcc-admin-phone-menu { display: none; }
 @media (max-width: 767px) {
-  [data-bcc-learner] .bcc-admin-bar [data-admin-manage] .bcc-manage-label { display: none; }
-  [data-bcc-learner] .bcc-admin-bar [data-admin-manage] > button { width: 44px; min-height: 44px; justify-content: center; padding-inline: 0; }
+  [data-bcc-learner] .bcc-admin-nav, [data-bcc-learner] .bcc-admin-manage-desktop { display: none; }
+  [data-bcc-learner] .bcc-admin-phone-menu { display: block; }
 }
 /* BCC admin: trails align with the header, not a centered column. */
 [data-bcc-admin] [data-crumbs] { max-width: none; margin: 0; padding-left: clamp(16px, 2.8vw, 40px); padding-top: 16px; }

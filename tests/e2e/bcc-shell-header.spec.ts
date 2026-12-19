@@ -79,90 +79,129 @@ test.describe("signed out", () => {
   });
 });
 
-test.describe("admin header", () => {
+test.describe("learner and admin modes", () => {
   const signInAs = async (context: import("@playwright/test").BrowserContext, key: string) => {
     const c = sessionCookie(USERS.find((x: { key: string }) => x.key === key));
     await context.addCookies([{ name: c.name, value: c.value, url: `http://${HOST}:${PORT}` }]);
   };
+  // Exactly one navigation row per screen: the header's own nav, nothing under it.
+  const oneNavRow = async (page: import("@playwright/test").Page) => {
+    await expect(page.locator(".bcc-app-hdr")).toHaveCount(1);
+    await expect(page.locator(".bcc-admin-bar:visible, [data-admin-tabs]:visible, [data-seg-tabs]:visible")).toHaveCount(0);
+    expect(await page.locator("header nav:visible").count()).toBeLessThanOrEqual(1);
+  };
+  const avatar = (page: import("@playwright/test").Page) => page.locator(".bcc-app-hdr-tools button[aria-haspopup]").last();
 
-  test("admins get a plain Admin link and one tab row on admin pages", async ({ page, context }) => {
+  test("learner mode has no Admin link; the avatar menu offers Run the academy", async ({ page, context }) => {
     await signInAs(context, "super");
     await page.goto(open("/library"));
-    expect(await links(page)).toEqual(["My courses", "Library", "Events", "Admin"]);
-    const admin = page.locator(".bcc-app-hdr-nav").getByRole("link", { name: "Admin", exact: true });
-    await expect(page.locator(".bcc-app-hdr [data-admin-menu]")).toHaveCount(0);
-    await expect(admin).not.toHaveAttribute("aria-current", "page");
-    await expect(page.locator(".bcc-admin-bar")).toHaveCount(0);
-    await admin.click();
+    expect(await links(page)).toEqual(["My courses", "Library", "Events"]);
+    await oneNavRow(page);
+    await avatar(page).click();
+    const item = page.getByRole("menuitem", { name: "Run the academy" });
+    await expect(item).toHaveAttribute("href", "/dashboard/admin");
+    await item.click();
     await expect(page).toHaveURL(/\/dashboard\/admin/);
-    await expect(admin).toHaveAttribute("aria-current", "page");
-    // One row: tabs, then Manage at the right end.
+  });
+
+  test("admin mode swaps the header: ADMIN tag, tabs in the nav row, Manage and avatar at the right, no learner links or search", async ({ page, context, isMobile }) => {
+    test.skip(isMobile, "phone layout is covered by the header menu test");
+    await signInAs(context, "super");
+    await page.goto(open("/dashboard/admin"));
+    await oneNavRow(page);
+    await expect(page.locator(".bcc-admin-tag")).toHaveText(/admin/i);
     const tabs = page.getByRole("navigation", { name: "Admin" }).getByRole("link");
     expect((await tabs.allTextContents()).slice(0, 3)).toEqual(["Today", "People", "Analytics"]);
     await expect(tabs.first()).toHaveAttribute("aria-current", "page");
-    await expect(page.getByText(/admin mode|back to learning/i)).toHaveCount(0);
-    const manage = page.locator(".bcc-admin-bar [data-admin-manage] > button");
+    for (const learner of ["My courses", "Library", "Events"]) {
+      await expect(page.locator(".bcc-app-hdr").getByRole("link", { name: learner, exact: true })).toHaveCount(0);
+    }
+    await expect(page.locator(".bcc-app-hdr input, .bcc-app-hdr .bcc-search-icon, .bcc-app-hdr .bcc-search-wide")).toHaveCount(0);
+    const manage = page.locator(".bcc-app-hdr [data-admin-manage] > button");
     await expect(manage).toBeVisible();
-    // Manage opens a menu of builder and intake items, closes on Escape.
     await manage.click();
     const names = await page.getByRole("menu").getByRole("menuitem").allTextContents();
     expect(names).toContain("Course builder");
     expect(names).toContain("Event manager");
     expect(new Set(names).size).toBe(names.length);
-    for (const n of names) expect(["Today", "People", "Analytics", "Events", "Library", "Admin"]).not.toContain(n);
+    for (const n of names) expect(["Today", "People", "Analytics", "Events", "Library"]).not.toContain(n);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
-    // People tab underlines on its own URL.
     await tabs.nth(1).click();
     await expect(page).toHaveURL(/tab=students/);
     await expect(tabs.nth(1)).toHaveAttribute("aria-current", "page");
-    await page.getByRole("link", { name: "Events" }).first().click();
-    await expect(page).toHaveURL(/\/events/);
-    await expect(admin).not.toHaveAttribute("aria-current", "page");
   });
 
-  test("admin tab row keeps the same x and width on every tab, with at most two nav rows", async ({ page, context }) => {
+  test("mode switch via the avatar menu, both ways", async ({ page, context }) => {
+    await signInAs(context, "super");
+    await page.goto(open("/dashboard/admin"));
+    await avatar(page).click();
+    const back = page.getByRole("menuitem", { name: "Go to learner view" });
+    await expect(back).toHaveAttribute("href", "/dashboard");
+    await back.click();
+    await expect(page).not.toHaveURL(/\/dashboard\/admin\?/);
+    await page.goto(open("/library"));
+    expect(await links(page)).toEqual(["My courses", "Library", "Events"]);
+    await avatar(page).click();
+    await page.getByRole("menuitem", { name: "Run the academy" }).click();
+    await expect(page).toHaveURL(/\/dashboard\/admin/);
+  });
+
+  test("Analytics is one page of stacked sections with no switcher", async ({ page, context }) => {
+    await signInAs(context, "super");
+    await page.goto(open("/dashboard/admin?tab=attendance"));
+    await oneNavRow(page);
+    await expect(page.locator("[data-seg-tabs]:visible")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Who is showing up" })).toBeVisible();
+    for (const h of ["How far learners have got", "What learners say", "Activity and reach"]) {
+      await expect(page.getByRole("heading", { name: h })).toBeAttached();
+    }
+    // Old per-view URLs land on the same stacked page.
+    await page.goto(open("/dashboard/admin?tab=insights"));
+    await expect(page.getByRole("heading", { name: "Who is showing up" })).toBeVisible();
+  });
+
+  test("admin pages share one left edge with the header logo, on every page", async ({ page, context }) => {
     await signInAs(context, "super");
     for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(size);
-      const hrefs = ["/dashboard/admin", "/dashboard/admin?tab=students", "/dashboard/admin?tab=attendance", "/dashboard/admin/mvp"];
-      const boxes: { x: number; width: number; bodyX: number }[] = [];
-      for (const href of hrefs) {
+      const edges: number[] = [];
+      for (const href of ["/dashboard/admin", "/dashboard/admin?tab=students", "/dashboard/admin?tab=attendance", "/dashboard/admin/mvp"]) {
         await page.goto(open(href));
-        const row = page.locator(".bcc-admin-bar-row");
-        await expect(row).toBeVisible();
-        const b = (await row.boundingBox())!;
-        const body = (await page.locator("[data-admin-frame] > :not(.bcc-admin-bar)").first().boundingBox())!;
-        boxes.push({ x: b.x, width: b.width, bodyX: body.x });
-        // Header plus the admin row: no third navigation strip under the tab row.
-        await expect(page.locator("[data-admin-frame] [data-seg-tabs]")).toHaveCount(href.includes("attendance") ? 1 : 0);
+        const logo = (await page.locator(".bcc-app-hdr-logo").boundingBox())!;
+        const body = await page.locator("[data-admin-frame] > *:visible").first().boundingBox();
+        expect(body, `${href} frame child`).not.toBeNull();
+        edges.push(body!.x);
+        expect(body!.x, href).toBeCloseTo(logo.x, 0);
+        await oneNavRow(page);
       }
-      for (const b of boxes) {
-        expect(b.x).toBeCloseTo(boxes[0].x, 0);
-        expect(b.width).toBeCloseTo(boxes[0].width, 0);
-        expect(b.bodyX).toBeCloseTo(boxes[0].x, 0);
-      }
+      for (const e of edges) expect(e).toBeCloseTo(edges[0], 0);
     }
   });
 
-  test("admin row at phone width: tabs scroll, Manage stays as an icon button", async ({ page, context }) => {
+  test("admin mode at phone width: tabs and Manage live in the header menu button", async ({ page, context }) => {
     await signInAs(context, "super");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(open("/dashboard/admin"));
-    const manage = page.locator(".bcc-admin-bar [data-admin-manage] > button");
-    await expect(manage).toHaveAttribute("aria-label", "Manage");
-    await expect(manage.locator(".bcc-manage-label").first()).toBeHidden();
-    const box = await manage.boundingBox();
-    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
-    await manage.click();
-    const panel = await page.getByRole("menu").boundingBox();
-    expect(panel!.x).toBeGreaterThanOrEqual(0);
-    expect(panel!.x + panel!.width).toBeLessThanOrEqual(390);
+    await expect(page.getByRole("navigation", { name: "Admin" })).toBeHidden();
+    const menu = page.getByRole("button", { name: "Admin menu" });
+    const box = (await menu.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    await menu.click();
+    const items = await page.getByRole("menu").getByRole("menuitem").allTextContents();
+    expect(items.slice(0, 3)).toEqual(["Today", "People", "Analytics"]);
+    expect(items).toContain("Course builder");
+    const panel = (await page.getByRole("menu").boundingBox())!;
+    expect(panel.x).toBeGreaterThanOrEqual(0);
+    expect(panel.x + panel.width).toBeLessThanOrEqual(390);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
-  test("students see no Admin link", async ({ page, context }) => {
+  test("students see no run-the-academy item", async ({ page, context }) => {
     await signInAs(context, "student");
     await page.goto(open("/library"));
     expect(await links(page)).toEqual(["My courses", "Library", "Events"]);
+    await avatar(page).click();
+    await expect(page.getByRole("menuitem", { name: "Run the academy" })).toHaveCount(0);
   });
 });
