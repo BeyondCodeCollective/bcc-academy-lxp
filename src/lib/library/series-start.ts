@@ -25,8 +25,8 @@ export function partStates(s: LibrarySeries, progress: Map<string, ProgressRow>)
   return s.videos.map((v, i) => (progress.get(v.id)?.watched ? "watched" : t && !t.done && i === t.index ? "next" : "todo"));
 }
 
-/** The one main button on the series page: Start Part 1, Continue Part N, or Watch again. */
+/** The one main button on the series page: Start episode 1, Continue episode N, or Watch again. */
 export function mainCtaLabel(t: { index: number; watched: number; done: boolean }): string {
   if (t.done) return "Watch again";
-  return t.watched === 0 ? "Start Part 1" : `Continue Part ${t.index + 1}`;
+  return t.watched === 0 ? "Start episode 1" : `Continue episode ${t.index + 1}`;
 }

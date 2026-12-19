@@ -51,10 +51,10 @@ describe("isCodeAlong", () => {
 describe("mainCtaLabel", () => {
   const s = mk(["v1", "v2", "v3"]);
   const label = (p: Map<string, ProgressRow>) => mainCtaLabel(startTarget(s, p)!);
-  it("reads Start Part 1, Continue Part N, then Watch again", () => {
-    expect(label(new Map())).toBe("Start Part 1");
-    expect(label(watched("v1"))).toBe("Continue Part 2");
-    expect(label(watched("v1", "v2"))).toBe("Continue Part 3");
+  it("reads Start episode 1, Continue episode N, then Watch again", () => {
+    expect(label(new Map())).toBe("Start episode 1");
+    expect(label(watched("v1"))).toBe("Continue episode 2");
+    expect(label(watched("v1", "v2"))).toBe("Continue episode 3");
     expect(label(watched("v1", "v2", "v3"))).toBe("Watch again");
   });
 });
