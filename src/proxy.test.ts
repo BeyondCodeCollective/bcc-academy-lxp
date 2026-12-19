@@ -161,6 +161,26 @@ describe("proxy: signed-out visitors", () => {
 });
 
 describe("proxy: signed-in visitors", () => {
+  it("never shows /login or /signup: goes to a safe ?next=, else the dashboard", async () => {
+    signedIn("student");
+    for (const path of ["/login", "/signup"]) {
+      const withNext = await proxy(req(`https://learn.wearebcc.org${path}?next=/events/spring-mixer`));
+      expect(location(withNext)!.pathname).toBe("/events/spring-mixer");
+      const bad = await proxy(req(`https://learn.wearebcc.org${path}?next=//evil.example`));
+      expect(location(bad)!.pathname).toBe("/dashboard");
+      const bare = await proxy(req(`https://learn.wearebcc.org${path}`));
+      expect(location(bare)!.pathname).toBe("/dashboard");
+    }
+  });
+
+  it("still shows /login to a signed-out visitor and to a failed link exchange", async () => {
+    const out = await proxy(req("https://learn.wearebcc.org/login?next=/library"));
+    expect(location(out)).toBeNull();
+    signedIn("student");
+    const failed = await proxy(req("https://learn.wearebcc.org/login?error=expired"));
+    expect(location(failed)).toBeNull();
+  });
+
   it("sends a student on / to /dashboard", async () => {
     signedIn("student");
     const res = await proxy(req("https://bccacademy.io/"));

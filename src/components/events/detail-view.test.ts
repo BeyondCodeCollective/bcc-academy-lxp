@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./bcc-font", () => ({ bccFontClass: "" }));
+vi.mock("@/components/bcc/app-header", () => ({ BccAppHeader: () => null }));
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { EventDetailView, type EventDetailData } from "./detail-view";

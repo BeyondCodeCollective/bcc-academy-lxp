@@ -133,7 +133,9 @@ export async function proxy(request: NextRequest) {
     pathname === "/" ||
     pathname.startsWith("/dashboard") ||
     pathname === "/library" ||
-    pathname.startsWith("/library/");
+    pathname.startsWith("/library/") ||
+    pathname === "/login" ||
+    pathname === "/signup";
   if (!needsAuthCheck) {
     return applyProgramCookies(
       NextResponse.next({ request: { headers: requestHeaders } }),
@@ -216,6 +218,25 @@ export async function proxy(request: NextRequest) {
     url.pathname = next ? "/login" : "/";
     url.search = "";
     if (next) url.searchParams.set("next", next);
+    return applyProgramCookies(NextResponse.redirect(url));
+  }
+
+  // On BCC hosts a signed-in visitor never sees the sign-in form: /login and /signup (and the event register
+  // links that point at them) send them straight to ?next= when it is a safe same-site path, else
+  // to their dashboard. Skipped for ?error= and ?code= so a failed or in-flight link exchange can
+  // still show its message instead of looping.
+  if (
+    user &&
+    (pathname === "/login" || pathname === "/signup") &&
+    brandForHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host")) === "bcc" &&
+    !request.nextUrl.searchParams.has("error") &&
+    !request.nextUrl.searchParams.has("code")
+  ) {
+    const url = request.nextUrl.clone();
+    const next = safeNextPath(request.nextUrl.searchParams.get("next"));
+    const target = new URL(next ?? "/dashboard", request.nextUrl.origin);
+    url.pathname = target.pathname;
+    url.search = target.search;
     return applyProgramCookies(NextResponse.redirect(url));
   }
 
