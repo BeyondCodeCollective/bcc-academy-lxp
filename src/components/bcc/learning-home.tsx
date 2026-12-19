@@ -13,14 +13,15 @@ import { comingUpForYou, continueFromCourse, continueFromLibrary, startSomething
 const EDGE_STYLE = { paddingInline: "clamp(16px, 2.8vw, 40px)" } as const;
 const LABEL = "font-mono text-xs uppercase tracking-[0.12em] text-ink-faint";
 
-export async function LearningHome({ userId, email, firstName }: { userId: string; email: string | null; firstName: string }) {
+export async function LearningHome({ userId, email, firstName, previewSlug = null }: { userId: string; email: string | null; firstName: string; previewSlug?: string | null }) {
   const program = await getProgram();
   const showLibrary = await canSeeLibrary();
   const [series, progress, comingUp, running] = await Promise.all([
     showLibrary ? getLibrary() : Promise.resolve([]),
     showLibrary ? getProgress(userId) : Promise.resolve(new Map()),
     comingUpForYou(email),
-    runningLearnerCourse(userId),
+    // Staff previewing a course see it as its learner would: it is their Continue item.
+    previewSlug ? Promise.resolve({ slug: previewSlug }) : runningLearnerCourse(userId),
   ]);
 
   let cont: ContinueItem | null = null;
@@ -37,7 +38,7 @@ export async function LearningHome({ userId, email, firstName }: { userId: strin
   const fresh = startSomethingNew(series, progress, skipId);
 
   return (
-    <div className="mx-auto w-full max-w-[64rem] pb-16 pt-8 sm:pt-12" style={EDGE_STYLE}>
+    <div className="mx-auto w-full max-w-[64rem] pb-28 pt-8 sm:pt-12" style={EDGE_STYLE}>
       <p className={LABEL}>{firstName ? `Hi ${firstName}` : "Welcome"}</p>
       <h1 className="mt-2 font-display text-5xl font-black leading-none tracking-tight text-ink sm:text-6xl">Your learning</h1>
 

@@ -37,11 +37,12 @@ import { isStaffResolved } from "@/lib/auth/staff";
 import { getHomeProgramForTrack } from "@/lib/programs";
 import { programHasResources } from "@/lib/resources";
 import { MARKETING_SLUG } from "@/lib/programs/marketing";
-import { filterProgramsForViewer, getViewerBrandSlugs } from "@/lib/programs/brand-server";
+import { filterProgramsForViewer, getHostBrandSlugs, getViewerBrandSlugs } from "@/lib/programs/brand-server";
+import { isCancelledCourseName } from "@/lib/auth/preview-mode";
 import type { ProgramConfig, TrackConfig } from "@/lib/programs/types";
 import { trackHasStarted } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import { brandForHeaders } from "@/lib/programs/brand";
+import { brandForHeaders, filterToBrandSlugs } from "@/lib/programs/brand";
 import { BccAppFooter } from "@/components/events/bcc-app-footer";
 import { bccFontClass } from "@/components/events/bcc-font";
 
@@ -861,12 +862,22 @@ async function Overlays({ isSurveyPage }: { isSurveyPage: boolean }) {
   // Hidden courses (admin Hide/Show) stay out of the preview menu too — the
   // admin home and catalog already filter by hidden_courses, but this menu
   // didn't, so retired courses kept piling up here (2026-07-13).
-  const [hiddenTrackSlugs, overriddenPrograms, dynamicOrgPrograms] = await Promise.all([
+  // Brand scope is the HOST's, not the viewer's: filterProgramsForViewer exempts
+  // the master tier (so they can cross brands elsewhere), which listed BGC and
+  // BCC courses together in this menu on learn.wearebcc.org.
+  const hostBrandSlugs = await getHostBrandSlugs();
+  const inHostBrand = <T extends { slug: string }>(items: T[]) => filterToBrandSlugs(items, hostBrandSlugs);
+  const [hiddenTrackSlugs, archivedTrackSlugs, overriddenPrograms, dynamicOrgPrograms] = await Promise.all([
     getHiddenTrackSlugs(),
-    filterProgramsForViewer(getJoinablePrograms()).then((ps) => Promise.all(ps.map((p) => getProgramWithOverrides(p.slug)))),
+    createServiceClient()
+      .from("track_overrides")
+      .select("track_slug")
+      .not("archived_at", "is", null)
+      .then((r) => new Set(((r.data ?? []) as { track_slug: string }[]).map((x) => x.track_slug))),
+    Promise.resolve(inHostBrand(getJoinablePrograms())).then((ps) => Promise.all(ps.map((p) => getProgramWithOverrides(p.slug)))),
     // Admin-created orgs (is_dynamic) have no TS config — resolve them so
     // their courses appear in the preview menu too.
-    listDynamicPrograms().then(filterProgramsForViewer).then((orgs) =>
+    listDynamicPrograms().then(inHostBrand).then((orgs) =>
       Promise.all(orgs.map((o) => fetchDynamicProgram(o.slug))),
     ),
   ]);
@@ -896,10 +907,11 @@ async function Overlays({ isSurveyPage }: { isSurveyPage: boolean }) {
   const seenTrackSlugs = new Set<string>();
   for (const p of overriddenPrograms) {
     for (const t of p.tracks) {
-      if (hiddenTrackSlugs.has(t.slug)) continue;
+      if (hiddenTrackSlugs.has(t.slug) || archivedTrackSlugs.has(t.slug)) continue;
       if (seenTrackSlugs.has(t.slug)) continue;
       const home = getHomeProgramForTrack(t.slug);
       const homeSlug = home?.slug ?? p.slug;
+      if (hostBrandSlugs && !hostBrandSlugs.has(homeSlug)) continue;
       if (previewScope && "tracks" in previewScope && !previewScope.tracks.has(t.slug)) continue;
       if (previewScope && "programs" in previewScope && !previewScope.programs.has(homeSlug)) continue;
       seenTrackSlugs.add(t.slug);
@@ -908,6 +920,7 @@ async function Overlays({ isSurveyPage }: { isSurveyPage: boolean }) {
       // but without their overrides, so the home program is authoritative.
       const homeProgram = programBySlug.get(homeSlug);
       const name = homeProgram?.tracks.find((x) => x.slug === t.slug)?.name ?? t.name;
+      if (isCancelledCourseName(name)) continue;
       const homeName = homeProgram?.name ?? home?.name ?? p.name;
       const group =
         previewGroupMap.get(homeSlug) ??
@@ -919,7 +932,8 @@ async function Overlays({ isSurveyPage }: { isSurveyPage: boolean }) {
   const previewGroups = [
     // Lunch & Learns is a super-admin-only preview convenience — omit it for
     // scoped staff (the preview action refuses it for them anyway).
-    ...(previewScope
+    // It belongs to BGC, so a BCC host never lists it.
+    ...(previewScope || brandForHeaders(await headers()) === "bcc"
       ? []
       : [
           {

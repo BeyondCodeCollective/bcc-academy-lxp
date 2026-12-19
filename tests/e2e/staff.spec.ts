@@ -56,7 +56,7 @@ test.describe("admin journey", () => {
     await page.goto("/dashboard/admin?tab=students");
     await page.getByRole("button", { name: /Preview as student/i }).click();
     await page.getByRole("button", { name: /MASS Wraparound/i }).last().click();
-    await expect(page.getByRole("button", { name: /Previewing/i })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("button", { name: /Switch course/i })).toBeVisible({ timeout: 20000 });
     const cookies = await context.cookies();
     expect(cookies.some((c) => c.name === "preview-as-student" && c.value)).toBe(true);
 
@@ -73,7 +73,7 @@ test.describe("admin journey", () => {
 
     // exit
     await page.goto("/dashboard/track/mass");
-    await page.getByRole("button", { name: /Previewing/i }).click();
+    // The exit lives in the top banner now, not the pill menu.
     await page.getByRole("button", { name: /Exit preview/i }).first().click();
     await expect.poll(async () => (await context.cookies()).some((c) => c.name === "preview-as-student" && c.value)).toBe(false);
     await page.goto("/dashboard/admin/programs/new");

@@ -3,8 +3,8 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { setPreviewTrackSlug, togglePreviewTrackSlug } from "@/app/dashboard/preview-actions";
-import { Eye, EyeOff, ChevronUp, ArrowRight, GraduationCap } from "lucide-react";
+import { togglePreviewTrackSlug } from "@/app/dashboard/preview-actions";
+import { Eye, ChevronUp, ArrowRight, GraduationCap } from "lucide-react";
 
 type TrackOption = { slug: string; name: string };
 type ProgramGroup = {
@@ -49,20 +49,13 @@ export function PreviewToggle({
     groups
       .flatMap((g) => g.tracks)
       .find((t) => t.slug === previewingSlugs[0])?.name ?? previewingSlugs[0];
-  const buttonLabel = ownLearnerView
-    ? "Your learner view"
-    : !active
-    ? "Preview as student"
-    : previewingSlugs.length === 1
-      ? `Previewing: ${firstName}`
-      : `Previewing: ${previewingSlugs.length} courses`;
-
+  const buttonLabel = ownLearnerView ? "Your learner view" : active ? "Switch course" : "Preview as student";
   return (
     // Floats over page content; the dashboard footer carries matching bottom
     // padding on mobile so this never covers the Privacy/Terms links.
     <div ref={ref} className="fixed bottom-24 right-4 z-40 sm:bottom-4">
       {open && (
-        <div className="absolute bottom-full right-0 mb-2 w-64 overflow-hidden panel shadow-xl">
+        <div className="absolute bottom-full right-0 mb-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden panel shadow-xl">
           {onAdmin && !active && learnerHref && (
             <Link
               href={learnerHref}
@@ -70,15 +63,15 @@ export function PreviewToggle({
               className="flex items-center gap-2 border-b border-rule-soft px-3 py-2.5 text-xs font-semibold text-ink hover:bg-paper-tint-soft"
             >
               <GraduationCap size={13} />
-              Your learner view
+              Your own course
             </Link>
           )}
           <p className="border-b border-rule-soft px-3 py-2 text-[10px] font-medium uppercase tracking-[0.14em] text-ink-faint">
-            Preview as student, enrolled in
+            Choose a course to see as a student
           </p>
           {/* Each click toggles that course in/out of the preview set — pick
              two or more (same program) to see the multi-course learner home. */}
-          <ul className="max-h-72 overflow-y-auto">
+          <ul className="max-h-[min(24rem,60vh)] overflow-y-auto">
             {groups.map((group) => (
               <li key={group.programSlug || "_general"}>
                 {group.programName && (
@@ -94,13 +87,13 @@ export function PreviewToggle({
                         <form action={togglePreviewTrackSlug.bind(null, t.slug)}>
                           <button
                             type="submit"
-                            className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-paper-tint-soft ${
+                            className={`flex w-full items-start justify-between gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-paper-tint-soft ${
                               selected
                                 ? "font-semibold text-[#1D59FF]"
                                 : "text-ink"
                             }`}
                           >
-                            <span className="truncate">{t.name}</span>
+                            <span className="min-w-0 break-words">{t.name}</span>
                             {selected ? (
                               <span className="shrink-0 text-[10px]">✓</span>
                             ) : (
@@ -119,21 +112,6 @@ export function PreviewToggle({
               </li>
             ))}
           </ul>
-          {active && (
-            <form
-              action={setPreviewTrackSlug.bind(null, null)}
-              onSubmit={() => setOpen(false)}
-              className="border-t border-rule-soft"
-            >
-              <button
-                type="submit"
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-ink-soft hover:bg-paper-tint-soft hover:text-ink"
-              >
-                <EyeOff size={12} />
-                Exit preview
-              </button>
-            </form>
-          )}
         </div>
       )}
 
@@ -149,10 +127,10 @@ export function PreviewToggle({
           className={`inline-flex items-center gap-2 py-2 pl-4 transition-colors ${ownLearnerView ? "pr-3" : "pr-4"} ${
             active ? "hover:bg-primary-hover" : "hover:bg-ink/90"
           }`}
-          title={buttonLabel}
+          title={active ? `${buttonLabel} (previewing ${firstName})` : buttonLabel}
         >
           {ownLearnerView ? <GraduationCap size={13} /> : <Eye size={13} />}
-          <span className="max-w-[160px] truncate">{buttonLabel}</span>
+          <span>{buttonLabel}</span>
           <ChevronUp
             size={12}
             className={`transition-transform ${open ? "" : "rotate-180"}`}
