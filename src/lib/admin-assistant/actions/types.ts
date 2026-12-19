@@ -65,3 +65,7 @@ export const MAX_BULK_ROWS = 200;
 export const PROPOSAL_TTL_MS = 15 * 60 * 1000;
 /** How long Undo stays available. */
 export const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
+/** A confirm that has been "running" longer than this is treated as failed, outcome unknown. */
+export const RUNNING_STALE_MS = 5 * 60 * 1000;
+/** The second click of a two-step confirm only counts this long after the first. */
+export const SECOND_CONFIRM_WINDOW_MS = 5 * 60 * 1000;

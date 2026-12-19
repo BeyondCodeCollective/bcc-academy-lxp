@@ -5,7 +5,7 @@ import { readAllowlistMatches } from "@/lib/admin-core/allowlist";
 import { assertTrackInActorProgram } from "@/app/dashboard/admin/actions-shared";
 import { chunk, pageAll, pickCourses, type AssistantContext } from "./shared";
 import { mayRunKind, storeProposal } from "./actions/run";
-import { cleanEmails, peopleByEmails, peopleByIds, sortPeople, skippedText, inScope, isRealLearner, type Person } from "./actions/scope-guard";
+import { cleanEmails, emailKnownInScope, peopleByEmails, peopleByIds, sortPeople, skippedText, inScope, isRealLearner, type Person } from "./actions/scope-guard";
 import { MAX_BULK_ROWS, type Intent, type Prepared, type Proposal, type WebKind } from "./actions/types";
 
 // The propose tools. Each one checks the request and stores a proposal row,
@@ -25,7 +25,7 @@ const obj = (properties: Obj, required: string[] = []) => ({ type: "object", add
 const COURSE_PROP = { type: "string", description: "The course, by name or slug, as listed in scope." };
 const EMAILS_PROP = { type: "array", items: { type: "string" }, description: "Email addresses, exactly as the person gave them." };
 
-const names = (ps: Person[]) => ps.slice(0, 25).map((p) => `${p.name} (${p.email})`);
+const names = (ps: Person[]) => ps.slice(0, MAX_BULK_ROWS).map((p) => `${p.name} (${p.email})`);
 
 async function courseRef(ctx: AssistantContext, query: string | undefined): Promise<{ ok: true; course: Course } | { ok: false; ask: string }> {
   const hits = pickCourses(ctx.courses, query);
@@ -214,7 +214,7 @@ export function actionTools(ctx: AssistantContext) {
           before: already,
           rows: [{ label: "Sign-up list", current: already.length ? `Already on it: ${already.length}` : "None of these are on it", next: `Add ${toAdd.length}` }],
           note: "They can sign up and join this course. No invitation email is sent. Undo takes them back off.",
-          people: toAdd.slice(0, 25),
+          people: toAdd.slice(0, MAX_BULK_ROWS),
           rowCount: toAdd.length,
           programId: c.course.programId,
         });
@@ -321,6 +321,9 @@ export function actionTools(ctx: AssistantContext) {
         if (!c.ok) return { refused: c.ask };
         const [email] = cleanEmails([a.email]);
         if (!email) return { refused: "That doesn't look like an email address." };
+        if (!(await emailKnownInScope(ctx.svc, email, c.course.trackSlug, ctx.programIds))) {
+          return { refused: `${email} isn't a learner, invite or sign-up entry in ${c.course.name}'s program, so I won't email it. Add them to the sign-up list first, or use the Invites screen.` };
+        }
         const { data } = await ctx.svc.from("invites").select("status, sent_at").eq("track_slug", c.course.trackSlug).ilike("email", email).limit(1);
         const inv = (data as { status: string | null; sent_at: string | null }[] | null)?.[0];
         return offer(ctx, "propose_login_invite", {

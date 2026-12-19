@@ -116,13 +116,11 @@ function AnswerTable({ table }: { table: Table }) {
   );
 }
 
-const PEOPLE_SHOWN = 6;
-
 function ActionCardView({ card }: { card: Card }) {
   const [state, setState] = useState<CardState>({ phase: "ask" });
   const [error, setError] = useState("");
 
-  async function send(op: "confirm" | "cancel" | "undo", second = false) {
+  async function send(op: "confirm" | "cancel" | "undo") {
     setError("");
     const before = state;
     setState({ phase: "working" });
@@ -130,7 +128,7 @@ function ActionCardView({ card }: { card: Card }) {
       const res = await fetch("/api/admin/ask/action", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: card.id, op, second }),
+        body: JSON.stringify({ id: card.id, op }),
       });
       const json = (await res.json().catch(() => ({}))) as { ok?: boolean; status?: string; message?: string; canUndo?: boolean };
       const message = json.message ?? "Something went wrong. Check the admin before trying again.";
@@ -138,6 +136,8 @@ function ActionCardView({ card }: { card: Card }) {
       if (json.ok && json.status === "executed") return setState({ phase: "done", message, canUndo: json.canUndo === true });
       if (json.ok) return setState({ phase: "closed", message });
       // Refused or failed: the card cannot run again, so say why and stop.
+      // A failed undo can be retried: some people may have been put back already.
+      if (op === "undo" && (json.status === "failed" || json.status === "refused")) return setState({ phase: "done", message, canUndo: json.status === "failed" });
       if (json.status === "refused" || json.status === "failed") return setState({ phase: "closed", message });
       setError(message);
       setState(before);
@@ -167,10 +167,10 @@ function ActionCardView({ card }: { card: Card }) {
         {people.length > 0 && (
           <details className="text-xs">
             <summary className="cursor-pointer text-ink-soft">
-              {people.length < card.rowCount ? `Who (first ${people.length} of ${card.rowCount})` : "Who"}
+              {people.length < card.rowCount ? `Show who (${people.length} of ${card.rowCount})` : `Show who (${people.length})`}
             </summary>
-            <ul className="mt-1 space-y-0.5">
-              {people.slice(0, state.phase === "ask" || state.phase === "second" ? undefined : PEOPLE_SHOWN).map((p) => (
+            <ul className="mt-1 max-h-60 space-y-0.5 overflow-y-auto">
+              {people.map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
@@ -200,7 +200,7 @@ function ActionCardView({ card }: { card: Card }) {
             <button
               type="button"
               disabled={busy}
-              onClick={() => send("confirm", state.phase === "second")}
+              onClick={() => send("confirm")}
               className="h-8 rounded-lg bg-primary px-3 font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
             >
               {busy ? "Working..." : state.phase === "second" ? `Confirm all ${card.rowCount}` : "Confirm"}

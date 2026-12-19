@@ -30,12 +30,10 @@ export async function POST(request: Request) {
 
   let id = "";
   let op: Op | "" = "";
-  let second = false;
   try {
-    const body = (await request.json()) as { id?: unknown; op?: unknown; second?: unknown };
+    const body = (await request.json()) as { id?: unknown; op?: unknown };
     id = typeof body.id === "string" ? body.id : "";
     op = OPS.find((o) => o === body.op) ?? "";
-    second = body.second === true;
   } catch {
     /* fallthrough */
   }
@@ -53,7 +51,7 @@ export async function POST(request: Request) {
   const scope = { svc, actor, scopeProgramIds: programs.map((p) => p.id) };
   let res: RunResult;
   try {
-    res = op === "confirm" ? await confirmProposal(scope, id, second) : op === "cancel" ? await cancelProposal(scope, id) : await undoProposal(scope, id);
+    res = op === "confirm" ? await confirmProposal(scope, id) : op === "cancel" ? await cancelProposal(scope, id) : await undoProposal(scope, id);
   } catch (e) {
     console.error("[ask-lxp] action route failed", e);
     return NextResponse.json({ ok: false, status: "failed", message: "Something went wrong. Check the admin before trying again." }, { status: 500 });

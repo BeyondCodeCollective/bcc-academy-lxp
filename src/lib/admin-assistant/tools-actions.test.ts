@@ -78,6 +78,27 @@ describe("action tools", () => {
     expect(stored.proposals).toHaveLength(0);
   });
 
+  it("will not email an address that is not a learner, invite or sign-up entry in scope", async () => {
+    const ctx = ctxFor("admin");
+    const out = await run(actionTools(ctx).propose_login_invite, { course: "code along", email: "stranger@elsewhere.com" });
+    expect(out.refused).toMatch(/won't email/);
+    const bgc = await run(actionTools(ctx).propose_login_invite, { course: "code along", email: "bgc@x.org" });
+    expect(bgc.refused).toMatch(/won't email/);
+    expect(stored.proposals).toHaveLength(0);
+  });
+
+  it("emails a learner in scope, or someone already on the invite or sign-up list", async () => {
+    const t = tables();
+    t.invites = [{ id: "i1", email: "pending@x.org", track_slug: "code-along", status: "pending", sent_at: null }];
+    t.allowed_signup_emails = [{ email: "listed@x.org", track_slug: "code-along" }];
+    for (const email of ["b@x.org", "pending@x.org", "listed@x.org"]) {
+      const ctx = ctxFor("admin");
+      ctx.svc = fakeSvc(t);
+      const out = await run(actionTools(ctx).propose_login_invite, { course: "code along", email });
+      expect(out.proposed, email).toBe(true);
+    }
+  });
+
   it("refuses a role that cannot make the change", async () => {
     const ctx = ctxFor("instructor");
     const out = await run(actionTools(ctx).propose_allowlist_add, { course: "code along", emails: ["new@x.org"] });

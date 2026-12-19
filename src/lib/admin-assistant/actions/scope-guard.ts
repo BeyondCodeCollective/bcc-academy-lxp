@@ -84,3 +84,19 @@ export function skippedText(s: { noAccount: string[]; outOfScope: string[]; notL
   ].filter(Boolean);
   return parts.length ? `Skipped: ${parts.join(", ")}.` : "";
 }
+
+/**
+ * An email may get an invite only if it already belongs to this course's world:
+ * a student in the request's programs, or an invite or sign-up-list row for this
+ * course. Stops the assistant from emailing arbitrary addresses.
+ */
+export async function emailKnownInScope(svc: SupabaseClient, email: string, trackSlug: string, scopeProgramIds: string[]): Promise<boolean> {
+  const e = email.trim().toLowerCase();
+  if (!e) return false;
+  const [person] = await peopleByEmails(svc, [e]);
+  if (person && inScope(person, scopeProgramIds)) return true;
+  const { data: inv } = await svc.from("invites").select("id").eq("track_slug", trackSlug).ilike("email", e).limit(1);
+  if (inv && inv.length > 0) return true;
+  const { data: al } = await svc.from("allowed_signup_emails").select("email").eq("track_slug", trackSlug).eq("email", e).limit(1);
+  return !!al && al.length > 0;
+}
