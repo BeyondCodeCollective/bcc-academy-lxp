@@ -28,7 +28,7 @@ export function TopicFilter({ items }: { items: { topic: string; node: React.Rea
   return (
     <>
       <ul aria-label="Topics" className="mt-8 flex flex-wrap gap-2">
-        {["All", ...LIBRARY_TOPICS].map(chip)}
+        {["All", ...LIBRARY_TOPICS.filter((t) => items.some((i) => i.topic === t))].map(chip)}
       </ul>
       <ul data-bcc-board data-library-board className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {shown.map((i, n) => (

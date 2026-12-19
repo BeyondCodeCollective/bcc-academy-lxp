@@ -4,6 +4,8 @@ import { getSessionContext } from "@/lib/auth/session";
 import { continueTarget, getLibrary, getProgress, videoHref, watchedCount } from "@/lib/library/data";
 import { LibraryShell } from "@/components/library/shell";
 import { SeriesCard } from "@/components/library/series-card";
+import { LiveStrip } from "@/components/library/live-strip";
+import { nextBccSessions } from "@/lib/library/live-strip";
 import { TopicFilter } from "@/components/library/topic-filter";
 import { startTarget } from "@/lib/library/series-start";
 import { LIBRARY_TOPICS } from "@/lib/library/topics";
@@ -15,7 +17,7 @@ export const metadata = { title: "Library | Beyond Code Collective" };
 export default async function LibraryPage() {
   const ctx = await getSessionContext();
   const userId = ctx?.userId ?? null;
-  const [series, progress] = await Promise.all([getLibrary(), getProgress(userId)]);
+  const [series, progress, sessions] = await Promise.all([getLibrary(), getProgress(userId), nextBccSessions(2)]);
   // One flat catalog: topics in chip order, then the order series were added within a topic.
   const topicRank = (c: string) => (LIBRARY_TOPICS as readonly string[]).indexOf(c) + 1 || LIBRARY_TOPICS.length + 1;
   const ordered = [...series].sort((a, b) => topicRank(a.category) - topicRank(b.category) || a.position - b.position);
@@ -29,12 +31,9 @@ export default async function LibraryPage() {
     <LibraryShell
       signedIn={Boolean(userId)}
       title="Free video series"
-      intro={
-        <>
-          Watch any time, in order. Want it live? <Link href="/events" className="font-semibold underline decoration-black/30 underline-offset-4 hover:text-[var(--primary)]">Join an upcoming session.</Link>
-        </>
-      }
+      intro="Start any time, in order, and keep going at your own pace."
     >
+      <LiveStrip sessions={sessions} />
       {resume && (
         <Link
           href={videoHref(resume.series, resume.video)}
