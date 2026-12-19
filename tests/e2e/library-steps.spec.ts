@@ -125,6 +125,8 @@ test("desktop layout puts the steps beside the video", async ({ page, context })
   await signIn(context, "admin");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(PAGE);
+  // Wait for the real page first: the loading skeleton also has an .aspect-video box.
+  await page.getByRole("region", { name: "Steps" }).waitFor();
   const video = await page.locator(".aspect-video").first().boundingBox();
   const panel = await page.getByRole("region", { name: "Steps" }).boundingBox();
   expect(video, "video box").not.toBeNull();
