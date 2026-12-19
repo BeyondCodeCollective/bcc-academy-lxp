@@ -9,19 +9,23 @@ import { allChecked, cleanChecklist, normalizeChecked } from "@/lib/library/step
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Mark a video watched or not for the signed-in learner. RLS keeps the row theirs. */
-export async function setWatched(formData: FormData): Promise<void> {
+export async function setWatched(formData: FormData): Promise<{ ok: boolean; error?: string }> {
   await requireLibrary();
   const videoId = String(formData.get("videoId") ?? "");
   const watched = formData.get("watched") === "true";
-  if (!UUID_RE.test(videoId)) return;
+  if (!UUID_RE.test(videoId)) return { ok: false, error: "Could not save. Try again." };
   const ctx = await getSessionContext();
-  if (!ctx) return;
+  if (!ctx) return { ok: false, error: "Sign in to save your progress." };
   const supabase = await createClient();
   const { error } = await supabase
     .from("library_progress")
     .upsert({ student_id: ctx.userId, video_id: videoId, watched, last_opened_at: new Date().toISOString() }, { onConflict: "student_id,video_id" });
-  if (error) console.error("library setWatched failed", error.message);
+  if (error) {
+    console.error("library setWatched failed", error.message);
+    return { ok: false, error: "Could not save. Try again." };
+  }
   revalidatePath("/library", "layout");
+  return { ok: true };
 }
 
 export type StepResult = { ok: boolean; error?: string; videoDone?: boolean };

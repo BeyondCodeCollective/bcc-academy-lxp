@@ -15,3 +15,20 @@ export function parsePartParam(param: string): number | null {
   const m = /^part-([1-9]\d*)$/.exec(param);
   return m ? Number(m[1]) - 1 : null;
 }
+
+/**
+ * Whether a /library/... path points at something real: the index, an existing series, or an
+ * existing part of one (old video-slug links count, the page redirects them). Anything with more
+ * segments than that does not exist. Used before the loading skeleton streams, so a missing page
+ * answers 404 instead of a 200 shell with a not-found body.
+ */
+export function libraryPathExists(pathname: string, series: { slug: string; videos: { slug: string }[] }[]): boolean {
+  const segs = pathname.split("/").filter(Boolean);
+  if (segs[0] !== "library" || segs.length === 1) return true;
+  if (segs.length > 3) return false;
+  const s = series.find((x) => x.slug === segs[1]);
+  if (!s) return false;
+  if (segs.length === 2) return true;
+  const idx = parsePartParam(segs[2]);
+  return idx !== null ? idx < s.videos.length : s.videos.some((v) => v.slug === segs[2]);
+}

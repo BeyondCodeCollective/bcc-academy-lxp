@@ -140,6 +140,13 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
               );
             })}
           </ol>
+          {/* The submit form is for the music playlist app, so only this series links to it. */}
+          {series.slug === "code-along-music" && (
+            <div className="mt-8 flex flex-col gap-3 border border-black bg-white p-4 sm:mt-10 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <p className="text-base sm:text-[1.1875rem]"><strong>Built your app?</strong> Send it to the BCC team with a link, a recording or screenshots.</p>
+              <Link href="/code-along/submit" className={`${BTN_LINE} w-full flex-none sm:w-auto`}>Share your app</Link>
+            </div>
+          )}
         </div>
       </section>
 
