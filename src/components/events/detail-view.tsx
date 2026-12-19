@@ -100,7 +100,7 @@ export function EventDetailView({ d, children, registered }: { d: EventDetailDat
   return (
     <div data-events-directory data-events-skin={d.skin ?? undefined} {...(d.skin === "bcc" && d.signedIn ? { "data-bcc-col-page": "" } : {})} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${d.skin === "bcc" ? bccFontClass : ""}`}>
       {bgc && <BgcEventsHeader entry={d.entry ?? null} />}
-      {d.skin === "bcc" && (d.signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library={Boolean(d.showLibrary)} />)}
+      {d.skin === "bcc" && (d.signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library={Boolean(d.showLibrary)} current="dashboard" />)}
       {/* BCC skin: the active Events tab in the header is the way back, so no second link. */}
       {d.skin !== "bcc" && (
         <div className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))]">
