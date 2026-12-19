@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Row = Record<string, any>;
-const db = vi.hoisted(() => ({ rows: [] as Row[], broken: false }));
+const db = vi.hoisted(() => ({ rows: [] as Row[], broken: false, noContactId: false }));
 const deliver = vi.hoisted(() => vi.fn());
 
 // Minimal in-memory stand-in for the PostgREST calls the queue makes.
@@ -10,6 +10,7 @@ function table() {
   const builder = (op: "select" | "update", patch?: Row) => {
     const filters: ((r: Row) => boolean)[] = [];
     let limit = Infinity;
+    let err: { message: string } | null = null;
     const run = () => {
       const hit = db.rows.filter((r) => filters.every((f) => f(r))).slice(0, limit);
       if (op === "update") hit.forEach((r) => Object.assign(r, patch));
@@ -17,13 +18,13 @@ function table() {
     };
     const b: any = {
       eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), b),
-      is: (c: string, v: null) => (filters.push((r) => (r[c] ?? null) === v), b),
+      is: (c: string, v: null) => (db.noContactId ? (err = { message: "column contact_id does not exist" }, b) : (filters.push((r) => (r[c] ?? null) === v), b)),
       lte: (c: string, v: string) => (filters.push((r) => r[c] <= v), b),
       order: () => b,
       limit: (n: number) => ((limit = n), b),
       select: () => b,
       maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
-      then: (res: any) => res({ data: run(), error: null }),
+      then: (res: any) => res(err ? { data: null, error: err } : { data: run(), error: null }),
     };
     return b;
   };
@@ -54,6 +55,7 @@ const later = (ms: number) => new Date(Date.now() + ms);
 beforeEach(() => {
   db.rows = [];
   db.broken = false;
+  db.noContactId = false;
   deliver.mockReset().mockResolvedValue({ status: "ok" });
   consent.mockReset().mockResolvedValue(true);
 });
@@ -158,5 +160,14 @@ describe("backoffMs", () => {
     expect(backoffMs(1)).toBe(120_000);
     expect(backoffMs(2)).toBe(240_000);
     expect(backoffMs(20)).toBe(6 * 3_600_000);
+  });
+});
+
+describe("drainContactSync before the event-queue migration", () => {
+  it("still delivers legacy rows when contact_id does not exist yet", async () => {
+    await enqueueContactSync({ email: "a@x.org", programSlug: "catalyst" });
+    db.noContactId = true;
+    const r = await drainContactSync(later(1000));
+    expect(r).toMatchObject({ claimed: 1, done: 1 });
   });
 });
