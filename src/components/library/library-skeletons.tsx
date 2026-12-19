@@ -7,7 +7,7 @@ import { bccFontClass } from "@/components/events/bcc-font";
 const TONES = ["peach", "cobalt", "lemon", "forest"] as const;
 const TILTS = [1.5, -1.5, 2, -2];
 
-function Frame({ label, children }: { label: string; children: React.ReactNode }) {
+function Frame({ label, wide = false, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
   return (
     <div data-events-directory data-events-skin="bcc" className={`min-h-screen bg-white text-ink ${bccFontClass}`} role="status" aria-busy="true" aria-label={label}>
       <div aria-hidden="true">
@@ -25,7 +25,7 @@ function Frame({ label, children }: { label: string; children: React.ReactNode }
             <div className="mt-4 h-6 w-full max-w-xl bg-black/10" />
           </div>
         </div>
-        <div className="mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6">{children}</div>
+        <div className={`mx-auto w-full ${wide ? "max-w-[90rem]" : "max-w-7xl"} px-4 pb-20 sm:px-6`}>{children}</div>
       </div>
     </div>
   );
@@ -68,15 +68,13 @@ export function LibraryListSkeleton() {
   );
 }
 
-// A series page is a list of videos beside a progress panel, a video page a player beside the
-// list. One shape serves both: a wide block on the left, a stack of rows on the right.
+// A series page: episode list beside a progress panel (a few rows, not a fake grid).
 export function LibrarySeriesSkeleton() {
   return (
     <Frame label="Loading the series">
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
-        <div className="aspect-video w-full bg-black/10" />
-        <ul className="space-y-3">
-          {Array.from({ length: 6 }).map((_, i) => (
+      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+        <ul className="space-y-3 lg:col-start-1">
+          {Array.from({ length: 4 }).map((_, i) => (
             <li key={i} className="flex items-center gap-3 border border-[var(--rule)] p-3">
               <div className="h-14 w-24 shrink-0 bg-black/10" />
               <div className="min-w-0 flex-1 space-y-2">
@@ -86,6 +84,31 @@ export function LibrarySeriesSkeleton() {
             </li>
           ))}
         </ul>
+        <div className="h-44 border border-[var(--rule)] p-5 lg:col-start-2 lg:row-start-1">
+          <div className="h-4 w-32 bg-black/10" />
+          <div className="mt-4 h-6 w-40 bg-black/10" />
+          <div className="mt-6 h-11 w-full bg-black/10" />
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+// A video page: episode bar, then the player beside the steps panel, at the same 90rem width.
+export function LibraryVideoSkeleton() {
+  return (
+    <Frame label="Loading the video" wide>
+      <div className="mt-3 h-12 border-y border-[var(--rule)]" />
+      <div className="mt-4 grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="aspect-video w-full bg-black/10" />
+        <div className="h-72 border border-[var(--rule)] p-5 lg:h-full lg:min-h-96">
+          <div className="h-5 w-40 bg-black/10" />
+          <div className="mt-4 space-y-3">
+            <div className="h-4 w-full bg-black/10" />
+            <div className="h-4 w-4/5 bg-black/10" />
+            <div className="h-4 w-2/3 bg-black/10" />
+          </div>
+        </div>
       </div>
     </Frame>
   );

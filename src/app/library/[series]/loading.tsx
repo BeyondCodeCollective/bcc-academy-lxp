@@ -1,6 +1,6 @@
 import { LibrarySeriesSkeleton } from "@/components/library/library-skeletons";
 
-// Also covers /library/[series]/[video], which shares the hero and list shape closely enough.
+// Series page shape. The video route has its own loading.tsx so it does not inherit this one.
 export default function LibrarySeriesLoading() {
   return <LibrarySeriesSkeleton />;
 }
