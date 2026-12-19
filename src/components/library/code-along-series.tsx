@@ -40,44 +40,34 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
   return (
     <div data-events-directory data-events-skin="bcc" data-code-along className={`min-h-screen bg-white text-ink ${bccFontClass}`}>
       {signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library current="library" />}
-      <header data-code-along-hero className={`${SKY} border-b border-black pb-10 pt-8 text-black sm:pb-12`}>
+      <header data-code-along-hero className={`${SKY} border-b border-black pb-7 pt-6 text-black sm:pb-12 sm:pt-8`}>
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
-          <div className="grid items-center gap-8 min-[900px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-[900px]:gap-12">
+          <div className="grid items-center gap-6 min-[900px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-[900px]:gap-12">
             <div>
               <div className="flex items-center gap-5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/code-along/ca-logo-music.png" alt="Code Along" className="size-[88px] flex-none border border-black bg-[rgb(237_254_250)] shadow-[6px_6px_0_#000] sm:size-[120px]" />
+                <img src="/code-along/ca-logo-music.png" alt="Code Along" className="size-[72px] flex-none border border-black bg-[rgb(237_254_250)] shadow-[6px_6px_0_#000] sm:size-[120px]" />
                 <div className="flex flex-wrap gap-2 font-mono text-[0.8125rem] uppercase leading-tight">
-                  <span className="bg-[rgb(8_21_38)] px-3 py-[7px] text-[rgb(244_255_112)]">Code Along</span>
                   <span className="border border-black bg-[rgb(237_254_250)] px-3 py-[6px]">{series.platform}</span>
                   <span className="border border-black bg-[rgb(237_254_250)] px-3 py-[6px]">{total} {total === 1 ? "episode" : "episodes"}</span>
                 </div>
               </div>
-              <h1 data-library-title="series" className="mt-7 max-w-[11ch] text-balance font-display text-[clamp(3rem,6.4vw,5.75rem)] font-bold uppercase leading-[1.05]! tracking-[-0.02em] text-black! sm:max-w-none">
+              <h1 data-library-title="series" className="mt-5 max-w-[11ch] text-balance font-display text-[clamp(2.5rem,6.4vw,5.75rem)] font-bold uppercase leading-[1.05]! tracking-[-0.02em] text-black! sm:max-w-none">
                 {lead && <><span className="relative">{lead}</span>{" "}</>}
                 <span className={`${LEMON} px-2.5 [box-decoration-break:clone]`}>{tail}</span>
               </h1>
-              {series.description && <p className="mt-5 max-w-[34rem] text-xl">{series.description} Watch an episode, build along, then come back for the next.</p>}
-              <div className="mt-8 max-w-[34rem]">
+              {series.description && <p className="mt-4 max-w-[34rem] text-lg sm:text-xl">{series.description} Watch an episode, build along, then come back for the next.</p>}
+              <div className="mt-5 max-w-[34rem] sm:mt-8">
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="text-xl font-medium">{watched} of {total} watched</p>
+                  <p className="text-lg font-medium sm:text-xl">{watched} of {total} watched</p>
                   <p className="font-mono text-[0.8125rem] uppercase">{pct}% done</p>
                 </div>
-                <ol aria-label="Episodes" className="mt-4 divide-y divide-black border border-black bg-[rgb(237_254_250)]">
-                  {series.videos.map((v, i) => (
-                    <li key={v.id}>
-                      <Link href={videoHref(series, v)} aria-current={target && !target.done && i === target.index ? "step" : undefined} className="flex min-h-12 items-center gap-3 px-3 py-2 hover:bg-white focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-black">
-                        <span className={`grid size-8 flex-none place-items-center border border-black font-display text-xl font-bold leading-none ${states[i] === "watched" ? "bg-black text-white" : states[i] === "next" ? LEMON : "bg-white"}`}>
-                          {states[i] === "watched" ? <Check size={16} weight="bold" aria-label="Watched" /> : i + 1}
-                        </span>
-                        <span className="min-w-0 flex-1 text-base font-medium leading-snug">{v.title.replace(/^episode \d+:\s*/i, "")}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
+                <div className="mt-3 h-2 w-full border border-black bg-[rgb(237_254_250)]" role="presentation">
+                  <div className="h-full bg-black" style={{ width: `${pct}%` }} />
+                </div>
               </div>
               {target && heroCta && (
-                <div className="mt-6 flex flex-wrap gap-3">
+                <div className="mt-5 flex flex-wrap gap-3">
                   <Link href={videoHref(series, target.video)} className={`${BTN_SOLID} w-full sm:w-auto`}>
                     {heroCta}
                     <ArrowRight size={16} weight="bold" aria-hidden="true" />
@@ -107,18 +97,18 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
                     <Play size={32} weight="fill" />
                   </span>
                 </Link>
-                <p className="mt-7 font-display text-3xl font-bold uppercase leading-[1.05]! tracking-[-0.01em]">{target.video.title.replace(/^episode \d+:\s*/i, "")}</p>
+                <p className="mt-4 font-display text-2xl font-bold uppercase sm:mt-7 sm:text-3xl leading-[1.05]! tracking-[-0.01em]">{target.video.title.replace(/^episode \d+:\s*/i, "")}</p>
               </div>
             )}
           </div>
         </div>
       </header>
 
-      <section aria-labelledby="ca-parts" className="bg-[rgb(237_254_250)] pb-12 pt-10 sm:pb-14 sm:pt-12">
+      <section aria-labelledby="ca-parts" className="bg-[rgb(237_254_250)] pb-10 pt-8 sm:pb-14 sm:pt-12">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
           <h2 id="ca-parts" className="font-display text-[clamp(2.25rem,4vw,3.5rem)] font-bold uppercase leading-[1.05]! tracking-[-0.02em] text-black!">The {total} episodes</h2>
-          <p className="mt-3 max-w-xl text-[1.1875rem]">Go in order. Each episode picks up where the last one stopped.</p>
-          <ol className="mt-8 grid gap-8 min-[900px]:grid-cols-2 xl:grid-cols-3">
+          <p className="mt-2 max-w-xl text-base sm:mt-3 sm:text-[1.1875rem]">Go in order. Each episode picks up where the last one stopped.</p>
+          <ol className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 min-[900px]:grid-cols-2 xl:grid-cols-3">
             {series.videos.map((v, i) => {
               const st = states[i];
               const label = st === "watched" ? "Watch again" : st === "next" ? (watched === 0 ? "Start Part 1" : `Continue Part ${i + 1}`) : `Start Part ${i + 1}`;
@@ -127,18 +117,18 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
                   <Link href={videoHref(series, v)} tabIndex={-1} aria-hidden="true" className="relative block border-b border-black bg-black">
                     {thumbUrl(v) ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={thumbUrl(v)!} alt="" loading="lazy" className={`aspect-video w-full object-cover ${st === "watched" ? "saturate-[0.6]" : ""}`} />
+                      <img src={thumbUrl(v)!} alt="" loading="lazy" className={`aspect-[2/1] w-full object-cover sm:aspect-video ${st === "watched" ? "saturate-[0.6]" : ""}`} />
                     ) : (
-                      <span className="block aspect-video w-full" />
+                      <span className="block aspect-[2/1] w-full sm:aspect-video" />
                     )}
                     <span className={`absolute left-0 top-0 grid h-14 min-w-14 place-items-center border-b border-r border-black font-display text-4xl font-bold leading-none ${st === "next" ? LEMON : SKY}`}>{i + 1}</span>
                   </Link>
-                  <div className="flex flex-1 flex-col gap-3.5 p-5 sm:p-6">
+                  <div className="flex flex-1 flex-col gap-3 p-4 sm:gap-3.5 sm:p-6">
                     <span className={`inline-flex items-center gap-2 self-start border border-black px-2.5 py-1 font-mono text-[0.8125rem] uppercase ${st === "watched" ? SKY : st === "next" ? LEMON : "bg-white"}`}>
                       {st === "watched" && <Check size={14} weight="bold" aria-hidden="true" />}
                       {STATE_LABEL[st]}
                     </span>
-                    <h3 className="text-balance font-display text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold uppercase leading-[1.05]! tracking-[-0.01em] text-black!">
+                    <h3 className="text-balance font-display text-[clamp(1.5rem,2.6vw,2.25rem)] font-bold uppercase leading-[1.05]! tracking-[-0.01em] text-black!">
                       <Link href={videoHref(series, v)} className="outline-none hover:underline focus-visible:underline">{v.title.replace(/^episode \d+:\s*/i, "")}</Link>
                     </h3>
                     {v.channel_name && <p className="text-base text-black/70">{v.channel_name}</p>}
@@ -154,7 +144,7 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
         </div>
       </section>
 
-      <section className="bg-[rgb(8_21_38)] py-14 text-[rgb(237_254_250)]">
+      <section className="hidden bg-[rgb(8_21_38)] py-14 sm:block text-[rgb(237_254_250)]">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
           <p className="max-w-[52rem] text-balance font-display text-[clamp(1.75rem,3.4vw,2.75rem)] font-bold uppercase leading-[1.2]! tracking-[-0.02em]">
             <span className="relative">Free to watch.</span> <span className={`${LEMON} px-2.5 text-black whitespace-nowrap`}>Your progress is saved</span> <span className="relative">to your account.</span>

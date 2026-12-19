@@ -20,7 +20,7 @@ export default async function LibraryPage() {
     <LibraryShell
       signedIn={Boolean(userId)}
       title="Free video series"
-      intro="Free video series you can watch any time. Pick a topic, choose a platform, and work through it in order."
+      intro="Watch any time. Pick a topic, choose a platform, and work through it in order."
     >
       {resume && (
         <Link
@@ -37,11 +37,11 @@ export default async function LibraryPage() {
       )}
       {groups.length === 0 && <p className="mt-10 text-ink-faint">New series are on the way. Check back soon.</p>}
       {groups.map((g) => (
-        <section key={g.category} aria-labelledby={`cat-${g.category}`} className="mt-10">
+        <section key={g.category} aria-labelledby={`cat-${g.category}`} className="mt-7 sm:mt-10">
           <h2 id={`cat-${g.category}`} className="font-display text-3xl font-black sm:text-4xl">{g.category}</h2>
-          <ul data-bcc-board className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <ul data-bcc-board data-library-board className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {g.series.map((s) => {
-              return <SeriesCard key={s.id} s={s} index={index++} watched={watchedCount(s, progress)} />;
+              return <SeriesCard key={s.id} s={s} category={g.category} index={index++} watched={watchedCount(s, progress)} />;
             })}
           </ul>
         </section>
