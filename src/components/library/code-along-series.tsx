@@ -57,15 +57,14 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
                 <span className={`${LEMON} px-2.5 [box-decoration-break:clone]`}>{tail}</span>
               </h1>
               {series.description && <p className="mt-4 max-w-[34rem] text-lg sm:text-xl">{series.description} Watch an episode, build along, then come back for the next.</p>}
-              <div className="mt-5 max-w-[34rem] sm:mt-8">
-                <div className="flex items-baseline justify-between gap-3">
+              {signedIn && (
+                <div className="mt-5 max-w-[34rem] sm:mt-8">
                   <p className="text-lg font-medium sm:text-xl">{watched} of {total} watched</p>
-                  <p className="font-mono text-[0.8125rem] uppercase">{pct}% done</p>
+                  <div className="mt-3 h-2 w-full border border-black bg-[rgb(237_254_250)]" role="presentation">
+                    <div className="h-full bg-black" style={{ width: `${pct}%` }} />
+                  </div>
                 </div>
-                <div className="mt-3 h-2 w-full border border-black bg-[rgb(237_254_250)]" role="presentation">
-                  <div className="h-full bg-black" style={{ width: `${pct}%` }} />
-                </div>
-              </div>
+              )}
               {target && heroCta && (
                 <div className="mt-5 flex flex-wrap gap-3">
                   <Link href={videoHref(series, target.video)} className={`${BTN_SOLID} w-full sm:w-auto`}>
@@ -111,7 +110,7 @@ export function CodeAlongSeries({ series, progress, signedIn }: { series: Librar
           <ol className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 min-[900px]:grid-cols-2 xl:grid-cols-3">
             {series.videos.map((v, i) => {
               const st = states[i];
-              const label = st === "watched" ? "Watch again" : st === "next" ? (watched === 0 ? "Start Part 1" : `Continue Part ${i + 1}`) : `Start Part ${i + 1}`;
+              const label = st === "watched" ? "Watch again" : st === "next" ? (watched === 0 ? "Start episode 1" : `Continue episode ${i + 1}`) : `Start episode ${i + 1}`;
               return (
                 <li key={v.id} data-part-state={st} className={`flex flex-col border border-black bg-white ${st === "next" ? "shadow-[6px_6px_0_#000] min-[900px]:shadow-[10px_10px_0_#000]" : ""}`}>
                   <Link href={videoHref(series, v)} tabIndex={-1} aria-hidden="true" className="relative block border-b border-black bg-black">

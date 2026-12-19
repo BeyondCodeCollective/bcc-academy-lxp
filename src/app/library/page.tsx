@@ -30,7 +30,7 @@ export default async function LibraryPage() {
           <span className="min-w-0">
             <span className="block font-mono text-xs uppercase tracking-[0.12em] text-ink-faint">Continue where you left off</span>
             <span className="mt-1 block truncate text-lg font-semibold text-ink">{resume.video.title}</span>
-            <span className="block text-sm text-ink-faint">{resume.series.title} · Part {resume.series.videos.findIndex((v) => v.id === resume.video.id) + 1}</span>
+            <span className="block text-sm text-ink-faint">{resume.series.title} · Episode {resume.series.videos.findIndex((v) => v.id === resume.video.id) + 1}</span>
           </span>
           <ArrowRight size={22} weight="bold" aria-hidden="true" className="shrink-0" />
         </Link>
