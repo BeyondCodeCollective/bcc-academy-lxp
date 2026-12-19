@@ -69,7 +69,7 @@ test("an admin signed in on the learn host is recognised on /library and its ser
   await signIn(context, "admin", CLOSED);
   expect((await page.goto(`${CLOSED}/library`))?.status()).toBe(200);
   await expect(page.getByRole("heading", { name: "Free video series", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Beyond Code Collective, my courses" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Beyond Code Collective, home" }).first()).toBeVisible();
   expect((await page.goto(`${CLOSED}/library/e2e-series/part-1`))?.status()).toBe(200);
   await expect(page.getByRole("button", { name: "Mark as watched" })).toBeVisible();
 });
@@ -77,7 +77,7 @@ test("an admin signed in on the learn host is recognised on /library and its ser
 test("an admin whose access token has expired is refreshed once and still recognised", async ({ page, context, request }) => {
   await signIn(context, "admin", CLOSED, { expired: true });
   expect((await page.goto(`${CLOSED}/library`))?.status()).toBe(200);
-  await expect(page.getByRole("link", { name: "Beyond Code Collective, my courses" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Beyond Code Collective, home" }).first()).toBeVisible();
   expect((await stubLog(request)).filter((l) => l.startsWith("REFRESH"))).toHaveLength(1);
   // The rotated cookie is what the browser now holds, so the next request needs no refresh.
   expect((await page.goto(`${CLOSED}/library/e2e-series/part-1`))?.status()).toBe(200);
@@ -87,7 +87,7 @@ test("an admin whose access token has expired is refreshed once and still recogn
 test("after launch a signed-in learner sees themselves signed in and their progress saves", async ({ page, context, request }) => {
   const u = await signIn(context, "student", OPEN);
   expect((await page.goto(`${OPEN}/library/e2e-series/part-1`))?.status()).toBe(200);
-  await expect(page.getByRole("link", { name: "Beyond Code Collective, my courses" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Beyond Code Collective, home" }).first()).toBeVisible();
   await page.getByRole("button", { name: "Mark as watched" }).click();
   await expect(page.getByRole("button", { name: /Watched\. Undo/ })).toBeVisible();
   const rows = (await (await request.get(`${STUB}/__progress`)).json()) as { student_id: string; video_id: string; watched: boolean }[];
