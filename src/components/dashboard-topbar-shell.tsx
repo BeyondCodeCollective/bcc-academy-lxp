@@ -6,7 +6,8 @@ import { getDashboardIndex } from "@/lib/dashboard-index";
 import { runningLearnerCourse as runningLearnerCourseUncached } from "@/lib/auth/learner-first";
 import { getProgram } from "@/lib/programs/server";
 import { getJoinablePrograms, isTutorAvailable } from "@/lib/programs";
-import { canAccessAdminPanel, canSwitchPrograms } from "@/lib/roles";
+import { canAccessAdminPanel, canManageRoles, canManageStudents, canSwitchPrograms, canViewInsights } from "@/lib/roles";
+import { manageGroupsFor } from "@/app/dashboard/admin/manage-menu-items";
 import { getSessionContext } from "@/lib/auth/session";
 import { getPreviewTrackSlug } from "@/lib/auth/preview-mode";
 import { getLearnerAccess } from "@/lib/auth/active-enrollment";
@@ -144,7 +145,14 @@ export async function TopBarShell({ bcc = false }: { bcc?: boolean } = {}) {
         bcc
           ? {
               library: await canSeeLibrary(),
-              admin: adminNav,
+              admin: adminNav
+                ? {
+                    isManager: canManageStudents(role),
+                    showInsights: canViewInsights(role),
+                    showMvp: role === "super_admin",
+                    groups: manageGroupsFor({ role, isMaster: canManageRoles(ctx.userEmail) }),
+                  }
+                : undefined,
             }
           : undefined
       }

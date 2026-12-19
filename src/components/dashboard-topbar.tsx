@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserMenu } from "@/components/user-menu";
 import { CommandPalette, type SearchItem } from "@/components/command-palette";
+import { BccAdminHeader, type BccAdminNav } from "@/components/bcc/admin-header";
 
 type ProgramOption = { slug: string; name: string; domain: string; dnsReady?: boolean };
 
@@ -50,8 +51,8 @@ export function DashboardTopBar({
   /** BCC hosts: render as the compact app header (logo, learner nav, account menu) on every viewport. */
   bcc?: {
     library: boolean;
-    /** Set on admin pages: the header carries the admin navigation instead of the learner links. */
-    admin?: boolean;
+    /** Set for admins: on admin pages the whole header becomes the admin header. */
+    admin?: BccAdminNav;
   };
 }) {
   const pathname = usePathname() ?? "";
@@ -60,12 +61,25 @@ export function DashboardTopBar({
   // and the account menu.
   if (bcc) {
     const onAdmin = pathname.startsWith("/dashboard/admin");
-    // One header for everyone signed in. Admins get a plain Admin link after Events; the admin tabs live on the page.
+    // Two modes, one nav row each. Admin pages swap the whole header; learner pages never show admin links.
+    if (onAdmin && bcc.admin) {
+      return (
+        <BccAdminHeader
+          nav={bcc.admin}
+          firstName={firstName}
+          lastName={lastName}
+          email={email}
+          avatarUrl={avatarUrl}
+          canSwitch={canSwitch}
+          programs={programs}
+          currentProgramSlug={currentProgramSlug}
+        />
+      );
+    }
     const links = [
       { label: "My courses", href: "/dashboard", on: pathname.startsWith("/dashboard") && !onAdmin },
       ...(bcc.library ? [{ label: "Library", href: "/library", on: pathname.startsWith("/library") }] : []),
       { label: "Events", href: "/events", on: pathname.startsWith("/events") },
-      ...(bcc.admin ? [{ label: "Admin", href: "/dashboard/admin", on: onAdmin }] : []),
     ];
     return (
       <header className="bcc-app-hdr sticky top-0 z-30">
@@ -96,6 +110,7 @@ export function DashboardTopBar({
               currentProgramSlug={currentProgramSlug}
               showAdminPanel={false}
               siteLink
+              modeLink={bcc.admin ? { label: "Run the academy", href: "/dashboard/admin" } : undefined}
             />
           </div>
         </div>

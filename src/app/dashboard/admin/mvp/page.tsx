@@ -16,13 +16,17 @@ import { searchMvpLearners } from "./learner-actions";
 
 const FILTER_KEYS = ["programId", "courseSlug", "city", "startDate", "endDate", "learnerStatus"] as const;
 
-// One tab row for the workspace: Impact (everything about programs) and Learners.
-function WorkspaceTabs({ active, impactHref }: { active: "impact" | "learners"; impactHref: string }) {
-  const tab = (isActive: boolean) => `flex min-h-9 items-center gap-2 whitespace-nowrap rounded-md px-3 text-xs font-medium ${isActive ? "bg-white font-semibold text-ink shadow-sm" : "text-ink-soft"}`;
-  return <nav aria-label="MVP workspace" className="flex w-max gap-1 rounded-xl bg-paper-tint p-1">
-    <Link href={impactHref} aria-current={active === "impact" ? "page" : undefined} className={tab(active === "impact")}>Impact<LinkPending /></Link>
-    <Link href="/dashboard/admin/mvp?view=learners" aria-current={active === "learners" ? "page" : undefined} className={tab(active === "learners")}>Learners<LinkPending /></Link>
-  </nav>;
+// No switcher: each MVP page links to the other from one quiet line.
+function WorkspaceLink({ active }: { active: "impact" | "learners" }) {
+  return (
+    <Link
+      href={active === "impact" ? "/dashboard/admin/mvp?view=learners" : "/dashboard/admin/mvp"}
+      className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink underline underline-offset-4 hover:text-primary"
+    >
+      {active === "impact" ? "Find a learner" : "Program results"}
+      <LinkPending />
+    </Link>
+  );
 }
 
 export default async function MvpDashboardPage({ searchParams }: {
@@ -67,8 +71,8 @@ export default async function MvpDashboardPage({ searchParams }: {
             <WorkspaceLayout>
                 <header className="mb-6">
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                        <h1 className="text-2xl font-semibold text-ink">Find a learner</h1>
-                        <WorkspaceTabs active="learners" impactHref="/dashboard/admin/mvp" />
+                        <h1 className="text-2xl font-semibold text-ink">Learner search</h1>
+                        <WorkspaceLink active="learners" />
                     </div>
                     <p className="mt-2 text-sm text-ink-soft">Find learners and explore recorded course activity across your accessible programs.</p>
                 </header>
@@ -105,7 +109,7 @@ export default async function MvpDashboardPage({ searchParams }: {
         <main className="mx-auto w-full max-w-7xl px-6 py-6">
             <AdminTopTabs current="mvp" showInsights isManager showMvp />
             <WorkspaceLayout>
-                <MvpOverview key={context.userId} data={data} initialSnapshot={overviewSnapshot} navigation={<WorkspaceTabs active="impact" impactHref="/dashboard/admin/mvp" />} />
+                <MvpOverview key={context.userId} data={data} initialSnapshot={overviewSnapshot} navigation={<WorkspaceLink active="impact" />} />
             </WorkspaceLayout>
         </main>
     );

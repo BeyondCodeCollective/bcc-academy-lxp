@@ -1,30 +1,37 @@
-import { SegmentedTabs } from "@/components/ui";
+import Link from "next/link";
 
-// One Manage item, several pages: each page keeps its own URL (so old links and
-// bookmarks work) and renders this strip so the group reads as one place.
+// One Manage item, several pages: each page keeps its own URL (so old links and bookmarks work).
+// There is no switcher between them. A page links to its sibling from one quiet line, named
+// after the sibling's own page title so no word repeats on screen.
 
-const ACCESS = [
-  { id: "access", label: "Program access", href: "/dashboard/admin/access" },
-  { id: "organizations", label: "Organizations", href: "/dashboard/admin/organizations" },
-];
+function SiblingLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className="text-sm font-medium text-ink underline underline-offset-4 hover:text-primary">
+      {label}
+    </Link>
+  );
+}
 
-const INSIGHTS = [
-  { id: "analytics", label: "Platform analytics", href: "/dashboard/admin/platform-analytics" },
-  { id: "mvp", label: "MVP Dashboard", href: "/dashboard/admin/mvp" },
-  { id: "health", label: "Platform health", href: "/dashboard/admin/health" },
-];
+export const accessTabs = (active: "access" | "organizations") =>
+  active === "access" ? (
+    <SiblingLink href="/dashboard/admin/organizations" label="Separate workspaces" />
+  ) : (
+    <SiblingLink href="/dashboard/admin/access" label="Who can see a second program" />
+  );
 
-const EVENTS = [
-  { id: "events", label: "Events", href: "/dashboard/admin/events" },
-  { id: "agreements", label: "Participation agreements", href: "/dashboard/admin/agreements" },
-];
+// Platform analytics and health are master only. The MVP dashboard has its own header tab.
+export const insightsTabs = (active: "analytics" | "mvp" | "health", isMaster = true) => {
+  if (!isMaster) return null;
+  return active === "health" ? (
+    <SiblingLink href="/dashboard/admin/platform-analytics" label="Whole-platform numbers" />
+  ) : (
+    <SiblingLink href="/dashboard/admin/health" label="Sentinel checks" />
+  );
+};
 
-export const accessTabs = (active: "access" | "organizations") => (
-  <SegmentedTabs tabs={ACCESS} active={active} ariaLabel="Program access and organizations" />
-);
-// Platform analytics and health are master only; MVP alone is not a choice.
-export const insightsTabs = (active: "analytics" | "mvp" | "health", isMaster = true) =>
-  isMaster ? <SegmentedTabs tabs={INSIGHTS} active={active} ariaLabel="Insights" /> : null;
-export const eventsTabs = (active: "events" | "agreements") => (
-  <SegmentedTabs tabs={EVENTS} active={active} ariaLabel="Events" />
-);
+export const eventsTabs = (active: "events" | "agreements") =>
+  active === "events" ? (
+    <SiblingLink href="/dashboard/admin/agreements" label="Who has signed" />
+  ) : (
+    <SiblingLink href="/dashboard/admin/events" label="Registrations and attendees" />
+  );

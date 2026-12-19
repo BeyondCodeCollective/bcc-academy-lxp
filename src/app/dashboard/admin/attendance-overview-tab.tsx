@@ -14,6 +14,8 @@ type AttendanceOverviewTabProps = {
   students: StudentRow[];
   tracks: AdminTrackConfig[];
   userRole: string;
+  /** Rendered as a section of the stacked Analytics page: no switcher above it. */
+  embedded?: boolean;
 };
 
 export function AttendanceOverviewTab({
@@ -23,6 +25,7 @@ export function AttendanceOverviewTab({
   students,
   tracks,
   userRole,
+  embedded = false,
 }: AttendanceOverviewTabProps) {
   // A person also counts when enrolled in a staff-cohort course (its learners are staff).
   const staffCohortSlugs = new Set(tracks.filter((t) => t.staffCohort).map((t) => t.slug));
@@ -31,7 +34,7 @@ export function AttendanceOverviewTab({
   );
   return (
     <div className="space-y-6">
-      <AdminTopTabs current="analytics" sub="attendance" showInsights={canViewInsights(userRole)} showMvp={userRole === "super_admin"} isManager={isManager} />
+      {!embedded && <AdminTopTabs current="analytics" sub="attendance" showInsights={canViewInsights(userRole)} showMvp={userRole === "super_admin"} isManager={isManager} />}
       <ProgramAttendanceOverview
         programSlug={programSlug}
         students={students.filter((s) => isLearner(s) || staffCohortIds.has(s.id))}

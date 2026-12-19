@@ -11,6 +11,8 @@ type InsightsTabProps = {
   isManager: boolean;
   userRole: string;
   courseSurveySummary: CourseSurveyRow[];
+  /** Rendered as a section of the stacked Analytics page: no switcher above it. */
+  embedded?: boolean;
 };
 
 export function InsightsTab({
@@ -18,10 +20,11 @@ export function InsightsTab({
   isManager,
   userRole,
   courseSurveySummary,
+  embedded = false,
 }: InsightsTabProps) {
   return (
     <div className="space-y-6">
-      <AdminTopTabs current="analytics" sub="insights" showInsights={canViewInsights(userRole)} showMvp={userRole === "super_admin"} isManager={isManager} />
+      {!embedded && <AdminTopTabs current="analytics" sub="insights" showInsights={canViewInsights(userRole)} showMvp={userRole === "super_admin"} isManager={isManager} />}
 
 
       {insightsData ? (

@@ -17,6 +17,8 @@ type AnalyticsTabProps = {
   overviewPanel?: ReactNode;
   isManager: boolean;
   userRole: string;
+  /** Rendered as a section of the stacked Analytics page: no switcher above it. */
+  embedded?: boolean;
 };
 
 export function AnalyticsTab({
@@ -26,10 +28,11 @@ export function AnalyticsTab({
   overviewPanel = null,
   isManager,
   userRole,
+  embedded = false,
 }: AnalyticsTabProps) {
   return (
     <div className="space-y-6">
-      <AdminTopTabs current="analytics" sub="analytics" showInsights={canViewInsights(userRole)} showMvp={userRole === "super_admin"} isManager={isManager} />
+      {!embedded && <AdminTopTabs current="analytics" sub="analytics" showInsights={canViewInsights(userRole)} showMvp={userRole === "super_admin"} isManager={isManager} />}
       {overviewPanel}
       {analyticsData ? (
         <AnalyticsDashboard data={analyticsData} course={analyticsCourse} />
