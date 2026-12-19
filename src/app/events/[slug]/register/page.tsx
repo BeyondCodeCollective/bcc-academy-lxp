@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { EVENT_FORMATS, effectiveHiddenQuestions, formatEventWhen } from "@/lib/events";
+import { EVENT_FORMATS, effectiveHiddenQuestions, eventCtaLabel, formatEventWhen, isListCta } from "@/lib/events";
 import { getProgram } from "@/lib/programs/server";
 import { EventDetailView } from "@/components/events/detail-view";
 import { ageLabel, isCanceledTitle, isPastEvent, type EventSeat } from "@/components/events/types";
@@ -85,6 +85,7 @@ export default async function EventRegisterPage({
           <RegisteredPanel
             waitlisted={mine.waitlisted}
             names={mine.names}
+            onList={isListCta(eventCtaLabel(event))}
             // The join link goes only to a signed-in person who holds a confirmed spot.
             joinUrl={!mine.waitlisted && event.format !== "in_person" ? event.join_url : null}
             where={event.format !== "virtual" ? event.location : null}
@@ -117,6 +118,7 @@ export default async function EventRegisterPage({
         closed,
         calendar: isTbc ? null : calendarLinks(event),
         externalCtaLabel: event.cta_url ? event.cta_label : null,
+        ctaLabel: event.cta_url ? null : eventCtaLabel(event),
         externalRegisterUrl: hivebrite && !(canceled || past || closed || full) ? hivebrite.registerUrl : null,
         programDetailsHref: bcc ? await landingHrefForEvent(createServiceClient(), event.slug, event.id) : null,
       }}
@@ -132,6 +134,7 @@ export default async function EventRegisterPage({
           maxAttendees={event.max_attendees_per_registration}
           hiddenQuestions={effectiveHiddenQuestions(event.hidden_questions, false)}
           signedInEmail={sessionMail}
+          ctaLabel={event.cta_url ? null : eventCtaLabel(event)}
         />
       ) : (
         <RegisterForm
@@ -142,6 +145,7 @@ export default async function EventRegisterPage({
           showSeats={event.show_remaining_seats}
           hiddenQuestions={effectiveHiddenQuestions(event.hidden_questions, "programOrg" in event ? event.programOrg === "bgc" : bgcSkin)}
           org={bgcSkin ? "bgc" : "bcc"}
+          ctaLabel={event.cta_url ? null : eventCtaLabel(event)}
         />
       )}
     </EventDetailView>
@@ -164,11 +168,11 @@ async function myRegistration(eventId: string, email: string): Promise<{ waitlis
   return { waitlisted: live.every((a) => a.status === "waitlisted"), names: live.map((a) => `${a.first_name} ${a.last_name}`) };
 }
 
-function RegisteredPanel({ waitlisted, names, joinUrl, where }: { waitlisted: boolean; names: string[]; joinUrl: string | null; where: string | null }) {
+function RegisteredPanel({ waitlisted, names, joinUrl, where, onList }: { waitlisted: boolean; names: string[]; joinUrl: string | null; where: string | null; onList: boolean }) {
   return (
     <div role="status" className="border border-black p-5">
       <CheckCircle size={32} weight="fill" aria-hidden="true" className="text-[#1d59ff]" />
-      <h2 className="mt-2 font-display text-2xl">{waitlisted ? "You're on the waitlist." : "You're registered."}</h2>
+      <h2 className="mt-2 font-display text-2xl">{waitlisted ? "You're on the waitlist." : onList ? "You're on the list." : "You're registered."}</h2>
       <p className="mt-2 text-sm text-ink-soft">{names.join(", ")}</p>
       {joinUrl && (
         <a href={joinUrl} target="_blank" rel="noopener noreferrer" data-bcc-cta className="mt-4 flex h-12 w-full items-center justify-center px-6 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d59ff]">

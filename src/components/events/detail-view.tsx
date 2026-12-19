@@ -51,6 +51,8 @@ export type EventDetailData = {
   externalRegisterUrl?: string | null;
   /** Button text for the outside link; defaults to "Register for this event". */
   externalCtaLabel?: string | null;
+  /** The event's own button text for its on-site sign-up ("Join the waitlist", "Express interest"); null keeps the default. */
+  ctaLabel?: string | null;
 };
 
 const REGISTER_BTN =
@@ -180,7 +182,7 @@ export function EventDetailView({ d, children, registered }: { d: EventDetailDat
               )}
               {registrable && !d.externalRegisterUrl && children && !inlineForm && (
                 <a href="#register" data-bcc-cta className={`${REGISTER_BTN} ${bgc ? "rounded-full" : "rounded-lg"}`}>
-                  {d.seat.kind === "waitlist" ? "Join the waitlist" : "Register for this event"}
+                  {d.ctaLabel ?? (d.seat.kind === "waitlist" ? "Join the waitlist" : "Register for this event")}
                 </a>
               )}
             </div>

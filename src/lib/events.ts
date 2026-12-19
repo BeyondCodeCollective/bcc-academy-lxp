@@ -32,6 +32,16 @@ export type EventRow = {
   cta_url?: string | null;
 };
 
+/** Button text for an event's own call to action: its label when set (with or without an outside link), else null. */
+export function eventCtaLabel(e: { cta_label?: string | null; cta_url?: string | null }): string | null {
+  return e.cta_label?.trim() || (e.cta_url ? "Learn more" : null);
+}
+
+/** True when the label sounds like a list ("Join the waitlist", "Express interest"), so copy should not promise a seat. */
+export function isListCta(label: string | null | undefined): boolean {
+  return /wait ?list|interest|notify|\blist\b/i.test(label ?? "");
+}
+
 export type EventFormat = "virtual" | "in_person" | "hybrid";
 export const EVENT_FORMATS: { value: EventFormat; label: string }[] = [
   { value: "virtual", label: "Virtual" },

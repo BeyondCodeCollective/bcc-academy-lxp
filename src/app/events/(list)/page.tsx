@@ -6,7 +6,7 @@ import { pageTitleFor } from "@/lib/site-meta";
 import { dateTbcIds, DATE_TBC_LABEL } from "@/lib/events-server";
 import { MARKETING_SLUG } from "@/lib/programs/marketing";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { EVENT_FORMATS, formatEventWhen, type EventRow } from "@/lib/events";
+import { EVENT_FORMATS, eventCtaLabel, formatEventWhen, type EventRow } from "@/lib/events";
 import {
   DEFAULT_LIMIT,
   eventCardHref,
@@ -111,7 +111,7 @@ export default async function EventsIndexPage({ searchParams }: { searchParams: 
               ? { kind: "waitlist" }
               : { kind: "full" }
             : { kind: "left", n: left },
-      ctaLabel: e.cta_url ? e.cta_label || "Learn more" : null,
+      ctaLabel: eventCtaLabel(e),
       canceled: isCanceledTitle(e.title),
       past,
     };

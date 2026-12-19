@@ -36,8 +36,8 @@ test.describe("signed in", () => {
     });
   }
 
-  test("events list uses the compact app header", async ({ page }) => {
-    await page.goto(url("/events"));
+  test("event pages use the compact app header", async ({ page }) => {
+    await page.goto(url("/events/e2e-ai-basics"));
     await expect(page.locator(".bcc-app-hdr")).toBeVisible();
     await expect(page.locator(".bcc-hdr-utility, .bcc-hdr")).toHaveCount(0);
   });

@@ -6,6 +6,7 @@ import { buttonClass } from "@/components/ui";
 import {
   ATTENDEE_SELECTS,
   emptyAttendee,
+  isListCta,
   type AttendeeField,
   type AttendeeInput,
   type AttendeeSelectField,
@@ -46,6 +47,7 @@ export function RegisterForm({
   hiddenQuestions,
   embedded = false,
   org,
+  ctaLabel,
 }: {
   eventSlug: string;
   eventTitle: string;
@@ -60,6 +62,8 @@ export function RegisterForm({
   embedded?: boolean;
   /** Brand for the marketing checkbox wording. Without it the checkbox is not shown. */
   org?: Org;
+  /** The event's own button text ("Join the waitlist", "Express interest"); null keeps the default. */
+  ctaLabel?: string | null;
 }) {
   const show = (key: string) => !hiddenQuestions.includes(key);
   const [parent, setParent] = useState<ParentInput>({
@@ -127,7 +131,7 @@ export function RegisterForm({
             <Check className="h-6 w-6 text-primary" />
           </div>
           <h2 className="text-xl font-bold text-ink">
-            {done.waitlisted ? "You're on the waitlist" : "You're registered"}
+            {done.waitlisted ? "You're on the waitlist" : isListCta(ctaLabel) ? "You're on the list" : "You're registered"}
           </h2>
           <p className="mt-2 text-sm text-ink-soft">
             {done.waitlisted
@@ -433,7 +437,7 @@ export function RegisterForm({
           ) : (
             <>
               <Check size={16} />
-              {willWaitlist ? "Join waitlist" : "Register"}
+              {ctaLabel ?? (willWaitlist ? "Join waitlist" : "Register")}
             </>
           )}
         </button>
