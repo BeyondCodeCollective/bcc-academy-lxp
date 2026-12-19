@@ -11,14 +11,19 @@ import { resolveAssistantPrograms } from "@/lib/admin-assistant/scope";
 import { resolveScopeTrackSlugs } from "@/lib/programs/scope";
 import { aiModel, aiModelName, aiProviderOptions } from "@/lib/ai/model";
 import { buildAssistantTools, type AssistantContext } from "@/lib/admin-assistant/tools";
+import { resolveWebActor } from "@/lib/admin-assistant/actions/actor";
+import type { ActionCard } from "@/lib/admin-assistant/actions/run";
 
-// Ask LXP: answers for admins. Read-only: the only tools are fixed, scoped
-// queries and a how-to lookup. Never writes, never takes a program from the
-// request body. Every question is logged to admin_assistant_log.
+// Ask LXP: answers for admins. The tools are fixed, scoped queries, a how-to
+// lookup and propose_* tools. A propose tool only stores a card; nothing
+// changes until a person confirms it (api/admin/ask/action). Never takes a
+// program from the request body. Every question is logged to admin_assistant_log.
 
 const MAX_QUESTION = 400;
 const DAILY_LIMIT = 100;
 const MAX_STEPS = 5;
+// Bulk proposals read a roster; give the model call room to finish.
+export const maxDuration = 60;
 
 const FALLBACK = "I can't reach my brain right now. Try again in a minute.";
 
@@ -30,7 +35,9 @@ Rules:
 - Tools cover: sign-ups and headcounts, enrollment, progress, attendance, certificates, survey results and exports, session pulse, learner location and demographics, event headcounts, and looking up one learner (login and confirmation status).
 - Tables, notes and links come from the tools and are shown to the person automatically, so do not repeat the table. Write one or two plain sentences that say what the result means and name ${scopeName} as the scope.
 - Every table already states what was counted, the filters and the date window. If the person asked for a different window or filter, call the tool again with it.
-- You can only read. If asked to change something (enroll, email, delete), say that is not available yet and offer the how-to for doing it by hand.
+- Changes: you never change anything yourself. For enroll or remove people, certificates, names, sign-up list, invite emails, course visibility or text, session dates and event status, call the matching propose_ tool. It shows a confirm card with exactly what will change. After a propose tool, say in one sentence to check the card and press Confirm, and that nothing has changed yet. Never say it is done.
+- If a propose tool refuses, tell the person why in plain words and offer the admin how-to. For anything without a propose tool (role changes, deleting, announcements, new courses or events, surveys, staff access, landing pages), say there is no quick action for it and give the how-to link.
+- For "remove everyone except these", pass the people to keep as exceptEmails. Never guess emails.
 - If a how-to has no admin screen, say so plainly. Never invent steps.
 - If a question is outside learner numbers and admin how-tos, say so in one sentence.
 - "This month" means the current calendar month. Convert dates to YYYY-MM-DD for the tools.
@@ -102,6 +109,11 @@ export async function POST(request: Request) {
     logAccess: (resource, rowCount) =>
       logAdminAccess(svc, { actorUserId: ctx.userId, programId: primary.id, action: "view", resource: `ask-lxp:${resource}`, rowCount }),
   };
+  const actor = await resolveWebActor(svc, ctx.userId);
+  if (actor) {
+    ac.actor = actor;
+    ac.cards = [];
+  }
   let reply = "";
   let answered = true;
   let usage: { inputTokens?: number; outputTokens?: number } | undefined;
@@ -115,9 +127,9 @@ export async function POST(request: Request) {
       maxOutputTokens: 800,
       providerOptions: aiProviderOptions(),
     });
-    reply = result.text.trim() || (ac.table || ac.link ? "Here you go." : "I could not find an answer to that.");
+    reply = result.text.trim() || (ac.cards?.length ? "Check the card below. Nothing has changed yet." : ac.table || ac.link ? "Here you go." : "I could not find an answer to that.");
     usage = result.usage;
-    answered = !!(ac.table || ac.link || result.text.trim());
+    answered = !!(ac.table || ac.link || ac.cards?.length || result.text.trim());
   } catch (err) {
     console.error("[ask-lxp] model call failed", err);
     reply = FALLBACK;
@@ -137,5 +149,6 @@ export async function POST(request: Request) {
   });
   if (logErr) console.error("[ask-lxp] log insert failed", logErr.message);
 
-  return NextResponse.json({ reply, table: ac.table, link: ac.link }, { status: answered ? 200 : 503 });
+  const cards: ActionCard[] = ac.cards ?? [];
+  return NextResponse.json({ reply, table: ac.table, link: ac.link, cards }, { status: answered ? 200 : 503 });
 }

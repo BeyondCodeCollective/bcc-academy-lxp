@@ -42,3 +42,24 @@ export async function addAllowedEmailsCore(
   revalidatePath("/dashboard/admin/allowlist");
   return { added, alreadyThere };
 }
+
+/**
+ * Takes back exactly the emails a chat action added (Ask LXP "Undo"). Same
+ * program boundary as the add. Never touches an email the caller did not name,
+ * and does not touch enrollments.
+ */
+export async function removeAllowedEmailsCore(actor: Actor, trackSlug: string, emails: string[]): Promise<{ removed: number }> {
+  const { svc } = actor;
+  await assertTrackInActorProgram(actor, svc, trackSlug);
+  const wanted = [...new Set(emails.map((e) => e.trim().toLowerCase()))];
+  if (wanted.length === 0) return { removed: 0 };
+  const { data, error } = await svc
+    .from("allowed_signup_emails")
+    .delete()
+    .eq("track_slug", trackSlug)
+    .in("email", wanted)
+    .select("email");
+  if (error) throw new Error(error.message);
+  revalidatePath("/dashboard/admin/allowlist");
+  return { removed: (data ?? []).length };
+}

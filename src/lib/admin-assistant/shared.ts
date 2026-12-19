@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ActionCard } from "./actions/run";
+import type { WebActor } from "./actions/types";
 
-// Shared plumbing for the Ask LXP tools. Everything here is read-only.
+// Shared plumbing for the Ask LXP tools.
 
 export type AnswerTable = {
   title: string;
@@ -25,6 +27,10 @@ export type AssistantContext = {
   toolsUsed: string[];
   /** Records learner-level reads in admin_access_log. */
   logAccess: (resource: string, rowCount: number) => void;
+  /** The signed-in staff member. Absent in read-only contexts, which hides every propose tool. */
+  actor?: WebActor;
+  /** Confirm cards the propose tools stored this turn. Nothing has run yet. */
+  cards?: ActionCard[];
 };
 
 export const MAX_ROWS = 5000;
