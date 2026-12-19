@@ -7,6 +7,8 @@ import type { LandingPage, LandingSection } from "@/lib/landing-pages";
 import type { LinkedEvent } from "@/lib/events-server";
 import { CampEmailForm } from "../_components/camp-email-form";
 import { CampEnrollForm } from "../_components/camp-enroll-form";
+import { SeatForm } from "../_components/seat-form";
+import { isGoogleSignInEnabled } from "@/lib/auth/google-sign-in";
 import { CampEventbriteRegister } from "../_components/camp-eventbrite-register";
 import { HeroVideo } from "../_components/hero-video";
 import { MobileRegisterBar } from "../_components/mobile-register-bar";
@@ -67,6 +69,14 @@ export function BccLandingView({
           </a>
         ) : page.eventbriteEventId ? (
           <CampEventbriteRegister ink={INK} eventId={page.eventbriteEventId} accent={COBALT} height={page.embedHeight} />
+        ) : page.nativeEnroll && !companion && page.signupQuestions.length === 0 ? (
+          <SeatForm
+            slug={page.slug}
+            sessions={page.sessions}
+            ctaLabel={page.enrollCtaLabel}
+            hideAgeZip={page.hideAgeZip}
+            googleEnabled={isGoogleSignInEnabled()}
+          />
         ) : page.nativeEnroll ? (
           <CampEnrollForm
             ink={INK}

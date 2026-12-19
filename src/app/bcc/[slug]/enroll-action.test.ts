@@ -46,9 +46,9 @@ vi.mock("@/lib/supabase/server", () => ({
         mocks.updates.push(values);
         return q;
       };
-      q.insert = async (values: Record<string, unknown>) => {
+      q.insert = (values: Record<string, unknown>) => {
         mocks.inserts.push(values);
-        return { error: null };
+        return { select: () => ({ maybeSingle: async () => ({ data: { id: "new-id" } }) }) };
       };
       q.upsert = async (values: Record<string, unknown>) => {
         mocks.upserts.push(values);
@@ -90,7 +90,7 @@ beforeEach(() => {
 
 describe("enrollInCourse confirmation email", () => {
   it("confirms a new signup and stamps last_confirmation_at", async () => {
-    expect(await enrollInCourse(input)).toEqual({ ok: true, enrolled: true });
+    expect(await enrollInCourse(input)).toEqual({ ok: true, enrolled: true, signupId: "new-id" });
     expect(mocks.send).toHaveBeenCalledTimes(1);
     expect(mocks.send.mock.calls[0][0]).toMatchObject({ to: "gdnewsam@msn.com", returning: false });
     expect(mocks.inserts[0].last_confirmation_at).toEqual(expect.any(String));
@@ -106,7 +106,7 @@ describe("enrollInCourse confirmation email", () => {
     mocks.existing = { id: "r1", last_confirmation_at: "2026-10-16T19:16:25Z" };
     mocks.claimed = [{ id: "r1" }];
     mocks.account = [{ id: "s1" }];
-    expect(await enrollInCourse(input)).toEqual({ ok: true, enrolled: true });
+    expect(await enrollInCourse(input)).toEqual({ ok: true, enrolled: true, signupId: "r1" });
     expect(mocks.send).toHaveBeenCalledTimes(1);
     expect(mocks.send.mock.calls[0][0]).toMatchObject({ returning: true });
     expect(mocks.inserts).toHaveLength(0);
@@ -115,7 +115,7 @@ describe("enrollInCourse confirmation email", () => {
   it("does not re-send inside the 10 minute window", async () => {
     mocks.existing = { id: "r1", last_confirmation_at: new Date().toISOString() };
     mocks.claimed = [];
-    expect(await enrollInCourse(input)).toEqual({ ok: true, enrolled: true });
+    expect(await enrollInCourse(input)).toEqual({ ok: true, enrolled: true, signupId: "r1" });
     expect(mocks.send).not.toHaveBeenCalled();
     expect(mocks.inserts).toHaveLength(0);
   });
@@ -128,6 +128,20 @@ describe("enrollInCourse confirmation email", () => {
     const res = await enrollInCourse(input);
     expect(res.ok).toBe(false);
     expect(mocks.updates.at(-1)).toEqual({ last_confirmation_at: "2026-10-16T19:16:25Z" });
+  });
+});
+
+describe("email-only registration (no name)", () => {
+  it("saves the seat and sends the confirmation without a first or last name", async () => {
+    const res = await enrollInCourse({ slug: "catalyst-labs", email: "Ana@Example.com", sessionId: "2026-11-19" });
+    expect(res).toEqual({ ok: true, enrolled: true, signupId: "new-id" });
+    expect(mocks.inserts[0]).toMatchObject({ email: "ana@example.com", name: null, first_name: null, last_name: null, zip_code: null, heard_about: null });
+    expect(mocks.send.mock.calls[0][0]).toMatchObject({ to: "ana@example.com", firstName: "" });
+  });
+
+  it("keeps a name when Google supplies one", async () => {
+    await enrollInCourse({ slug: "catalyst-labs", email: "ana@example.com", firstName: "Ana", lastName: "Reyes", sessionId: "2026-11-19" });
+    expect(mocks.inserts[0]).toMatchObject({ name: "Ana Reyes", first_name: "Ana", last_name: "Reyes" });
   });
 });
 
