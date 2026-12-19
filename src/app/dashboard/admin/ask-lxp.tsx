@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { Sparkle, X } from "@phosphor-icons/react";
 
 // Ask LXP: the admin assistant. A labeled button in the header opens a docked
@@ -45,6 +46,8 @@ export function AskLxp() {
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [top, setTop] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -87,27 +90,35 @@ export function AskLxp() {
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        ref={trigger}
+        onClick={() => {
+          // The panel starts under the header, wherever that header sits.
+          const hdr = trigger.current?.closest("header");
+          setTop(hdr ? Math.max(0, Math.round(hdr.getBoundingClientRect().bottom)) : 0);
+          setOpen(true);
+        }}
         aria-label="Ask LXP"
         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-offset-2"
       >
         <Sparkle size={16} weight="fill" aria-hidden />
         Ask LXP
       </button>
-      {open && (
+      {open && createPortal(
+        // Portaled to body: the header is sticky and clips fixed children to its own box.
         <section
           role="dialog"
           aria-label="Ask LXP"
-          className="fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-rule bg-white text-ink shadow-xl sm:w-[400px]"
+          style={{ top }}
+          className="fixed bottom-0 right-0 z-50 flex w-full min-h-0 flex-col border-l border-rule bg-white text-ink shadow-xl sm:w-[400px]"
         >
-          <div className="flex h-11 items-center gap-2 border-b border-rule px-3 font-bold">
+          <div className="flex h-11 shrink-0 items-center gap-2 border-b border-rule px-3 font-bold">
             <Sparkle size={16} weight="fill" className="text-primary" aria-hidden />
             Your LXP assistant
             <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="ml-auto rounded-md p-1.5 text-ink-soft hover:bg-surface-soft">
               <X size={16} weight="bold" aria-hidden />
             </button>
           </div>
-          <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-3 py-2.5 text-sm">
+          <div ref={scroller} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-2.5 text-sm">
             {turns.length === 0 && (
               <div>
                 <p className="mb-1 text-xs text-ink-faint">Try asking</p>
@@ -176,7 +187,7 @@ export function AskLxp() {
               e.preventDefault();
               ask(text);
             }}
-            className="mx-3 mb-2 mt-1 flex h-11 items-center gap-2 rounded-[10px] border border-rule pl-3 pr-1.5 focus-within:border-primary"
+            className="mx-3 mb-2 mt-1 flex h-11 shrink-0 items-center gap-2 rounded-[10px] border border-rule pl-3 pr-1.5 focus-within:border-primary"
           >
             <input
               ref={input}
@@ -190,11 +201,12 @@ export function AskLxp() {
               Ask
             </button>
           </form>
-          <div className="border-t border-rule bg-paper px-3 py-1.5 text-xs text-ink-faint">
+          <div className="shrink-0 border-t border-rule bg-paper px-3 py-1.5 text-xs text-ink-faint">
             <p>Reads only, never changes anything. Questions are logged.</p>
             <p className="text-ink-faint/70">Coming later: enroll people or send reminders, each with a confirm step.</p>
           </div>
-        </section>
+        </section>,
+        document.body,
       )}
     </>
   );
