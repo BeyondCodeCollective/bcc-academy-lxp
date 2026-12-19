@@ -139,6 +139,17 @@ export function BccLandingView({
           </div>
         </section>
 
+        {emphasis.length > 0 && (
+          <div className="bcc-lp-wrap">
+            {emphasis.map((s, i) => (
+              <div key={i} className="bcc-lp-card bcc-lp-band">
+                <h2 className="bcc-lp-h2">{s.heading}</h2>
+                <RichText text={s.body} className="bcc-lp-body" />
+              </div>
+            ))}
+          </div>
+        )}
+
         <div className="bcc-lp-wrap bcc-lp-body-grid">
           <div className="bcc-lp-main">
             {events.length > 0 && hasOtherSignup && <UpcomingDates events={events} ink={INK} accent={COBALT} onAccent="#fffdf7" />}
@@ -169,17 +180,6 @@ export function BccLandingView({
           </div>
           {form}
         </div>
-
-        {emphasis.length > 0 && (
-          <div className="bcc-lp-wrap">
-            {emphasis.map((s, i) => (
-              <div key={i} className="bcc-lp-card bcc-lp-band">
-                <h2 className="bcc-lp-h2">{s.heading}</h2>
-                <RichText text={s.body} className="bcc-lp-body mx-auto" />
-              </div>
-            ))}
-          </div>
-        )}
 
         {page.partners.length > 0 && (
           <div className="bcc-lp-wrap bcc-lp-partners">
