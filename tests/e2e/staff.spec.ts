@@ -53,10 +53,10 @@ test.describe("admin journey", () => {
 
   test("Preview as student is a real restriction, and can be exited", async ({ page, context }) => {
     await loginAs(context, "super", { program: "atg" });
-    // Per-course preview starts from the course's Edit page; admin pages carry no floating pill.
-    await page.goto("/dashboard/admin/programs/mass/edit");
-    await page.getByRole("button", { name: /Preview as learner/i }).click();
-    await expect(page.getByRole("button", { name: /Switch course/i })).toBeVisible({ timeout: 20000 });
+    // Per-course preview starts from the course row on the admin home.
+    await page.goto("/dashboard/admin");
+    await page.locator("form", { has: page.getByRole("button", { name: "Preview", exact: true }) }).first().getByRole("button").click();
+    await expect(page.getByRole("button", { name: /Exit preview/i }).first()).toBeVisible({ timeout: 20000 });
     const cookies = await context.cookies();
     expect(cookies.some((c) => c.name === "preview-as-student" && c.value)).toBe(true);
 
@@ -72,7 +72,7 @@ test.describe("admin journey", () => {
     expect([401, 403, 302, 307], `insights csv while previewing -> ${csv.status()}`).toContain(csv.status());
 
     // exit
-    await page.goto("/dashboard/track/mass");
+    await page.goto("/dashboard");
     // The exit lives in the top banner now, not the pill menu.
     await page.getByRole("button", { name: /Exit preview/i }).first().click();
     await expect.poll(async () => (await context.cookies()).some((c) => c.name === "preview-as-student" && c.value)).toBe(false);

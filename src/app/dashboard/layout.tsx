@@ -12,17 +12,15 @@ import { getDashboardIndex } from "@/lib/dashboard-index";
 import { TutorFab } from "@/components/tutor-fab";
 import { NameCaptureOverlay } from "@/components/name-capture-overlay";
 import { ProfileCaptureOverlay } from "@/components/profile-capture-overlay";
-import { PreviewToggle } from "@/components/preview-toggle";
 import { PreviewBanner } from "@/components/preview-banner";
-import { getProgram, getProgramWithOverrides, resolveHomeProgramSlug, fetchDynamicProgram, listDynamicPrograms } from "@/lib/programs/server";
-import { getProgramBySlug, getAllPrograms, getJoinablePrograms, isTutorAvailable } from "@/lib/programs";
+import { getProgram, getProgramWithOverrides, resolveHomeProgramSlug } from "@/lib/programs/server";
+import { getProgramBySlug, getJoinablePrograms, isTutorAvailable } from "@/lib/programs";
 import { ProgramProvider } from "@/lib/programs/context";
 import { ToastProvider } from "@/components/motion/toast";
 import { canAccessAdminPanel, canSwitchPrograms, canAccessStaffContent, canViewInsights } from "@/lib/roles";
 import { getSessionContext } from "@/lib/auth/session";
 import { getGrantedProgramSlugs } from "@/lib/auth/program-access";
 import { getPreviewTrackSlug, getPreviewTrackSlugs, LUNCH_LEARN_PREVIEW_SLUG } from "@/lib/auth/preview-mode";
-import { getPreviewScope } from "@/lib/auth/preview-scope";
 import { getEnrolledTracks } from "@/lib/enrollment";
 import { getHiddenTrackSlugs } from "@/lib/programs/hidden";
 import { getLearnerAccess } from "@/lib/auth/active-enrollment";
@@ -37,12 +35,11 @@ import { isStaffResolved } from "@/lib/auth/staff";
 import { getHomeProgramForTrack } from "@/lib/programs";
 import { programHasResources } from "@/lib/resources";
 import { MARKETING_SLUG } from "@/lib/programs/marketing";
-import { filterProgramsForViewer, getHostBrandSlugs, getViewerBrandSlugs } from "@/lib/programs/brand-server";
-import { isCancelledCourseName } from "@/lib/auth/preview-mode";
+import { filterProgramsForViewer, getViewerBrandSlugs } from "@/lib/programs/brand-server";
 import type { ProgramConfig, TrackConfig } from "@/lib/programs/types";
 import { trackHasStarted } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import { brandForHeaders, filterToBrandSlugs } from "@/lib/programs/brand";
+import { brandForHeaders } from "@/lib/programs/brand";
 import { BccAppFooter } from "@/components/events/bcc-app-footer";
 import { bccFontClass } from "@/components/events/bcc-font";
 
@@ -846,135 +843,6 @@ async function Overlays({ isSurveyPage }: { isSurveyPage: boolean }) {
   }
   const needsProfile = (needsZip || needsDob) && !welcomePending;
 
-  // Validate against ALL programs' tracks (the menu lists every program), not
-  // just the current one — the L&L sentinel passes through as-is.
-  const previewSlugsAll = await getPreviewTrackSlugs(role);
-
-  // Preview menu: every course across all programs, grouped under its home
-  // program (mirrors the Courses catalog, which already aggregates all
-  // programs). Dedup by slug — some programs aggregate others' tracks (e.g.
-  // Catalyst lists Forte's tracks), but each course should appear once, under
-  // its owning program.
-  // Apply DB track_overrides per program — track names (and program names) are
-  // edited live in track_overrides, which is the source of truth. The raw TS
-  // config would show stale names (e.g. "AI Literacy" instead of the renamed
-  // "Foundations of AI & Digital Skills").
-  // Hidden courses (admin Hide/Show) stay out of the preview menu too — the
-  // admin home and catalog already filter by hidden_courses, but this menu
-  // didn't, so retired courses kept piling up here (2026-07-13).
-  // Brand scope is the HOST's, not the viewer's: filterProgramsForViewer exempts
-  // the master tier (so they can cross brands elsewhere), which listed BGC and
-  // BCC courses together in this menu on learn.wearebcc.org.
-  const hostBrandSlugs = await getHostBrandSlugs();
-  const inHostBrand = <T extends { slug: string }>(items: T[]) => filterToBrandSlugs(items, hostBrandSlugs);
-  const [hiddenTrackSlugs, archivedTrackSlugs, overriddenPrograms, dynamicOrgPrograms] = await Promise.all([
-    getHiddenTrackSlugs(),
-    createServiceClient()
-      .from("track_overrides")
-      .select("track_slug")
-      .not("archived_at", "is", null)
-      .then((r) => new Set(((r.data ?? []) as { track_slug: string }[]).map((x) => x.track_slug))),
-    Promise.resolve(inHostBrand(getJoinablePrograms())).then((ps) => Promise.all(ps.map((p) => getProgramWithOverrides(p.slug)))),
-    // Admin-created orgs (is_dynamic) have no TS config — resolve them so
-    // their courses appear in the preview menu too.
-    listDynamicPrograms().then(inHostBrand).then((orgs) =>
-      Promise.all(orgs.map((o) => fetchDynamicProgram(o.slug))),
-    ),
-  ]);
-  overriddenPrograms.push(
-    ...dynamicOrgPrograms.filter((p): p is NonNullable<typeof p> => p !== null),
-  );
-
-  // Validate the preview cookie against the full menu (config programs +
-  // dynamic orgs + the current program) so a dynamic-org course sticks.
-  const validPreviewSlugs = previewSlugsAll.filter(
-    (s) =>
-      s === LUNCH_LEARN_PREVIEW_SLUG ||
-      overriddenPrograms.some((p) => p.tracks.some((t) => t.slug === s)) ||
-      program.tracks.some((t) => t.slug === s),
-  );
-  const programBySlug = new Map(overriddenPrograms.map((p) => [p.slug, p] as const));
-
-  // Scope the menu to what the preview actions will actually accept: null for
-  // super-admins (full menu), the home + granted programs' courses for program
-  // admins, only assigned courses for instructors.
-  const previewScope = await getPreviewScope(ctx.userId, role);
-
-  const previewGroupMap = new Map<
-    string,
-    { programSlug: string; programName: string; tracks: { slug: string; name: string }[] }
-  >();
-  const seenTrackSlugs = new Set<string>();
-  for (const p of overriddenPrograms) {
-    for (const t of p.tracks) {
-      if (hiddenTrackSlugs.has(t.slug) || archivedTrackSlugs.has(t.slug)) continue;
-      if (seenTrackSlugs.has(t.slug)) continue;
-      const home = getHomeProgramForTrack(t.slug);
-      const homeSlug = home?.slug ?? p.slug;
-      if (hostBrandSlugs && !hostBrandSlugs.has(homeSlug)) continue;
-      if (previewScope && "tracks" in previewScope && !previewScope.tracks.has(t.slug)) continue;
-      if (previewScope && "programs" in previewScope && !previewScope.programs.has(homeSlug)) continue;
-      seenTrackSlugs.add(t.slug);
-      // Read the name + program label from the track's HOME program's
-      // override-applied config — Catalyst aggregates other programs' tracks
-      // but without their overrides, so the home program is authoritative.
-      const homeProgram = programBySlug.get(homeSlug);
-      const name = homeProgram?.tracks.find((x) => x.slug === t.slug)?.name ?? t.name;
-      if (isCancelledCourseName(name)) continue;
-      const homeName = homeProgram?.name ?? home?.name ?? p.name;
-      const group =
-        previewGroupMap.get(homeSlug) ??
-        { programSlug: homeSlug, programName: homeName, tracks: [] };
-      group.tracks.push({ slug: t.slug, name });
-      previewGroupMap.set(homeSlug, group);
-    }
-  }
-  const previewGroups = [
-    // Lunch & Learns is a super-admin-only preview convenience — omit it for
-    // scoped staff (the preview action refuses it for them anyway).
-    // It belongs to BGC, so a BCC host never lists it.
-    ...(previewScope || brandForHeaders(await headers()) === "bcc"
-      ? []
-      : [
-          {
-            programSlug: "",
-            programName: "",
-            tracks: [{ slug: LUNCH_LEARN_PREVIEW_SLUG, name: "Lunch & Learns" }],
-          },
-        ]),
-    ...Array.from(previewGroupMap.values()),
-  ];
-
-  // Super-admins always get the pill; instructors/admins only when they have at
-  // least one previewable course. Placed after previewGroupMap is built.
-  const canShowPreview =
-    canSwitchPrograms(role) ||
-    (canAccessAdminPanel(role) && previewGroupMap.size > 0);
-  // Courses this staffer really takes, marked in the preview menu so a
-  // preview isn't mistaken for their own enrollment.
-  const { data: myEnrollments } = canShowPreview
-    ? await createServiceClient()
-        .from("student_tracks")
-        .select("track_slug")
-        .eq("student_id", ctx.userId)
-    : { data: [] };
-  const enrolledSlugs = ((myEnrollments ?? []) as { track_slug: string }[]).map(
-    (r) => r.track_slug,
-  );
-  // A course this staffer takes as a learner. The pill names that view on
-  // learner pages and links back to it from the admin panel. Same href rule as
-  // NavShell's Home: a course homed elsewhere goes through switch-program.
-  let learnerHref: string | null = null;
-  if (canShowPreview && validPreviewSlugs.length === 0) {
-    const course = await runningLearnerCourse(ctx.userId);
-    if (course) {
-      const home = await resolveHomeProgramSlug(course.slug);
-      const slug = encodeURIComponent(course.slug);
-      learnerHref =
-        home && home !== program.slug ? `/dashboard/switch-program?track=${slug}` : `/dashboard/track/${slug}`;
-    }
-  }
-
   return (
     <>
       {needsName && (
@@ -989,14 +857,6 @@ async function Overlays({ isSurveyPage }: { isSurveyPage: boolean }) {
         <ProfileCaptureOverlay needsZip={needsZip} needsDob={needsDob} />
       )}
       {showTutor && !confined && <TutorFab />}
-      {canShowPreview && (
-        <PreviewToggle
-          previewingSlugs={validPreviewSlugs}
-          groups={previewGroups}
-          enrolledSlugs={enrolledSlugs}
-          learnerHref={learnerHref}
-        />
-      )}
     </>
   );
 }

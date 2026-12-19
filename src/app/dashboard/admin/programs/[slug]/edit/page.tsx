@@ -16,7 +16,6 @@ import { EditCourseForm } from "./edit-course-form";
 import { PageHeader } from "@/components/page-header";
 import { COHORT_TIME_ZONE } from "@/lib/utils";
 import { ManageMenu } from "../../../manage-menu";
-import { setPreviewTrackSlug } from "@/app/dashboard/preview-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -98,11 +97,6 @@ export default async function EditCoursePage({
         <p className="mt-1 text-xs text-ink-faint font-mono">
           {track.name} · {programSlug}
         </p>
-        <form action={setPreviewTrackSlug.bind(null, slug)} className="mt-1">
-          <button type="submit" className="text-xs text-ink-faint underline hover:text-ink-soft">
-            Preview as learner
-          </button>
-        </form>
         {(landings ?? []).map((l) => (
           <Link
             key={l.slug}
