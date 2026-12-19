@@ -57,6 +57,19 @@ export function AskLxp() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  // Cmd/Ctrl+K opens the panel. Several AskLxp instances can be mounted (phone
+  // and desktop bars); only the one whose button is visible responds.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && trigger.current?.offsetParent) {
+        e.preventDefault();
+        openPanel();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
   }, [turns]);
@@ -86,17 +99,19 @@ export function AskLxp() {
     setBusy(false);
   }
 
+  function openPanel() {
+    // The panel starts under the header, wherever that header sits.
+    const hdr = trigger.current?.closest("header");
+    setTop(hdr ? Math.max(0, Math.round(hdr.getBoundingClientRect().bottom)) : 0);
+    setOpen(true);
+  }
+
   return (
     <>
       <button
         type="button"
         ref={trigger}
-        onClick={() => {
-          // The panel starts under the header, wherever that header sits.
-          const hdr = trigger.current?.closest("header");
-          setTop(hdr ? Math.max(0, Math.round(hdr.getBoundingClientRect().bottom)) : 0);
-          setOpen(true);
-        }}
+        onClick={openPanel}
         aria-label="Ask LXP"
         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-offset-2"
       >
