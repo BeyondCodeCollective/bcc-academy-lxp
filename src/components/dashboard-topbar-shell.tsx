@@ -116,7 +116,7 @@ export async function TopBarShell({ bcc = false }: { bcc?: boolean } = {}) {
     (isLearner && program.slug === "bgc") ||
     topBarPathname.startsWith("/dashboard/agreement");
 
-  const askLxp = canViewInsights(role) && !isPreviewing && topBarPathname.startsWith("/dashboard/admin");
+  const askLxp = canViewInsights(role) && !isPreviewing;
   const adminNav = bcc && canAccessAdminPanel(role) && !isPreviewing;
 
   return (

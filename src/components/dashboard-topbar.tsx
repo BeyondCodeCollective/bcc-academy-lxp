@@ -133,7 +133,7 @@ export function DashboardTopBar({
         )}
 
         <div className="flex shrink-0 items-center gap-2">
-          {askLxp && <AskLxp />}
+          {askLxp && pathname.startsWith("/dashboard/admin") && <AskLxp />}
           {/* No bell: it was a handler-less placeholder. A notifications
              dropdown (announcements + feedback, the data already exists)
              can bring it back WITH behavior. */}
