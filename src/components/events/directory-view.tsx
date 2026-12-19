@@ -64,14 +64,16 @@ export function EventsDirectoryView({
   const field = `${FIELD} ${bgc ? "rounded-full px-4" : "rounded-lg px-3"}`;
   const isPast = filters.when === "past";
   const filtered = Boolean(filters.q || filters.category || filters.format);
-  // Signed-in BCC pages carry "Events" in the header, so the section title drops the word.
-  const noun = skin === "bcc" && entry?.signedIn ? "" : " events";
+  // Signed-in BCC pages already say "Events" in the header and name the range in the filter chips,
+  // so the section heading is for screen readers only: no word twice on one screen.
+  const quietTitle = skin === "bcc" && entry?.signedIn;
+  const noun = " events";
   const sectionTitle = isPast ? `Past${noun}` : filters.when === "next7" ? "Next 7 days" : filters.when === "next30" ? "Next 30 days" : `Upcoming${noun}`;
   return (
     <div data-events-directory data-events-skin={skin ?? undefined} {...(skin === "bcc" && entry?.signedIn ? { "data-bcc-col-page": "" } : {})} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${skin === "bcc" ? bccFontClass : ""}`}>
       {bgc && <BgcEventsHeader entry={entry} />}
       {skin === "bcc" && (entry?.signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library={showLibrary} />)}
-      {skin === "bcc" && <BccHero title={entry?.signedIn ? "Coming up" : "Events"} intro={intro} />}
+      {skin === "bcc" && <BccHero title={entry?.signedIn ? "Join a session" : "Events"} intro={intro} />}
       {skin !== "bcc" && (
         <header data-events-directory-hero className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]">
           <div className={`mx-auto w-full max-w-7xl px-4 ${entry && !bgc ? "pt-6 sm:pt-8" : bgc ? "pt-10 sm:pt-16" : "pt-12 sm:pt-16"} pb-10 sm:px-6 sm:pb-14`}>
@@ -183,7 +185,7 @@ export function EventsDirectoryView({
           </div>
         </form>
 
-        <h2 className={`mt-10 font-display text-ink ${bgc ? "text-3xl font-black" : "text-2xl font-bold"}`} aria-live="polite">
+        <h2 className={quietTitle ? "sr-only" : `mt-10 font-display text-ink ${bgc ? "text-3xl font-black" : "text-2xl font-bold"}`} aria-live="polite">
           {sectionTitle}
         </h2>
 

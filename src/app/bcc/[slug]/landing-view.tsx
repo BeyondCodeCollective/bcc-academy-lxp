@@ -72,6 +72,11 @@ function stickyCtaFor(page: LandingPageData, datesOnly: boolean): { label: strin
   return { label: "Sign up" };
 }
 
+// Someone already signed in never sees "Sign up".
+function signedInCta(cta: { label: string; href?: string } | null, signedIn: boolean) {
+  return cta && signedIn && cta.label === "Sign up" ? { ...cta, label: "Save my spot" } : cta;
+}
+
 export async function LandingView({
   slug,
   prefix,
@@ -119,7 +124,7 @@ export async function LandingView({
         hasOtherSignup={hasOtherSignup}
         formLast={formLast}
         companion={companion}
-        stickyCta={stickyCtaFor(page, datesOnly)}
+        stickyCta={signedInCta(stickyCtaFor(page, datesOnly), signedIn)}
       />
     );
   }

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { LearningHome } from "@/components/bcc/learning-home";
 import { after } from "next/server";
 import { cookies, headers } from "next/headers";
 import { brandForHeaders } from "@/lib/programs/brand";
@@ -52,6 +53,8 @@ export default async function DashboardPage({
 }) {
   const { setup, track: joinTrack } = await searchParams;
   const program = await getProgram();
+  // BCC hosts: "Your learning" is home for every learner. No redirect drops them into one course.
+  const onBccHost = brandForHeaders(await headers()) === "bcc";
 
   // Staff users (BGC/BCC employees, not admins) see the Lunch & Learns hub
   // directly when they hit /dashboard — they have no tracks to land on, and
@@ -100,12 +103,12 @@ export default async function DashboardPage({
       : null;
   if (learnerCourse) {
     const home = await resolveHomeProgramSlug(learnerCourse);
-    if (home && home !== program.slug) {
+    if (!onBccHost && home && home !== program.slug) {
       redirect(`/dashboard/switch-program?track=${encodeURIComponent(learnerCourse)}`);
     }
     // Arriving from sign-in or the confirmation email link (?setup=1): open
     // the course itself (pre-survey first), not the dashboard home.
-    if (setup === "1" || current?.weekGated) {
+    if (!onBccHost && (setup === "1" || current?.weekGated)) {
       redirect(`/dashboard/track/${encodeURIComponent(learnerCourse)}`);
     }
   }
@@ -136,9 +139,12 @@ export default async function DashboardPage({
   // a preview slug, so this redirect doesn't fire).
   // On BCC hosts admin is a mode, not a separate home: My Courses shows an admin their own
   // enrolled courses, and the account menu leads to the console.
-  const onBccHost = brandForHeaders(await headers()) === "bcc";
   if (isAdmin && !previewSlugTop && !onBccHost) {
     redirect("/dashboard/admin");
+  }
+
+  if (onBccHost && ctx?.userId) {
+    return <LearningHome userId={ctx.userId} email={email} firstName={ctx.student?.first_name ?? ""} />;
   }
 
   // Defense-in-depth: programs with no tracks (e.g. Catalyst marketing apex)
