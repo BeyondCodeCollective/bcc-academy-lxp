@@ -21,7 +21,7 @@ export default function LibraryError({
 
   return (
     <div data-events-skin="bcc" className={`flex min-h-screen flex-col bg-white text-ink ${bccFontClass}`}>
-      <BccSiteHeader signedIn library current="library" />
+      <BccSiteHeader signedIn current="library" />
       <main data-error-view className="flex flex-1 items-center justify-center px-4 py-16">
         <div className="mx-auto max-w-md text-center">
           <p className="mb-4 font-mono text-micro uppercase tracking-[0.18em] text-ink-faint">Something went wrong</p>

@@ -44,7 +44,7 @@ describe("EventDetailView registration form", () => {
     expect(aside).toContain("the-form");
     expect(html.match(/the-form/g)).toHaveLength(1);
     expect(html).not.toContain("Register for this event");
-    expect(html).not.toContain("aria-haspopup");
+    expect(html.slice(html.indexOf("</header>"))).not.toContain("aria-haspopup"); // the site header menus carry it
     expect(html.match(/id="register"/g)).toHaveLength(1);
     expect(html.indexOf("the-form")).toBeLessThan(html.indexOf("About this event"));
   });
