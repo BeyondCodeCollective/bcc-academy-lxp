@@ -166,8 +166,26 @@ describe("proxy: learn.wearebcc.org root", () => {
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("https://www.wearebcc.org/en/learn");
   });
-  it("leaves /events, /library, sign-in and sign-up alone", async () => {
-    for (const path of ["/events", "/events/spring-mixer", "/library", "/login", "/signup"]) {
+  it("308s /events, with or without a query, to the Learn page's Live section", async () => {
+    for (const url of ["https://learn.wearebcc.org/events", "https://learn.wearebcc.org/events?format=virtual&q=x"]) {
+      const res = await proxy(req(url));
+      expect(res.status).toBe(308);
+      expect(res.headers.get("location")).toBe("https://www.wearebcc.org/en/learn#live");
+    }
+  });
+  it("308s /events for a signed-in visitor too", async () => {
+    signedIn("student");
+    const res = await proxy(req("https://learn.wearebcc.org/events"));
+    expect(res.status).toBe(308);
+    expect(res.headers.get("location")).toBe("https://www.wearebcc.org/en/learn#live");
+  });
+  it("leaves /events on bccacademy.io and learn.wearebgc.org alone", async () => {
+    for (const url of ["https://bccacademy.io/events", "https://learn.wearebgc.org/events"]) {
+      expect(location(await proxy(req(url)))).toBeNull();
+    }
+  });
+  it("leaves event pages, /library, sign-in and sign-up alone", async () => {
+    for (const path of ["/events/spring-mixer", "/events/spring-mixer/register", "/library", "/login", "/signup"]) {
       const res = await proxy(req(`https://learn.wearebcc.org${path}`));
       expect(location(res)).toBeNull();
     }

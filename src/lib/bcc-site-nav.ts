@@ -6,6 +6,8 @@
 export const SITE = "https://www.wearebcc.org";
 /** The one page for live sessions and on-demand series. Learn is a plain link to it, no dropdown. */
 export const LEARN_PAGE = `${SITE}/en/learn`;
+/** The Live section of the Learn page: BCC's only events list. */
+export const LEARN_LIVE = `${LEARN_PAGE}#live`;
 
 export type NavChild = { title: string; text: string; href: string };
 export type NavItem = { label: string; href: string; children?: NavChild[] };
@@ -42,10 +44,8 @@ export const NAV: NavItem[] = [
 export const HOME: NavLink = { label: "Beyond Code Collective, home", href: `${SITE}/en` };
 export const CAMPAIGN = "Who’s coding your future?";
 export const DONATE: NavLink = { label: "Donate", href: `${SITE}/en/donate` };
-export const LANGUAGES = [
-  { code: "EN", lang: "en", href: `${SITE}/en`, current: true },
-  { code: "ES", lang: "es", href: `${SITE}/es`, current: false },
-];
+/** One link to the other language, named in that language. The site is English here, so it offers Spanish. */
+export const OTHER_LANGUAGE = { label: "Español", lang: "es", href: `${SITE}/es`, ariaLabel: "Ver este sitio en español" };
 export const SIGN_IN: NavLink = { label: "Sign in", href: "/login" };
 export const SIGN_UP: NavLink = { label: "Sign up", href: "/signup" };
 // Direct links at the top of the open phone menu (Sign in first, as on the site).

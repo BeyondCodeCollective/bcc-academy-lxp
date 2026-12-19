@@ -3,7 +3,7 @@
 // never disagree. Program-scoped, with no per-organization logic.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { EVENT_COLUMNS, EVENT_FORMATS, isDateOnlyEvent, type EventFormat, type EventRow } from "@/lib/events";
+import { EVENT_COLUMNS, EVENT_FORMATS, eventCtaLabel, isDateOnlyEvent, type EventFormat, type EventRow } from "@/lib/events";
 import { descriptionToText } from "@/lib/rich-description";
 
 export const EVENT_WHEN = ["upcoming", "next7", "next30", "past", "all"] as const;
@@ -116,7 +116,7 @@ export type PublicEvent = {
   register_url: string;
   /** True when only the dates matter (starts at midnight local, runs a day or more): show a date range, no time. */
   date_only: boolean;
-  /** Label for the event's own outside button, or null when it has none. Only set together with cta_url. */
+  /** Button text the event sets (e.g. "Join the waitlist"), with or without cta_url; "Learn more" when only a URL is set; else null. */
   cta_label: string | null;
   /** Outside address the event's button opens (instead of register_url), or null. */
   cta_url: string | null;
@@ -142,7 +142,7 @@ export function toPublicEvent(e: EventRow, taken: number, programSlug: string, r
     seats_left: e.capacity == null ? null : Math.max(0, e.capacity - taken),
     register_url: registerUrl,
     date_only: isDateOnlyEvent(e.starts_at, e.ends_at, e.timezone),
-    cta_label: e.cta_url ? e.cta_label || "Learn more" : null,
+    cta_label: eventCtaLabel(e),
     cta_url: e.cta_url ?? null,
   };
 }

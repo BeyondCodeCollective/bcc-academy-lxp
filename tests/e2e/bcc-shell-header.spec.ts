@@ -68,7 +68,7 @@ test.describe("signed out", () => {
 
   test("marketing header does not overflow at 390 wide", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const p of [open("/library/e2e-series/part-1"), closed("/bcc/e2e-platform-landing"), closed("/events")]) {
+    for (const p of [open("/library/e2e-series/part-1"), closed("/bcc/e2e-platform-landing"), closed("/events/e2e-ai-basics")]) {
       await page.goto(p);
       await expect(page.locator(".bcc-hdr")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), p).toBe(true);

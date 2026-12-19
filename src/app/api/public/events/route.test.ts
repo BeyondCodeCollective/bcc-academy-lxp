@@ -74,11 +74,13 @@ describe("GET /api/public/events", () => {
   it("returns cta fields and date_only for each item", async () => {
     st.events = [
       { ...st.events[0], id: "e2", slug: "fr-jan", cta_label: "Apply", cta_url: "https://example.org/apply", starts_at: "2027-01-01T05:00:00Z", ends_at: "2027-02-01T05:00:00Z" },
-      { ...st.events[0], id: "e3", slug: "lab", cta_label: "Ignored", cta_url: null },
+      { ...st.events[0], id: "e3", slug: "lab", cta_label: "Join the waitlist", cta_url: null },
+      { ...st.events[0], id: "e4", slug: "plain", cta_label: null, cta_url: null },
     ];
     const body = await (await get("?program=bgc")).json();
     expect(body.events[0]).toMatchObject({ cta_label: "Apply", cta_url: "https://example.org/apply", date_only: true });
-    expect(body.events[1]).toMatchObject({ cta_label: null, cta_url: null, date_only: false });
+    expect(body.events[1]).toMatchObject({ cta_label: "Join the waitlist", cta_url: null, date_only: false });
+    expect(body.events[2]).toMatchObject({ cta_label: null, cta_url: null });
   });
 
   it("returns the public shape with CORS and cache headers, and no PII or internals", async () => {

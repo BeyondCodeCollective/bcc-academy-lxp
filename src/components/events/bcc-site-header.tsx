@@ -1,7 +1,7 @@
 import { BccAuthLinks } from "@/components/events/bcc-auth-links";
 import { ArrowRight, CaretDown } from "@phosphor-icons/react/dist/ssr";
 import { BccMobileMenu } from "@/components/events/bcc-mobile-menu";
-import { CAMPAIGN, DONATE, HOME, LANGUAGES, LEARN_PAGE, NAV } from "@/lib/bcc-site-nav";
+import { CAMPAIGN, DONATE, HOME, LEARN_PAGE, OTHER_LANGUAGE, NAV } from "@/lib/bcc-site-nav";
 
 // The wearebcc.org header (src/v01/sections/Header.tsx there): yellow bar, then logo, nav with
 // hover menus, EN | ES, Sign in and the ink Sign up button; a Menu button on phones. Every label
@@ -12,18 +12,11 @@ type Current = "events" | "library" | "dashboard";
 
 const isLearn = (href: string) => href === LEARN_PAGE;
 
-function Languages({ className, linkClass }: { className: string; linkClass: string }) {
+function LanguageLink({ className }: { className: string }) {
   return (
-    <div className={`${className} font-mono`} role="group" aria-label="Language">
-      {LANGUAGES.map((l, i) => (
-        <span key={l.code}>
-          {i > 0 && <span aria-hidden="true" className="bcc-hdr-divider">|</span>}
-          <a href={l.href} lang={l.lang} hrefLang={l.current ? undefined : l.lang} aria-current={l.current ? "true" : undefined} className={linkClass}>
-            {l.code}
-          </a>
-        </span>
-      ))}
-    </div>
+    <a href={OTHER_LANGUAGE.href} lang={OTHER_LANGUAGE.lang} hrefLang={OTHER_LANGUAGE.lang} aria-label={OTHER_LANGUAGE.ariaLabel} className={`${className} font-mono`}>
+      {OTHER_LANGUAGE.label}
+    </a>
   );
 }
 
@@ -32,13 +25,13 @@ export function BccSiteHeader({ current }: { signedIn?: boolean; current?: Curre
   return (
     <>
       <div className="bcc-hdr-utility">
-        <Languages className="bcc-hdr-utilang" linkClass="bcc-hdr-utilink" />
         <span className="bcc-hdr-campaign font-mono">{CAMPAIGN}</span>
         <a href={DONATE.href} className="bcc-hdr-donate">
           <span className="bcc-hdr-pill font-mono">
             {DONATE.label} <ArrowRight size={14} weight="bold" aria-hidden="true" />
           </span>
         </a>
+        <LanguageLink className="bcc-hdr-utilang" />
       </div>
       <header className="bcc-hdr">
         <div className="bcc-hdr-bar">
@@ -71,7 +64,6 @@ export function BccSiteHeader({ current }: { signedIn?: boolean; current?: Curre
             </ul>
           </nav>
           <div className="bcc-hdr-actions">
-            <Languages className="bcc-hdr-langs" linkClass="bcc-hdr-lang" />
             <BccAuthLinks />
             <BccMobileMenu />
           </div>

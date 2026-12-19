@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle, Plus } from "@phosphor-icons/react";
-import { emptyAttendee, type AttendeeField, type AttendeeInput } from "@/lib/events";
+import { emptyAttendee, isListCta, type AttendeeField, type AttendeeInput } from "@/lib/events";
 import { visibleGroups } from "@/lib/events-register";
 import { verifyLoginCode } from "@/app/login/actions";
 import { CAPTCHA_ERROR, useCaptcha } from "@/components/hcaptcha";
@@ -26,6 +26,7 @@ export function QuickRegisterForm({
   hiddenQuestions,
   signedInEmail,
   initialOpen,
+  ctaLabel,
 }: {
   eventSlug: string;
   eventTitle: string;
@@ -40,6 +41,8 @@ export function QuickRegisterForm({
   signedInEmail: string | null;
   /** Step two group to show open first (screenshots and tests). */
   initialOpen?: string | null;
+  /** The event's own button text ("Join the waitlist", "Express interest"); null keeps the default. */
+  ctaLabel?: string | null;
 }) {
   const captcha = useCaptcha();
   const [pending, setPending] = useState(false);
@@ -105,7 +108,7 @@ export function QuickRegisterForm({
       />
     );
   }
-  if (done) return <Done result={done} eventTitle={eventTitle} when={when} saved={saved} />;
+  if (done) return <Done result={done} eventTitle={eventTitle} when={when} saved={saved} onList={isListCta(ctaLabel)} />;
 
   const first = people[0];
 
@@ -189,7 +192,7 @@ export function QuickRegisterForm({
       </div>
 
       <button type="submit" disabled={pending} data-bcc-cta className={`${CTA} mt-5`}>
-        {pending ? "Saving..." : hasQuestions ? "Continue" : willWaitlist ? "Join the waitlist" : "Register"}
+        {pending ? "Saving..." : (ctaLabel ?? (hasQuestions ? "Continue" : willWaitlist ? "Join the waitlist" : "Register"))}
       </button>
       <p className="mt-3 text-xs text-ink-faint">{hasQuestions ? "Your confirmation email is sent as soon as you continue, so you can close this tab any time." : "We email you the confirmation and a button that opens this event, signed in."}</p>
       {captcha.widget}
@@ -197,7 +200,7 @@ export function QuickRegisterForm({
   );
 }
 
-function Done({ result, eventTitle, when, saved }: { result: Extract<QuickRegisterResult, { ok: true }>; eventTitle: string; when: string; saved: boolean }) {
+function Done({ result, eventTitle, when, saved, onList }: { result: Extract<QuickRegisterResult, { ok: true }>; eventTitle: string; when: string; saved: boolean; onList: boolean }) {
   const [codeOpen, setCodeOpen] = useState(false);
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -224,7 +227,7 @@ function Done({ result, eventTitle, when, saved }: { result: Extract<QuickRegist
   return (
     <div role="status" aria-live="polite">
       <CheckCircle size={40} weight="fill" aria-hidden="true" className="text-[#1d59ff]" />
-      <h2 className="mt-3 font-display text-3xl">{result.waitlisted ? "You're on the waitlist." : "You're in."}</h2>
+      <h2 className="mt-3 font-display text-3xl">{result.waitlisted ? "You're on the waitlist." : onList ? "You're on the list." : "You're in."}</h2>
       <p className="mt-3 text-base text-ink">
         {eventTitle}
         {when ? `, ${when}` : ""}.

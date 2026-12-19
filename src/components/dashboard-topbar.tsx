@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AskLxp } from "@/app/dashboard/admin/ask-lxp";
+import { LEARN_LIVE } from "@/lib/bcc-site-nav";
 import { UserMenu } from "@/components/user-menu";
 import { CommandPalette, type SearchItem } from "@/components/command-palette";
 import { BccAdminHeader, type BccAdminNav } from "@/components/bcc/admin-header";
@@ -82,7 +83,7 @@ export function DashboardTopBar({
     }
     const links = [
       ...(bcc.library ? [{ label: "Library", href: "/library", on: pathname === "/library" }] : []),
-      { label: "Events", href: "/events", on: pathname === "/events" },
+      { label: "Events", href: LEARN_LIVE, on: false },
     ];
     return (
       <header className="bcc-app-hdr sticky top-0 z-30">
