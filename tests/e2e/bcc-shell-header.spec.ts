@@ -36,7 +36,7 @@ test.describe("signed in", () => {
     await expect(page.locator(".bcc-app-hdr")).toBeVisible();
     await expect(page.locator(".bcc-hdr-utility, .bcc-hdr")).toHaveCount(0);
     expect(await links(page)).toEqual(["Library", "Events"]);
-    await expect(page.locator(".bcc-app-hdr-nav a[aria-current='page']")).toHaveText("Library");
+    await expect(page.locator(".bcc-app-hdr-nav a[aria-current='page']")).toHaveCount(0);
   });
 
   test("event landing page uses the compact app header, no My dashboard button", async ({ page }) => {
