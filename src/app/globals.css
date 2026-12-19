@@ -977,6 +977,12 @@ html:has([data-admin-frame]), html:has([data-bcc-learner]), html:has([data-event
   [data-events-skin="bcc"] .bcc-hdr-logo img { height: 22px; }
 }
 
+/* Six nav items (Events added): tighten the gaps just above the desktop switch so the bar stays on one row. */
+@media (min-width: 1120px) and (max-width: 1279px) {
+  [data-events-skin="bcc"] .bcc-hdr-nav > ul { gap: 0 16px; }
+  [data-events-skin="bcc"] .bcc-hdr-nav { font-size: 1rem; }
+}
+
 /* BCC events board: the flyers from wearebcc.org (Flyers.module.css), one per event. */
 [data-events-skin="bcc"] {
   --bcc-forest: rgb(25 63 15);

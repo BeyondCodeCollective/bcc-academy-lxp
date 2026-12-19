@@ -41,7 +41,7 @@ const INTRO: Record<string, string> = {
   bgc: "Workshops, webinars, and meetups for girls who want to build with technology.",
 };
 const DEFAULT_INTRO = "Workshops and events you can join. Pick one and save your spot.";
-const BCC_INTRO = "Free workshops, meetups, and career events from Beyond Code Collective. Pick one and you are in.";
+const BCC_INTRO = "Free workshops, meetups and career nights from Beyond Code Collective. Pick one and you are in.";
 
 /** First sentence or two of the description, plain text, for card blurbs. */
 function blurbOf(description: string | null): string | null {

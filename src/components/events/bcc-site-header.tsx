@@ -1,7 +1,7 @@
-import Link from "next/link";
+import { BccAuthLinks } from "@/components/events/bcc-auth-links";
 import { ArrowRight, CaretDown } from "@phosphor-icons/react/dist/ssr";
 import { BccMobileMenu } from "@/components/events/bcc-mobile-menu";
-import { CAMPAIGN, DONATE, HOME, LANGUAGES, NAV, SIGN_IN, SIGN_UP } from "@/lib/bcc-site-nav";
+import { CAMPAIGN, DONATE, HOME, LANGUAGES, NAV } from "@/lib/bcc-site-nav";
 
 // The wearebcc.org header (src/v01/sections/Header.tsx there): yellow bar, then logo, nav with
 // hover menus, EN | ES, Sign in and the ink Sign up button; a Menu button on phones. Every label
@@ -9,6 +9,8 @@ import { CAMPAIGN, DONATE, HOME, LANGUAGES, NAV, SIGN_IN, SIGN_UP } from "@/lib/
 // [data-events-skin="bcc"] (.bcc-hdr-*), read from the same token values as the site.
 
 type Current = "events" | "library" | "dashboard";
+
+const isEvents = (href: string) => href === "/events";
 
 function Languages({ className, linkClass }: { className: string; linkClass: string }) {
   return (
@@ -25,9 +27,8 @@ function Languages({ className, linkClass }: { className: string; linkClass: str
   );
 }
 
-// No nav item is underlined here: Learn is a link to wearebcc.org, so it is never the page you are on.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- props kept so callers need no change
-export function BccSiteHeader(_props: { signedIn?: boolean; current?: Current }) {
+// Only Events can be the current page (it is on this host); the other items are wearebcc.org links.
+export function BccSiteHeader({ current }: { signedIn?: boolean; current?: Current }) {
   return (
     <>
       <div className="bcc-hdr-utility">
@@ -49,7 +50,7 @@ export function BccSiteHeader(_props: { signedIn?: boolean; current?: Current })
             <ul>
               {NAV.map((n) => (
                 <li key={n.label} className="bcc-hdr-item">
-                  <a href={n.href} aria-haspopup={n.children ? "true" : undefined} className="bcc-hdr-link">
+                  <a href={n.href} aria-haspopup={n.children ? "true" : undefined} aria-current={current === "events" && isEvents(n.href) ? "page" : undefined} className="bcc-hdr-link">
                     {n.label}
                     {n.children && <CaretDown size={12} weight="bold" aria-hidden="true" className="bcc-hdr-caret" />}
                   </a>
@@ -71,12 +72,7 @@ export function BccSiteHeader(_props: { signedIn?: boolean; current?: Current })
           </nav>
           <div className="bcc-hdr-actions">
             <Languages className="bcc-hdr-langs" linkClass="bcc-hdr-lang" />
-            <Link href={SIGN_IN.href} className="bcc-hdr-signin font-mono">
-              {SIGN_IN.label}
-            </Link>
-            <Link href={SIGN_UP.href} data-bcc-cta className="bcc-hdr-cta">
-              {SIGN_UP.label}
-            </Link>
+            <BccAuthLinks />
             <BccMobileMenu />
           </div>
         </div>
