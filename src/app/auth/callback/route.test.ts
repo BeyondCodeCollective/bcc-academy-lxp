@@ -64,6 +64,17 @@ describe("auth callback failure paths", () => {
     expect(res.headers.get("location")).toBe(`${BASE}/login?error=auth`);
   });
 
+  it("sends a cancelled or blocked Google consent back to sign-in with a Google message", async () => {
+    const res = await get("?error=access_denied&error_code=bad_oauth_callback&next=/dashboard/survey/1");
+    expect(res.headers.get("location")).toBe(`${BASE}/login?error=google&next=${encodeURIComponent("/dashboard/survey/1")}`);
+    expect(mocks.exchange).not.toHaveBeenCalled();
+  });
+
+  it("runs the normal exchange for a Google code", async () => {
+    await get("?code=abc&next=/dashboard");
+    expect(mocks.exchange).toHaveBeenCalledWith("abc");
+  });
+
   it("passes only allow-listed types to verifyOtp", async () => {
     await get("?token_hash=abc&type=magiclink");
     expect(mocks.verifyOtp).toHaveBeenCalledWith({ token_hash: "abc", type: "magiclink" });

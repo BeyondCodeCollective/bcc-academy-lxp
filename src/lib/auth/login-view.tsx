@@ -9,6 +9,7 @@ import { getHostBrandSlugs } from "@/lib/programs/brand-server";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { siteMetaFor } from "@/lib/site-meta";
+import { isGoogleSignInEnabled } from "@/lib/auth/google-sign-in";
 import { BccAuthShell } from "@/components/auth/bcc-auth-shell";
 
 
@@ -40,7 +41,7 @@ export async function LoginView({ mode = "signin" }: { mode?: "signin" | "signup
     return (
       <BccAuthShell eyebrow="Beyond Code Collective">
         <InviteLinkNotice light />
-        <CentralLoginForm skin="bcc" mode={mode} />
+        <CentralLoginForm skin="bcc" mode={mode} googleEnabled={isGoogleSignInEnabled()} />
       </BccAuthShell>
     );
   }
@@ -67,6 +68,7 @@ export async function LoginView({ mode = "signin" }: { mode?: "signin" | "signup
             <InviteLinkNotice />
 
             <CentralLoginForm
+              googleEnabled={isGoogleSignInEnabled()}
               programs={filterToBrandSlugs(getJoinablePrograms(), brandSlugs)
                 .filter((p) => p.tracks.length > 0)
                 .map((p) => ({

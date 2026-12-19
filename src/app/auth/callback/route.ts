@@ -105,6 +105,12 @@ export async function GET(request: Request) {
   // falling back to a DIFFERENT account already signed in on this browser.
   const intendedEmail = searchParams.get("email")?.toLowerCase() ?? null;
 
+  // Google returns ?error=access_denied (cancelled or blocked consent) or server_error
+  // with no code. Send the learner back to sign-in with a plain message, email option intact.
+  if (!code && !token_hash && !sessionMode && searchParams.get("error")) {
+    return NextResponse.redirect(`${origin}/login?error=google${nextQS}`);
+  }
+
   if (code || token_hash || sessionMode) {
     const cookieStore = await cookies();
 
