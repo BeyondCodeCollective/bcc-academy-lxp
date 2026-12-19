@@ -6,13 +6,31 @@ import { createPortal } from "react-dom";
 import { Sparkle, X } from "@phosphor-icons/react";
 
 // Ask LXP: the admin assistant. A labeled button in the header opens a docked
-// panel. Answers are read-only; the server decides what can be asked.
+// panel. The server decides what can be asked. A change shows up as a confirm
+// card and only runs when the person presses Confirm; Undo sits on the result.
 
 type Table = { title: string; columns: string[]; rows: (string | number)[][]; notes?: string[] };
+type Card = {
+  id: string;
+  title: string;
+  rows: { label: string; current: string; next: string }[];
+  note?: string;
+  people?: string[];
+  rowCount: number;
+  needsSecondConfirm: boolean;
+  irreversible: boolean;
+};
+type CardState =
+  | { phase: "ask" }
+  | { phase: "second" }
+  | { phase: "working" }
+  | { phase: "done"; message: string; canUndo: boolean }
+  | { phase: "closed"; message: string };
 type Turn = {
   question: string;
   reply?: string;
   table?: Table | null;
+  cards?: Card[];
   link?: { href: string; label: string } | null;
   error?: boolean;
 };
@@ -21,6 +39,7 @@ const STARTERS = [
   "What are the survey results for my courses?",
   "Where are learners located, by course and state?",
   "How many people signed up for each course?",
+  "Why can't a learner log in? I'll give you their email.",
 ];
 
 // Show a screenful in the panel; the CSV always carries every row.
@@ -97,6 +116,106 @@ function AnswerTable({ table }: { table: Table }) {
   );
 }
 
+const PEOPLE_SHOWN = 6;
+
+function ActionCardView({ card }: { card: Card }) {
+  const [state, setState] = useState<CardState>({ phase: "ask" });
+  const [error, setError] = useState("");
+
+  async function send(op: "confirm" | "cancel" | "undo", second = false) {
+    setError("");
+    const before = state;
+    setState({ phase: "working" });
+    try {
+      const res = await fetch("/api/admin/ask/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: card.id, op, second }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; status?: string; message?: string; canUndo?: boolean };
+      const message = json.message ?? "Something went wrong. Check the admin before trying again.";
+      if (json.status === "needs_second_confirm") return setState({ phase: "second" });
+      if (json.ok && json.status === "executed") return setState({ phase: "done", message, canUndo: json.canUndo === true });
+      if (json.ok) return setState({ phase: "closed", message });
+      // Refused or failed: the card cannot run again, so say why and stop.
+      if (json.status === "refused" || json.status === "failed") return setState({ phase: "closed", message });
+      setError(message);
+      setState(before);
+    } catch {
+      setError("I could not reach the server. Nothing was confirmed. Try again.");
+      setState(before);
+    }
+  }
+
+  const busy = state.phase === "working";
+  const people = card.people ?? [];
+  const finished = state.phase === "done" || state.phase === "closed";
+  return (
+    <div className="mb-2 rounded-lg border border-rule bg-paper">
+      <div className="border-b border-rule px-3 py-2">
+        <p className="font-semibold">{card.title}</p>
+        <p className="text-xs text-ink-faint">{card.rowCount === 1 ? "1 row changes" : `${card.rowCount} rows change`}</p>
+      </div>
+      <div className="space-y-1 px-3 py-2">
+        {card.rows.map((r, i) => (
+          <p key={i}>
+            <span className="text-ink-soft">{r.label}: </span>
+            {r.current ? <span className="text-ink-faint">{r.current} to </span> : null}
+            <span className="font-medium">{r.next}</span>
+          </p>
+        ))}
+        {people.length > 0 && (
+          <details className="text-xs">
+            <summary className="cursor-pointer text-ink-soft">
+              {people.length < card.rowCount ? `Who (first ${people.length} of ${card.rowCount})` : "Who"}
+            </summary>
+            <ul className="mt-1 space-y-0.5">
+              {people.slice(0, state.phase === "ask" || state.phase === "second" ? undefined : PEOPLE_SHOWN).map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {card.note && <p className="text-xs text-ink-faint">{card.note}</p>}
+        {card.irreversible && state.phase !== "done" && state.phase !== "closed" && <p className="text-xs font-medium text-ink-soft">This cannot be undone.</p>}
+      </div>
+      <div className="border-t border-rule px-3 py-2">
+        {finished && (
+          <div role="status" aria-live="polite">
+            <p className={state.phase === "closed" ? "text-ink-soft" : ""}>{state.message}</p>
+            {state.phase === "done" && state.canUndo && (
+              <button type="button" onClick={() => send("undo")} className="mt-2 h-8 rounded-lg border border-rule px-3 font-semibold hover:bg-surface-soft">
+                Undo
+              </button>
+            )}
+          </div>
+        )}
+        {state.phase === "second" && (
+          <p className="mb-2 font-medium" role="alert">
+            This changes {card.rowCount} rows. Confirm once more to run it.
+          </p>
+        )}
+        {!finished && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => send("confirm", state.phase === "second")}
+              className="h-8 rounded-lg bg-primary px-3 font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+            >
+              {busy ? "Working..." : state.phase === "second" ? `Confirm all ${card.rowCount}` : "Confirm"}
+            </button>
+            <button type="button" disabled={busy} onClick={() => send("cancel")} className="h-8 rounded-lg border border-rule px-3 font-semibold hover:bg-surface-soft disabled:opacity-50">
+              Cancel
+            </button>
+          </div>
+        )}
+        {error && <p className="mt-2 text-red-700" role="alert">{error}</p>}
+      </div>
+    </div>
+  );
+}
+
 export function AskLxp() {
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -146,9 +265,9 @@ export function AskLxp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: q }),
       });
-      const json = (await res.json().catch(() => ({}))) as { reply?: string; error?: string; table?: Table | null; link?: Turn["link"] };
+      const json = (await res.json().catch(() => ({}))) as { reply?: string; error?: string; table?: Table | null; link?: Turn["link"]; cards?: Card[] };
       next = res.ok
-        ? { reply: json.reply, table: json.table, link: json.link }
+        ? { reply: json.reply, table: json.table, link: json.link, cards: json.cards }
         : { reply: json.reply ?? json.error ?? "Something went wrong. Try again.", error: true };
     } catch {
       next = { reply: "I could not reach the server. Try again.", error: true };
@@ -213,6 +332,7 @@ export function AskLxp() {
                   <div className={t.error ? "text-red-700" : ""}>
                     <p className="mb-2">{t.reply}</p>
                     {t.table && <AnswerTable table={t.table} />}
+                    {t.cards?.map((c) => <ActionCardView key={c.id} card={c} />)}
                     <div className="flex flex-wrap items-center gap-2">
                       {t.table && (
                         <button type="button" onClick={() => downloadCsv(t.table!)} className="h-8 rounded-lg bg-primary px-3 font-semibold text-white hover:bg-primary-hover">
@@ -250,8 +370,7 @@ export function AskLxp() {
             </button>
           </form>
           <div className="shrink-0 border-t border-rule bg-paper px-3 py-1.5 text-xs text-ink-faint">
-            <p>Reads only, never changes anything. Questions are logged.</p>
-            <p className="text-ink-faint/70">Coming later: enroll people or send reminders, each with a confirm step.</p>
+            <p>Nothing changes until you press Confirm, and most changes have Undo. Questions and changes are logged.</p>
           </div>
         </section>,
         document.body,
