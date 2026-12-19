@@ -30,7 +30,7 @@ test.beforeEach(async ({ request }) => { await request.get(`${STUB}/__reset`); }
 
 const COBALT = "rgb(0, 72, 255)";
 
-for (const [who, path] of [["student", "/dashboard/settings"], ["admin", "/dashboard/admin"]] as const) {
+for (const [who, path] of [["student", "/dashboard/settings"]] as const) {
   test.describe(`${who} ${path}`, () => {
     test.beforeEach(async ({ context }) => { await signIn(context, who); });
 

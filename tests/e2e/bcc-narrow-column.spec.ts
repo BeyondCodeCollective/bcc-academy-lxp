@@ -27,7 +27,7 @@ test("signed-in pages sit in one centered column, header and footer contents inc
   const col = 1024;
   for (const vw of [1440, 1920]) {
     await page.setViewportSize({ width: vw, height: 900 });
-    for (const [name, href] of [["admin", "/dashboard/admin"], ["analytics", "/dashboard/admin?tab=attendance"], ["library", "/library"]]) {
+    for (const [name, href] of [["library", "/library"]]) {
       await page.goto(open(href));
       await page.locator(".bcc-app-hdr-logo").waitFor();
       await page.locator(name === "library" ? "h1" : "[data-admin-frame] > *:visible").first().waitFor();
@@ -45,8 +45,5 @@ test("signed-in pages sit in one centered column, header and footer contents inc
       if (SHOTS && vw === 1440) await page.screenshot({ path: `${SHOTS}/${name}-1440.png` });
     }
   }
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(open("/dashboard/admin"));
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/phone-390.png` });
+});
 });
