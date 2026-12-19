@@ -180,14 +180,13 @@ export default async function DashboardLayout({
   }
 
   const hideChrome = isSurveyPage || confinedToChecklist || isImmersive;
-  // BCC hosts wear the wearebcc.org app header and footer around learner and admin pages alike.
-  // BGC hosts never see any of it. On admin pages the header carries the admin navigation, so the
-  // left sidebar is dropped.
-  const bccSkin = brandForHeaders(headersList) === "bcc" && !isImmersive;
-  const bccAdmin = bccSkin && pathname.startsWith("/dashboard/admin");
+  // BCC hosts wear the wearebcc.org app header and footer around learner pages. BGC hosts never see any
+  // of it. Admin and staff pages are shared: one team runs both orgs, so they keep the same shared LXP
+  // look (sidebar, program colours) on every host.
+  const bccSkin = brandForHeaders(headersList) === "bcc" && !isImmersive && !pathname.startsWith("/dashboard/admin");
   // Every learner page on BCC hosts uses the header alone: no left rail.
-  const bccFlat = bccSkin && !bccAdmin;
-  const noRail = bccAdmin || bccFlat;
+  const bccFlat = bccSkin;
+  const noRail = bccFlat;
 
   const shell = (
     <ProgramProvider program={baseProgram}>
@@ -293,7 +292,7 @@ export default async function DashboardLayout({
 
   if (!bccSkin) return shell;
   return (
-    <div data-events-skin="bcc" data-bcc-learner {...(bccAdmin ? { "data-bcc-admin": "" } : {})} {...(bccFlat ? { "data-bcc-flat": "" } : {})} className={`flex min-h-screen flex-col bg-white ${bccFontClass}`}>
+    <div data-events-skin="bcc" data-bcc-learner {...(bccFlat ? { "data-bcc-flat": "" } : {})} className={`flex min-h-screen flex-col bg-white ${bccFontClass}`}>
       <Suspense fallback={<div className="bcc-app-hdr-bar" aria-hidden />}>
         <TopBarShell bcc />
       </Suspense>
@@ -307,7 +306,7 @@ export default async function DashboardLayout({
 async function NavShell({ isSurveyPage: isSurvey }: { isSurveyPage: boolean }) {
   const program = await resolveLearnerBrand(await getProgram());
   const nsHeaders = await headers();
-  const bccSkin = brandForHeaders(nsHeaders) === "bcc";
+  const bccSkin = brandForHeaders(nsHeaders) === "bcc" && !(nsHeaders.get("x-pathname") ?? "").startsWith("/dashboard/admin");
 
   let isAdmin = false;
   let canSwitch = false;
