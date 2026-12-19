@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getProgramByDomain } from "./index";
-import { shouldServeEventsAtRoot } from "./entryway";
+import { shouldServeEventsAtRoot, shouldSendToLearnAtRoot } from "./entryway";
 
 const base = { pathname: "/", programSlug: "bgc", signedIn: false, previewOverride: false };
 
@@ -29,15 +29,16 @@ describe("shouldServeEventsAtRoot", () => {
 
 describe("BCC front door (learn.wearebcc.org)", () => {
   const bcc = { ...base, programSlug: getProgramByDomain("learn.wearebcc.org").slug, brand: "bcc" as const };
-  it("serves events to logged-out visitors when the host brand is bcc", () => {
-    expect(shouldServeEventsAtRoot(bcc)).toBe(true);
+  it("no longer serves events at the root", () => {
+    expect(shouldServeEventsAtRoot(bcc)).toBe(false);
   });
-  it("keeps signed-in learners, other paths and ?as= previews on their normal route", () => {
-    expect(shouldServeEventsAtRoot({ ...bcc, signedIn: true })).toBe(false);
-    expect(shouldServeEventsAtRoot({ ...bcc, pathname: "/login" })).toBe(false);
-    expect(shouldServeEventsAtRoot({ ...bcc, previewOverride: true })).toBe(false);
+  it("sends logged-out visitors to the Learn page", () => {
+    expect(shouldSendToLearnAtRoot(bcc)).toBe(true);
   });
-  it("leaves the apex (no brand) unchanged", () => {
-    expect(shouldServeEventsAtRoot({ ...bcc, brand: null })).toBe(false);
+  it("keeps signed-in learners, other paths, ?as= previews and the apex on their normal route", () => {
+    expect(shouldSendToLearnAtRoot({ ...bcc, signedIn: true })).toBe(false);
+    expect(shouldSendToLearnAtRoot({ ...bcc, pathname: "/login" })).toBe(false);
+    expect(shouldSendToLearnAtRoot({ ...bcc, previewOverride: true })).toBe(false);
+    expect(shouldSendToLearnAtRoot({ ...bcc, brand: null })).toBe(false);
   });
 });

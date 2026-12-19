@@ -29,3 +29,16 @@ export function shouldServeEventsAtRoot(input: {
       (input.brand != null && EVENTS_ENTRYWAY_BRANDS.has(input.brand)))
   );
 }
+
+/**
+ * True when a logged-out request for `/` on a BCC brand host should go to the
+ * Learn page on wearebcc.org (the BCC front door, and where sign-out lands).
+ */
+export function shouldSendToLearnAtRoot(input: {
+  pathname: string;
+  brand?: Org | null;
+  signedIn: boolean;
+  previewOverride: boolean;
+}): boolean {
+  return input.pathname === "/" && input.brand === "bcc" && !input.signedIn && !input.previewOverride;
+}
