@@ -5,6 +5,7 @@ import { buildGoogleCalendarUrl } from "@/lib/gcal";
 import { enqueueContactSync } from "@/lib/contact-sync";
 import { digestText, type Digest } from "@/lib/ta-changes";
 import type { Org } from "@/lib/programs/org";
+import { codeAlongEmailCopy, type CodeAlongEmailInput, type CodeAlongEmailKind } from "@/lib/code-along/notify";
 import { emailBrandFor, fromAddressFor, hostSkinFor, type HostSkin } from "@/lib/email-brand";
 
 const resend = process.env.RESEND_API_KEY
@@ -1666,5 +1667,73 @@ export async function sendTaDigestEmail(input: {
   } catch (e) {
     console.error("[email] sendTaDigestEmail failed:", e instanceof Error ? e.message : String(e));
     return false;
+  }
+}
+
+/**
+ * Code Along app submission mail to a learner or guardian, in the BCC host look. Copy comes from
+ * src/lib/code-along/notify.ts. Never throws: a failed email must not undo a submission or a review.
+ */
+export async function sendCodeAlongEmail(
+  to: string,
+  kind: CodeAlongEmailKind,
+  input: CodeAlongEmailInput,
+): Promise<void> {
+  if (!resend) {
+    console.warn("[email] RESEND_API_KEY not set, skipping code along email");
+    return;
+  }
+  const copy = codeAlongEmailCopy(kind, input);
+  const skin = hostSkinFor("bcc", copy.cta?.href ?? "https://learn.wearebcc.org/");
+  if (!skin) return;
+  const body = copy.paragraphs
+    .map((p) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#444;">${escapeHtml(p)}</p>`)
+    .join("\n    ");
+  const html = bccHostShell(
+    skin,
+    `    ${body}
+    ${copy.cta ? bccCta(skin, copy.cta.href, escapeHtml(copy.cta.label)) : ""}
+    <p style="margin:0;font-size:12px;color:#777;line-height:1.5;">Questions? Reply here or write to <a href="mailto:${skin.supportEmail}" style="color:${skin.cobalt};">${skin.supportEmail}</a>.</p>`,
+  );
+  const text = `${copy.paragraphs.join("\n\n")}${copy.cta ? `\n\n${copy.cta.label}: ${copy.cta.href}` : ""}\n\nQuestions? Reply here or write to ${skin.supportEmail}.`;
+  try {
+    const { error } = await resend.emails.send({
+      from: `${skin.fromName} <${fromAddressFor(FROM_ADDRESS, "bcc").match(/<([^>]+)>/)?.[1] ?? FROM_ADDRESS}>`,
+      to,
+      replyTo: skin.supportEmail,
+      subject: copy.subject,
+      html,
+      text,
+    });
+    if (error) console.error("[email] sendCodeAlongEmail failed:", JSON.stringify(error));
+  } catch (e) {
+    console.error("[email] sendCodeAlongEmail failed:", e instanceof Error ? e.message : String(e));
+  }
+}
+
+/** Tells staff a Code Along app arrived. Goes to CODE_ALONG_NOTIFY_EMAIL, else SIGNUP_NOTIFY_EMAIL, else info@bccacademy.io. */
+export async function sendCodeAlongStaffNotification(input: { id: string; name: string; appName: string; episode: string; under18: boolean }): Promise<void> {
+  if (!resend) {
+    console.warn("[email] RESEND_API_KEY not set, skipping code along staff notification");
+    return;
+  }
+  const to = process.env.CODE_ALONG_NOTIFY_EMAIL ?? process.env.SIGNUP_NOTIFY_EMAIL ?? "info@bccacademy.io";
+  const link = `https://learn.wearebcc.org/dashboard/admin/code-along-submissions/${input.id}`;
+  try {
+    const { error } = await resend.emails.send({
+      from: FROM_ADDRESS,
+      to,
+      subject: `New Code Along app: ${input.appName}`,
+      text: `${input.name} sent in ${input.appName} (${input.episode}${input.under18 ? ", under 18" : ""}).\n\nReview it: ${link}`,
+      html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;">
+  <p style="margin:0 0 12px;font-weight:700;">New Code Along app</p>
+  <p style="margin:0 0 4px;"><strong>${escapeHtml(input.appName)}</strong> from ${escapeHtml(input.name)}</p>
+  <p style="margin:0 0 12px;color:#555;">${escapeHtml(input.episode)}${input.under18 ? ", under 18" : ""}</p>
+  <p style="margin:0;"><a href="${link}">Open the submission</a></p>
+</div>`,
+    });
+    if (error) console.error("[email] sendCodeAlongStaffNotification failed:", JSON.stringify(error));
+  } catch (e) {
+    console.error("[email] sendCodeAlongStaffNotification failed:", e instanceof Error ? e.message : String(e));
   }
 }
