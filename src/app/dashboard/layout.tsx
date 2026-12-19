@@ -251,12 +251,15 @@ export default async function DashboardLayout({
               <TopBarShell />
             </Suspense>
           )}
-          {!hideChrome && (
-            <Suspense fallback={null}>
-              <BreadcrumbBar />
-            </Suspense>
-          )}
-          {children}
+          {/* BCC: one centered column for every signed-in page body (see --bcc-col in globals.css). */}
+          <div {...(bccSkin ? { "data-bcc-col": "" } : { className: "contents" })}>
+            {!hideChrome && (
+              <Suspense fallback={null}>
+                <BreadcrumbBar />
+              </Suspense>
+            )}
+            {children}
+          </div>
           {!isSurveyPage && !isImmersive && (
             // pb-40 on phones: the staff "Preview as student" pill and the tutor
             // bubble both float fixed bottom-right and stack over Privacy/Terms

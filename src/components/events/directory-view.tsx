@@ -67,7 +67,7 @@ export function EventsDirectoryView({
   const noun = skin === "bcc" && entry?.signedIn ? "" : " events";
   const sectionTitle = isPast ? `Past${noun}` : filters.when === "next7" ? "Next 7 days" : filters.when === "next30" ? "Next 30 days" : `Upcoming${noun}`;
   return (
-    <div data-events-directory data-events-skin={skin ?? undefined} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${skin === "bcc" ? bccFontClass : ""}`}>
+    <div data-events-directory data-events-skin={skin ?? undefined} {...(skin === "bcc" && entry?.signedIn ? { "data-bcc-col-page": "" } : {})} className={`min-h-screen text-ink ${bgc ? "bg-[var(--events-cream)]" : "bg-white"} ${skin === "bcc" ? bccFontClass : ""}`}>
       {bgc && <BgcEventsHeader entry={entry} />}
       {skin === "bcc" && (entry?.signedIn ? <BccAppHeader /> : <BccSiteHeader signedIn={false} library={showLibrary} />)}
       <header data-events-directory-hero className="bg-[var(--events-hero,color-mix(in_srgb,var(--primary)_12%,white))] text-[var(--events-hero-ink,var(--events-ink,var(--ink)))]">
