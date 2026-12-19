@@ -38,7 +38,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
         label: "Insights",
         allow: (a) => a.isMaster || a.role === "super_admin",
       },
-      { href: "/dashboard/admin/features", label: "Settings", allow: (a) => canSwitchPrograms(a.role) },
+      { href: "/dashboard/admin/features", label: "Program features", allow: (a) => canSwitchPrograms(a.role) },
     ],
   },
 ];

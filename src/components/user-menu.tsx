@@ -307,7 +307,7 @@ export function UserMenu({
               className="flex w-full items-center gap-2 px-2.5 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-paper-tint-soft hover:text-ink"
             >
               <GearSix size={15} weight="bold" aria-hidden />
-              <span>Settings</span>
+              <span>Account</span>
             </a>
             <button
               type="button"

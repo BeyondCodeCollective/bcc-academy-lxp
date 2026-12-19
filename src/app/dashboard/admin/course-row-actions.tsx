@@ -1,5 +1,6 @@
 "use client";
 
+import { setPreviewTrackSlug } from "@/app/dashboard/preview-actions";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -52,6 +53,15 @@ export function CourseRowActions({
         <span className="hidden sm:inline">{copied ? "Copied" : "Join link"}</span>
         <span className="sr-only">Copy join link</span>
       </button>
+      <form action={setPreviewTrackSlug.bind(null, trackSlug)}>
+        <button
+          type="submit"
+          title="See this course as a learner sees it"
+          className="flex h-8 items-center rounded-lg px-2.5 text-xs text-ink-faint transition-colors hover:bg-paper-tint hover:text-ink"
+        >
+          Preview
+        </button>
+      </form>
       <Link
         href={`/dashboard/admin/programs/${trackSlug}/edit`}
         title="Course settings"

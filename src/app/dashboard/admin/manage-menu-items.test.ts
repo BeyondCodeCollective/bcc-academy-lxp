@@ -12,7 +12,7 @@ describe("manageGroupsFor", () => {
     expect(labels("super_admin", true)).toEqual([
       "Courses", "Landing pages", "Photos",
       "Applications", "Signups", "Events", "Code Along submissions",
-      "Program access and organizations", "Insights", "Settings",
+      "Program access and organizations", "Insights", "Program features",
     ]);
   });
 
@@ -20,7 +20,7 @@ describe("manageGroupsFor", () => {
     expect(labels("super_admin", false)).toEqual([
       "Courses", "Landing pages", "Photos",
       "Applications", "Signups", "Events", "Code Along submissions",
-      "Insights", "Settings",
+      "Insights", "Program features",
     ]);
     expect(labels("super_admin", false)).not.toContain("Program access and organizations");
   });
