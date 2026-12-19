@@ -145,6 +145,17 @@ export default async function VideoPage({ params }: Params) {
             </section>
           )}
 
+          {/* The submit form is for the music playlist app, so only this series links to it. */}
+          {series.slug === "code-along-music" && (
+            <p className="mt-8 max-w-2xl border border-black bg-white p-4 text-base">
+              <strong>Built your app?</strong>{" "}
+              <Link href="/code-along/submit" className="font-semibold underline underline-offset-2 hover:text-[var(--primary)]">
+                Send it to the BCC team
+              </Link>{" "}
+              with a link, a recording or screenshots.
+            </p>
+          )}
+
           {hasSteps && <div className="mt-8"><VideoList series={series} progress={progress} currentId={video.id} signedIn={Boolean(ctx)} watched={watchedCount(series, progress)} /></div>}
           </div>
           {!hasSteps && <div className="mt-8 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"><VideoList series={series} progress={progress} currentId={video.id} signedIn={Boolean(ctx)} watched={watchedCount(series, progress)} /></div>}

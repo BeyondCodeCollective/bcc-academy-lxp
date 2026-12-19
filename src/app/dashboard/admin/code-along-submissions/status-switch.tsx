@@ -28,6 +28,7 @@ export function StatusSwitch({ id, status }: { id: string; status: string }) {
           </button>
         ))}
       </div>
+      <p className="mt-2 text-xs text-ink-faint">Moving up to reviewed or featured emails the learner.</p>
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     </div>
   );

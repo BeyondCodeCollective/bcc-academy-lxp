@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -127,7 +128,7 @@ export function SubmitForm({ turnstileSiteKey, signedIn = false }: { turnstileSi
               <h1 className="ca-display" data-testid="ca-done">Thanks. <span className="ca-mark">App received.</span></h1>
               <p className="ca-lede">Someone on the BCC team will take a look. If we’d like to feature it, we’ll check with you first, and with your parent or guardian if you’re under 18.</p>
               <div className="ca-actions">
-                <a className="ca-btn" href="https://www.wearebcc.org/en/code-along">Back to the episodes →</a>
+                <Link className="ca-btn" href="/library/code-along-music">Back to the episodes →</Link>
                 <button type="button" className="ca-btn sec" onClick={() => window.location.reload()}>Send another</button>
               </div>
             </div>

@@ -14,8 +14,13 @@ export function WatchedToggle({ videoId, watched: serverWatched }: { videoId: st
     setSeen(serverWatched);
     setLocal(serverWatched);
   }
+  const [error, setError] = useState<string | null>(null);
   return (
-    <form action={async (fd) => { await setWatched(fd); setLocal(!watched); }}>
+    <form action={async (fd) => {
+      // Only flip the label once the save really worked; a failed save says so instead of looking saved.
+      const res = await setWatched(fd).catch(() => ({ ok: false, error: "Could not save. Try again." }));
+      if (res.ok) { setError(null); setLocal(!watched); } else setError(res.error ?? "Could not save. Try again.");
+    }}>
       <input type="hidden" name="videoId" value={videoId} />
       <input type="hidden" name="watched" value={String(!watched)} />
       <button
@@ -25,6 +30,7 @@ export function WatchedToggle({ videoId, watched: serverWatched }: { videoId: st
       >
         {watched ? "Watched. Undo" : "Mark as watched"}
       </button>
+      {error && <p role="alert" className="mt-2 text-sm text-ink">{error}</p>}
     </form>
   );
 }
