@@ -18,7 +18,7 @@ import { getProgram, getProgramWithOverrides, resolveHomeProgramSlug, fetchDynam
 import { getProgramBySlug, getAllPrograms, getJoinablePrograms, isTutorAvailable } from "@/lib/programs";
 import { ProgramProvider } from "@/lib/programs/context";
 import { ToastProvider } from "@/components/motion/toast";
-import { canAccessAdminPanel, canSwitchPrograms, canAccessStaffContent } from "@/lib/roles";
+import { canAccessAdminPanel, canSwitchPrograms, canAccessStaffContent, canViewInsights } from "@/lib/roles";
 import { getSessionContext } from "@/lib/auth/session";
 import { getGrantedProgramSlugs } from "@/lib/auth/program-access";
 import { getPreviewTrackSlug, getPreviewTrackSlugs, LUNCH_LEARN_PREVIEW_SLUG } from "@/lib/auth/preview-mode";
@@ -752,6 +752,7 @@ async function NavShell({ isSurveyPage: isSurvey }: { isSurveyPage: boolean }) {
         adminTracks={adminTracks}
         lunchLearnRecordings={lunchLearnRecordings}
         showLunchLearnLink={isStaffResolved(staffFlag, email) && program.slug === "bgc"}
+        askLxp={isAdmin && canViewInsights(userRole) && (nsHeaders.get("x-pathname") ?? "").startsWith("/dashboard/admin")}
       />
     </>
   );
