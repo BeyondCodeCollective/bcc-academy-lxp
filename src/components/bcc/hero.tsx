@@ -7,7 +7,7 @@ export function BccHero({
   compact = false,
 }: {
   title: string;
-  intro?: string;
+  intro?: React.ReactNode;
   /** Part pages: the way back, shown above the title. */
   back?: React.ReactNode;
   /** Shorter hero, for pages worked beside another window (Code Along steps). */

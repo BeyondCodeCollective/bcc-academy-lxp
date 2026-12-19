@@ -54,16 +54,16 @@ function FlyerSkeleton({ index }: { index: number }) {
 export function LibraryListSkeleton() {
   return (
     <Frame label="Loading the library">
-      {[0, 1].map((g) => (
-        <div key={g} className="mt-10">
-          <div className="h-9 w-56 bg-black/10" />
-          <ul data-bcc-board className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: g === 0 ? 4 : 2 }).map((_, i) => (
-              <FlyerSkeleton key={i} index={i + g * 4} />
-            ))}
-          </ul>
-        </div>
-      ))}
+      <div className="mt-8 flex flex-wrap gap-2">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="h-11 w-28 bg-black/10" />
+        ))}
+      </div>
+      <ul data-bcc-board className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <FlyerSkeleton key={i} index={i} />
+        ))}
+      </ul>
     </Frame>
   );
 }

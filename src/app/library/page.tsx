@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { getSessionContext } from "@/lib/auth/session";
-import { continueTarget, getLibrary, getProgress, groupByCategory, videoHref, watchedCount } from "@/lib/library/data";
+import { continueTarget, getLibrary, getProgress, videoHref, watchedCount } from "@/lib/library/data";
 import { LibraryShell } from "@/components/library/shell";
 import { SeriesCard } from "@/components/library/series-card";
+import { ComingSoonCard } from "@/components/library/coming-soon-card";
+import { TopicFilter } from "@/components/library/topic-filter";
+import { LIBRARY_TOPICS } from "@/lib/library/topics";
 
 export const dynamic = "force-dynamic";
 
@@ -13,14 +16,24 @@ export default async function LibraryPage() {
   const ctx = await getSessionContext();
   const userId = ctx?.userId ?? null;
   const [series, progress] = await Promise.all([getLibrary(), getProgress(userId)]);
-  const groups = groupByCategory(series);
+  // One flat catalog: topics in chip order, then the order series were added within a topic.
+  const topicRank = (c: string) => (LIBRARY_TOPICS as readonly string[]).indexOf(c) + 1 || LIBRARY_TOPICS.length + 1;
+  const ordered = [...series].sort((a, b) => topicRank(a.category) - topicRank(b.category) || a.position - b.position);
   const resume = continueTarget(series, progress);
-  let index = 0;
+  const items: { topic: string; node: React.ReactNode }[] = ordered.map((s, i) => ({
+    topic: s.category,
+    node: <SeriesCard s={s} category={s.category} index={i} watched={watchedCount(s, progress)} />,
+  }));
+  items.push({ topic: "Life Skills", node: <ComingSoonCard index={items.length} title="Mindset and Social Skills with Angela Villa" /> });
   return (
     <LibraryShell
       signedIn={Boolean(userId)}
       title="Free video series"
-      intro="Watch any time. Pick a topic, choose a platform, and work through it in order."
+      intro={
+        <>
+          Watch any time, in order. Want it live? <Link href="/events" className="font-semibold underline decoration-black/30 underline-offset-4 hover:text-[var(--primary)]">Join an upcoming session.</Link>
+        </>
+      }
     >
       {resume && (
         <Link
@@ -35,17 +48,8 @@ export default async function LibraryPage() {
           <ArrowRight size={22} weight="bold" aria-hidden="true" className="shrink-0" />
         </Link>
       )}
-      {groups.length === 0 && <p className="mt-10 text-ink-faint">New series are on the way. Check back soon.</p>}
-      {groups.map((g) => (
-        <section key={g.category} aria-labelledby={`cat-${g.category}`} className="mt-7 sm:mt-10">
-          <h2 id={`cat-${g.category}`} className="font-display text-3xl font-black sm:text-4xl">{g.category}</h2>
-          <ul data-bcc-board data-library-board className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {g.series.map((s) => {
-              return <SeriesCard key={s.id} s={s} category={g.category} index={index++} watched={watchedCount(s, progress)} />;
-            })}
-          </ul>
-        </section>
-      ))}
+      {series.length === 0 && <p className="mt-10 text-ink-faint">New series are on the way. Check back soon.</p>}
+      <TopicFilter items={items} />
     </LibraryShell>
   );
 }
