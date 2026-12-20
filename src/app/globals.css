@@ -1163,7 +1163,7 @@ html:has([data-admin-frame]), html:has([data-bcc-learner]), html:has([data-event
 
 /* Public Learn page (learn.wearebcc.org). Ported from the old wearebcc.org /learn page (Learn.module.css):
    cobalt hero with a huge headline and three icon points, lemon live sessions, cream video series. */
-[data-bcc-learn] [data-learn-wrap] { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: clamp(16px, 2.8vw, 40px); }
+[data-bcc-learn] [data-learn-wrap] { width: 100%; padding-inline: clamp(20px, 2.8vw, 40px); }
 [data-bcc-learn] [data-learn-hero] { background: var(--bcc-cobalt); color: #fff; padding-block: clamp(24px, 4vw, 48px) clamp(24px, 3.5vw, 40px); }
 [data-bcc-learn] [data-learn-headline] { margin: 0; max-width: 14ch; color: #fff; font-size: clamp(3.25rem, 9vw, 7.25rem); line-height: 0.86; letter-spacing: -0.02em; }
 [data-bcc-learn] [data-learn-lede] { margin: 16px 0 0; max-width: 30rem; font-size: 1.125rem; line-height: 1.35; text-wrap: pretty; }
