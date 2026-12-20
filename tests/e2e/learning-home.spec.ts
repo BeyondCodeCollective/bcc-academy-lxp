@@ -39,3 +39,15 @@ test("home shows continue, coming up and start something new, in the shared colu
   await expect(page.getByText(/sign (up|in)/i)).toHaveCount(0);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/event-detail-${tag}.png`, fullPage: true });
 });
+
+test("an admin on the BCC host lands on the admin home; Learner view shows the learner dashboard", async ({ page, context }) => {
+  const c = sessionCookie(USERS.find((x: { key: string }) => x.key === "admin"));
+  await context.addCookies([{ name: c.name, value: c.value, url: `http://${HOST}:${PORT}` }]);
+
+  await page.goto(open("/dashboard"));
+  await expect(page).toHaveURL(/\/dashboard\/admin/);
+
+  await page.goto(open("/dashboard?view=learner"));
+  await expect(page).not.toHaveURL(/\/dashboard\/admin/);
+  await expect(page.getByRole("heading", { level: 1, name: "Your learning" })).toBeVisible();
+});
