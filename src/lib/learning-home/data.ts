@@ -2,7 +2,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { programIdsForBrand } from "@/lib/programs/brand";
 import { DEFAULT_LIMIT, eventCardHref, queryEvents } from "@/lib/events-directory";
 import { dateTbcIds } from "@/lib/events-server";
-import type { EventRow } from "@/lib/events";
+import { formatEventWhen, isDateOnlyEvent, type EventRow } from "@/lib/events";
 import type { TrackConfig } from "@/lib/programs/types";
 import { courseLandingPath } from "@/lib/enrollment";
 import { computeCurrentWeek, trackHasStarted } from "@/lib/utils";
@@ -51,6 +51,14 @@ export function continueFromCourse(track: TrackConfig, href: string | null, now 
   };
 }
 
+/**
+ * Opening an episode page records a progress row, so a row alone does not mean the learner started
+ * anything. Only a watched mark (set by the toggle or by finishing a step) counts as started.
+ */
+export function startedOnly(progress: Map<string, ProgressRow>): Map<string, ProgressRow> {
+  return new Map([...progress].filter(([, p]) => p.watched));
+}
+
 /** The series the learner is partway through, as the Continue card. */
 export function continueFromLibrary(series: LibrarySeries[], progress: Map<string, ProgressRow>): ContinueItem | null {
   const target = continueTarget(series, progress);
@@ -75,12 +83,14 @@ export function startSomethingNew(series: LibrarySeries[], progress: Map<string,
     .slice(0, max);
 }
 
-function whenLine(e: Pick<EventRow, "starts_at" | "timezone" | "location" | "join_url">, tbc: boolean): string {
+export function whenLine(e: Pick<EventRow, "starts_at" | "ends_at" | "timezone" | "location" | "join_url">, tbc: boolean): string {
   if (tbc) return "Date to be announced";
+  const where = e.location ?? (e.join_url ? "Online" : null);
+  // No real start time (midnight start, a day or longer): show the dates, never "12:00 AM".
+  if (isDateOnlyEvent(e.starts_at, e.ends_at, e.timezone)) return [formatEventWhen(e.starts_at, e.ends_at, e.timezone), where].filter(Boolean).join(" · ");
   const d = new Date(e.starts_at);
   const weekday = d.toLocaleDateString("en-US", { weekday: "long", timeZone: e.timezone });
   const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: e.timezone });
-  const where = e.location ?? (e.join_url ? "Online" : null);
   return [weekday, time, where].filter(Boolean).join(" · ");
 }
 

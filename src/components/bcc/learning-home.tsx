@@ -5,7 +5,7 @@ import { runningLearnerCourse } from "@/lib/auth/learner-first";
 import { canSeeLibrary } from "@/lib/library/access";
 import { getLibrary, getProgress } from "@/lib/library/data";
 import { SeriesCard } from "@/components/library/series-card";
-import { comingUpForYou, continueFromCourse, continueFromLibrary, startSomethingNew, type ContinueItem } from "@/lib/learning-home/data";
+import { comingUpForYou, continueFromCourse, continueFromLibrary, startedOnly, startSomethingNew, type ContinueItem } from "@/lib/learning-home/data";
 
 // "Your learning": where the logo and sign-in always land on BCC hosts. Three plain sections,
 // each with a calm empty state: Continue, Coming up for you, Start something new. It sits in the
@@ -32,10 +32,11 @@ export async function LearningHome({ userId, email, firstName, previewSlug = nul
     const slug = encodeURIComponent(running.slug);
     cont = continueFromCourse(track, home && home !== program.slug ? `/dashboard/switch-program?track=${slug}` : null);
   }
-  const fromLibrary = continueFromLibrary(series, progress);
+  const started = startedOnly(progress);
+  const fromLibrary = continueFromLibrary(series, started);
   cont ??= fromLibrary;
   const skipId = cont === fromLibrary && fromLibrary ? (series.find((s) => fromLibrary.href.startsWith(`/library/${s.slug}`))?.id ?? null) : null;
-  const fresh = startSomethingNew(series, progress, skipId);
+  const fresh = startSomethingNew(series, started, skipId);
 
   return (
     <div className="mx-auto w-full max-w-[64rem] pb-28 pt-8 sm:pt-12" style={EDGE_STYLE}>
@@ -103,7 +104,7 @@ export async function LearningHome({ userId, email, firstName, previewSlug = nul
               ))}
             </ul>
           ) : (
-            <p className="mt-3 max-w-xl text-lg text-ink">You have opened everything we have so far. New series are on the way.</p>
+            <p className="mt-3 max-w-xl text-lg text-ink">You have started every series we have so far. New ones are on the way.</p>
           )}
         </section>
       )}
