@@ -1,15 +1,14 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import Link from "next/link";
-import { ArrowRight, DoorOpen, RocketLaunch, Ticket } from "@phosphor-icons/react/dist/ssr";
+import { DoorOpen, RocketLaunch, Ticket } from "@phosphor-icons/react/dist/ssr";
 import { BccSiteHeader } from "@/components/events/bcc-site-header";
 import { BccSiteFooter } from "@/components/events/bcc-site-footer";
+import { LearnHeroArt } from "@/components/learn/learn-hero-art";
 import { LearnLiveCard } from "@/components/learn/learn-live-card";
 import { LearnSeriesTile } from "@/components/learn/learn-series-tile";
 import { bccFontClass } from "@/components/events/bcc-font";
 import { ageLabel, isCanceledTitle, type EventCardData } from "@/components/events/types";
 import { TopicFilter } from "@/components/library/topic-filter";
-import { SIGN_IN, SIGN_UP } from "@/lib/bcc-site-nav";
 import { dateTbcIds, DATE_TBC_LABEL } from "@/lib/events-server";
 import { EVENT_FORMATS, eventCtaLabel, formatEventWhen } from "@/lib/events";
 import { eventCardHref, parseEventsQuery, queryEvents } from "@/lib/events-directory";
@@ -101,14 +100,12 @@ export default async function LearnPage() {
       <main data-bcc-learn className="flex-1">
         <header data-learn-hero>
           <div data-learn-wrap>
-            <h1 data-learn-headline className="font-display">Take a seat, or press play.</h1>
-            <p data-learn-lede>Sit in with a teacher, or work through a series at your own speed. Either way, there is a person to talk to.</p>
-            <div data-learn-actions>
-              <Link href={SIGN_UP.href} data-learn-signup className="font-mono">
-                {SIGN_UP.label}
-                <ArrowRight size={16} weight="bold" aria-hidden="true" />
-              </Link>
-              <Link href={SIGN_IN.href} data-learn-signin className="font-mono">{SIGN_IN.label}</Link>
+            <div data-learn-top>
+              <div data-learn-copy>
+                <h1 data-learn-headline className="font-display">Take a seat, or press play.</h1>
+                <p data-learn-lede>Sit in with a teacher, or work through a series at your own speed. Either way, there is a person to talk to.</p>
+              </div>
+              <LearnHeroArt />
             </div>
             <ul data-learn-why>
               {WHY.map(({ Icon, lead, body }, i) => (
