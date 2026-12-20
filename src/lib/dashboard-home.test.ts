@@ -17,7 +17,7 @@ describe("usesLunchLearnHub", () => {
   it("the preview cookie does not show the hub on BCC", () => {
     expect(usesLunchLearnHub({ ...base, previewingLunchLearns: true })).toBe(false);
   });
-  it("BGC behaviour is unchanged", () => {
+  it("BGC behavior is unchanged", () => {
     const bgc = { ...base, onBccHost: false };
     expect(usesLunchLearnHub({ ...bgc, isStaff: true })).toBe(true);
     expect(usesLunchLearnHub({ ...bgc, previewingLunchLearns: true })).toBe(true);
