@@ -7,7 +7,7 @@ import type { TrackConfig } from "@/lib/programs/types";
 import { courseLandingPath } from "@/lib/enrollment";
 import { computeCurrentWeek, trackHasStarted } from "@/lib/utils";
 import type { LibrarySeries, LibraryVideo, ProgressRow } from "@/lib/library/data";
-import { continueTarget, videoHref, watchedCount } from "@/lib/library/data";
+import { nextUnwatched, videoHref, watchedCount } from "@/lib/library/data";
 
 // What "Your learning" shows. Pure shaping lives here so it can be tested; the page does the reads.
 
@@ -59,28 +59,32 @@ export function startedOnly(progress: Map<string, ProgressRow>): Map<string, Pro
   return new Map([...progress].filter(([, p]) => p.watched));
 }
 
-/** The series the learner is partway through, as the Continue card. */
-export function continueFromLibrary(series: LibrarySeries[], progress: Map<string, ProgressRow>): ContinueItem | null {
-  const target = continueTarget(series, progress);
-  if (!target) return null;
-  const { series: s, video } = target;
-  const n = s.videos.findIndex((v: LibraryVideo) => v.id === video.id) + 1;
-  const total = s.videos.length;
-  return {
-    kind: "series",
-    title: s.title,
-    where: `Episode ${n} of ${total}`,
-    percent: total ? Math.round((watchedCount(s, progress) / total) * 100) : null,
-    action: `Watch episode ${n}`,
-    href: videoHref(s, video),
-  };
-}
-
-/** Series the learner has not touched, in library order, never the one already on the Continue card. */
-export function startSomethingNew(series: LibrarySeries[], progress: Map<string, ProgressRow>, skipId: string | null, max = 3): LibrarySeries[] {
-  return series
-    .filter((s) => s.id !== skipId && s.videos.length > 0 && watchedCount(s, progress) === 0 && !s.videos.some((v) => progress.has(v.id)))
-    .slice(0, max);
+/**
+ * Every series the learner has started but not finished, most recently active first. Each item
+ * points at its next unwatched episode. Pass the started-only progress (see startedOnly).
+ */
+export function continueFromLibrary(series: LibrarySeries[], started: Map<string, ProgressRow>): ContinueItem[] {
+  const items: { at: string; item: ContinueItem }[] = [];
+  for (const s of series) {
+    const total = s.videos.length;
+    const watched = watchedCount(s, started);
+    const next = nextUnwatched(s, started);
+    if (!total || watched === 0 || !next) continue;
+    const at = s.videos.map((v) => started.get(v.id)?.last_opened_at ?? "").sort().pop() ?? "";
+    const n = s.videos.findIndex((v: LibraryVideo) => v.id === next.id) + 1;
+    items.push({
+      at,
+      item: {
+        kind: "series",
+        title: s.title,
+        where: `${watched} of ${total} watched · Next: episode ${n}`,
+        percent: Math.round((watched / total) * 100),
+        action: `Watch episode ${n}`,
+        href: videoHref(s, next),
+      },
+    });
+  }
+  return items.sort((a, b) => b.at.localeCompare(a.at)).map((x) => x.item);
 }
 
 export function whenLine(e: Pick<EventRow, "starts_at" | "ends_at" | "timezone" | "location" | "join_url">, tbc: boolean): string {

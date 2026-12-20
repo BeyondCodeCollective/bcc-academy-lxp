@@ -79,17 +79,6 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(LEARN_LIVE, 308);
   }
 
-  // Same for the Library index: BCC's video series are listed in the Learn page's On-demand
-  // section. Series and episode pages (/library/<series>...) are untouched.
-  if (
-    shouldRedirectLibraryToLearn({
-      pathname: request.nextUrl.pathname,
-      brand: brandForHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host")),
-    })
-  ) {
-    return NextResponse.redirect(LEARN_ON_DEMAND, 308);
-  }
-
   const asParam = request.nextUrl.searchParams.get("as");
   const previewOverride =
     asParam && VALID_PREVIEW_SLUGS.has(asParam) ? asParam : null;
@@ -229,6 +218,22 @@ export async function proxy(request: NextRequest) {
   // An expired token still refreshes here exactly as before.
   const { data: claims } = await supabase.auth.getClaims();
   const user = claims?.claims.sub ? { id: claims.claims.sub } : null;
+
+  // BCC has no Library index page: /dashboard is the signed-in learner home and carries the series
+  // grid; signed-out visitors browse the Learn page's On-demand section. Series and episode pages
+  // (/library/<series>...) are untouched. 307 when signed in (it depends on the session), 308 when not.
+  if (
+    shouldRedirectLibraryToLearn({
+      pathname,
+      brand: brandForHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host")),
+    })
+  ) {
+    return applyProgramCookies(
+      user
+        ? NextResponse.redirect(new URL("/dashboard", request.nextUrl.origin), 307)
+        : NextResponse.redirect(LEARN_ON_DEMAND, 308),
+    );
+  }
 
   // If not authenticated and trying to access dashboard, send them to log in
   // and carry the destination in ?next= so the auth callback lands them exactly

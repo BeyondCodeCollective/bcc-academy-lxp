@@ -5,7 +5,7 @@ vi.mock("@/lib/programs/brand", () => ({ programIdsForBrand: async () => [] }));
 vi.mock("@/lib/events-directory", () => ({ DEFAULT_LIMIT: 10, eventCardHref: () => "/", queryEvents: async () => ({ rows: [] }) }));
 vi.mock("@/lib/events-server", () => ({ dateTbcIds: async () => new Set() }));
 
-import { startedOnly, whenLine } from "./data";
+import { continueFromLibrary, startedOnly, whenLine } from "./data";
 
 const base = { timezone: "America/New_York", location: null, join_url: null };
 
@@ -30,5 +30,17 @@ describe("startedOnly", () => {
       ["b", { video_id: "b", watched: true, last_opened_at: "2026-12-02T00:00:00Z" }],
     ]);
     expect([...startedOnly(p).keys()]).toEqual(["b"]);
+  });
+});
+
+describe("continueFromLibrary", () => {
+  const vid = (id: string, position: number) => ({ id, position, title: id, slug: id }) as never;
+  const ser = (id: string, n: number) => ({ id, slug: id, title: id, videos: Array.from({ length: n }, (_, i) => vid(`${id}${i}`, i + 1)) }) as never;
+  const row = (id: string, at: string) => [id, { video_id: id, watched: true, last_opened_at: at }] as const;
+  it("lists every started, unfinished series, most recent first, and skips finished ones", () => {
+    const started = new Map([row("a0", "2026-12-01T00:00:00Z"), row("b0", "2026-12-05T00:00:00Z"), row("c0", "2026-12-03T00:00:00Z")]);
+    const out = continueFromLibrary([ser("a", 3), ser("b", 3), ser("c", 1), ser("d", 2)], started);
+    expect(out.map((i) => i.title)).toEqual(["b", "a"]);
+    expect(out[0].where).toBe("1 of 3 watched · Next: episode 2");
   });
 });

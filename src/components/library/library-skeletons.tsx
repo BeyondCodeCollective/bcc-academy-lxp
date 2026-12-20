@@ -1,11 +1,7 @@
 import { bccFontClass } from "@/components/events/bcc-font";
 
-// Loading shapes for the Library routes, built like the events skeletons: the real page's shell,
-// grid and breakpoints, with the flyer data attributes so card shapes and tones come from the
-// same CSS as the finished page.
-
-const TONES = ["peach", "cobalt", "lemon", "forest"] as const;
-const TILTS = [1.5, -1.5, 2, -2];
+// Loading shape for the episode page, the only Library page that renders on BCC (the index
+// redirects to the Learn page and a series URL redirects to its next episode).
 
 function Frame({ label, wide = false, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
   return (
@@ -28,69 +24,6 @@ function Frame({ label, wide = false, children }: { label: string; wide?: boolea
         <div className={`mx-auto w-full ${wide ? "max-w-[90rem]" : "max-w-7xl"} px-4 pb-20 sm:px-6`}>{children}</div>
       </div>
     </div>
-  );
-}
-
-function FlyerSkeleton({ index }: { index: number }) {
-  const tone = TONES[index % TONES.length];
-  const ink = tone === "cobalt" || tone === "forest" ? "bg-white/25" : "bg-black/15";
-  return (
-    <li data-bcc-flyer data-tone={tone} style={{ "--tilt": `${TILTS[index % TILTS.length]}deg` } as React.CSSProperties}>
-      <div data-bcc-flyer-photo className={ink} />
-      <div className={`h-4 w-32 ${ink}`} />
-      <div className="space-y-2">
-        <div className={`h-7 w-full ${ink}`} />
-        <div className={`h-7 w-2/3 ${ink}`} />
-      </div>
-      <div className="space-y-2">
-        <div className={`h-4 w-full ${ink}`} />
-        <div className={`h-4 w-4/5 ${ink}`} />
-      </div>
-      <div className={`mt-auto h-11 w-full ${ink}`} />
-    </li>
-  );
-}
-
-export function LibraryListSkeleton() {
-  return (
-    <Frame label="Loading the library">
-      <div className="mt-8 flex flex-wrap gap-2">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="h-11 w-28 bg-black/10" />
-        ))}
-      </div>
-      <ul data-bcc-board className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <FlyerSkeleton key={i} index={i} />
-        ))}
-      </ul>
-    </Frame>
-  );
-}
-
-// A series page: episode list beside a progress panel (a few rows, not a fake grid).
-export function LibrarySeriesSkeleton() {
-  return (
-    <Frame label="Loading the series">
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
-        <ul className="space-y-3 lg:col-start-1">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <li key={i} className="flex items-center gap-3 border border-[var(--rule)] p-3">
-              <div className="h-14 w-24 shrink-0 bg-black/10" />
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="h-4 w-full bg-black/10" />
-                <div className="h-4 w-2/3 bg-black/10" />
-              </div>
-            </li>
-          ))}
-        </ul>
-        <div className="h-44 border border-[var(--rule)] p-5 lg:col-start-2 lg:row-start-1">
-          <div className="h-4 w-32 bg-black/10" />
-          <div className="mt-4 h-6 w-40 bg-black/10" />
-          <div className="mt-6 h-11 w-full bg-black/10" />
-        </div>
-      </div>
-    </Frame>
   );
 }
 

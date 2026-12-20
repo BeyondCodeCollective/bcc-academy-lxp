@@ -71,7 +71,7 @@ export default async function VideoPage({ params }: Params) {
       title={video.title}
       compact={hasSteps}
       wide={hasSteps}
-      back={{ title: "All series", href: LEARN_ON_DEMAND }}
+      back={{ title: "All series", href: ctx ? "/dashboard" : LEARN_ON_DEMAND }}
     >
       <EpisodeBar
         index={idx}
@@ -94,7 +94,7 @@ export default async function VideoPage({ params }: Params) {
                 codeHtml={codeHtml}
                 progress={stepProgress}
                 signInHref={ctx ? undefined : `/login?next=${encodeURIComponent(here)}`}
-                nextHref={next ? videoHref(series, next) : LEARN_ON_DEMAND}
+                nextHref={next ? videoHref(series, next) : ctx ? "/dashboard" : LEARN_ON_DEMAND}
                 nextLabel={next ? "Finish and watch the next video" : "Finish and back to the library"}
               />
             </div>

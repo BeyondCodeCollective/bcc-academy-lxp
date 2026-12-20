@@ -184,13 +184,20 @@ describe("proxy: learn.wearebcc.org root", () => {
       expect(location(await proxy(req(url)))).toBeNull();
     }
   });
-  it("sends the BCC Library index to the Learn page On-demand section, and only there", async () => {
+  it("sends the signed-out BCC Library index to Learn On-demand, and only there", async () => {
     for (const url of ["https://learn.wearebcc.org/library", "https://learn.wearebcc.org/library/"]) {
       const res = await proxy(req(url));
       expect(res.status).toBe(308);
       expect(res.headers.get("location")).toBe("https://www.wearebcc.org/en/learn#on-demand");
     }
     expect(location(await proxy(req("https://learn.wearebgc.org/library")))).toBeNull();
+  });
+  it("sends the signed-in BCC Library index to the learner home", async () => {
+    signedIn("student");
+    const res = await proxy(req("https://learn.wearebcc.org/library"));
+    expect(res.status).toBe(307);
+    expect(location(res)!.pathname).toBe("/dashboard");
+    expect(location(res)!.host).toBe("learn.wearebcc.org");
   });
   it("leaves event pages, series pages, sign-in and sign-up alone", async () => {
     for (const path of ["/events/spring-mixer", "/events/spring-mixer/register", "/library/ai-engineering-claude", "/login", "/signup"]) {
