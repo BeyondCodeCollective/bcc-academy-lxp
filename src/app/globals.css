@@ -1184,16 +1184,16 @@ html:has([data-admin-frame]), html:has([data-bcc-learner]), html:has([data-event
   [data-events-skin="bcc"] [data-bcc-learn] [data-learn-top] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); align-items: center; gap: 32px; }
   [data-events-skin="bcc"] [data-bcc-learn] [data-learn-art] { width: 100%; margin-top: 0; }
 }
-[data-learn-art] [data-art-chair], [data-learn-art] [data-art-play], [data-learn-art] [data-art-glyph], [data-learn-art] [data-art-bar] { transform-box: fill-box; }
-[data-learn-art] [data-art-play], [data-learn-art] [data-art-bar] { transform-origin: center; }
-[data-learn-art] [data-art-bar] { transform-origin: left center; }
+[data-events-skin="bcc"] [data-bcc-learn] [data-learn-art] [data-art-chair], [data-learn-art] [data-art-play], [data-learn-art] [data-art-glyph], [data-learn-art] [data-art-bar] { transform-box: fill-box; }
+[data-events-skin="bcc"] [data-bcc-learn] [data-learn-art] [data-art-play], [data-learn-art] [data-art-bar] { transform-origin: center; }
+[data-events-skin="bcc"] [data-bcc-learn] [data-learn-art] [data-art-bar] { transform-origin: left center; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-learn-art] [data-art-chair] { animation: bcc-art-chair 7s var(--bcc-ease) infinite; }
-  [data-learn-art] [data-art-play] { animation: bcc-art-press 7s ease-in-out infinite; }
-  [data-learn-art] [data-art-bar] { animation: bcc-art-bar 7s linear infinite; }
-  [data-learn-art] [data-art-glyph] { animation: bcc-art-drift 7s linear infinite; animation-delay: calc(var(--g, 0) * -2.3s); }
-  [data-learn-art] [data-art-glyph="1"] { --g: 1; }
-  [data-learn-art] [data-art-glyph="2"] { --g: 2; }
+  [data-events-skin="bcc"] [data-bcc-learn] [data-learn-art] [data-art-chair] { animation: bcc-art-chair 7s var(--bcc-ease) infinite; }
+  [data-events-skin="bcc"] [data-bcc-learn] [data-learn-art] [data-art-play] { animation: bcc-art-press 7s ease-in-out infinite; }
+  [data-events-skin="bcc"] [data-bcc-learn] [data-learn-art] [data-art-bar] { animation: bcc-art-bar 7s linear infinite; }
+  [data-events-skin="bcc"] [data-bcc-learn] [data-learn-art] [data-art-glyph] { animation: bcc-art-drift 7s linear infinite; animation-delay: calc(var(--g, 0) * -2.3s); }
+  [data-events-skin="bcc"] [data-bcc-learn] [data-learn-art] [data-art-glyph="1"] { --g: 1; }
+  [data-events-skin="bcc"] [data-bcc-learn] [data-learn-art] [data-art-glyph="2"] { --g: 2; }
 }
 @keyframes bcc-art-chair { 0% { transform: translateX(-90px); opacity: 0; } 14%, 100% { transform: none; opacity: 1; } }
 @keyframes bcc-art-press { 0%, 22% { transform: none; } 28% { transform: scale(0.82); } 36%, 100% { transform: none; } }
