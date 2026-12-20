@@ -21,6 +21,14 @@ describe("staff welcome destination", () => {
     expect(continueLabel(next ?? "/dashboard")).toBe("Continue to the Library");
   });
 
+  it("on BCC, sign-up with no next or next=/library lands on the dashboard, not the retired index", () => {
+    for (const raw of [null, "/library"]) {
+      const next = safeNextPath(raw, "bcc");
+      expect(next).toBeNull();
+      expect(staffWelcomePath("bcc", next)).toBe("/welcome");
+    }
+  });
+
   it("defaults to the dashboard and keeps the BGC host on its own page", () => {
     expect(staffWelcomePath("bcc", null)).toBe("/welcome");
     expect(continueLabel("/dashboard")).toBe("Continue to your dashboard");

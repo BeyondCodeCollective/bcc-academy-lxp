@@ -8,6 +8,8 @@ export const SITE = "https://www.wearebcc.org";
 export const LEARN_PAGE = `${SITE}/en/learn`;
 /** The Live section of the Learn page: BCC's only events list. */
 export const LEARN_LIVE = `${LEARN_PAGE}#live`;
+/** The On-demand section of the Learn page: BCC's only list of video series. */
+export const LEARN_ON_DEMAND = `${LEARN_PAGE}#on-demand`;
 
 export type NavChild = { title: string; text: string; href: string };
 export type NavItem = { label: string; href: string; children?: NavChild[] };

@@ -16,8 +16,9 @@ export const metadata = { title: "Welcome | Beyond Code Collective" };
 // flow never shows a second look, and the button returns to where they started.
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
-  const safeNext = safeNextPath(next);
-  if (brandForHeaders(await headers()) === "bgc") redirect(staffWelcomePath("bgc", safeNext));
+  const brand = brandForHeaders(await headers());
+  const safeNext = safeNextPath(next, brand);
+  if (brand === "bgc") redirect(staffWelcomePath("bgc", safeNext));
 
   const ctx = await getSessionContext();
   if (!ctx) redirect("/login");

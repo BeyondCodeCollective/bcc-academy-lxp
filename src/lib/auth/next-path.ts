@@ -1,3 +1,5 @@
+import type { Org } from "@/lib/programs/org";
+
 /**
  * Validate a `?next=` destination before we redirect a user to it after login.
  *
@@ -12,8 +14,10 @@ const EVENT_PAGE_RE = /^\/events(\/[a-z0-9][a-z0-9-]*)?$/;
 // The Library home, a series or a video page: the sign-in that starts at "Sign up to watch" lands back on it.
 const LIBRARY_PAGE_RE = /^\/library(\/[A-Za-z0-9][A-Za-z0-9_-]*){0,2}$/;
 
-export function safeNextPath(next: string | null | undefined): string | null {
+export function safeNextPath(next: string | null | undefined, brand?: Org | null): string | null {
   if (!next) return null;
+  // BCC retired the Library index (it redirects to the Learn page): a bare /library means "home" there.
+  if (brand === "bcc" && (next === "/library" || next === "/library/")) return null;
   // Must be a same-origin absolute path into the dashboard...
   // The events list and an event page are also allowed: the sign-in email sent after registering lands
   // on the event itself, which shows the registrant their join link.

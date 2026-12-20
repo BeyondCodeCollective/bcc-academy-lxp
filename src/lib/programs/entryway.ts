@@ -46,6 +46,14 @@ export function shouldRedirectRootToLearn(input: {
 }
 
 /**
+ * True when a request for the Library index (`/library`) on the BCC host should go to the Learn
+ * page's On-demand section, signed in or out. Path-exact: series and episode pages stay here.
+ */
+export function shouldRedirectLibraryToLearn(input: { pathname: string; brand?: Org | null }): boolean {
+  return input.brand === "bcc" && (input.pathname === "/library" || input.pathname === "/library/");
+}
+
+/**
  * True when a request for the events list (`/events`, any query) on the BCC host should go to the
  * Learn page's Live section, whether signed in or out. Path-exact: event detail and register pages
  * stay here. Other hosts keep their own list.

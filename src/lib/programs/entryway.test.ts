@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getProgramByDomain } from "./index";
-import { shouldRedirectEventsToLearn, shouldRedirectRootToLearn, shouldServeEventsAtRoot } from "./entryway";
+import { shouldRedirectEventsToLearn, shouldRedirectLibraryToLearn, shouldRedirectRootToLearn, shouldServeEventsAtRoot } from "./entryway";
 
 const base = { pathname: "/", programSlug: "bgc", signedIn: false, previewOverride: false };
 
@@ -52,5 +52,16 @@ describe("shouldRedirectEventsToLearn", () => {
     expect(shouldRedirectEventsToLearn({ pathname: "/events/x/register", brand: "bcc" })).toBe(false);
     expect(shouldRedirectEventsToLearn({ pathname: "/events", brand: "bgc" })).toBe(false);
     expect(shouldRedirectEventsToLearn({ pathname: "/events", brand: null })).toBe(false);
+  });
+});
+
+describe("shouldRedirectLibraryToLearn", () => {
+  it("is true only for the Library index on the bcc brand", () => {
+    expect(shouldRedirectLibraryToLearn({ pathname: "/library", brand: "bcc" })).toBe(true);
+    expect(shouldRedirectLibraryToLearn({ pathname: "/library/", brand: "bcc" })).toBe(true);
+    expect(shouldRedirectLibraryToLearn({ pathname: "/library/x", brand: "bcc" })).toBe(false);
+    expect(shouldRedirectLibraryToLearn({ pathname: "/library/x/part-1", brand: "bcc" })).toBe(false);
+    expect(shouldRedirectLibraryToLearn({ pathname: "/library", brand: "bgc" })).toBe(false);
+    expect(shouldRedirectLibraryToLearn({ pathname: "/library", brand: null })).toBe(false);
   });
 });

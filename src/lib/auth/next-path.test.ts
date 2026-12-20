@@ -16,6 +16,10 @@ describe("safeNextPath", () => {
 
   it("allows a Library series or video page, nothing off-pattern", () => {
     expect(safeNextPath("/library")).toBe("/library");
+    // BCC retired the index: a bare /library means home there, series pages still pass.
+    expect(safeNextPath("/library", "bcc")).toBeNull();
+    expect(safeNextPath("/library", "bgc")).toBe("/library");
+    expect(safeNextPath("/library/ai-engineering-claude", "bcc")).toBe("/library/ai-engineering-claude");
     expect(safeNextPath("/library/ai-engineering-claude")).toBe("/library/ai-engineering-claude");
     expect(safeNextPath("/library/ai-engineering-claude/9oJySubZRSA")).toBe("/library/ai-engineering-claude/9oJySubZRSA");
     for (const bad of ["/library/", "/library/a/b/c", "/library/../admin", "/library//evil.test", "/libraryx/y"]) expect(safeNextPath(bad)).toBeNull();

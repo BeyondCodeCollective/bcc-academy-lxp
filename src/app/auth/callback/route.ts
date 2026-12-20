@@ -99,7 +99,7 @@ export async function GET(request: Request) {
   // form reads ?next=, so a student who has to manually re-request a sign-in
   // link after a failed exchange still lands where the original link pointed
   // (e.g. the participation agreement) instead of the default dashboard.
-  const nextDestination = safeNextPath(nextParam);
+  const nextDestination = safeNextPath(nextParam, brandForHeaders(request.headers));
   const nextQS = nextDestination ? `&next=${encodeURIComponent(nextDestination)}` : "";
   // The email the magic link was issued for — used to guard against silently
   // falling back to a DIFFERENT account already signed in on this browser.
