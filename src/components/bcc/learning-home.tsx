@@ -6,7 +6,6 @@ import { canSeeLibrary } from "@/lib/library/access";
 import { getLibrary, getProgress, videoHref, watchedCount } from "@/lib/library/data";
 import { startTarget } from "@/lib/library/series-start";
 import { LIBRARY_TOPICS } from "@/lib/library/topics";
-import { StaffRecordings } from "@/components/lunch-learn-hub";
 import { TopicFilter } from "@/components/library/topic-filter";
 import { SeriesCard } from "@/components/library/series-card";
 import { comingUpForYou, continueFromCourse, continueFromLibrary, startedOnly, type ContinueItem } from "@/lib/learning-home/data";
@@ -34,7 +33,7 @@ function ContinueRow({ item }: { item: ContinueItem }) {
   );
 }
 
-export async function LearningHome({ userId, email, firstName, previewSlug = null, isStaff = false }: { userId: string; email: string | null; firstName: string; previewSlug?: string | null; isStaff?: boolean }) {
+export async function LearningHome({ userId, email, firstName, previewSlug = null }: { userId: string; email: string | null; firstName: string; previewSlug?: string | null }) {
   const program = await getProgram();
   const showLibrary = await canSeeLibrary();
   const [series, progress, comingUp, running] = await Promise.all([
@@ -144,7 +143,6 @@ export async function LearningHome({ userId, email, firstName, previewSlug = nul
           <TopicFilter items={items} />
         </section>
       )}
-      {isStaff && <StaffRecordings />}
     </div>
   );
 }
