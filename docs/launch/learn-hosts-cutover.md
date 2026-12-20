@@ -77,7 +77,7 @@ vercel env add BGC_LEARN_BASE production --scope beyond-code-collective   # past
 5. **T+7** set `BGC_LEARN_BASE` in Vercel production (section 3) and redeploy production from the Vercel dashboard (Redeploy on the latest production deployment). Never `vercel --prod` from a laptop.
 6. **T+9** run `node scripts/smoke-learn-hosts.mjs --strict-register`. The extra check confirms every `register_url` now sits on the brand's own learn host.
 7. **T+10** sign in once on each host with a test account (Supabase code or magic link) and confirm the landing page and the email link both use the learn host. Warn before sending any test email to a real inbox.
-8. **Remove the apex carve-out.** In `src/lib/events-server.ts`, `hostScopeIds` leaves bccacademy.io unscoped so BGC register links already shared there keep working. Once step 6 passes and old links have aged out, scope it to `eventsBrandForHost` (search for the TODO) so BGC event detail and register pages 404 on the apex.
+8. **Apex carve-out removed (done).** `hostScopeIds` in `src/lib/events-server.ts` now scopes every host with `eventsBrandForHost`, so BGC event detail and register pages 404 on bccacademy.io, previews and localhost, and only load on learn.wearebgc.org (or a `BGC_EXTRA_HOSTS` alias). Keep `BGC_LEARN_BASE` set in production so the feed never points BGC registration at the apex.
 9. Then flip the wearebgc.org and wearebcc.org variables and redeploy those sites. Do this last, so the marketing sites never point at a host that is not ready.
 
 ## 5. Rollback

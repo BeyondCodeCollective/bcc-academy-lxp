@@ -5,17 +5,17 @@ import { getProgramId } from "@/lib/programs/server";
 import { EVENT_COLUMNS, type EventRow } from "@/lib/events";
 import { headers } from "next/headers";
 import { isUpcoming } from "@/lib/events-upcoming";
-import { brandForHeaders, programIdsForBrand } from "@/lib/programs/brand";
+import { eventsBrandForHost, programIdsForBrand } from "@/lib/programs/brand";
 
 /**
- * Program ids the request's host may see (null = not a brand host, unscoped). Out-of-brand events 404.
- * TODO(learn-hosts cutover): the apex stays unscoped so BGC register links already
- * shared at bccacademy.io keep working until BGC_LEARN_BASE is set. Remove this
- * carve-out (scope to eventsBrandForHost) as a cutover step, see docs/launch/learn-hosts-cutover.md.
+ * Program ids the request's host may see. Out-of-brand events 404. Every host is
+ * scoped: the learn hosts to their own brand, and the apex, previews and localhost
+ * to BCC (see eventsBrandForHost), so BGC event pages only load on the BGC host.
  */
-async function hostScopeIds(): Promise<Set<string> | null> {
-  const brand = brandForHeaders(await headers());
-  return brand ? new Set(await programIdsForBrand(createServiceClient(), brand)) : null;
+async function hostScopeIds(): Promise<Set<string>> {
+  const h = await headers();
+  const brand = eventsBrandForHost(h.get("x-forwarded-host") ?? h.get("host"));
+  return new Set(await programIdsForBrand(createServiceClient(), brand));
 }
 
 /** Keep only rows whose program is inside the scope; a null scope keeps all. */

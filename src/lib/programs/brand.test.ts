@@ -227,3 +227,16 @@ describe("event list and detail scoping by host", () => {
     expect(inScope(events, idsFor(eventsBrandForHost("bccacademy.io")))).toEqual([{ program_id: "p-bcc" }]);
   });
 });
+
+describe("event detail scope by host (cutover step 8)", () => {
+  const rows = [{ program_id: "p-bgc", slug: "code-night" }];
+  const idsFor = (brand: "bcc" | "bgc") => new Set([brand === "bgc" ? "p-bgc" : "p-bcc"]);
+  const visible = (host: string) => inScope(rows, idsFor(eventsBrandForHost(host))).length > 0;
+  it("404s a BGC event slug on the bccacademy.io apex", () => {
+    expect(visible("bccacademy.io")).toBe(false);
+    expect(visible("www.bccacademy.io")).toBe(false);
+  });
+  it("still loads a BGC event slug on learn.wearebgc.org", () => {
+    expect(visible("learn.wearebgc.org")).toBe(true);
+  });
+});
