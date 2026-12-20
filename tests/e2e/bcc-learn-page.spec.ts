@@ -23,7 +23,7 @@ test.beforeEach(async ({ request }) => { await request.get(`${STUB}/__reset`); }
 test("signed-out / is the public Learn page, URL unchanged", async ({ page }) => {
   await page.goto(open("/"));
   expect(new URL(page.url()).pathname).toBe("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Take a seat, or press play");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Take a seat, or press play.");
   await expect(page.locator("section#live")).toBeVisible();
   await expect(page.locator("section#on-demand")).toBeVisible();
   const order = await page.locator("main section").evaluateAll((els) => els.map((e) => e.id));
