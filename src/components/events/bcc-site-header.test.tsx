@@ -30,6 +30,6 @@ describe("BccSiteHeader", () => {
     expect(menu.lastIndexOf("bcc-mm-lang")).toBeGreaterThan(menu.lastIndexOf("</nav>"));
   });
   it("LEARN_LIVE is the Learn page's Live section", () => {
-    expect(LEARN_LIVE).toBe("https://www.wearebcc.org/en/learn#live");
+    expect(LEARN_LIVE).toBe("/#live");
   });
 });

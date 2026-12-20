@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getProgramByDomain } from "./index";
-import { shouldRedirectEventsToLearn, shouldRedirectLibraryToLearn, shouldRedirectRootToLearn, shouldServeEventsAtRoot } from "./entryway";
+import { shouldRedirectEventsToLearn, shouldRedirectLibraryToLearn, shouldServeLearnAtRoot, shouldServeEventsAtRoot } from "./entryway";
 
 const base = { pathname: "/", programSlug: "bgc", signedIn: false, previewOverride: false };
 
@@ -29,18 +29,18 @@ describe("shouldServeEventsAtRoot", () => {
 
 describe("BCC front door (learn.wearebcc.org)", () => {
   const bcc = { ...base, programSlug: getProgramByDomain("learn.wearebcc.org").slug, brand: "bcc" as const };
-  it("no longer serves events at / (it redirects to Learn instead)", () => {
+  it("no longer serves events at / (it serves the Learn page instead)", () => {
     expect(shouldServeEventsAtRoot(bcc)).toBe(false);
   });
   it("redirects only a signed-out, path-exact / on the bcc brand", () => {
-    expect(shouldRedirectRootToLearn(bcc)).toBe(true);
+    expect(shouldServeLearnAtRoot(bcc)).toBe(true);
     for (const pathname of ["/login", "/signup", "/events", "/events/x", "/library"]) {
-      expect(shouldRedirectRootToLearn({ ...bcc, pathname })).toBe(false);
+      expect(shouldServeLearnAtRoot({ ...bcc, pathname })).toBe(false);
     }
-    expect(shouldRedirectRootToLearn({ ...bcc, signedIn: true })).toBe(false);
-    expect(shouldRedirectRootToLearn({ ...bcc, previewOverride: true })).toBe(false);
-    expect(shouldRedirectRootToLearn({ ...bcc, brand: null })).toBe(false);
-    expect(shouldRedirectRootToLearn({ ...bcc, brand: "bgc" })).toBe(false);
+    expect(shouldServeLearnAtRoot({ ...bcc, signedIn: true })).toBe(false);
+    expect(shouldServeLearnAtRoot({ ...bcc, previewOverride: true })).toBe(false);
+    expect(shouldServeLearnAtRoot({ ...bcc, brand: null })).toBe(false);
+    expect(shouldServeLearnAtRoot({ ...bcc, brand: "bgc" })).toBe(false);
   });
 });
 

@@ -161,23 +161,24 @@ describe("proxy: signed-out visitors", () => {
 });
 
 describe("proxy: learn.wearebcc.org root", () => {
-  it("307s a signed-out / to the Learn page", async () => {
+  it("serves a signed-out / the public Learn page by rewrite, URL unchanged", async () => {
     const res = await proxy(req("https://learn.wearebcc.org/"));
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("https://www.wearebcc.org/en/learn");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("x-middleware-rewrite")).toBe("https://learn.wearebcc.org/learn");
   });
   it("308s /events, with or without a query, to the Learn page's Live section", async () => {
     for (const url of ["https://learn.wearebcc.org/events", "https://learn.wearebcc.org/events?format=virtual&q=x"]) {
       const res = await proxy(req(url));
       expect(res.status).toBe(308);
-      expect(res.headers.get("location")).toBe("https://www.wearebcc.org/en/learn#live");
+      expect(res.headers.get("location")).toBe("https://learn.wearebcc.org/#live");
     }
   });
   it("308s /events for a signed-in visitor too", async () => {
     signedIn("student");
     const res = await proxy(req("https://learn.wearebcc.org/events"));
     expect(res.status).toBe(308);
-    expect(res.headers.get("location")).toBe("https://www.wearebcc.org/en/learn#live");
+    expect(res.headers.get("location")).toBe("https://learn.wearebcc.org/#live");
   });
   it("leaves /events on bccacademy.io and learn.wearebgc.org alone", async () => {
     for (const url of ["https://bccacademy.io/events", "https://learn.wearebgc.org/events"]) {
@@ -188,7 +189,7 @@ describe("proxy: learn.wearebcc.org root", () => {
     for (const url of ["https://learn.wearebcc.org/library", "https://learn.wearebcc.org/library/"]) {
       const res = await proxy(req(url));
       expect(res.status).toBe(308);
-      expect(res.headers.get("location")).toBe("https://www.wearebcc.org/en/learn#on-demand");
+      expect(res.headers.get("location")).toBe("https://learn.wearebcc.org/#on-demand");
     }
     expect(location(await proxy(req("https://learn.wearebgc.org/library")))).toBeNull();
   });

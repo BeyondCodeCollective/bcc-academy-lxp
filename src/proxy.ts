@@ -9,8 +9,8 @@ import {
   getProgramByDomain,
   getProgramBySlug,
 } from "@/lib/programs";
-import { LEARN_LIVE, LEARN_ON_DEMAND, LEARN_PAGE } from "@/lib/bcc-site-nav";
-import { shouldRedirectEventsToLearn, shouldRedirectLibraryToLearn, shouldRedirectRootToLearn, shouldServeEventsAtRoot } from "@/lib/programs/entryway";
+import { LEARN_LIVE, LEARN_ON_DEMAND } from "@/lib/bcc-site-nav";
+import { shouldRedirectEventsToLearn, shouldRedirectLibraryToLearn, shouldServeLearnAtRoot, shouldServeEventsAtRoot } from "@/lib/programs/entryway";
 import { brandForHost } from "@/lib/programs/brand";
 import {
   buildStrictScriptPolicy,
@@ -76,7 +76,7 @@ export async function proxy(request: NextRequest) {
       brand: brandForHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host")),
     })
   ) {
-    return NextResponse.redirect(LEARN_LIVE, 308);
+    return NextResponse.redirect(new URL(LEARN_LIVE, request.nextUrl.origin), 308);
   }
 
   const asParam = request.nextUrl.searchParams.get("as");
@@ -231,7 +231,7 @@ export async function proxy(request: NextRequest) {
     return applyProgramCookies(
       user
         ? NextResponse.redirect(new URL("/dashboard", request.nextUrl.origin), 307)
-        : NextResponse.redirect(LEARN_ON_DEMAND, 308),
+        : NextResponse.redirect(new URL(LEARN_ON_DEMAND, request.nextUrl.origin), 308),
     );
   }
 
@@ -332,17 +332,20 @@ export async function proxy(request: NextRequest) {
     return applyProgramCookies(NextResponse.redirect(url));
   }
 
-  // BCC's front door: a signed-out visit to "/" on learn.wearebcc.org goes to the
-  // one Learn page. Temporary (307) so the target can change.
+  // BCC's front door: a signed-out visit to "/" on learn.wearebcc.org is served the public Learn
+  // page (live sessions, then video series). A rewrite, so the URL stays "/".
   if (
-    shouldRedirectRootToLearn({
+    shouldServeLearnAtRoot({
       pathname: request.nextUrl.pathname,
       brand: brandForHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host")),
       signedIn: Boolean(user),
       previewOverride: Boolean(previewOverride),
     })
   ) {
-    return applyProgramCookies(NextResponse.redirect(LEARN_PAGE, 307));
+    requestHeaders.set("x-pathname", "/learn");
+    const url = request.nextUrl.clone();
+    url.pathname = "/learn";
+    return applyProgramCookies(NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
   }
 
   // BGC's front door: a logged-out visit to "/" on learn.wearebgc.org is served
