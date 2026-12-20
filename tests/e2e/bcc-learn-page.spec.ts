@@ -29,7 +29,11 @@ test("signed-out / is the public Learn page, URL unchanged", async ({ page }) =>
   const order = await page.locator("main section").evaluateAll((els) => els.map((e) => e.id));
   expect(order).toEqual(["live", "on-demand"]);
   await expect(page.getByRole("link", { name: "Sign up" }).first()).toHaveAttribute("href", "/signup");
-  await expect(page.getByRole("link", { name: "Sign in" }).first()).toHaveAttribute("href", "/login");
+  // The hero carries no auth buttons; the header has them. On phones Sign in lives in the Menu overlay.
+  await expect(page.locator("[data-learn-hero] a")).toHaveCount(0);
+  if ((page.viewportSize()?.width ?? 0) >= 900) {
+    await expect(page.getByRole("link", { name: "Sign in" }).first()).toHaveAttribute("href", "/login");
+  }
   await expect(page.locator(".bcc-hdr")).toBeVisible();
   await expect(page.locator(".bcc-ftr")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
