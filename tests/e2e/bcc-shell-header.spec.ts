@@ -106,6 +106,15 @@ test.describe("learner and admin modes", () => {
     await expect(page).toHaveURL(/\/dashboard\/admin/);
   });
 
+  test("an admin in Learner view stays there: Learn and the logo keep the view, the menu leads back to admin", async ({ page, context }) => {
+    await signInAs(context, "super");
+    await page.goto(open("/library/e2e-series/part-1"));
+    await expect(page.locator(".bcc-app-hdr-nav a")).toHaveAttribute("href", "/dashboard?view=learner");
+    await expect(page.locator(".bcc-app-hdr-logo")).toHaveAttribute("href", "/dashboard?view=learner");
+    await avatar(page).click();
+    await expect(page.getByRole("menuitem", { name: "Run the academy" })).toHaveAttribute("href", "/dashboard/admin");
+  });
+
   test("admin pages on a BCC host keep the shared LXP layout, not the BCC header", async ({ page, context }) => {
     await signInAs(context, "super");
     await page.goto(open("/dashboard/admin"));
