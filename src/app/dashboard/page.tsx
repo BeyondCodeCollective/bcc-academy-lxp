@@ -10,6 +10,7 @@ import Link from "next/link";
 import { WelcomeVideo } from "@/components/welcome-video";
 import { OnboardingForm } from "@/components/onboarding-form";
 import { LunchLearnHub } from "@/components/lunch-learn-hub";
+import { sendsAdminHome, usesLunchLearnHub } from "@/lib/dashboard-home";
 import { TrackGrid } from "@/components/track-grid";
 import { getProgram, getProgramWithOverrides, resolveHomeProgramSlug } from "@/lib/programs/server";
 import { getViewerBrandSlugs } from "@/lib/programs/brand-server";
@@ -49,9 +50,9 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ setup?: string; track?: string }>;
+  searchParams: Promise<{ setup?: string; track?: string; view?: string }>;
 }) {
-  const { setup, track: joinTrack } = await searchParams;
+  const { setup, track: joinTrack, view } = await searchParams;
   const program = await getProgram();
   // BCC hosts: "Your learning" is home for every learner. No redirect drops them into one course.
   const onBccHost = brandForHeaders(await headers()) === "bcc";
@@ -128,7 +129,7 @@ export default async function DashboardPage({
   // never an empty learner dashboard.
   const isUmbrellaProgram =
     program.slug === "catalyst" || program.slug === "bcc-academy" || program.slug === "bgc";
-  if (previewingLunchLearns || (!isAdmin && isStaff && isUmbrellaProgram)) {
+  if (usesLunchLearnHub({ onBccHost, isAdmin, isStaff, isUmbrellaProgram, previewingLunchLearns })) {
     const firstName = ctx?.student?.first_name || "";
     return <LunchLearnHub isAdmin={false} firstName={firstName} />;
   }
@@ -137,16 +138,16 @@ export default async function DashboardPage({
   // dashboard for staff. The learner "Your sessions" home is for enrolled
   // learners; admins see it by switching to student/preview mode (which sets
   // a preview slug, so this redirect doesn't fire).
-  // On BCC hosts admin is a mode, not a separate home: My Courses shows an admin their own
-  // enrolled courses, and the account menu leads to the console.
-  if (isAdmin && !previewSlugTop && !onBccHost) {
+  // Two homes on every host: admins get the admin home. On BCC hosts the avatar menu's
+  // "Learner view" (?view=learner) shows an admin the learner dashboard instead.
+  if (sendsAdminHome({ isAdmin, previewingCourse: !!previewSlugTop, onBccHost, view })) {
     redirect("/dashboard/admin");
   }
 
   if (onBccHost && ctx?.userId) {
     // Preview as student: the cookie must reach this home too, or picking a course changes nothing.
     const previewCourse = program.tracks.some((t) => t.slug === previewSlugTop) ? previewSlugTop : null;
-    return <LearningHome userId={ctx.userId} email={email} firstName={ctx.student?.first_name ?? ""} previewSlug={previewCourse} />;
+    return <LearningHome userId={ctx.userId} email={email} firstName={ctx.student?.first_name ?? ""} previewSlug={previewCourse} isStaff={isStaff} />;
   }
 
   // Defense-in-depth: programs with no tracks (e.g. Catalyst marketing apex)

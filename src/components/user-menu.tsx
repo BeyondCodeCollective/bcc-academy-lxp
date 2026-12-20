@@ -71,7 +71,9 @@ export function UserMenu({
   }, [open]);
 
   const initials =
-    `${firstName?.[0] ?? ""}${lastName?.[0] ?? ""}`.toUpperCase() || "·";
+    `${firstName?.[0] ?? ""}${lastName?.[0] ?? ""}`.toUpperCase() ||
+    (email ?? "").slice(0, 2).toUpperCase() ||
+    "·";
 
   /* eslint-disable react-hooks/immutability -- intentional browser-global writes for navigation */
   const handleSwitchProgram = (slug: string) => {
