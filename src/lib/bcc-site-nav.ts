@@ -44,7 +44,7 @@ export const NAV: NavItem[] = [
 ];
 
 /** The logo stays on this host: the Learn page. */
-export const HOME: NavLink = { label: "Beyond Code Collective, home", href: LEARN_PAGE };
+export const HOME: NavLink = { label: "Beyond Code Collective, home", href: `${SITE}/` };
 export const CAMPAIGN = "Who’s coding your future?";
 export const DONATE: NavLink = { label: "Donate", href: `${SITE}/en/donate` };
 /** One link to the other language, named in that language. The site is English here, so it offers Spanish. */

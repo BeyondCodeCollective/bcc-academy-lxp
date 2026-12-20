@@ -22,6 +22,11 @@ describe("BccSiteHeader", () => {
     expect(actions).toContain("Sign in");
     expect(actions).toContain("Sign up");
   });
+  it("sends the logo to the main site in the same tab", () => {
+    const logo = html.match(/<a [^>]*class="bcc-hdr-logo"[^>]*>/)?.[0] ?? "";
+    expect(logo).toContain('href="https://www.wearebcc.org/"');
+    expect(logo).not.toContain("target=");
+  });
   it("underlines Learn on event pages", () => {
     expect(html).toMatch(/aria-current="page"[^>]*class="bcc-hdr-link"[^>]*>Learn/);
   });
