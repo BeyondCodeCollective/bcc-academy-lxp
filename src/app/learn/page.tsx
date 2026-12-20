@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { DoorOpen, RocketLaunch, Ticket } from "@phosphor-icons/react/dist/ssr";
 import { BccSiteHeader } from "@/components/events/bcc-site-header";
 import { BccSiteFooter } from "@/components/events/bcc-site-footer";
-import { LearnHeroArt } from "@/components/learn/learn-hero-art";
+import { LearnHeroPhoto } from "@/components/learn/learn-hero-photo";
 import { LearnLiveCard } from "@/components/learn/learn-live-card";
 import { LearnSeriesTile } from "@/components/learn/learn-series-tile";
 import { bccFontClass } from "@/components/events/bcc-font";
@@ -105,7 +105,7 @@ export default async function LearnPage() {
                 <h1 data-learn-headline className="font-display">Take a seat, or press play.</h1>
                 <p data-learn-lede>Sit in with a teacher, or work through a series at your own speed. Either way, there is a person to talk to.</p>
               </div>
-              <LearnHeroArt />
+              <LearnHeroPhoto />
             </div>
             <ul data-learn-why>
               {WHY.map(({ Icon, lead, body }, i) => (
