@@ -11,14 +11,31 @@ type Props = {
 // Shared Lunch & Learns hub. Rendered as the dashboard home for staff users
 // (src/app/dashboard/page.tsx) and as /dashboard/lunch-learn for admins
 // who want to manage recordings.
-export async function LunchLearnHub({ isAdmin, firstName }: Props) {
+async function loadRecordings(): Promise<Recording[]> {
   const svc = createServiceClient();
   const { data: rows } = await svc
     .from("lunch_learns")
     .select("id, title, presenter, recorded_at, description, recording_url")
     .order("recorded_at", { ascending: false });
+  return rows ?? [];
+}
 
-  const recordings = rows ?? [];
+// Bottom section of the BCC learner dashboard, shown to staff only (the caller gates it).
+export async function StaffRecordings() {
+  const recordings = await loadRecordings();
+  if (recordings.length === 0) return null;
+  return (
+    <section aria-labelledby="home-staff" className="mt-8 sm:mt-10">
+      <h2 id="home-staff" className="font-mono text-xs uppercase tracking-[0.12em] text-ink-faint">Staff recordings</h2>
+      <div className="mt-3">
+        <YearGroupedRecordings recordings={recordings} />
+      </div>
+    </section>
+  );
+}
+
+export async function LunchLearnHub({ isAdmin, firstName }: Props) {
+  const recordings = await loadRecordings();
 
   return (
     <div className="mx-auto w-full max-w-2xl md:max-w-5xl px-4 sm:px-5 py-8 space-y-10">

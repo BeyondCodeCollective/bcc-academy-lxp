@@ -10,6 +10,7 @@ import Link from "next/link";
 import { WelcomeVideo } from "@/components/welcome-video";
 import { OnboardingForm } from "@/components/onboarding-form";
 import { LunchLearnHub } from "@/components/lunch-learn-hub";
+import { usesLunchLearnHub } from "@/lib/dashboard-home";
 import { TrackGrid } from "@/components/track-grid";
 import { getProgram, getProgramWithOverrides, resolveHomeProgramSlug } from "@/lib/programs/server";
 import { getViewerBrandSlugs } from "@/lib/programs/brand-server";
@@ -128,7 +129,7 @@ export default async function DashboardPage({
   // never an empty learner dashboard.
   const isUmbrellaProgram =
     program.slug === "catalyst" || program.slug === "bcc-academy" || program.slug === "bgc";
-  if (previewingLunchLearns || (!isAdmin && isStaff && isUmbrellaProgram)) {
+  if (usesLunchLearnHub({ onBccHost, isAdmin, isStaff, isUmbrellaProgram, previewingLunchLearns })) {
     const firstName = ctx?.student?.first_name || "";
     return <LunchLearnHub isAdmin={false} firstName={firstName} />;
   }
@@ -146,7 +147,7 @@ export default async function DashboardPage({
   if (onBccHost && ctx?.userId) {
     // Preview as student: the cookie must reach this home too, or picking a course changes nothing.
     const previewCourse = program.tracks.some((t) => t.slug === previewSlugTop) ? previewSlugTop : null;
-    return <LearningHome userId={ctx.userId} email={email} firstName={ctx.student?.first_name ?? ""} previewSlug={previewCourse} />;
+    return <LearningHome userId={ctx.userId} email={email} firstName={ctx.student?.first_name ?? ""} previewSlug={previewCourse} isStaff={isStaff} />;
   }
 
   // Defense-in-depth: programs with no tracks (e.g. Catalyst marketing apex)

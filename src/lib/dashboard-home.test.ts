@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { usesLunchLearnHub } from "./dashboard-home";
+
+const base = { onBccHost: true, isAdmin: false, isStaff: false, isUmbrellaProgram: true, previewingLunchLearns: false };
+
+describe("usesLunchLearnHub", () => {
+  it("BCC student lands on the learner dashboard", () => {
+    expect(usesLunchLearnHub(base)).toBe(false);
+  });
+  it("BCC staff land on the learner dashboard, not the hub", () => {
+    expect(usesLunchLearnHub({ ...base, isStaff: true })).toBe(false);
+  });
+  it("BCC admin never gets the hub, even previewing Lunch & Learns", () => {
+    expect(usesLunchLearnHub({ ...base, isAdmin: true, isStaff: true })).toBe(false);
+    expect(usesLunchLearnHub({ ...base, isAdmin: true, previewingLunchLearns: true })).toBe(false);
+  });
+  it("the preview cookie does not show the hub on BCC", () => {
+    expect(usesLunchLearnHub({ ...base, previewingLunchLearns: true })).toBe(false);
+  });
+  it("BGC behaviour is unchanged", () => {
+    const bgc = { ...base, onBccHost: false };
+    expect(usesLunchLearnHub({ ...bgc, isStaff: true })).toBe(true);
+    expect(usesLunchLearnHub({ ...bgc, previewingLunchLearns: true })).toBe(true);
+    expect(usesLunchLearnHub({ ...bgc, isStaff: true, isAdmin: true })).toBe(false);
+    expect(usesLunchLearnHub(bgc)).toBe(false);
+  });
+});
