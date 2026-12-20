@@ -46,3 +46,12 @@ test("the header Learn link and logo stay on this host", async ({ page }) => {
   await page.goto(open("/"));
   await expect(page.locator(".bcc-hdr-nav a.bcc-hdr-link", { hasText: /^Learn$/ })).toHaveAttribute("href", "/");
 });
+
+test("the video series is a multi-column grid on desktop and one column on a phone", async ({ page }) => {
+  const cols = () => page.locator("section#on-demand [data-bcc-board]").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(open("/"));
+  expect(await cols()).toBe(4);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await cols()).toBe(1);
+});
