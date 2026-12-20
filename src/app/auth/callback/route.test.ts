@@ -54,6 +54,11 @@ describe("auth callback failure paths", () => {
     expect(res.headers.get("location")).toBe(`${BASE}/login?error=auth`);
   });
 
+  it("on a BCC host drops next=/library (retired index) so a retry lands on the learner home", async () => {
+    const res = await GET(new Request(`https://learn.wearebcc.org/auth/callback?token_hash=abc&type=magiclink&next=/library`, { headers: { host: "learn.wearebcc.org" } }));
+    expect(res.headers.get("location")).toBe("https://learn.wearebcc.org/login?error=auth");
+  });
+
   it("keeps a safe next across a failed token exchange", async () => {
     const res = await get("?token_hash=abc&type=magiclink&next=/dashboard/survey/1");
     expect(res.headers.get("location")).toBe(`${BASE}/login?error=auth&next=${encodeURIComponent("/dashboard/survey/1")}`);

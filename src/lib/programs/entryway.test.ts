@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getProgramByDomain } from "./index";
-import { shouldRedirectEventsToLearn, shouldRedirectRootToLearn, shouldServeEventsAtRoot } from "./entryway";
+import { shouldRedirectEventsToLearn, shouldRedirectLibraryToLearn, shouldServeLearnAtRoot, shouldServeEventsAtRoot } from "./entryway";
 
 const base = { pathname: "/", programSlug: "bgc", signedIn: false, previewOverride: false };
 
@@ -29,18 +29,18 @@ describe("shouldServeEventsAtRoot", () => {
 
 describe("BCC front door (learn.wearebcc.org)", () => {
   const bcc = { ...base, programSlug: getProgramByDomain("learn.wearebcc.org").slug, brand: "bcc" as const };
-  it("no longer serves events at / (it redirects to Learn instead)", () => {
+  it("no longer serves events at / (it serves the Learn page instead)", () => {
     expect(shouldServeEventsAtRoot(bcc)).toBe(false);
   });
   it("redirects only a signed-out, path-exact / on the bcc brand", () => {
-    expect(shouldRedirectRootToLearn(bcc)).toBe(true);
+    expect(shouldServeLearnAtRoot(bcc)).toBe(true);
     for (const pathname of ["/login", "/signup", "/events", "/events/x", "/library"]) {
-      expect(shouldRedirectRootToLearn({ ...bcc, pathname })).toBe(false);
+      expect(shouldServeLearnAtRoot({ ...bcc, pathname })).toBe(false);
     }
-    expect(shouldRedirectRootToLearn({ ...bcc, signedIn: true })).toBe(false);
-    expect(shouldRedirectRootToLearn({ ...bcc, previewOverride: true })).toBe(false);
-    expect(shouldRedirectRootToLearn({ ...bcc, brand: null })).toBe(false);
-    expect(shouldRedirectRootToLearn({ ...bcc, brand: "bgc" })).toBe(false);
+    expect(shouldServeLearnAtRoot({ ...bcc, signedIn: true })).toBe(false);
+    expect(shouldServeLearnAtRoot({ ...bcc, previewOverride: true })).toBe(false);
+    expect(shouldServeLearnAtRoot({ ...bcc, brand: null })).toBe(false);
+    expect(shouldServeLearnAtRoot({ ...bcc, brand: "bgc" })).toBe(false);
   });
 });
 
@@ -52,5 +52,16 @@ describe("shouldRedirectEventsToLearn", () => {
     expect(shouldRedirectEventsToLearn({ pathname: "/events/x/register", brand: "bcc" })).toBe(false);
     expect(shouldRedirectEventsToLearn({ pathname: "/events", brand: "bgc" })).toBe(false);
     expect(shouldRedirectEventsToLearn({ pathname: "/events", brand: null })).toBe(false);
+  });
+});
+
+describe("shouldRedirectLibraryToLearn", () => {
+  it("is true only for the Library index on the bcc brand", () => {
+    expect(shouldRedirectLibraryToLearn({ pathname: "/library", brand: "bcc" })).toBe(true);
+    expect(shouldRedirectLibraryToLearn({ pathname: "/library/", brand: "bcc" })).toBe(true);
+    expect(shouldRedirectLibraryToLearn({ pathname: "/library/x", brand: "bcc" })).toBe(false);
+    expect(shouldRedirectLibraryToLearn({ pathname: "/library/x/part-1", brand: "bcc" })).toBe(false);
+    expect(shouldRedirectLibraryToLearn({ pathname: "/library", brand: "bgc" })).toBe(false);
+    expect(shouldRedirectLibraryToLearn({ pathname: "/library", brand: null })).toBe(false);
   });
 });

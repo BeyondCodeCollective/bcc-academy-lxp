@@ -9,8 +9,8 @@ import {
   getProgramByDomain,
   getProgramBySlug,
 } from "@/lib/programs";
-import { LEARN_LIVE, LEARN_PAGE } from "@/lib/bcc-site-nav";
-import { shouldRedirectEventsToLearn, shouldRedirectRootToLearn, shouldServeEventsAtRoot } from "@/lib/programs/entryway";
+import { LEARN_LIVE, LEARN_ON_DEMAND } from "@/lib/bcc-site-nav";
+import { shouldRedirectEventsToLearn, shouldRedirectLibraryToLearn, shouldServeLearnAtRoot, shouldServeEventsAtRoot } from "@/lib/programs/entryway";
 import { brandForHost } from "@/lib/programs/brand";
 import {
   buildStrictScriptPolicy,
@@ -76,7 +76,7 @@ export async function proxy(request: NextRequest) {
       brand: brandForHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host")),
     })
   ) {
-    return NextResponse.redirect(LEARN_LIVE, 308);
+    return NextResponse.redirect(new URL(LEARN_LIVE, request.nextUrl.origin), 308);
   }
 
   const asParam = request.nextUrl.searchParams.get("as");
@@ -219,6 +219,22 @@ export async function proxy(request: NextRequest) {
   const { data: claims } = await supabase.auth.getClaims();
   const user = claims?.claims.sub ? { id: claims.claims.sub } : null;
 
+  // BCC has no Library index page: /dashboard is the signed-in learner home and carries the series
+  // grid; signed-out visitors browse the Learn page's On-demand section. Series and episode pages
+  // (/library/<series>...) are untouched. 307 when signed in (it depends on the session), 308 when not.
+  if (
+    shouldRedirectLibraryToLearn({
+      pathname,
+      brand: brandForHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host")),
+    })
+  ) {
+    return applyProgramCookies(
+      user
+        ? NextResponse.redirect(new URL("/dashboard", request.nextUrl.origin), 307)
+        : NextResponse.redirect(new URL(LEARN_ON_DEMAND, request.nextUrl.origin), 308),
+    );
+  }
+
   // If not authenticated and trying to access dashboard, send them to log in
   // and carry the destination in ?next= so the auth callback lands them exactly
   // where the link pointed. Any emailed dashboard link (a session page, the
@@ -245,7 +261,7 @@ export async function proxy(request: NextRequest) {
     !request.nextUrl.searchParams.has("code")
   ) {
     const url = request.nextUrl.clone();
-    const next = safeNextPath(request.nextUrl.searchParams.get("next"));
+    const next = safeNextPath(request.nextUrl.searchParams.get("next"), "bcc");
     const target = new URL(next ?? "/dashboard", request.nextUrl.origin);
     url.pathname = target.pathname;
     url.search = target.search;
@@ -316,17 +332,20 @@ export async function proxy(request: NextRequest) {
     return applyProgramCookies(NextResponse.redirect(url));
   }
 
-  // BCC's front door: a signed-out visit to "/" on learn.wearebcc.org goes to the
-  // one Learn page. Temporary (307) so the target can change.
+  // BCC's front door: a signed-out visit to "/" on learn.wearebcc.org is served the public Learn
+  // page (live sessions, then video series). A rewrite, so the URL stays "/".
   if (
-    shouldRedirectRootToLearn({
+    shouldServeLearnAtRoot({
       pathname: request.nextUrl.pathname,
       brand: brandForHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host")),
       signedIn: Boolean(user),
       previewOverride: Boolean(previewOverride),
     })
   ) {
-    return applyProgramCookies(NextResponse.redirect(LEARN_PAGE, 307));
+    requestHeaders.set("x-pathname", "/learn");
+    const url = request.nextUrl.clone();
+    url.pathname = "/learn";
+    return applyProgramCookies(NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
   }
 
   // BGC's front door: a logged-out visit to "/" on learn.wearebgc.org is served

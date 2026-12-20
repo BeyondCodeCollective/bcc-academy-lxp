@@ -37,8 +37,6 @@ test("a hidden series is not shown to a learner, even after launch", async ({ pa
   // loading.tsx streams first, so the status may already be 200: check the page is the not-found one.
   await page.goto(`${OPEN}/library/hidden-test/part-1`);
   await expect(page.getByRole("heading", { name: "Hidden episode" })).toHaveCount(0);
-  await page.goto(`${OPEN}/library`);
-  await expect(page.getByText("Hidden test series")).toHaveCount(0);
 });
 
 test("ticking the checklist unlocks Next step and lands on the next step", async ({ page, context, request }) => {

@@ -109,7 +109,7 @@ describe("proxy: routes that skip the auth check", () => {
   });
 
   it("refreshes the session on /library so an expired token does not read as signed out", async () => {
-    for (const path of ["/library", "/library/ai-engineering-claude/abc"]) {
+    for (const path of ["/library/ai-engineering-claude", "/library/ai-engineering-claude/abc"]) {
       getClaims.mockClear();
       const res = await proxy(req(`https://learn.wearebcc.org${path}`));
       expect(getClaims).toHaveBeenCalledTimes(1);
@@ -125,7 +125,7 @@ describe("proxy: routes that skip the auth check", () => {
       cookieOpts!.setAll([{ name: "sb-auth-token", value: "NEW" }]);
       return { data: { claims: { sub: "user-1" } } };
     });
-    const res = await proxy(req("https://learn.wearebcc.org/library", { "sb-auth-token": "OLD", other: "1" }));
+    const res = await proxy(req("https://learn.wearebcc.org/library/ai-engineering-claude", { "sb-auth-token": "OLD", other: "1" }));
     const forwarded = res.headers.get("x-middleware-request-cookie") ?? "";
     expect(forwarded).toContain("sb-auth-token=NEW");
     expect(forwarded).not.toContain("OLD");
@@ -161,31 +161,47 @@ describe("proxy: signed-out visitors", () => {
 });
 
 describe("proxy: learn.wearebcc.org root", () => {
-  it("307s a signed-out / to the Learn page", async () => {
+  it("serves a signed-out / the public Learn page by rewrite, URL unchanged", async () => {
     const res = await proxy(req("https://learn.wearebcc.org/"));
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("https://www.wearebcc.org/en/learn");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("x-middleware-rewrite")).toBe("https://learn.wearebcc.org/learn");
   });
   it("308s /events, with or without a query, to the Learn page's Live section", async () => {
     for (const url of ["https://learn.wearebcc.org/events", "https://learn.wearebcc.org/events?format=virtual&q=x"]) {
       const res = await proxy(req(url));
       expect(res.status).toBe(308);
-      expect(res.headers.get("location")).toBe("https://www.wearebcc.org/en/learn#live");
+      expect(res.headers.get("location")).toBe("https://learn.wearebcc.org/#live");
     }
   });
   it("308s /events for a signed-in visitor too", async () => {
     signedIn("student");
     const res = await proxy(req("https://learn.wearebcc.org/events"));
     expect(res.status).toBe(308);
-    expect(res.headers.get("location")).toBe("https://www.wearebcc.org/en/learn#live");
+    expect(res.headers.get("location")).toBe("https://learn.wearebcc.org/#live");
   });
   it("leaves /events on bccacademy.io and learn.wearebgc.org alone", async () => {
     for (const url of ["https://bccacademy.io/events", "https://learn.wearebgc.org/events"]) {
       expect(location(await proxy(req(url)))).toBeNull();
     }
   });
-  it("leaves event pages, /library, sign-in and sign-up alone", async () => {
-    for (const path of ["/events/spring-mixer", "/events/spring-mixer/register", "/library", "/login", "/signup"]) {
+  it("sends the signed-out BCC Library index to Learn On-demand, and only there", async () => {
+    for (const url of ["https://learn.wearebcc.org/library", "https://learn.wearebcc.org/library/"]) {
+      const res = await proxy(req(url));
+      expect(res.status).toBe(308);
+      expect(res.headers.get("location")).toBe("https://learn.wearebcc.org/#on-demand");
+    }
+    expect(location(await proxy(req("https://learn.wearebgc.org/library")))).toBeNull();
+  });
+  it("sends the signed-in BCC Library index to the learner home", async () => {
+    signedIn("student");
+    const res = await proxy(req("https://learn.wearebcc.org/library"));
+    expect(res.status).toBe(307);
+    expect(location(res)!.pathname).toBe("/dashboard");
+    expect(location(res)!.host).toBe("learn.wearebcc.org");
+  });
+  it("leaves event pages, series pages, sign-in and sign-up alone", async () => {
+    for (const path of ["/events/spring-mixer", "/events/spring-mixer/register", "/library/ai-engineering-claude", "/login", "/signup"]) {
       const res = await proxy(req(`https://learn.wearebcc.org${path}`));
       expect(location(res)).toBeNull();
     }
@@ -221,6 +237,15 @@ describe("proxy: signed-in visitors", () => {
     }
   });
 
+  it("sends a signed-in visitor on /signup (no next, or next=/library) to the learner home, not /library", async () => {
+    signedIn("student");
+    for (const q of ["", "?next=/library", "?next=/library/"]) {
+      const res = await proxy(req(`https://learn.wearebcc.org/signup${q}`));
+      expect(location(res)!.pathname).toBe("/dashboard");
+    }
+    const series = await proxy(req("https://learn.wearebcc.org/signup?next=/library/ai-engineering-claude"));
+    expect(location(series)!.pathname).toBe("/library/ai-engineering-claude");
+  });
   it("still shows /login to a signed-out visitor and to a failed link exchange", async () => {
     const out = await proxy(req("https://learn.wearebcc.org/login?next=/library"));
     expect(location(out)).toBeNull();

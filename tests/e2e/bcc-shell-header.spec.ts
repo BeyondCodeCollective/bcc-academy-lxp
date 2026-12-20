@@ -35,7 +35,7 @@ test.describe("signed in", () => {
     await page.goto(open("/library/e2e-series/part-1"));
     await expect(page.locator(".bcc-app-hdr")).toBeVisible();
     await expect(page.locator(".bcc-hdr-utility, .bcc-hdr")).toHaveCount(0);
-    expect(await links(page)).toEqual(["Library", "Events"]);
+    expect(await links(page)).toEqual(["Learn"]);
     await expect(page.locator(".bcc-app-hdr-nav a[aria-current='page']")).toHaveCount(0);
   });
 
@@ -49,13 +49,14 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Build your first project");
   });
 
-  test("Library link follows the launch gate on every signed-in page", async ({ page }) => {
+  test("the one Learn link shows on every signed-in page, launched or not", async ({ page }) => {
     await page.goto(open("/dashboard/track/mass/1"));
-    expect(await links(page)).toEqual(["Library", "Events"]);
+    expect(await links(page)).toEqual(["Learn"]);
     await page.goto(closed("/dashboard/track/mass/1"));
-    expect(await links(page)).toEqual(["Events"]);
+    expect(await links(page)).toEqual(["Learn"]);
     await page.goto(closed("/bcc/e2e-platform-landing"));
-    expect(await links(page)).toEqual(["Events"]);
+    expect(await links(page)).toEqual(["Learn"]);
+    await expect(page.locator(".bcc-app-hdr-nav a")).toHaveAttribute("href", "/dashboard");
   });
 });
 
@@ -96,7 +97,7 @@ test.describe("learner and admin modes", () => {
   test("learner mode has no Admin link; the avatar menu offers Run the academy", async ({ page, context }) => {
     await signInAs(context, "super");
     await page.goto(open("/library/e2e-series/part-1"));
-    expect(await links(page)).toEqual(["Library", "Events"]);
+    expect(await links(page)).toEqual(["Learn"]);
     await oneNavRow(page);
     await avatar(page).click();
     const item = page.getByRole("menuitem", { name: "Run the academy" });
@@ -116,7 +117,7 @@ test.describe("learner and admin modes", () => {
   test("students see no run-the-academy item", async ({ page, context }) => {
     await signInAs(context, "student");
     await page.goto(open("/library/e2e-series/part-1"));
-    expect(await links(page)).toEqual(["Library", "Events"]);
+    expect(await links(page)).toEqual(["Learn"]);
     await avatar(page).click();
     await expect(page.getByRole("menuitem", { name: "Run the academy" })).toHaveCount(0);
   });

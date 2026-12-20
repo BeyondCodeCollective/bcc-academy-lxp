@@ -2,7 +2,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { after } from "next/server";
 import Link from "next/link";
 import { ArrowSquareOut } from "@phosphor-icons/react/dist/ssr";
-import { LEARN_PAGE } from "@/lib/bcc-site-nav";
+import { LEARN_ON_DEMAND } from "@/lib/bcc-site-nav";
 import { getSessionContext } from "@/lib/auth/session";
 import { createServiceClient } from "@/lib/supabase/server";
 import { creditUrl, getLibrary, getProgress, getStepProgress, getSteps, videoHref, watchedCount } from "@/lib/library/data";
@@ -71,7 +71,7 @@ export default async function VideoPage({ params }: Params) {
       title={video.title}
       compact={hasSteps}
       wide={hasSteps}
-      back={{ title: "All series", href: ctx ? "/library" : LEARN_PAGE }}
+      back={{ title: "All series", href: ctx ? "/dashboard" : LEARN_ON_DEMAND }}
     >
       <EpisodeBar
         index={idx}
@@ -94,7 +94,7 @@ export default async function VideoPage({ params }: Params) {
                 codeHtml={codeHtml}
                 progress={stepProgress}
                 signInHref={ctx ? undefined : `/login?next=${encodeURIComponent(here)}`}
-                nextHref={next ? videoHref(series, next) : ctx ? "/library" : LEARN_PAGE}
+                nextHref={next ? videoHref(series, next) : ctx ? "/dashboard" : LEARN_ON_DEMAND}
                 nextLabel={next ? "Finish and watch the next video" : "Finish and back to the library"}
               />
             </div>

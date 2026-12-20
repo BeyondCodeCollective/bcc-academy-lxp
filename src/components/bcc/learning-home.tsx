@@ -3,15 +3,35 @@ import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { getProgram, resolveHomeProgramSlug } from "@/lib/programs/server";
 import { runningLearnerCourse } from "@/lib/auth/learner-first";
 import { canSeeLibrary } from "@/lib/library/access";
-import { getLibrary, getProgress } from "@/lib/library/data";
+import { getLibrary, getProgress, videoHref, watchedCount } from "@/lib/library/data";
+import { startTarget } from "@/lib/library/series-start";
+import { LIBRARY_TOPICS } from "@/lib/library/topics";
+import { TopicFilter } from "@/components/library/topic-filter";
 import { SeriesCard } from "@/components/library/series-card";
-import { comingUpForYou, continueFromCourse, continueFromLibrary, startSomethingNew, type ContinueItem } from "@/lib/learning-home/data";
+import { comingUpForYou, continueFromCourse, continueFromLibrary, startedOnly, type ContinueItem } from "@/lib/learning-home/data";
 
 // "Your learning": where the logo and sign-in always land on BCC hosts. Three plain sections,
 // each with a calm empty state: Continue, Coming up for you, Start something new. It sits in the
 // dashboard's one centered column; the padding below matches the header so the left edge never moves.
 const EDGE_STYLE = { paddingInline: "clamp(16px, 2.8vw, 40px)" } as const;
 const LABEL = "font-mono text-xs uppercase tracking-[0.12em] text-ink-faint";
+
+const SHOWN = 3;
+
+function ContinueRow({ item }: { item: ContinueItem }) {
+  return (
+    <li className="flex items-center justify-between gap-3 py-3">
+      <div className="min-w-0">
+        <p className="truncate text-base font-semibold text-ink sm:text-lg">{item.title}</p>
+        <p className="text-sm text-ink-soft">{item.where}</p>
+      </div>
+      <Link href={item.href} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border-[1.5px] border-ink px-3 text-sm font-semibold text-ink hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bcc-cobalt)]">
+        {item.action}
+        <ArrowRight size={16} weight="bold" aria-hidden="true" />
+      </Link>
+    </li>
+  );
+}
 
 export async function LearningHome({ userId, email, firstName, previewSlug = null }: { userId: string; email: string | null; firstName: string; previewSlug?: string | null }) {
   const program = await getProgram();
@@ -24,7 +44,7 @@ export async function LearningHome({ userId, email, firstName, previewSlug = nul
     previewSlug ? Promise.resolve({ slug: previewSlug }) : runningLearnerCourse(userId),
   ]);
 
-  let cont: ContinueItem | null = null;
+  let cont: ContinueItem | null = null; // the running course, if any
   const track = running ? program.tracks.find((t) => t.slug === running.slug) : undefined;
   if (running && track) {
     // A course homed in another program goes through switch-program, the same rule the old home used.
@@ -32,19 +52,25 @@ export async function LearningHome({ userId, email, firstName, previewSlug = nul
     const slug = encodeURIComponent(running.slug);
     cont = continueFromCourse(track, home && home !== program.slug ? `/dashboard/switch-program?track=${slug}` : null);
   }
-  const fromLibrary = continueFromLibrary(series, progress);
-  cont ??= fromLibrary;
-  const skipId = cont === fromLibrary && fromLibrary ? (series.find((s) => fromLibrary.href.startsWith(`/library/${s.slug}`))?.id ?? null) : null;
-  const fresh = startSomethingNew(series, progress, skipId);
+  const started = startedOnly(progress);
+  const inProgress = continueFromLibrary(series, started);
+  // One flat catalog: topics in chip order, then the order series were added within a topic.
+  const topicRank = (c: string) => (LIBRARY_TOPICS as readonly string[]).indexOf(c) + 1 || LIBRARY_TOPICS.length + 1;
+  const items = [...series]
+    .sort((a, b) => topicRank(a.category) - topicRank(b.category) || a.position - b.position)
+    .map((s, i) => {
+      const t = startTarget(s, progress);
+      return { topic: s.category, node: <SeriesCard s={s} category={s.category} index={i} watched={watchedCount(s, progress)} href={t ? videoHref(s, t.video) : undefined} /> };
+    });
 
   return (
-    <div className="mx-auto w-full max-w-[64rem] pb-28 pt-8 sm:pt-12" style={EDGE_STYLE}>
+    <div className="mx-auto w-full max-w-[64rem] pb-24 pt-6 sm:pt-8" style={EDGE_STYLE}>
       <p className={LABEL}>{firstName ? `Hi ${firstName}` : "Welcome"}</p>
       <h1 className="mt-2 font-display text-5xl font-black leading-none tracking-tight text-ink sm:text-6xl">Your learning</h1>
 
-      <section aria-labelledby="home-continue" className="mt-8 border-[1.5px] border-ink bg-[var(--bcc-cream,#fffdf7)] p-5 sm:p-7">
+      <section aria-labelledby="home-continue" className="mt-6 border-[1.5px] border-ink bg-[var(--bcc-cream,#fffdf7)] p-5 sm:p-7">
         <h2 id="home-continue" className={LABEL}>Continue</h2>
-        {cont ? (
+        {cont && (
           <div className="mt-3 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 sm:flex-1">
               <p className="font-display text-3xl font-black leading-tight text-ink sm:text-4xl">{cont.title}</p>
@@ -60,12 +86,30 @@ export async function LearningHome({ userId, email, firstName, previewSlug = nul
               <ArrowRight size={18} weight="bold" aria-hidden="true" />
             </Link>
           </div>
-        ) : (
+        )}
+        {inProgress.length > 0 && (
+          <ul className={`${cont ? "mt-4 " : "mt-3 "}divide-y divide-ink/25 border-y border-ink/25`}>
+            {inProgress.slice(0, SHOWN).map((i) => <ContinueRow key={i.href} item={i} />)}
+            {inProgress.length > SHOWN && (
+              <li>
+                <details className="group">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold text-ink underline underline-offset-4 marker:hidden [&::-webkit-details-marker]:hidden group-open:hidden">
+                    Show all {inProgress.length}
+                  </summary>
+                  <ul className="divide-y divide-ink/25">
+                    {inProgress.slice(SHOWN).map((i) => <ContinueRow key={i.href} item={i} />)}
+                  </ul>
+                </details>
+              </li>
+            )}
+          </ul>
+        )}
+        {!cont && inProgress.length === 0 && (
           <p className="mt-3 max-w-xl text-lg text-ink">Nothing started yet. Begin anything below and it waits for you here.</p>
         )}
       </section>
 
-      <section aria-labelledby="home-coming" className="mt-10 sm:mt-12">
+      <section aria-labelledby="home-coming" className="mt-8 sm:mt-10">
         <h2 id="home-coming" className={LABEL}>Coming up for you</h2>
         {comingUp.length > 0 ? (
           <ul className="mt-2 border-b-[1.5px] border-ink">
@@ -93,18 +137,10 @@ export async function LearningHome({ userId, email, firstName, previewSlug = nul
         )}
       </section>
 
-      {showLibrary && (
-        <section aria-labelledby="home-new" className="mt-10 sm:mt-12">
-          <h2 id="home-new" className={LABEL}>Start something new</h2>
-          {fresh.length > 0 ? (
-            <ul data-bcc-board data-library-board className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {fresh.map((s, i) => (
-                <SeriesCard key={s.id} s={s} index={i} watched={0} />
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 max-w-xl text-lg text-ink">You have opened everything we have so far. New series are on the way.</p>
-          )}
+      {showLibrary && series.length > 0 && (
+        <section aria-labelledby="home-all" className="mt-8 sm:mt-10">
+          <h2 id="home-all" className={LABEL}>All series</h2>
+          <TopicFilter items={items} />
         </section>
       )}
     </div>

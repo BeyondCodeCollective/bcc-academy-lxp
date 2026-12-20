@@ -2,12 +2,12 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { programIdsForBrand } from "@/lib/programs/brand";
 import { DEFAULT_LIMIT, eventCardHref, queryEvents } from "@/lib/events-directory";
 import { dateTbcIds } from "@/lib/events-server";
-import type { EventRow } from "@/lib/events";
+import { formatEventWhen, isDateOnlyEvent, type EventRow } from "@/lib/events";
 import type { TrackConfig } from "@/lib/programs/types";
 import { courseLandingPath } from "@/lib/enrollment";
 import { computeCurrentWeek, trackHasStarted } from "@/lib/utils";
 import type { LibrarySeries, LibraryVideo, ProgressRow } from "@/lib/library/data";
-import { continueTarget, videoHref, watchedCount } from "@/lib/library/data";
+import { nextUnwatched, videoHref, watchedCount } from "@/lib/library/data";
 
 // What "Your learning" shows. Pure shaping lives here so it can be tested; the page does the reads.
 
@@ -51,36 +51,50 @@ export function continueFromCourse(track: TrackConfig, href: string | null, now 
   };
 }
 
-/** The series the learner is partway through, as the Continue card. */
-export function continueFromLibrary(series: LibrarySeries[], progress: Map<string, ProgressRow>): ContinueItem | null {
-  const target = continueTarget(series, progress);
-  if (!target) return null;
-  const { series: s, video } = target;
-  const n = s.videos.findIndex((v: LibraryVideo) => v.id === video.id) + 1;
-  const total = s.videos.length;
-  return {
-    kind: "series",
-    title: s.title,
-    where: `Episode ${n} of ${total}`,
-    percent: total ? Math.round((watchedCount(s, progress) / total) * 100) : null,
-    action: `Watch episode ${n}`,
-    href: videoHref(s, video),
-  };
+/**
+ * Opening an episode page records a progress row, so a row alone does not mean the learner started
+ * anything. Only a watched mark (set by the toggle or by finishing a step) counts as started.
+ */
+export function startedOnly(progress: Map<string, ProgressRow>): Map<string, ProgressRow> {
+  return new Map([...progress].filter(([, p]) => p.watched));
 }
 
-/** Series the learner has not touched, in library order, never the one already on the Continue card. */
-export function startSomethingNew(series: LibrarySeries[], progress: Map<string, ProgressRow>, skipId: string | null, max = 3): LibrarySeries[] {
-  return series
-    .filter((s) => s.id !== skipId && s.videos.length > 0 && watchedCount(s, progress) === 0 && !s.videos.some((v) => progress.has(v.id)))
-    .slice(0, max);
+/**
+ * Every series the learner has started but not finished, most recently active first. Each item
+ * points at its next unwatched episode. Pass the started-only progress (see startedOnly).
+ */
+export function continueFromLibrary(series: LibrarySeries[], started: Map<string, ProgressRow>): ContinueItem[] {
+  const items: { at: string; item: ContinueItem }[] = [];
+  for (const s of series) {
+    const total = s.videos.length;
+    const watched = watchedCount(s, started);
+    const next = nextUnwatched(s, started);
+    if (!total || watched === 0 || !next) continue;
+    const at = s.videos.map((v) => started.get(v.id)?.last_opened_at ?? "").sort().pop() ?? "";
+    const n = s.videos.findIndex((v: LibraryVideo) => v.id === next.id) + 1;
+    items.push({
+      at,
+      item: {
+        kind: "series",
+        title: s.title,
+        where: `${watched} of ${total} watched · Next: episode ${n}`,
+        percent: Math.round((watched / total) * 100),
+        action: `Watch episode ${n}`,
+        href: videoHref(s, next),
+      },
+    });
+  }
+  return items.sort((a, b) => b.at.localeCompare(a.at)).map((x) => x.item);
 }
 
-function whenLine(e: Pick<EventRow, "starts_at" | "timezone" | "location" | "join_url">, tbc: boolean): string {
+export function whenLine(e: Pick<EventRow, "starts_at" | "ends_at" | "timezone" | "location" | "join_url">, tbc: boolean): string {
   if (tbc) return "Date to be announced";
+  const where = e.location ?? (e.join_url ? "Online" : null);
+  // No real start time (midnight start, a day or longer): show the dates, never "12:00 AM".
+  if (isDateOnlyEvent(e.starts_at, e.ends_at, e.timezone)) return [formatEventWhen(e.starts_at, e.ends_at, e.timezone), where].filter(Boolean).join(" · ");
   const d = new Date(e.starts_at);
   const weekday = d.toLocaleDateString("en-US", { weekday: "long", timeZone: e.timezone });
   const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: e.timezone });
-  const where = e.location ?? (e.join_url ? "Online" : null);
   return [weekday, time, where].filter(Boolean).join(" · ");
 }
 

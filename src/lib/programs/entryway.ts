@@ -32,17 +32,25 @@ export function shouldServeEventsAtRoot(input: {
 
 /**
  * True when a signed-out request for exactly `/` on the BCC host should be sent
- * to the one Learn page on wearebcc.org. Path-exact, so /login, /signup,
+ * to the public Learn page (a rewrite to /learn). Path-exact, so /login, /signup,
  * /events and event pages never bounce through here; signed-in visitors and
  * `?as=` previews are untouched.
  */
-export function shouldRedirectRootToLearn(input: {
+export function shouldServeLearnAtRoot(input: {
   pathname: string;
   brand?: Org | null;
   signedIn: boolean;
   previewOverride: boolean;
 }): boolean {
   return input.pathname === "/" && input.brand === "bcc" && !input.signedIn && !input.previewOverride;
+}
+
+/**
+ * True when a request for the Library index (`/library`) on the BCC host should go to the Learn
+ * page's On-demand section, signed in or out. Path-exact: series and episode pages stay here.
+ */
+export function shouldRedirectLibraryToLearn(input: { pathname: string; brand?: Org | null }): boolean {
+  return input.brand === "bcc" && (input.pathname === "/library" || input.pathname === "/library/");
 }
 
 /**

@@ -1,13 +1,15 @@
 // The wearebcc.org header menu, in one place. The signed-out LXP header (desktop menus and the
 // phone menu) reads only this file, so the two never disagree. Source of truth is the live site
 // (src/v01/content/site.ts plus its CMS header in the wearebcc.org repo): when that menu changes,
-// change it here in the same sitting. Learn goes to the marketing site; the Events pages stay on this host.
+// change it here in the same sitting. Learn is this host's own front page.
 
 export const SITE = "https://www.wearebcc.org";
-/** The one page for live sessions and on-demand series. Learn is a plain link to it, no dropdown. */
-export const LEARN_PAGE = `${SITE}/en/learn`;
+/** The one Learn page: learn.wearebcc.org/, live sessions then video series. Same-host paths, so links never leave the host they are on. */
+export const LEARN_PAGE = "/";
 /** The Live section of the Learn page: BCC's only events list. */
-export const LEARN_LIVE = `${LEARN_PAGE}#live`;
+export const LEARN_LIVE = "/#live";
+/** The On-demand section of the Learn page: BCC's only list of video series. */
+export const LEARN_ON_DEMAND = "/#on-demand";
 
 export type NavChild = { title: string; text: string; href: string };
 export type NavItem = { label: string; href: string; children?: NavChild[] };
@@ -41,7 +43,8 @@ export const NAV: NavItem[] = [
   { label: "Hire & partner", href: `${SITE}/en/partners` },
 ];
 
-export const HOME: NavLink = { label: "Beyond Code Collective, home", href: `${SITE}/en` };
+/** The logo stays on this host: the Learn page. */
+export const HOME: NavLink = { label: "Beyond Code Collective, home", href: LEARN_PAGE };
 export const CAMPAIGN = "Who’s coding your future?";
 export const DONATE: NavLink = { label: "Donate", href: `${SITE}/en/donate` };
 /** One link to the other language, named in that language. The site is English here, so it offers Spanish. */
