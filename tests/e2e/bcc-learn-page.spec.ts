@@ -44,5 +44,5 @@ test("the old events and library index URLs land on Learn sections", async ({ pa
 
 test("the header Learn link and logo stay on this host", async ({ page }) => {
   await page.goto(open("/"));
-  await expect(page.locator(".bcc-hdr-nav a", { hasText: "Learn" })).toHaveAttribute("href", "/");
+  await expect(page.locator(".bcc-hdr-nav a.bcc-hdr-link", { hasText: /^Learn$/ })).toHaveAttribute("href", "/");
 });
