@@ -81,11 +81,13 @@ export function DashboardTopBar({
       );
     }
     // One link: Learn is the signed-in learner home (Continue, what is coming up, every series).
-    const links = [{ label: "Learn", href: "/dashboard", on: pathname === "/dashboard" }];
+    // An admin here is in Learner view: Learn and the logo keep them there (plain /dashboard sends admins to the admin home).
+    const learnerHome = bcc.admin ? "/dashboard?view=learner" : "/dashboard";
+    const links = [{ label: "Learn", href: learnerHome, on: pathname === "/dashboard" }];
     return (
       <header className="bcc-app-hdr sticky top-0 z-30">
         <div className="bcc-app-hdr-bar">
-          <Link href="/dashboard" aria-label="Beyond Code Collective, home" aria-current={pathname === "/dashboard" ? "page" : undefined} className="bcc-app-hdr-logo">
+          <Link href={learnerHome} aria-label="Beyond Code Collective, home" aria-current={pathname === "/dashboard" ? "page" : undefined} className="bcc-app-hdr-logo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/bcc-logo-horizontal.svg" alt="" width={1047} height={84} />
           </Link>
