@@ -7,7 +7,7 @@ import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
 import { canViewInsights, canSwitchPrograms } from "@/lib/roles";
 import { brandForHeaders } from "@/lib/programs/brand";
 import { logAdminAccess } from "@/app/dashboard/admin/actions-shared";
-import { resolveAssistantPrograms } from "@/lib/admin-assistant/scope";
+import { resolveAssistantPrograms, narrowToGrantedAdminPrograms } from "@/lib/admin-assistant/scope";
 import { resolveScopeTrackSlugs } from "@/lib/programs/scope";
 import { aiModel, aiModelName, aiProviderOptions } from "@/lib/ai/model";
 import { buildAssistantTools, type AssistantContext } from "@/lib/admin-assistant/tools";
@@ -74,8 +74,16 @@ export async function POST(request: Request) {
   const rawSlug = h.get("x-program-slug") ?? "catalyst";
   const slug = rawSlug === "marketing" ? "catalyst" : rawSlug;
   const brand = brandForHeaders(h);
-  const programs = await resolveAssistantPrograms(svc, { brand, programSlug: slug, canSwitchPrograms: canSwitchPrograms(role) });
-  if (programs.length === 0) return NextResponse.json({ error: "Unknown program." }, { status: 404 });
+  const hostPrograms = await resolveAssistantPrograms(svc, { brand, programSlug: slug, canSwitchPrograms: canSwitchPrograms(role) });
+  if (hostPrograms.length === 0) return NextResponse.json({ error: "Unknown program." }, { status: 404 });
+  const actor = await resolveWebActor(svc, ctx.userId);
+  if (!actor) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const programs = narrowToGrantedAdminPrograms(
+    hostPrograms,
+    { role: actor.role, isMaster: actor.isMaster, homeProgramId: actor.programId, grants: actor.grants },
+    canSwitchPrograms(role),
+  );
+  if (programs.length === 0) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const programIds = programs.map((p) => p.id);
   const slugs = programs.map((p) => p.slug);
   const primary = programs.find((p) => p.slug === slug) ?? programs[0];
@@ -109,11 +117,8 @@ export async function POST(request: Request) {
     logAccess: (resource, rowCount) =>
       logAdminAccess(svc, { actorUserId: ctx.userId, programId: primary.id, action: "view", resource: `ask-lxp:${resource}`, rowCount }),
   };
-  const actor = await resolveWebActor(svc, ctx.userId);
-  if (actor) {
-    ac.actor = actor;
-    ac.cards = [];
-  }
+  ac.actor = actor;
+  ac.cards = [];
   let reply = "";
   let answered = true;
   let usage: { inputTokens?: number; outputTokens?: number } | undefined;
