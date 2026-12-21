@@ -19,6 +19,7 @@ import { calculateMvpProgramSummaries, type MvpProgramSummaryInput } from "./pro
 import { calculateMvpSessionsRemaining } from "./sessions-remaining";
 import { calculateMvpLocations } from "./location-summary";
 import { getMvpOfferingActiveConfig, toMvpActiveRule } from "./active-config";
+import { loadApprovedActiveConfigs } from "./reporting-policy-store";
 import { loadMvpSubmissions } from "./submission-queries";
 import { evaluateMvpRequiredWork } from "./required-work";
 import { parseMvpDateWindow, matchesMvpDateWindow } from "./date-window";
@@ -130,6 +131,9 @@ function inRosterBatchOrder<T extends { student_id: string }>(rows: T[], learner
     : await programQuery;
   if (programResult.error) throw new Error("Unable to load programs.");
   const programs = programResult.data ?? [];
+  // Approved reporting policies only. A missing row or a draft yields no config,
+  // which the dashboard shows as the "Missing approved ... policy mapping" state.
+  const approvedConfigs = await loadApprovedActiveConfigs(db, programs);
   if (programId && !programs.some((program) => program.id === programId)) {
     throw new Error("The selected program is unavailable.");
   }
@@ -392,7 +396,7 @@ for (const [rowIndex, row] of candidateRows.entries()) {
 
   // Read submission metadata only for offerings with confirmed requirements.
   // Date filters select offerings, never truncate their submission history.
-  const activeConfig = getMvpOfferingActiveConfig(program.slug, row.courseSlug);
+  const activeConfig = getMvpOfferingActiveConfig(program.slug, row.courseSlug, approvedConfigs);
   const activeRule = toMvpActiveRule(activeConfig);
   const requiredWork = new Map<string, boolean | null>();
   const readsRequiredWork = activeConfig?.kind === "cohort" && activeConfig.requiredAssignments !== null;

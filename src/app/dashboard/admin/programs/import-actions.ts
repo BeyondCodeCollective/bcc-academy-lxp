@@ -13,6 +13,8 @@ import { resolveSource } from "@/lib/course-import/source";
 import { extractFileSource, MAX_FILE_BYTES } from "@/lib/course-import/file";
 import { parseCourseDraft, COURSE_TIMEZONE, type CourseDraft } from "@/lib/course-import/parse";
 import { generateCourseDraft } from "@/lib/course-import/generate";
+import { EMPTY_POLICY_FIELDS, policyPrefillFromDraft } from "@/lib/mvp/reporting-policy";
+import { saveDraft as saveReportingPolicyDraft } from "@/lib/mvp/reporting-policy-store";
 import { resolveHeroPhoto, generateCoverGraphic } from "@/lib/course-import/hero";
 import { toSurveyQuestion, type DraftQuestion } from "@/lib/application-questions";
 
@@ -170,7 +172,7 @@ export async function createCourseFromDraftAction(params: {
   coverImageUrl?: string;
   allowlistEmails?: string[];
 }): Promise<ImportResult> {
-  const { svc, role, programId: actorProgramId } = await requireCourseCreator();
+  const { svc, role, userId, programId: actorProgramId } = await requireCourseCreator();
   const { programSlug } = params;
   let { draft } = params;
 
@@ -302,6 +304,15 @@ export async function createCourseFromDraftAction(params: {
       success: false,
       error: "Course created, but session details failed to save. Open Manage Course to finish it.",
     };
+  }
+
+  // Reporting policy pre-fill: only type, schedule and zone, and only what the
+  // source stated. Never deadlines or required work, and always a draft.
+  const prefill = policyPrefillFromDraft(draft, COURSE_TIMEZONE);
+  if (Object.keys(prefill).length > 0) {
+    await saveReportingPolicyDraft(
+      svc, { programId: programRow.id, trackSlug: slug }, { ...EMPTY_POLICY_FIELDS, ...prefill }, userId, "ai_prefill",
+    ).catch((err) => console.error("[createCourseFromDraftAction] policy prefill failed:", err));
   }
 
   let allowlisted = 0;

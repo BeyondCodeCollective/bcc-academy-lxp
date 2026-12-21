@@ -16,6 +16,11 @@ import { EditCourseForm } from "./edit-course-form";
 import { PageHeader } from "@/components/page-header";
 import { COHORT_TIME_ZONE } from "@/lib/utils";
 import { ManageMenu } from "../../../manage-menu";
+import { ReportingPolicyPanel } from "./reporting-policy-panel";
+import { loadPolicyView } from "@/lib/mvp/reporting-policy-store";
+import { utcToZonedLocal } from "@/lib/mvp/reporting-policy";
+import { EMPTY_POLICY_FORM } from "../../reporting-policy-fields";
+import type { PolicyFormInput } from "../../policy-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +95,29 @@ export default async function EditCoursePage({
     .eq("program_id", await getProgramId())
     .order("updated_at", { ascending: false });
 
+  // Policy bodies load here, on the one course being edited, never in lists.
+  const policyView = await loadPolicyView(createServiceClient(), { programId: await getProgramId(), trackSlug: slug });
+  const policyFields = policyView.editing.fields;
+  const policyZone = policyFields.timeZone ?? "";
+  const policyForm: PolicyFormInput = policyView.editing.status === "none" ? EMPTY_POLICY_FORM : {
+    courseType: policyFields.courseType ?? "",
+    schedule: policyFields.schedule ?? "",
+    timeZone: policyZone,
+    requirementMode: policyFields.requirementMode ?? "",
+    assignments: (policyFields.requiredAssignments ?? []).map((item) => ({
+      label: item.label, week: String(item.weekNumber),
+      dueLocal: policyZone ? utcToZonedLocal(item.dueAt, policyZone) : "",
+    })),
+    attendanceThreshold: policyFields.attendanceThreshold === null ? "" : String(policyFields.attendanceThreshold),
+    approverName: policyFields.approverName ?? "",
+    briefUrl: policyFields.briefUrl ?? "",
+  };
+  const policyStatus = policyView.editing.status;
+  const policyStatusLine = policyStatus === "none" ? "No policy yet. The dashboard shows Not evaluated."
+    : policyStatus === "approved" ? `Signed off, version ${policyView.editing.version}. Any change starts a new version.`
+    : `${policyStatus === "draft" ? "Draft" : "Waiting for review"}, version ${policyView.editing.version}.${
+      policyView.approvedVersion ? ` Version ${policyView.approvedVersion} stays live until this one is signed off.` : " Not yet live."}`;
+
   return (
     <div className="mx-auto w-full max-w-2xl px-4 sm:px-5 py-8 space-y-6">
       <div>
@@ -128,6 +156,10 @@ export default async function EditCoursePage({
           initialTime={firstDated?.time ?? ""}
           initialDuration={firstDated?.durationMinutes ? String(firstDated.durationMinutes) : ""}
         />
+      </div>
+
+      <div className="rounded-lg border border-rule bg-white p-6">
+        <ReportingPolicyPanel programSlug={programSlug} trackSlug={slug} initial={policyForm} statusLine={policyStatusLine} />
       </div>
     </div>
   );

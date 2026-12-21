@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { createCourseAction } from "../actions";
+import { saveReportingPolicyAction } from "../policy-actions";
+import { ReportingPolicyFields, EMPTY_POLICY_FORM, policyFormIsBlank } from "../reporting-policy-fields";
 import type { CreateCourseResult } from "../actions";
 import { toSlug } from "@/lib/programs/slug";
 import { Field, fieldInput, buttonClass } from "@/components/ui";
@@ -48,6 +50,7 @@ export function CreateCourseForm({
   const [program, setProgram] = useState(
     extraProgram?.slug ?? currentProgram?.slug ?? "catalyst",
   );
+  const [policy, setPolicy] = useState(EMPTY_POLICY_FORM);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Extract<CreateCourseResult, { success: true }> | null>(null);
@@ -71,6 +74,11 @@ export function CreateCourseForm({
       });
 
       if (res.success) {
+        // The policy is optional here: it never blocks creating the course. It
+        // always lands as a draft and is signed off later on the edit page.
+        if (!policyFormIsBlank(policy)) {
+          await saveReportingPolicyAction(program, res.slug, policy).catch(() => undefined);
+        }
         setResult(res);
       } else {
         setError(res.error);
@@ -255,6 +263,8 @@ export function CreateCourseForm({
           ))}
         </select>
       </Field>
+
+      <ReportingPolicyFields value={policy} onChange={setPolicy} showApproval={false} />
 
       {error && (
         <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

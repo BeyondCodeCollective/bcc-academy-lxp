@@ -102,7 +102,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(() => { throw new Error("Network calls are forbidden in query tests."); }));
   db = new Database();
   db.tables = {
-    survey_responses: [], hidden_courses: [], submissions: [], mvp_attendance_reviews: [], exam_attempts: [], week_progress: [],
+    survey_responses: [], hidden_courses: [], course_reporting_policies: [], submissions: [], mvp_attendance_reviews: [], exam_attempts: [], week_progress: [],
     students: [{ id: "actor", program_id: "p1" }], staff_program_access: [], track_overrides: [],
     programs: [{ id: "p1", slug: "one", name: "One" }, { id: "p2", slug: "two", name: "Two" }],
     student_tracks: [enrollment("e1", "u1"), enrollment("e2", "u2"), enrollment("e3", "u1", "beta")],
