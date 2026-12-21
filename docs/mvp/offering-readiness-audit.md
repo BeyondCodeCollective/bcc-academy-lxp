@@ -66,7 +66,7 @@ Event-backed pieces (production `events` table): the Bay Area Holiday Party even
 - Attendance learners can exceed the enrolled roster: staff cohort has 24 attending learners against 4 enrolled (row 17), Security+ 17 against 14, Home for the Summer 25 against 23. Cause (unenrolled, moved, or cross-enrolled learners) is **Unknown**. The dashboard counts attendance only for current roster members, so these rows are not part of its totals.
 - Row 20 (Forte) has 0 attendance rows and 235 `week_progress` rows: consistent with self-paced delivery, not with a live-attendance rule.
 - Rows 2, 5, 14, 15, 16, 18 have no enrollment at all. The dashboard cannot compute participation, attendance or survey rates for them, and must show Unknown or Not applicable, never 0%.
-- Row 14: the production course name carries a cancellation prefix, 0 enrolled, 0 attendance, 5 activity events, 1 configured session. This answers part of Q1 below.
+- Row 14: the production course name is prefixed as canceled, 0 enrolled, 0 attendance, 5 activity events, 1 configured session. This answers part of Q1 below.
 - Row 16 (Beyond Ready) has no start date, so it cannot overlap any date window (undated offerings are excluded by `queries.ts`). Whether it appears in the Dec 14 snapshot depends on a no-date-filter view. Treat its membership in the 20 as unconfirmed.
 - Row 12 has 14 attendance rows and 1 `week_progress` row with 0 completions: a single-session lab, so a missing completion record is expected, not a defect. Whether labs should issue completions is a Programs question.
 - Cohort 1 and Cohort 2 (rows 9 and 10) are distinct slugs in production, so finding 2 below does not block them from each other. It still applies where one slug serves several cohorts.
@@ -121,7 +121,7 @@ Each cell reads Verified, Blocked (with next step) or Unknown. Rules are propose
 
 These are Programs decisions. The evidence is listed; none is decided here.
 
-1. **Which offering was the canceled lab?** Production answers the identification part: `field-ready-lab` (row 14) carries a cancellation prefix in its name, has 0 enrolled and 0 attendance. Proposed (not approved): it appears in the matrix as canceled with held sessions of zero and attendance Not evaluated, so cancelation is never shown as 0% attendance. Confirm that this is the lab Fonz meant.
+1. **Which offering was the canceled lab?** Production answers the identification part: `field-ready-lab` (row 14) is prefixed as canceled in its name, has 0 enrolled and 0 attendance. Proposed (not approved): it appears in the matrix as canceled with held sessions of zero and attendance Not evaluated, so cancelation is never shown as 0% attendance. Confirm that this is the lab Fonz meant.
 2. **Inclusion rules for events and talks.** Should the Holiday Party (row 5) and Beyond the Music (row 18) count in participation and active totals? Standalone events count attended tickets, not unique learners.
 3. **Cohort identity.** MASS Cohort 1 and 2 have distinct slugs in production, and no offering has a `cohorts` row. Does reporting need cohort-keyed attendance anywhere else, or are distinct slugs the standing rule?
 4. **Attendance-only versus required work** for cohorts and labs (rows 1, 3, 6 to 13, 17), with deadlines and time zones. Proposed (not approved): MASS cohorts attendance-only at 80%, as drafted in `ACTIVE_RULES.md`. Tracked by #1540; the approver is Programs.
