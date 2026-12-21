@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   if (!actor) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const programs = narrowToGrantedAdminPrograms(
     hostPrograms,
-    { role: actor.role, isMaster: actor.isMaster, homeProgramId: actor.programId, grants: actor.grants },
+    { role: actor.role, isMaster: actor.isMaster === true, homeProgramId: actor.programId, grants: actor.grants ?? [] },
     canSwitchPrograms(role),
   );
   if (programs.length === 0) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
