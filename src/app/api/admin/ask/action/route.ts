@@ -5,7 +5,7 @@ import { getSessionContext } from "@/lib/auth/session";
 import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
 import { canViewInsights, canSwitchPrograms } from "@/lib/roles";
 import { brandForHeaders } from "@/lib/programs/brand";
-import { resolveAssistantPrograms } from "@/lib/admin-assistant/scope";
+import { resolveAssistantPrograms, narrowToGrantedAdminPrograms } from "@/lib/admin-assistant/scope";
 import { resolveWebActor } from "@/lib/admin-assistant/actions/actor";
 import { cancelProposal, confirmProposal, undoProposal, type RunResult } from "@/lib/admin-assistant/actions/run";
 
@@ -43,10 +43,16 @@ export async function POST(request: Request) {
   const h = await headers();
   const rawSlug = h.get("x-program-slug") ?? "catalyst";
   const slug = rawSlug === "marketing" ? "catalyst" : rawSlug;
-  const programs = await resolveAssistantPrograms(svc, { brand: brandForHeaders(h), programSlug: slug, canSwitchPrograms: canSwitchPrograms(role) });
-  if (programs.length === 0) return NextResponse.json({ error: "Unknown program." }, { status: 404 });
+  const hostPrograms = await resolveAssistantPrograms(svc, { brand: brandForHeaders(h), programSlug: slug, canSwitchPrograms: canSwitchPrograms(role) });
+  if (hostPrograms.length === 0) return NextResponse.json({ error: "Unknown program." }, { status: 404 });
   const actor = await resolveWebActor(svc, ctx.userId);
   if (!actor) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const programs = narrowToGrantedAdminPrograms(
+    hostPrograms,
+    { role: actor.role, isMaster: actor.isMaster === true, homeProgramId: actor.programId, grants: actor.grants ?? [] },
+    canSwitchPrograms(role),
+  );
+  if (programs.length === 0) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const scope = { svc, actor, scopeProgramIds: programs.map((p) => p.id) };
   let res: RunResult;
