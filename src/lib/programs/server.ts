@@ -91,7 +91,7 @@ export async function resolveTrackProgram(
 }
 
 /** The legacy synchronous resolution — TS config only, no DB. */
-async function resolveBaseProgram(): Promise<ProgramConfig> {
+export async function resolveBaseProgram(): Promise<ProgramConfig> {
   const h = await headers();
   const host = h.get("host") ?? "localhost:3000";
 

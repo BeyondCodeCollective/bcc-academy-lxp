@@ -7,6 +7,7 @@ import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
 import { canViewInsights, canSwitchPrograms } from "@/lib/roles";
 import { brandForHeaders } from "@/lib/programs/brand";
 import { logAdminAccess } from "@/app/dashboard/admin/actions-shared";
+import { resolveBaseProgram } from "@/lib/programs/server";
 import { resolveAssistantPrograms, narrowToGrantedAdminPrograms } from "@/lib/admin-assistant/scope";
 import { resolveScopeTrackSlugs } from "@/lib/programs/scope";
 import { aiModel, aiModelName, aiProviderOptions } from "@/lib/ai/model";
@@ -71,7 +72,10 @@ export async function POST(request: Request) {
 
   // Scope comes from the host (brand first, then program), resolved server-side.
   const h = await headers();
-  const rawSlug = h.get("x-program-slug") ?? "catalyst";
+  // Same resolution as the admin panel: an entitled program-override cookie
+  // (set at sign-in and by the switcher) beats the host, so a Forte admin on
+  // the BCC learn host asks about Forte, not the Catalyst hub.
+  const rawSlug = (await resolveBaseProgram()).slug;
   const slug = rawSlug === "marketing" ? "catalyst" : rawSlug;
   const brand = brandForHeaders(h);
   const hostPrograms = await resolveAssistantPrograms(svc, { brand, programSlug: slug, canSwitchPrograms: canSwitchPrograms(role) });
