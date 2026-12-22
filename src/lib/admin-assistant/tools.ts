@@ -4,6 +4,7 @@ import { matchHowTos, type HowTo } from "./howtos";
 import { learnerTools } from "./tools-learners";
 import { surveyTools } from "./tools-surveys";
 import { eventTools } from "./tools-events";
+import { exportTools } from "./tools-export";
 import { actionTools } from "./tools-actions";
 import { pickCourses, type AssistantContext } from "./shared";
 
@@ -23,6 +24,7 @@ export function buildAssistantTools(ctx: AssistantContext) {
     ...learnerTools(ctx),
     ...surveyTools(ctx),
     ...eventTools(ctx),
+    ...exportTools(ctx),
     ...actionTools(ctx),
 
     find_howto: tool({
