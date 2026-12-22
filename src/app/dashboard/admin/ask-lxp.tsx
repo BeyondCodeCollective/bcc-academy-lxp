@@ -9,7 +9,7 @@ import { Sparkle, X } from "@phosphor-icons/react";
 // panel. The server decides what can be asked. A change shows up as a confirm
 // card and only runs when the person presses Confirm; Undo sits on the result.
 
-type Table = { title: string; columns: string[]; rows: (string | number)[][]; notes?: string[] };
+type Table = { title: string; columns: string[]; rows: (string | number)[][]; notes?: string[]; csvFile?: string; csvPlain?: boolean };
 type Card = {
   id: string;
   title: string;
@@ -56,14 +56,14 @@ function csvFor(t: Table): string {
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   // Notes ride along so a saved export still says what it counted and which filters applied.
-  const notes = t.notes?.length ? [[], ...t.notes.map((n) => [n])] : [];
+  const notes = t.notes?.length && !t.csvPlain ? [[], ...t.notes.map((n) => [n])] : [];
   return [t.columns, ...t.rows, ...notes].map((r) => r.map(esc).join(",")).join("\n");
 }
 
 function downloadCsv(t: Table) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csvFor(t)], { type: "text/csv" }));
-  a.download = `${t.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.csv`;
+  a.download = t.csvFile ?? `${t.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
 }

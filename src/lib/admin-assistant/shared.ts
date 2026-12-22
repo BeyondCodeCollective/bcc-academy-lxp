@@ -10,6 +10,9 @@ export type AnswerTable = {
   rows: (string | number)[][];
   /** What was counted, the filters used and the date window. Shown under the table. */
   notes: string[];
+  /** Download name and plain mode (no notes appended) for exports that must keep an exact file shape. */
+  csvFile?: string;
+  csvPlain?: boolean;
 };
 export type AnswerLink = { href: string; label: string };
 
