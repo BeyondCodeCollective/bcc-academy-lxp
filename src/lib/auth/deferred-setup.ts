@@ -8,7 +8,8 @@ import { BCC_INTAKE_SURVEY_ID } from "@/lib/surveys/platform";
 import { BCC_INTAKE_QUESTION_IDS } from "@/lib/surveys/schemas";
 import { sendWelcomeEmail } from "@/lib/email";
 import { determineRole } from "@/lib/auth/admins";
-import { entitledTracks, escapeLike } from "@/lib/auth/track-entitlement";
+import { entitledTracks } from "@/lib/auth/track-entitlement";
+import { emailPattern, sameEmail } from "@/lib/email-match";
 
 /**
  * Runs after login when the user hits the dashboard for the first time.
@@ -295,13 +296,12 @@ export async function completePendingSetup(
       // (email, track) index means a bulk invitee already has a row.)
       let signInUrl = `https://${program.domain}/dashboard`;
       const welcomeTrack = tracksToEnroll[0].slug;
-      const { data: existingInvite } = await admin
+      const { data: inviteRows } = await admin
         .from("invites")
-        .select("token, status")
+        .select("token, status, email")
         .eq("track_slug", welcomeTrack)
-        .ilike("email", escapeLike(email))
-        .limit(1)
-        .maybeSingle();
+        .ilike("email", emailPattern(email));
+      const [existingInvite] = sameEmail(inviteRows, email);
 
       // A student whose durable one-click link was ALREADY delivered by email
       // (Eventbrite confirmation, bulk invite blast, campaign send — the

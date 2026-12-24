@@ -1,10 +1,6 @@
 import type { createServiceClient } from "@/lib/supabase/server";
 import { isPrivilegedEmail, isStaffEmail } from "@/lib/auth/admins";
-
-/** `ilike` reads `_` and `%` as wildcards, and both can appear in an email. */
-export function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, "\\$&");
-}
+import { emailPattern, sameEmail } from "@/lib/email-match";
 
 /**
  * Which of these courses may this account be enrolled in by itself?
@@ -39,9 +35,9 @@ export async function entitledTracks<T extends { slug: string; programId: string
       if (address) {
         const [listed, invited] = await Promise.all([
           admin.from("allowed_signup_emails").select("email").eq("track_slug", slug).eq("email", address).limit(1),
-          admin.from("invites").select("token").eq("track_slug", slug).ilike("email", escapeLike(address)).limit(1),
+          admin.from("invites").select("email").eq("track_slug", slug).ilike("email", emailPattern(address)),
         ]);
-        if (listed.data?.length || invited.data?.length) return true;
+        if (listed.data?.length || sameEmail(invited.data, address).length) return true;
       }
 
       const [list, course] = await Promise.all([
