@@ -8,6 +8,7 @@ import { BCC_INTAKE_SURVEY_ID } from "@/lib/surveys/platform";
 import { BCC_INTAKE_QUESTION_IDS } from "@/lib/surveys/schemas";
 import { sendWelcomeEmail } from "@/lib/email";
 import { determineRole } from "@/lib/auth/admins";
+import { entitledTracks, escapeLike } from "@/lib/auth/track-entitlement";
 
 /**
  * Runs after login when the user hits the dashboard for the first time.
@@ -175,6 +176,9 @@ export async function completePendingSetup(
         .eq("student_id", userId);
       if (!count) tracksToEnroll = program.tracks.map((t) => ({ slug: t.slug, programId, config: t }));
     }
+    // `trackParam` and the program both come from the request, so neither
+    // grants anything by itself.
+    tracksToEnroll = await entitledTracks(admin, userId, email, tracksToEnroll);
   }
 
   // Enroll on every sign-in (not just new users). Idempotent upsert on
@@ -295,7 +299,7 @@ export async function completePendingSetup(
         .from("invites")
         .select("token, status")
         .eq("track_slug", welcomeTrack)
-        .ilike("email", email)
+        .ilike("email", escapeLike(email))
         .limit(1)
         .maybeSingle();
 
