@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { brandForHeaders } from "@/lib/programs/brand";
 import { SessionStrip, TopicLine, Takeaways, SessionDetailsRow, SessionDescription, type StripItem } from "@/components/bcc/session-parts";
 import { oneLine, plainText, takeawaysFromHtml, withoutFirstList } from "@/lib/bcc-session";
+import { sanitizeCourseHtml } from "@/lib/course-html";
 import { resolveCurrentUnit, trackHasStarted, formatCohortDate } from "@/lib/utils";
 import {
   ArrowLeft as ArrowLeftIcon,
@@ -895,7 +896,7 @@ const notesSection = hasNotes && (
                 {notesHtml && (
                   <div
                     className="prose max-w-[68ch] leading-relaxed text-ink prose-headings:text-ink prose-a:text-primary prose-strong:text-ink"
-                    dangerouslySetInnerHTML={{ __html: notesHtml }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeCourseHtml(notesHtml) }}
                   />
                 )}
                 {/* The topic list mostly repeats the reading list's titles, so
@@ -1063,7 +1064,7 @@ const prevNextNav = (
     const lead = oneLine(displayDescription);
     // The first list is already shown as the numbered Key takeaways grid, so "More" drops it.
     const moreSource = takeaways.length ? withoutFirstList(displayDescription) : displayDescription;
-    const more = moreSource && plainText(moreSource) !== lead ? moreSource : null;
+    const more = moreSource && plainText(moreSource) !== lead ? sanitizeCourseHtml(moreSource) : null;
     const stripItems: StripItem[] = !isSingleSession
       ? weekContent.sessions.map((_, i) => ({
           label: `S${i + 1}`,
