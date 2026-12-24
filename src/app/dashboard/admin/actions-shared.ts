@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { hasCapability, canSwitchPrograms } from "@/lib/roles";
 import { getHomeProgramForTrack, getProgramBySlug } from "@/lib/programs";
+import { resolveProgramScope, type ProgramScope } from "@/lib/programs/scope";
 import type { Capability } from "@/lib/roles";
 import { isMasterEmail } from "@/lib/auth/admins";
 import { isPreviewingAsStudent } from "@/lib/auth/preview-mode";
@@ -10,6 +11,7 @@ import {
   getProgramGrants,
   allowedProgramIds,
   allowedTrackSlugs,
+  effectiveRoleInProgram,
   type ProgramGrant,
 } from "@/lib/auth/program-access";
 
@@ -278,6 +280,57 @@ export async function assertTrackInActorProgram(
     .maybeSingle<{ program_id: string | null }>();
   if (!data?.program_id) throw new Error("Not authorized for this track");
   assertTrackAllowedIn(data.program_id);
+}
+
+// Programs where the actor's role is admin, or null when they see every program.
+// A browsed or enrolled program is not an administered one, so anything that
+// shows respondent or learner data by program must intersect with this.
+export function adminProgramIdsForActor(actor: ActorContext): string[] | null {
+  if (canSwitchPrograms(actor.role) || actor.isMaster) return null;
+  return actorProgramIds(actor).filter(
+    (id) =>
+      effectiveRoleInProgram(actor.role, actor.programId ?? null, actor.grants ?? [], id) === "admin",
+  );
+}
+
+// The analytics scope for the browsed program, emptied when the actor does not
+// administer it (the host and the override cookie decide what is browsed).
+export async function resolveAdminScope(actor: ActorContext, programSlug: string): Promise<ProgramScope> {
+  const scope = await resolveProgramScope(programSlug);
+  const allowed = adminProgramIdsForActor(actor);
+  if (allowed === null || scope.ids.every((id) => allowed.includes(id))) return scope;
+  return { slugs: [], ids: [] };
+}
+
+// Learners an actor may enroll, certify or assign. Wider than
+// assertStudentInActorProgram (which guards edits and deletes) because apex
+// signups are stamped with another program: enrollment in the actor's courses
+// counts too. Super admins appear on every program's People list.
+export async function assertStudentsReachable(
+  actor: ActorContext,
+  svc: ReturnType<typeof createServiceClient>,
+  studentIds: string[],
+): Promise<void> {
+  if (canSwitchPrograms(actor.role) || actor.isMaster) return;
+  const programs = actorProgramIds(actor);
+  const tracks = (await allowedTrackSlugsForActor(actor, svc)) ?? new Set<string>();
+  const ids = [...new Set(studentIds)];
+  // Chunked: the ids travel in the request URL.
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    const [people, enrolled] = await Promise.all([
+      svc.from("students").select("id, role, program_id").in("id", chunk),
+      svc.from("student_tracks").select("student_id, track_slug, program_id").in("student_id", chunk),
+    ]);
+    const reachable = new Set<string>();
+    for (const p of (people.data ?? []) as { id: string; role: string; program_id: string | null }[]) {
+      if (p.role === "super_admin" || (p.program_id && programs.includes(p.program_id))) reachable.add(p.id);
+    }
+    for (const e of (enrolled.data ?? []) as { student_id: string; track_slug: string; program_id: string | null }[]) {
+      if (tracks.has(e.track_slug)) reachable.add(e.student_id);
+    }
+    if (chunk.some((id) => !reachable.has(id))) throw new Error("Not authorized for this student");
+  }
 }
 
 export type AdminActor = ActorContext;

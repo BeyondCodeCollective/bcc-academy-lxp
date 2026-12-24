@@ -1,8 +1,8 @@
 "use server";
 
-import { requireCapability } from "./actions-shared";
+import { requireCapability, resolveAdminScope } from "./actions-shared";
 import { getProgram } from "@/lib/programs/server";
-import { resolveProgramScope, resolveScopeTrackSlugs, resolveTrackLengths } from "@/lib/programs/scope";
+import { resolveScopeTrackSlugs, resolveTrackLengths } from "@/lib/programs/scope";
 import { getStaffCohortSlugs, isLearnerOnCourse } from "@/lib/programs/staff-cohort";
 import { fetchProgressData } from "@/lib/analytics/progress";
 import { getLearnerActivity } from "@/lib/analytics/activity";
@@ -55,9 +55,10 @@ export type CoursesAnalytics = {
 };
 
 export async function getCoursesAnalytics(): Promise<CoursesAnalytics> {
-  const { svc } = await requireCapability("view_insights");
+  const actor = await requireCapability("view_insights");
+  const { svc } = actor;
   const program = await getProgram();
-  const scope = await resolveProgramScope(program.slug);
+  const scope = await resolveAdminScope(actor, program.slug);
   const ids = scope.ids;
 
   const empty: CoursesAnalytics = {

@@ -1,8 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin, requireManager, requireSuperAdmin, requireCapability, logAdminAccess, resolveProgramForActor } from "./actions-shared";
-import { canSwitchPrograms } from "@/lib/roles";
+import { requireAdmin, requireManager, requireSuperAdmin, requireCapability, logAdminAccess, resolveProgramForActor, adminProgramIdsForActor, allowedProgramIdsForActor, assertTrackInActorProgram, type ActorContext } from "./actions-shared";
 import { getProgram } from "@/lib/programs/server";
 import { resolveProgramScope } from "@/lib/programs/scope";
 import { deriveCohortLabel, SURVEY_COHORT_DEFAULTS } from "@/lib/surveys/cohort-labels";
@@ -10,18 +9,19 @@ import { isParticipantCodedSurvey, withParticipantCode } from "@/lib/surveys/par
 import { studentJoin } from "@/lib/surveys/student-join";
 
 // Resolves the program_id scope for an insights query. Super-admins get the
-// BCC-wide view (no scope — undefined) unless they pass an explicit one;
-// everyone else is hard-scoped to their CURRENT program server-side. Client
-// input is ignored for non-super-admins, so a program admin can never reach
-// across orgs by omitting or forging the programIds argument.
+// BCC-wide view (no scope, undefined) unless they pass an explicit one. Everyone
+// else gets their CURRENT program, and only if they are an admin there: the host
+// and the override cookie decide the current program, so it is not proof of
+// anything. Client input is ignored for them.
 async function resolveInsightsScope(
-  role: string,
+  actor: ActorContext,
   requested?: string[],
 ): Promise<string[] | undefined> {
-  if (canSwitchPrograms(role)) return requested;
+  const allowed = adminProgramIdsForActor(actor);
+  if (allowed === null) return requested;
   const program = await getProgram();
   const { ids } = await resolveProgramScope(program.slug);
-  return ids;
+  return ids.filter((id) => allowed.includes(id));
 }
 
 // ─── Survey Stats ─────────────────────────────────────────────────────────────
@@ -108,12 +108,15 @@ export async function getPublicSurveyCountsByType(
   surveyTypes: string[],
 ): Promise<PublicSurveyCountRow[]> {
   if (surveyTypes.length === 0) return [];
-  const { svc } = await requireAdmin();
-  const { data, error } = await svc
+  const actor = await requireAdmin();
+  let query = actor.svc
     .from("public_survey_responses")
     .select("survey_type")
     .in("survey_type", surveyTypes)
     .is("withdrawn_at", null);
+  const programIds = allowedProgramIdsForActor(actor);
+  if (programIds) query = query.in("program_id", programIds);
+  const { data, error } = await query;
   if (error) {
     console.error("getPublicSurveyCountsByType error:", error.message);
     return [];
@@ -126,41 +129,6 @@ export async function getPublicSurveyCountsByType(
   return surveyTypes.map((t) => ({
     survey_type: t,
     count: counts.get(t) ?? 0,
-  }));
-}
-
-export async function exportPublicSurveyResponsesByType(
-  surveyType: string,
-): Promise<{
-  full_name: string;
-  email: string;
-  responses: Record<string, unknown>;
-  completed_at: string | null;
-}[]> {
-  const { svc, userId } = await requireAdmin();
-  const { data, error } = await svc
-    .from("public_survey_responses")
-    .select("full_name, email, responses, completed_at")
-    .eq("survey_type", surveyType)
-    .is("withdrawn_at", null)
-    .order("completed_at", { ascending: false });
-  if (error) {
-    console.error("exportPublicSurveyResponsesByType error:", error.message);
-    return [];
-  }
-  logAdminAccess(svc, {
-    actorUserId: userId,
-    programId: null,
-    action: "export",
-    resource: "public_survey_responses",
-    rowCount: data?.length ?? 0,
-    metadata: { surveyType },
-  });
-  return (data ?? []).map((row) => ({
-    full_name: (row as { full_name: string | null }).full_name ?? "",
-    email: (row as { email: string | null }).email ?? "",
-    responses: (row as { responses: Record<string, unknown> }).responses ?? {},
-    completed_at: (row as { completed_at: string | null }).completed_at ?? null,
   }));
 }
 
@@ -688,8 +656,9 @@ function dedupeClaimedResponses(rows: BCCSurveyResponse[]): BCCSurveyResponse[] 
 export async function getDashboardSurveyStats(
   programIds?: string[],
 ): Promise<BCCSurveyStat[]> {
-  const { svc, userId, role } = await requireCapability("view_insights");
-  const scopeIds = await resolveInsightsScope(role, programIds);
+  const actor = await requireCapability("view_insights");
+  const { svc, userId } = actor;
+  const scopeIds = await resolveInsightsScope(actor, programIds);
 
   let publicQuery = svc
     .from("public_survey_responses")
@@ -760,8 +729,9 @@ export async function getDashboardSurveyResponses(
   // COUNT on Insights and never the responses. Program admins get it scoped to
   // their own program by resolveInsightsScope, server-side, exactly like the
   // aggregate view.
-  const { svc, userId, role } = await requireCapability("view_insights");
-  const scopeIds = await resolveInsightsScope(role);
+  const actor = await requireCapability("view_insights");
+  const { svc, userId } = actor;
+  const scopeIds = await resolveInsightsScope(actor);
 
   let publicQuery = svc
     .from("public_survey_responses")
@@ -862,8 +832,9 @@ export async function getDashboardAllSurveyResponses(
   programIds?: string[],
 ): Promise<Record<string, BCCSurveyResponse[]>> {
   if (surveyTypes.length === 0) return {};
-  const { svc, userId, role } = await requireCapability("view_insights");
-  const scopeIds = await resolveInsightsScope(role, programIds);
+  const actor = await requireCapability("view_insights");
+  const { svc, userId } = actor;
+  const scopeIds = await resolveInsightsScope(actor, programIds);
 
   let publicQuery = svc
     .from("public_survey_responses")
@@ -1045,8 +1016,13 @@ export async function getTrackSurveyResponses(
   surveyType: string,
   trackSlug: string,
 ): Promise<BCCSurveyResponse[]> {
-  const actor = await requireAdmin();
+  const actor = await requireCapability("view_insights");
   const { svc, userId } = actor;
+  try {
+    await assertTrackInActorProgram(actor, svc, trackSlug);
+  } catch {
+    return [];
+  }
 
   const { data: enrollmentRows } = await svc
     .from("student_tracks")
@@ -1066,12 +1042,9 @@ export async function getTrackSurveyResponses(
     .not("completed_at", "is", null)
     .order("completed_at", { ascending: false });
 
-  // Non-super-admins see only their own program's responses, even if the track
-  // id resolves to another tenant's cohort.
-  if (!canSwitchPrograms(actor.role)) {
-    if (!actor.programId) return [];
-    query = query.eq("program_id", actor.programId);
-  }
+  // Only responses filed under a program the actor administers.
+  const programIds = adminProgramIdsForActor(actor);
+  if (programIds) query = query.in("program_id", programIds);
 
   const { data } = await query;
 

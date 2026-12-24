@@ -6,7 +6,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
-import { resolveProgramForActor, type AdminActor } from "@/app/dashboard/admin/actions-shared";
+import { assertTrackInActorProgram, resolveProgramForActor, type AdminActor } from "@/app/dashboard/admin/actions-shared";
 import type { OfficeHour } from "@/lib/programs/types";
 import {
   changedFields,
@@ -59,6 +59,9 @@ export async function saveTrackOverviewCore(
   const { svc, userId } = actor;
 
   const programId = await resolveProgramForActor(actor, svc, programSlug);
+  // Without this, a row for another program's course slug could be filed under
+  // the actor's program, pulling that course into their analytics scope.
+  await assertTrackInActorProgram(actor, svc, trackSlug);
 
   // Empty-string text fields become null (= "use TS default") so admins can
   // clear an override without nuking their row. Numeric/array fields pass

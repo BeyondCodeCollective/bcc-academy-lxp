@@ -7,7 +7,7 @@
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { captureContact } from "@/lib/contacts";
-import { assertStudentInActorProgram, resolveProgramForActor, type AdminActor } from "@/app/dashboard/admin/actions-shared";
+import { assertStudentInActorProgram, assertStudentsReachable, assertTrackInActorProgram, resolveProgramForActor, type AdminActor } from "@/app/dashboard/admin/actions-shared";
 
 type Svc = ReturnType<typeof createServiceClient>;
 type Actor = AdminActor & { svc: Svc; userId: string };
@@ -15,6 +15,8 @@ type Actor = AdminActor & { svc: Svc; userId: string };
 export async function assignStudentTrackCore(actor: Actor, studentId: string, trackSlug: string, programSlug: string) {
   const { svc } = actor;
   const programId = await resolveProgramForActor(actor, svc, programSlug);
+  await assertTrackInActorProgram(actor, svc, trackSlug);
+  await assertStudentsReachable(actor, svc, [studentId]);
 
   const { error } = await svc.from("student_tracks").upsert(
     { student_id: studentId, track_slug: trackSlug, program_id: programId },
@@ -54,6 +56,8 @@ export async function assignStudentTrackCore(actor: Actor, studentId: string, tr
 export async function removeStudentTrackCore(actor: Actor, studentId: string, trackSlug: string, programSlug: string) {
   const { svc } = actor;
   const programId = await resolveProgramForActor(actor, svc, programSlug);
+  // Also covers the allowlist delete below, which has no program column.
+  await assertTrackInActorProgram(actor, svc, trackSlug);
 
   const { error } = await svc
     .from("student_tracks")

@@ -8,6 +8,7 @@ import { HUMAN_CHECKPOINTS } from "@/lib/instructor/prompt";
 import { InstructorQueue, type QueueFlag, type QueueLearner } from "./queue";
 import { SessionSentences, type SessionSentence } from "./sentences";
 import { resolveTrackProgram } from "@/lib/programs/server";
+import { requireCapability, allowedTrackSlugsForActor } from "../actions-shared";
 
 // The facilitator's desk for instructor-mode tracks. Two lists, both written
 // by the AI instructor and read back by it: flags it raised because a call is a
@@ -40,7 +41,9 @@ export default async function InstructorQueuePage() {
   const { data: lessonTracks } = await svc.from("session_lessons").select("track, program_id");
   const trackPrograms = new Map<string, string>();
   for (const r of (lessonTracks ?? []) as { track: string; program_id: string }[]) trackPrograms.set(r.track, r.program_id);
-  const tracks = [...trackPrograms.keys()];
+  // Only courses this person may facilitate: the queue names learners.
+  const allowed = await allowedTrackSlugsForActor(await requireCapability("facilitate_cohort"), svc);
+  const tracks = [...trackPrograms.keys()].filter((t) => !allowed || allowed.has(t));
 
   if (tracks.length === 0) {
     return (
