@@ -63,7 +63,7 @@ while [ ${#pending[@]} -gt 0 ]; do
 done
 # Files that must win over a migration the loop above applied late (program_rls.sql only succeeds on pass 2,
 # after newer files). Idempotent, so re-applying once at the end restores the real production order.
-REAPPLY=(20261205000000_tighten_track_completions_attendance_rls.sql)
+REAPPLY=(20261205000000_tighten_track_completions_attendance_rls.sql 20261224000000_scope_staff_rls_by_program.sql)
 for f in "${REAPPLY[@]}"; do apply_file "$f" >/dev/null || { echo "REAPPLY FAILED $f"; exit 2; }; done
 "${PSQL[@]}" -f seed.sql || { echo "SEED FAILED"; exit 2; }
 {
