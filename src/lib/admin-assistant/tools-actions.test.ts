@@ -99,6 +99,18 @@ describe("action tools", () => {
     }
   });
 
+  it("does not treat a wildcard address as the invited one", async () => {
+    const t = tables();
+    t.invites = [{ id: "i1", email: "pending@x.org", track_slug: "code-along", status: "pending", sent_at: null }];
+    for (const email of ["p_nding@x.org", "p%@x.org", "p*@x.org"]) {
+      const ctx = ctxFor("admin");
+      ctx.svc = fakeSvc(t);
+      const out = await run(actionTools(ctx).propose_login_invite, { course: "code along", email });
+      expect(out.proposed, email).toBeFalsy();
+    }
+    expect(stored.proposals).toHaveLength(0);
+  });
+
   it("refuses a role that cannot make the change", async () => {
     const ctx = ctxFor("instructor");
     const out = await run(actionTools(ctx).propose_allowlist_add, { course: "code along", emails: ["new@x.org"] });

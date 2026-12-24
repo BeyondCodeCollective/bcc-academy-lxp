@@ -14,6 +14,7 @@ import { assignableRoles, canAssignRole, canSwitchPrograms } from "@/lib/roles";
 import { isMasterEmail } from "@/lib/auth/admins";
 import { enqueueContactSync } from "@/lib/contact-sync";
 import { captureContact } from "@/lib/contacts";
+import { emailPattern, sameEmail } from "@/lib/email-match";
 
 // Whether the acting user is a master (the only tier that may grant super_admin).
 // requireManager doesn't return the email, so resolve it once here.
@@ -117,11 +118,11 @@ async function describeExistingAccount(
   actor: Awaited<ReturnType<typeof requireManager>>,
   email: string,
 ): Promise<string> {
-  const { data: existing } = await actor.svc
+  const { data: rows } = await actor.svc
     .from("students")
-    .select("program_id")
-    .ilike("email", email.trim())
-    .maybeSingle<{ program_id: string | null }>();
+    .select("program_id, email")
+    .ilike("email", emailPattern(email.trim()));
+  const [existing] = sameEmail(rows as { program_id: string | null; email: string }[] | null, email.trim());
   if (!existing) {
     return "That email has a sign-in but no profile. Contact an engineer to finish or remove it.";
   }

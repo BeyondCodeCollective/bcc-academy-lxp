@@ -7,6 +7,7 @@ import { sendTestInvite } from "@/app/dashboard/admin/invites/actions";
 import { chunk } from "../shared";
 import { peopleByIds, inScope, isRealLearner, emailKnownInScope } from "./scope-guard";
 import type { WebActionDef, WebActor } from "./types";
+import { emailPattern, sameEmail } from "@/lib/email-match";
 
 type Obj = Record<string, unknown>;
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -259,8 +260,8 @@ export const nameFix: WebActionDef = {
 
 // ── Resend the course invite email ──────────────────────────────────────────
 const inviteStatus = async (actor: WebActor, trackSlug: string, email: string) => {
-  const { data } = await actor.svc.from("invites").select("status, sent_at").eq("track_slug", trackSlug).ilike("email", email).limit(1);
-  const r = (data as { status: string | null; sent_at: string | null }[] | null)?.[0];
+  const { data } = await actor.svc.from("invites").select("status, sent_at, email").eq("track_slug", trackSlug).ilike("email", emailPattern(email));
+  const [r] = sameEmail(data as { status: string | null; sent_at: string | null; email: string }[] | null, email);
   return r ? { status: r.status, sentAt: r.sent_at } : null;
 };
 

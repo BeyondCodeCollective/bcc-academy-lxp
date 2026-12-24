@@ -28,7 +28,7 @@ vi.mock("@/lib/landing-pages", () => ({
 vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: () => {
     const base = makeSupabase((table) => {
-      if (table === "students") return { data: [{ id: "stu-1" }] };
+      if (table === "students") return { data: [{ id: "stu-1", email: "ada@example.test" }] };
       if (table === "programs") return { data: [{ id: "prog-1" }] };
       return { data: null, error: null };
     });
