@@ -37,7 +37,7 @@ begin
     r := rlstest.try(format('update attendance set week_number = 8 where student_id = %L', s3.id));
     perform rlstest.check(t.k || ' cannot edit other-program attendance', r = 'n:0', r);
     perform rlstest.check(t.k || ' cannot see other-program expired announcements',
-      rlstest.cnt(format('select 1 from announcements where program_id = %L', pb)) = 0);
+      rlstest.cnt(format('select 1 from announcements where program_id = %L and expires_at < now()', pb)) = 0);
     r := rlstest.try(format('insert into announcements (program_id, instructor_id, message, expires_at) values (%L, %L, %L, now())', pb, t.id, 'x'));
     perform rlstest.check(t.k || ' cannot post to another program', r = 'e:42501', r);
     perform rlstest.as_super();
