@@ -12,6 +12,7 @@ import {
   formatCohortTime,
   easternDayKey,
 } from "@/lib/utils";
+import { sanitizeCourseHtml } from "@/lib/course-html";
 import { trackUnitDisplay, unitText } from "@/lib/programs/unit-display";
 import { countLabel } from "@/lib/count-label";
 import { resolveTrackProgram } from "@/lib/programs/server";
@@ -649,7 +650,7 @@ export default async function TrackOverviewPage({
       {overviewCopy && (
         <div
           className="border-t border-rule pt-4 prose prose-sm max-w-none text-ink-faint leading-relaxed prose-headings:text-ink prose-a:text-accent"
-          dangerouslySetInnerHTML={{ __html: overviewCopy }}
+          dangerouslySetInnerHTML={{ __html: sanitizeCourseHtml(overviewCopy) }}
         />
       )}
     </div>
