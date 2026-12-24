@@ -248,16 +248,6 @@ export async function addStudentAction(data: {
   };
 }
 
-export async function updateCohortAction(
-  cohortId: string,
-  data: { display_name?: string; start_date?: string; total_weeks?: number }
-) {
-  const { svc } = await requireManager();
-  const { error } = await svc.from("cohorts").update(data).eq("id", cohortId);
-  if (error) throw new Error(error.message);
-  return { success: true };
-}
-
 export async function createCohortAction(data: {
   track_slug: string;
   display_name: string;

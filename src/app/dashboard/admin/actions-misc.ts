@@ -11,6 +11,9 @@ import {
   resolveProgramForActor,
   allowedTrackSlugsForActor,
   allowedProgramIdsForActor,
+  adminProgramIdsForActor,
+  assertTrackInActorProgram,
+  assertStudentsReachable,
 } from "./actions-shared";
 import { logActivityEvent } from "@/lib/analytics/log-event";
 import { notifyFeedback } from "@/lib/notifications";
@@ -257,11 +260,25 @@ export async function createAnnouncement(data: {
   expiresAt: string;
 }) {
   const actor = await requireAdmin();
+  if (data.trackSlug) await assertTrackInActorProgram(actor, actor.svc, data.trackSlug);
   return postAnnouncement(actor, data);
 }
 
 export async function deleteAnnouncement(announcementId: string) {
-  const { svc } = await requireAdmin();
+  const actor = await requireAdmin();
+  const { svc } = actor;
+  const allowed = allowedProgramIdsForActor(actor);
+  if (allowed) {
+    const { data: row } = await svc
+      .from("announcements")
+      .select("program_id, track_slug")
+      .eq("id", announcementId)
+      .maybeSingle<{ program_id: string | null; track_slug: string | null }>();
+    if (!row?.program_id || !allowed.includes(row.program_id)) {
+      throw new Error("Not authorized for this announcement");
+    }
+    if (row.track_slug) await assertTrackInActorProgram(actor, svc, row.track_slug);
+  }
   const { error } = await svc.from("announcements").delete().eq("id", announcementId);
   if (error) throw new Error(error.message);
   revalidatePath("/dashboard");
@@ -269,21 +286,15 @@ export async function deleteAnnouncement(announcementId: string) {
 }
 
 export async function getActiveAnnouncements(programSlug: string) {
-  // Gate this exported "use server" action — it reads via the service client and
-  // previously had no auth check (any caller could invoke it).
-  const { svc } = await requireAdmin();
-  const { data: programRow } = await svc
-    .from("programs")
-    .select("id")
-    .eq("slug", programSlug)
-    .single();
-
-  if (!programRow) return [];
+  // Gate this exported "use server" action: it reads via the service client.
+  const actor = await requireAdmin();
+  const { svc } = actor;
+  const programId = await resolveProgramForActor(actor, svc, programSlug);
 
   const { data, error } = await svc
     .from("announcements")
     .select("id, message, track_slug, created_at, expires_at, instructor_id")
-    .eq("program_id", programRow.id)
+    .eq("program_id", programId)
     .gt("expires_at", new Date().toISOString())
     .order("created_at", { ascending: false });
 
@@ -305,6 +316,8 @@ export async function grantCompletion(
   const { svc } = actor;
 
   const programId = await resolveProgramForActor(actor, svc, programSlug);
+  await assertTrackInActorProgram(actor, svc, trackSlug);
+  await assertStudentsReachable(actor, svc, [studentId]);
 
   const { data: completion, error } = await svc
     .from("track_completions")
@@ -346,6 +359,7 @@ export async function getTrackCompletions(
   const actor = await requireAdmin();
   const { svc } = actor;
   const programId = await resolveProgramForActor(actor, svc, programSlug);
+  await assertTrackInActorProgram(actor, svc, trackSlug);
 
   const { data, error } = await svc
     .from("track_completions")
@@ -379,6 +393,7 @@ export async function getCertificateEligibility(
   const actor = await requireAdmin();
   const { svc } = actor;
   await resolveProgramForActor(actor, svc, programSlug);
+  await assertTrackInActorProgram(actor, svc, trackSlug);
 
   const { data, error } = await svc
     .from("attendance")
@@ -457,6 +472,8 @@ export async function issueCertificate(
   const actor = await requireAdmin();
   const { svc } = actor;
   const programId = await resolveProgramForActor(actor, svc, programSlug);
+  await assertTrackInActorProgram(actor, svc, trackSlug);
+  await assertStudentsReachable(actor, svc, [studentId]);
 
   const { data: existing } = await svc
     .from("track_completions")
@@ -593,6 +610,7 @@ export async function resendCertificateEmail(
   const actor = await requireAdmin();
   const { svc } = actor;
   const programId = await resolveProgramForActor(actor, svc, programSlug);
+  await assertTrackInActorProgram(actor, svc, trackSlug);
 
   const { data: completion } = await svc
     .from("track_completions")
@@ -627,6 +645,7 @@ export async function revokeCompletion(
   const { svc } = actor;
 
   const programId = await resolveProgramForActor(actor, svc, programSlug);
+  await assertTrackInActorProgram(actor, svc, trackSlug);
 
   const { error } = await svc
     .from("track_completions")
@@ -655,10 +674,31 @@ export async function addFeedback(data: {
   reflectionId?: string;
   comment: string;
 }) {
-  const { svc, userId } = await requireAdmin();
+  const actor = await requireAdmin();
+  const { svc, userId } = actor;
 
   if (!data.submissionId && !data.reflectionId) {
     throw new Error("Must provide submissionId or reflectionId");
+  }
+
+  // Same boundary as opening the work: its program and its course.
+  const programIds = allowedProgramIdsForActor(actor);
+  if (programIds) {
+    const tracks = await allowedTrackSlugsForActor(actor, svc);
+    for (const [table, id] of [
+      ["submissions", data.submissionId],
+      ["reflections", data.reflectionId],
+    ] as const) {
+      if (!id) continue;
+      const { data: work } = await svc
+        .from(table)
+        .select("program_id, track_slug")
+        .eq("id", id)
+        .maybeSingle<{ program_id: string; track_slug: string }>();
+      if (!work || !programIds.includes(work.program_id) || (tracks && !tracks.has(work.track_slug))) {
+        throw new Error("Not authorized for this work");
+      }
+    }
   }
 
   const { error } = await svc.from("submission_feedback").insert({
@@ -691,11 +731,26 @@ export async function addFeedback(data: {
 export async function getApplicationFileUrl(
   path: string,
 ): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
-  const { svc, userId } = await requireCapability("view_insights");
+  const actor = await requireCapability("view_insights");
+  const { svc, userId } = actor;
 
   // Only ever inside the one bucket, and never an absolute or traversing path.
   if (!path || path.startsWith("/") || path.includes("..")) {
     return { ok: false, error: "Invalid file path." };
+  }
+
+  // The file belongs to whichever program received the application it is on.
+  const programIds = adminProgramIdsForActor(actor);
+  if (programIds) {
+    const owners = await Promise.all(
+      (["public_survey_responses", "survey_responses"] as const).map((table) =>
+        svc.from(table).select("program_id").eq("responses->resume_file->>path", path).limit(10),
+      ),
+    );
+    const mine = owners.some((o) =>
+      (o.data ?? []).some((r) => programIds.includes(r.program_id as string)),
+    );
+    if (!mine) return { ok: false, error: "Could not open that file." };
   }
 
   const { data, error } = await svc.storage

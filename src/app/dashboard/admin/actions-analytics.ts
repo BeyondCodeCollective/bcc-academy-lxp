@@ -1,10 +1,9 @@
 "use server";
 
 import { getStaffCohortSlugs, isLearnerOnCourse } from "@/lib/programs/staff-cohort";
-import { requireCapability, logAdminAccess, allowedProgramIdsForActor, allowedTrackSlugsForActor } from "./actions-shared";
+import { requireCapability, resolveAdminScope, logAdminAccess, allowedProgramIdsForActor, allowedTrackSlugsForActor } from "./actions-shared";
 import { loadLearnerExportExtras, type LearnerExportExtras } from "@/lib/admin/learner-export";
 import { getProgram, getProgramWithOverrides } from "@/lib/programs/server";
-import { resolveProgramScope } from "@/lib/programs/scope";
 import { getHiddenTrackSlugs } from "@/lib/programs/hidden";
 import { isEngaged } from "@/lib/analytics/engagement";
 import {
@@ -101,9 +100,10 @@ export async function getEngagementAnalytics(
   // row of course pills.)
   trackSlug?: string,
 ): Promise<EngagementAnalytics> {
-  const { svc } = await requireCapability("view_insights");
+  const actor = await requireCapability("view_insights");
+  const { svc } = actor;
   const program = await getProgram();
-  const scope = await resolveProgramScope(program.slug);
+  const scope = await resolveAdminScope(actor, program.slug);
   const ids = scope.ids;
   // Count with the UNFILTERED track list: hiding a course removes it from
   // navigation and pickers, but its sessions/enrollments must keep counting
@@ -557,9 +557,10 @@ async function trendsFromRollup(
 export async function getEngagementTrends(
   preset: RangePreset,
 ): Promise<EngagementTrends> {
-  const { svc } = await requireCapability("view_insights");
+  const actor = await requireCapability("view_insights");
+  const { svc } = actor;
   const program = await getProgram();
-  const scope = await resolveProgramScope(program.slug);
+  const scope = await resolveAdminScope(actor, program.slug);
   const ids = scope.ids;
   const { current, previous } = resolveUtcDayRange(preset);
 
@@ -675,9 +676,10 @@ export async function getEngagementTrends(
  * page is showing, never one the caller posted.
  */
 export async function logLearnerReveal(rowCount: number): Promise<void> {
-  const { svc, userId } = await requireCapability("view_insights");
+  const actor = await requireCapability("view_insights");
+  const { svc, userId } = actor;
   const program = await getProgram();
-  const scope = await resolveProgramScope(program.slug);
+  const scope = await resolveAdminScope(actor, program.slug);
   logAdminAccess(svc, {
     actorUserId: userId,
     programId: scope.ids[0] ?? null,

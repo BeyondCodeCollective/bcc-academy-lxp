@@ -3,7 +3,7 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import { assertTrackInActorProgram, requireAdmin, requireManager, resolveProgramForActor } from "./actions-shared";
+import { assertStudentsReachable, assertTrackInActorProgram, requireAdmin, requireManager, resolveProgramForActor } from "./actions-shared";
 import { getSessionContext } from "@/lib/auth/session";
 import { allowedTrackSlugs } from "@/lib/auth/program-access";
 import { getProgramWithOverrides } from "@/lib/programs/server";
@@ -72,6 +72,8 @@ export async function bulkAssignTrack(
   const actor = await requireAdmin();
   const { svc } = actor;
   const programId = await resolveProgramForActor(actor, svc, programSlug);
+  await assertTrackInActorProgram(actor, svc, trackSlug);
+  await assertStudentsReachable(actor, svc, studentIds);
 
   const rows = studentIds.map((sid) => ({
     student_id: sid,
@@ -428,6 +430,8 @@ export async function assignInstructorTrack(
   const { svc } = actor;
 
   const programId = await resolveProgramForActor(actor, svc, programSlug);
+  await assertTrackInActorProgram(actor, svc, trackSlug);
+  await assertStudentsReachable(actor, svc, [studentId]);
 
   const { error } = await svc.from("instructor_tracks").upsert(
     {
@@ -455,8 +459,10 @@ export async function removeInstructorTrack(
   // program-filtered (see admin/page.tsx), so an admin can see — and must be
   // able to clear — an assignment that was created under a different program.
   // Matching on program_id here made those removes silently delete nothing:
-  // the toggle flipped off, then came back on the next reload.
+  // the toggle flipped off, then came back on the next reload. The course is
+  // the boundary instead.
   void programSlug;
+  await assertTrackInActorProgram(actor, svc, trackSlug);
 
   const { error } = await svc
     .from("instructor_tracks")
@@ -522,7 +528,9 @@ export type ResourceOpens = Record<string, { opens: number; learners: string[] }
  * learners. Admin only: it lists learner names.
  */
 export async function getResourceOpens(track: string, weekNumber: number): Promise<ResourceOpens> {
-  const { svc } = await requireAdmin();
+  const actor = await requireAdmin();
+  const { svc } = actor;
+  await assertTrackInActorProgram(actor, svc, track);
   const { data: events } = await svc
     .from("activity_events")
     .select("user_id, metadata")
