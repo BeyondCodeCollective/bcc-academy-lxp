@@ -3,6 +3,7 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/server";
 import { generateInviteToken } from "@/lib/invite-token";
 import { resolveHomeProgramSlug } from "@/lib/programs/server";
+import { emailPattern, sameEmail } from "@/lib/email-match";
 
 export type EnrollResult = {
   /** Durable /invite/<token> door for this email + track. */
@@ -50,13 +51,12 @@ export async function enrollEmailInTrack(
 
   // Reuse an existing durable token for this email+track so the learner has a
   // single stable door; otherwise mint one.
-  const { data: existingInvite } = await svc
+  const { data: inviteRows } = await svc
     .from("invites")
-    .select("token")
+    .select("token, email")
     .eq("track_slug", trackSlug)
-    .ilike("email", normalized)
-    .limit(1)
-    .maybeSingle();
+    .ilike("email", emailPattern(normalized));
+  const [existingInvite] = sameEmail(inviteRows, normalized);
 
   const token = (existingInvite?.token as string | undefined) ?? generateInviteToken();
   const isNew = !existingInvite?.token;

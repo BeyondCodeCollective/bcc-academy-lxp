@@ -8,6 +8,7 @@ import { authCookieDomain } from "@/lib/supabase/cookie-domain";
 import { getProgram, fetchDynamicProgram, resolveHomeProgramSlug } from "@/lib/programs/server";
 import { getProgramBySlug, getHomeProgramForTrack, getTrackBySlug, isKnownProgramHost, hasTsConfigSlug } from "@/lib/programs";
 import { safeNextPath } from "@/lib/auth/next-path";
+import { emailPattern, sameEmail } from "@/lib/email-match";
 import { courseLandingPath, primaryTrack } from "@/lib/enrollment";
 import { completePendingSetup } from "@/lib/auth/deferred-setup";
 import { determineRole, isMasterEmail, isPrivilegedEmail, isStaffEmail, staffHomeProgramSlug } from "@/lib/auth/admins";
@@ -287,16 +288,16 @@ export async function GET(request: Request) {
           // an admin-minted invites row is just as authoritative — accept it
           // before rejecting the signup. Without this, the invite gate silently
           // signed agreement-only invitees out to /login?error=invite.
-          const { data: invRows } = await admin
+          const { data: inviteMatches } = await admin
             .from("invites")
-            .select("token")
-            .ilike("email", email)
-            .limit(1);
+            .select("token, email")
+            .ilike("email", emailPattern(email));
+          const invRows = sameEmail(inviteMatches, email);
           // A learner who is already enrolled in a course has been admitted
           // by definition (enrolled by link, an admin, or a since-removed
           // allowlist row). Without this they were signed out with
           // not-invited the moment they logged in without a course link.
-          const { data: enrolledRows } = invRows?.length
+          const { data: enrolledRows } = invRows.length
             ? { data: null }
             : await admin
                 .from("student_tracks")
@@ -307,14 +308,14 @@ export async function GET(request: Request) {
           // front door) is admitted the same way: the link they just redeemed
           // proves they own the inbox the registration was made with.
           const { count: eventRegCount } =
-            invRows?.length || enrolledRows?.length
+            invRows.length || enrolledRows?.length
               ? { count: 1 }
               : await admin
                   .from("event_registrations")
                   .select("id", { count: "exact", head: true })
                   .eq("parent_email", email)
                   .neq("status", "canceled");
-          if (!invRows?.length && !enrolledRows?.length && !eventRegCount) {
+          if (!invRows.length && !enrolledRows?.length && !eventRegCount) {
             await supabase.auth.signOut();
             // Distinct from error=invite (a dead/scanner-consumed token): this
             // link WORKED, the email just isn't allowlisted/invited for this
