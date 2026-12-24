@@ -9,7 +9,7 @@ const db = vi.hoisted(() => ({
   failInsert: false,
 }));
 
-const like = (v: unknown, pat: string) => new RegExp(`^${pat.replace(/\\(.)/g, "$1").replace(/[.*+?^${}()|[\]]/g, "\\$&").replace(/%/g, ".*")}$`, "i").test(String(v ?? ""));
+const like = (v: unknown, pat: string) => new RegExp(`^${pat.replace(/\\(.)/g, "$1").replace(/\*/g, "%").replace(/[.*+?^${}()|[\]]/g, "\\$&").replace(/%/g, ".*")}$`, "i").test(String(v ?? ""));
 
 function makeSvc() {
   return {
@@ -225,6 +225,9 @@ describe("learner lookup", () => {
     const many = await ask({ read: "learner_lookup", person: "Last0" });
     expect(many.text).toMatch(/More than one person/);
     expect(many.text).toContain("l1@x.org");
+  });
+  it("does not treat a wildcard in an email as matching anyone", async () => {
+    expect((await ask({ read: "learner_lookup", person: "*1@x.org" })).text).toMatch(/found nobody/);
   });
   it("says so when nobody matches", async () => {
     expect((await ask({ read: "learner_lookup", person: "nobody@x.org" })).text).toMatch(/found nobody/);

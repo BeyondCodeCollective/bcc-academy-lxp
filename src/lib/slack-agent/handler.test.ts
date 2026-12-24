@@ -22,7 +22,7 @@ const likeMatch = (value: string, pattern: string) => {
   for (let i = 0; i < pattern.length; i++) {
     const c = pattern[i];
     if (c === "\\") re += pattern[++i]?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") ?? "";
-    else if (c === "%") re += ".*";
+    else if (c === "%" || c === "*") re += ".*"; // PostgREST reads * as %
     else if (c === "_") re += ".";
     else re += c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
@@ -133,7 +133,8 @@ vi.mock("@/lib/slack", () => ({
 }));
 
 import { handleConfirm, handleMessage, postReply, type Deps } from "./handler";
-import { escapeLike, resolveSlackActor, REFUSAL } from "./authz";
+import { resolveSlackActor, REFUSAL } from "./authz";
+import { emailPattern } from "@/lib/email-match";
 import { cardBlocks, decodeToken, encodeToken } from "./proposal";
 import type { Intent } from "./types";
 
@@ -522,10 +523,10 @@ describe("proposal token", () => {
 
 describe("account lookup and reply routing", () => {
   it("escapes LIKE wildcards so an email matches only itself", async () => {
-    expect(escapeLike("a_b%c\\d@x.org")).toBe("a\\_b\\%c\\\\d@x.org");
+    expect(emailPattern("a_b%c\\d@x.org")).toBe("a\\_b\\%c\\\\d@x.org");
     db.tables.students = [{ id: "1", email: "aXb@x.org" }, { id: "2", email: "A_B@x.org" }];
     const q = makeSvc().from("students") as unknown as { ilike(c: string, v: string): PromiseLike<{ data: { id: string }[] }> };
-    const r = await q.ilike("email", escapeLike("a_b@x.org"));
+    const r = await q.ilike("email", emailPattern("a_b@x.org"));
     expect(r.data.map((x) => x.id)).toEqual(["2"]);
   });
 

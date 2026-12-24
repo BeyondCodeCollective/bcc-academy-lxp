@@ -11,7 +11,7 @@
 import { EVENT_COLUMNS, type EventRow } from "@/lib/events";
 import { isOrg } from "@/lib/programs/org";
 import { searchTokens } from "@/lib/people-search";
-import { escapeLike } from "./authz";
+import { emailPattern, sameEmail } from "@/lib/email-match";
 import { findCourse, pickOne, type CourseRef } from "./resolve";
 import type { Intent, ReadKind, Svc } from "./types";
 
@@ -294,15 +294,16 @@ async function learnerLookup(svc: Svc, intent: Intent): Promise<ReadResult> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let b: any = svc.from("students").select(cols).eq("is_test", false);
   if (q.includes("@")) {
-    b = b.ilike("email", escapeLike(q.toLowerCase()));
+    b = b.ilike("email", emailPattern(q.toLowerCase()));
   } else {
     const tokens = searchTokens(q);
     if (!tokens.length) return { ok: false, text: "Whose email or name should I look up?" };
     for (const t of tokens) b = b.or(`first_name.ilike.%${t}%,last_name.ilike.%${t}%,email.ilike.%${t}%`);
   }
-  const { data, error } = await b.limit(7);
+  // No limit on an email: the pattern can match others, and the exact row must not be cut off.
+  const { data, error } = await (q.includes("@") ? b : b.limit(7));
   if (error) throw new Error(error.message);
-  const found = (data ?? []) as Student[];
+  const found = q.includes("@") ? sameEmail(data as Student[] | null, q) : ((data ?? []) as Student[]);
   if (!found.length) return { ok: true, text: `I found nobody matching "${q}".`, programId: null, rows: 0, resource: "slack:read:learner_lookup:none" };
   if (found.length > 1) {
     const list = found.slice(0, 6).map((s) => `• ${learnerLine(s)}`).join("\n");

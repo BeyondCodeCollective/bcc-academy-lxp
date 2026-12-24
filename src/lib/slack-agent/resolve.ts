@@ -5,10 +5,8 @@
 import { isOrg } from "@/lib/programs/org";
 import { EVENT_COLUMNS, type EventRow } from "@/lib/events";
 import { searchTokens } from "@/lib/people-search";
+import { emailPattern, sameEmail } from "@/lib/email-match";
 import type { Svc } from "./types";
-
-/** ilike is a pattern match: escape %, _ and \\ so the text matches only itself (case-insensitively). */
-export const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 
 /** "BCC · Catalyst": the brand tag plus the program, so a card always says which brand it touches. */
 export function brandLabel(p: { name: string; org: string | null } | null | undefined): string {
@@ -154,16 +152,17 @@ export async function findLearner(svc: Svc, query: string): Promise<Matched<Lear
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let b: any = svc.from("students").select(cols).eq("is_test", false);
   if (q.includes("@")) {
-    b = b.ilike("email", escapeLike(q.toLowerCase()));
+    b = b.ilike("email", emailPattern(q.toLowerCase()));
   } else {
     const tokens = searchTokens(q);
     if (!tokens.length) return { ok: false, ask: "Which learner? An email is best." };
     for (const t of tokens) b = b.or(`first_name.ilike.%${t}%,last_name.ilike.%${t}%,email.ilike.%${t}%`);
   }
-  const { data, error } = await b.limit(7);
+  // No limit on an email: the pattern can match others, and the exact row must not be cut off.
+  const { data, error } = await (q.includes("@") ? b : b.limit(7));
   if (error) return { ok: false, ask: "I couldn't read the learner list just now. Try again in a minute." };
   type Row = { id: string; first_name: string | null; last_name: string | null; email: string; program_id: string | null };
-  const rows = (data ?? []) as Row[];
+  const rows = q.includes("@") ? sameEmail(data as Row[] | null, q) : ((data ?? []) as Row[]);
   const named = (r: Row) => ({ id: r.id, name: [r.first_name, r.last_name].filter(Boolean).join(" ") || r.email, email: r.email, programId: r.program_id });
   if (rows.length === 0) return { ok: false, ask: `I couldn't find a learner matching "${q}". Send their email if you have it.` };
   if (rows.length > 1) {
