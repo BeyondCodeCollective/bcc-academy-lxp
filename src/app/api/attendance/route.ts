@@ -114,7 +114,9 @@ export async function POST(request: NextRequest) {
     .maybeSingle<{ program_id: string }>();
   const attendanceProgramId = enrollment?.program_id ?? targetProgramId;
 
-  const { error } = await supabase.from("attendance").upsert(
+  // Written with the service key after the checks above: the row's program_id is the
+  // course's program, which can differ from the staff member's own.
+  const { error } = await createServiceClient().from("attendance").upsert(
     {
       program_id: attendanceProgramId,
       student_id,
@@ -183,7 +185,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { error } = await supabase
+  const { error } = await createServiceClient()
     .from("attendance")
     .delete()
     .eq("student_id", student_id)
@@ -223,12 +225,15 @@ export async function GET(request: NextRequest) {
     .eq("id", user.id)
     .single<{ role: string; program_id: string | null }>();
 
-  let query = supabase
+  const role = currentStudent?.role ?? "";
+  const isStaff = canAccessAdminPanel(role);
+  // Staff are scoped by the filters below, so they read with the service key.
+  // Learners stay on their own login, where RLS limits them to their own rows.
+  let query = (isStaff ? createServiceClient() : supabase)
     .from("attendance")
     .select("id, student_id, track, week_number, session_number, checked_in_at, marked_by");
 
-  const role = currentStudent?.role ?? "";
-  if (canAccessAdminPanel(role)) {
+  if (isStaff) {
     // Instructors must name one of their own tracks; no track = fail closed.
     if (!(await instructorOwnsTrack(role, user.id, track))) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
