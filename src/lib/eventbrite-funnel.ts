@@ -8,6 +8,7 @@ import { getProgramWithOverrides } from "@/lib/programs/server";
 import { fetchEventbriteOrder } from "@/lib/eventbrite";
 import { getLandingByEventbriteId } from "@/lib/landing-pages";
 import { sendEventConfirmationEmail } from "@/lib/email";
+import { emailPattern, sameEmail } from "@/lib/email-match";
 
 export type ProcessOrderResult =
   | { ok: true; inviteToken: string; trackSlug: string; slug: string }
@@ -76,13 +77,12 @@ export async function processEventbriteOrder(
 
   // Reuse an existing durable token for this email+track (the cohort tool may
   // have minted one) so the registrant has a single stable door; else mint one.
-  const { data: existingInvite } = await svc
+  const { data: inviteRows } = await svc
     .from("invites")
-    .select("token")
+    .select("token, email")
     .eq("track_slug", trackSlug)
-    .ilike("email", order.email)
-    .limit(1)
-    .maybeSingle();
+    .ilike("email", emailPattern(order.email));
+  const [existingInvite] = sameEmail(inviteRows, order.email);
   const token = (existingInvite?.token as string | undefined) ?? generateInviteToken();
   if (!existingInvite?.token) {
     await svc.from("invites").insert({

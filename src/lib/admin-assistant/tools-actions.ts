@@ -7,6 +7,7 @@ import { chunk, pageAll, pickCourses, type AssistantContext } from "./shared";
 import { mayRunKind, storeProposal } from "./actions/run";
 import { cleanEmails, emailKnownInScope, peopleByEmails, peopleByIds, sortPeople, skippedText, inScope, isRealLearner, type Person } from "./actions/scope-guard";
 import { MAX_BULK_ROWS, type Intent, type Prepared, type Proposal, type WebKind } from "./actions/types";
+import { emailPattern, sameEmail } from "@/lib/email-match";
 
 // The propose tools. Each one checks the request and stores a proposal row,
 // then returns. None of them writes anything else: a change only runs when the
@@ -324,8 +325,8 @@ export function actionTools(ctx: AssistantContext) {
         if (!(await emailKnownInScope(ctx.svc, email, c.course.trackSlug, ctx.programIds))) {
           return { refused: `${email} isn't a learner, invite or sign-up entry in ${c.course.name}'s program, so I won't email it. Add them to the sign-up list first, or use the Invites screen.` };
         }
-        const { data } = await ctx.svc.from("invites").select("status, sent_at").eq("track_slug", c.course.trackSlug).ilike("email", email).limit(1);
-        const inv = (data as { status: string | null; sent_at: string | null }[] | null)?.[0];
+        const { data } = await ctx.svc.from("invites").select("status, sent_at, email").eq("track_slug", c.course.trackSlug).ilike("email", emailPattern(email));
+        const [inv] = sameEmail(data as { status: string | null; sent_at: string | null; email: string }[] | null, email);
         return offer(ctx, "propose_login_invite", {
           kind: "login_invite",
           title: `Send the ${c.course.name} invite to ${email}`,

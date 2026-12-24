@@ -8,6 +8,7 @@ import { requireManager, assertTrackInActorProgram } from "../actions-shared";
 import { resolveHomeProgramSlug } from "@/lib/programs/server";
 import { getProgramWithOverrides } from "@/lib/programs/server";
 import { sendInviteEmail } from "@/lib/email";
+import { emailPattern, sameEmail } from "@/lib/email-match";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -191,13 +192,12 @@ export async function sendTestInvite(
 
   const svc = createServiceClient();
 
-  const { data: existing } = await svc
+  const { data: inviteRows } = await svc
     .from("invites")
-    .select("token")
+    .select("token, email")
     .eq("track_slug", trackSlug)
-    .ilike("email", email)
-    .limit(1)
-    .maybeSingle();
+    .ilike("email", emailPattern(email));
+  const [existing] = sameEmail(inviteRows, email);
   let token = existing?.token as string | undefined;
   if (!token) {
     token = generateInviteToken();

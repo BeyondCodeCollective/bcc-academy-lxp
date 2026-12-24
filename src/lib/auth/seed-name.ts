@@ -1,4 +1,5 @@
 import type { createServiceClient } from "@/lib/supabase/server";
+import { emailPattern, sameEmail } from "@/lib/email-match";
 
 type Admin = ReturnType<typeof createServiceClient>;
 export type SeededName = { first_name: string; last_name: string };
@@ -14,6 +15,8 @@ function splitFullName(full: string): SeededName {
   return { first_name: parts[0], last_name: parts.slice(1).join(" ") };
 }
 
+type ApplicationRow = { email: string | null; full_name: string | null; responses: unknown; created_at: string };
+
 /**
  * Name a brand-new account from an application they submitted. They typed it
  * themselves and the form asks for first and last separately, so this is the
@@ -21,13 +24,24 @@ function splitFullName(full: string): SeededName {
  */
 async function fromApplication(admin: Admin, email: string): Promise<SeededName> {
   try {
-    const { data } = await admin
-      .from("public_survey_responses")
-      .select("full_name, responses")
-      .or(`email.ilike.${email},responses->>email.ilike.${email}`)
-      .order("created_at", { ascending: false })
-      .limit(5);
-    for (const row of (data ?? []) as { full_name: string | null; responses: unknown }[]) {
+    // Two queries rather than one `.or()`: there the address would be part of
+    // the filter syntax. The column and the answers can each hold it.
+    const found = await Promise.all(
+      ["email", "responses->>email"].map((column) =>
+        admin
+          .from("public_survey_responses")
+          .select("email, full_name, responses, created_at")
+          .ilike(column, emailPattern(email)),
+      ),
+    );
+    const rows = found
+      .flatMap((r) => (r.data ?? []) as ApplicationRow[])
+      .filter(
+        (row) =>
+          sameEmail([row], email).length || sameEmail([(row.responses ?? {}) as { email?: unknown }], email).length,
+      )
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    for (const row of rows) {
       const r = (row.responses ?? {}) as Record<string, unknown>;
       const first = typeof r.first_name === "string" ? r.first_name.trim() : "";
       const last = typeof r.last_name === "string" ? r.last_name.trim() : "";

@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({
   send: vi.fn(),
   existing: null as { id: string; last_confirmation_at: string | null } | null,
   claimed: [] as { id: string }[],
-  account: [] as { id: string }[],
+  account: [] as { id: string; email: string }[],
   updates: [] as Record<string, unknown>[],
   inserts: [] as Record<string, unknown>[],
   questions: [] as { id: string; label: string; options: string[] }[],
@@ -88,6 +88,16 @@ beforeEach(() => {
   mocks.upserts = [];
 });
 
+describe("enrollInCourse account match", () => {
+  it.each(["j_hn@msn.com", "j%@msn.com", "j*@msn.com"])("never enrolls another account for %s", async (email) => {
+    mocks.enrollOnSignup = true;
+    mocks.account = [{ id: "s1", email: "john@msn.com" }];
+    await enrollInCourse({ ...input, email });
+    expect(mocks.upserts).toHaveLength(0);
+    expect(mocks.send.mock.calls[0][0]).toMatchObject({ returning: false });
+  });
+});
+
 describe("enrollInCourse confirmation email", () => {
   it("confirms a new signup and stamps last_confirmation_at", async () => {
     expect(await enrollInCourse(input)).toEqual({ ok: true, enrolled: true, signupId: "new-id" });
@@ -97,7 +107,7 @@ describe("enrollInCourse confirmation email", () => {
   });
 
   it("uses returning-user wording when the email already has an account", async () => {
-    mocks.account = [{ id: "s1" }];
+    mocks.account = [{ id: "s1", email: "gdnewsam@msn.com" }];
     await enrollInCourse(input);
     expect(mocks.send.mock.calls[0][0]).toMatchObject({ returning: true });
   });
@@ -105,7 +115,7 @@ describe("enrollInCourse confirmation email", () => {
   it("re-sends on a repeat submit once the throttle window has passed", async () => {
     mocks.existing = { id: "r1", last_confirmation_at: "2026-10-16T19:16:25Z" };
     mocks.claimed = [{ id: "r1" }];
-    mocks.account = [{ id: "s1" }];
+    mocks.account = [{ id: "s1", email: "gdnewsam@msn.com" }];
     expect(await enrollInCourse(input)).toEqual({ ok: true, enrolled: true, signupId: "r1" });
     expect(mocks.send).toHaveBeenCalledTimes(1);
     expect(mocks.send.mock.calls[0][0]).toMatchObject({ returning: true });
@@ -190,7 +200,7 @@ describe("signup questions", () => {
 describe("enrollInCourse enroll on signup", () => {
   it("enrolls an existing account right away when the page opts in", async () => {
     mocks.enrollOnSignup = true;
-    mocks.account = [{ id: "s1" }];
+    mocks.account = [{ id: "s1", email: "gdnewsam@msn.com" }];
     await enrollInCourse(input);
     expect(mocks.upserts).toEqual([{ student_id: "s1", track_slug: "catalyst-labs", program_id: "prog-1" }]);
   });
@@ -203,7 +213,7 @@ describe("enrollInCourse enroll on signup", () => {
   });
 
   it("does nothing when the page has not opted in", async () => {
-    mocks.account = [{ id: "s1" }];
+    mocks.account = [{ id: "s1", email: "gdnewsam@msn.com" }];
     await enrollInCourse(input);
     expect(mocks.upserts).toHaveLength(0);
   });
